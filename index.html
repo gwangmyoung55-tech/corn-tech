@@ -166,6 +166,71 @@ function sprite(key, x, y, alpha, draw, ghosts) {
   wctx.globalAlpha = alpha; wctx.drawImage(o.cv, ax, ay); wctx.restore();
 }
 
+/* ───────── 검객 스프라이트 시트 (img/hero.png) ─────────
+   HERO_F[줄][칸] = [x, y, 너비, 높이, 발 기준점 x, 발 기준점 y]  (도트 화면 픽셀, 오른쪽을 보는 그림)
+   줄: 0 서기 · 1 걷기 · 2 달리기 · 3 점프 · 4 맞음 · 5 평타1 · 6 평타2 · 7 평타3 · 8 막기/아픔
+       9 넘어짐 · 10 일어나기 · 11 돌진베기 · 12 구르기 */
+const HERO_F = [[[2,2,54,70,25,70],[58,2,54,69,26,70],[114,2,54,70,26,70],[170,2,54,70,28,70],[226,2,54,70,26,70],[282,2,54,70,25,70]],[[338,2,54,70,27,70],[394,2,52,70,26,70],[448,2,52,69,27,69],[502,2,54,68,27,69],[558,2,53,70,27,70],[613,2,53,69,26,69],[668,2,54,68,26,69],[724,2,54,69,27,69]],[[780,2,52,64,22,64],[834,2,48,64,20,64],[884,2,68,64,37,64],[954,2,60,64,33,64],[2,74,57,64,29,64],[61,74,48,64,20,64],[111,74,54,64,26,64],[167,74,54,64,26,64]],[[223,74,48,53,22,53],[273,74,55,65,30,65],[330,74,54,68,30,68],[386,74,50,65,24,65],[438,74,52,60,24,60],[492,74,48,53,23,53]],[[542,74,61,66,32,66],[605,74,48,66,25,69],[655,74,48,63,24,64],[705,74,46,61,26,62],[753,74,54,69,26,69]],[[809,74,66,66,40,67],[877,74,50,64,22,65],[929,74,74,63,26,64],[2,145,66,66,24,67],[70,145,54,69,25,69]],[[126,145,58,67,32,68],[186,145,61,66,26,66],[249,145,55,61,21,62],[306,145,66,61,25,62],[374,145,54,69,26,69]],[[430,145,48,55,23,56],[480,145,83,57,41,58],[565,145,87,60,31,61],[654,145,73,62,28,63],[729,145,69,65,31,65],[800,145,58,68,28,68],[860,145,54,68,25,68]],[[916,145,54,67,31,67],[2,216,61,67,21,67]],[[65,216,64,59,32,60],[131,216,68,52,35,54],[201,216,64,45,29,48],[267,216,64,36,31,39],[333,216,71,31,34,31]],[[406,216,70,37,38,38],[478,216,40,53,16,56],[520,216,42,63,23,63],[564,216,54,68,27,71]],[[620,216,48,54,22,56],[670,216,55,58,25,60],[727,216,60,57,28,59],[789,216,66,61,36,63],[857,216,88,61,34,63],[947,216,57,64,35,65],[2,286,65,55,28,57],[69,286,54,70,26,70]],[[125,286,55,53,25,55],[182,286,49,54,15,58],[233,286,47,44,19,51],[282,286,54,46,29,50],[338,286,37,54,15,56],[377,286,54,70,25,70]]];
+const HERO_IMG = new Image();
+let HERO_WHITE = null;
+HERO_IMG.onload = () => {
+  const c = document.createElement('canvas'); c.width = HERO_IMG.width; c.height = HERO_IMG.height;
+  const g = c.getContext('2d'); g.drawImage(HERO_IMG, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  HERO_WHITE = c;
+};
+HERO_IMG.src = 'img/hero.png';
+const heroReady = () => HERO_IMG.complete && HERO_IMG.naturalWidth > 0;
+// 기술마다 쓸 그림 순서: [줄, 칸]. 기술 시간(0→dur)에 맞춰 차례로 넘어간다.
+const R = (row, ...ids) => ids.map(i => [row, i]);
+const MOVE_ANIM = {
+  atk1: R(5, 0, 1, 2, 3, 4),
+  atk2: R(6, 0, 1, 2, 3, 4),
+  atk3: R(7, 0, 1, 2, 3, 4, 5, 6),
+  air: R(6, 0, 1, 2, 3),
+  runatk: R(7, 1, 2, 3, 3, 4),
+  upper: [[7, 0], [7, 0], [7, 4], [6, 0], [6, 0], [10, 3]],
+  dash: R(11, 0, 1, 2, 3, 4, 5, 6, 7),
+  spin: [[7, 0], [6, 2], [6, 3], [6, 4]],
+  wave: [[5, 0], [5, 0], [11, 3], [11, 4], [11, 5], [5, 4]]
+};
+const pick = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
+const loop = (row, fps, t) => [row, Math.floor(t * fps) % HERO_F[row].length];
+// 지금 상태에 맞는 그림 한 장을 고른다. flip = 좌우 뒤집기(회전베기)
+function heroFrame(p, t) {
+  switch (p.state) {
+    case 'idle': return { f: loop(0, 8, t) };
+    case 'walk': return { f: p.running ? loop(2, 16, t) : loop(1, 12, t) };
+    case 'jump': return { f: [3, p.vz > 350 ? 1 : p.vz > 0 ? 2 : p.vz > -350 ? 3 : 4] };
+    case 'dodge': return { f: pick(R(12, 0, 1, 2, 3, 4), p.st / .26) };
+    case 'hurt': return { f: pick(R(4, 0, 1, 2, 3), p.st / Math.max(.1, p.stunT)) };
+    case 'down': case 'dead': return { f: p.z > 0 ? pick(R(9, 0, 1, 2), p.st / .4) : [9, p.st < .5 && p.vz !== 0 ? 3 : 4] };
+    case 'getup': return { f: pick(R(10, 0, 1, 2, 3), p.st / .3) };
+    case 'move': {
+      const m = MOVES[p.move], list = MOVE_ANIM[p.move];
+      if (p.move === 'spin' && p.mt >= m.act[0] && p.mt <= m.act[1]) {
+        const n = Math.floor((p.mt - m.act[0]) * 16);
+        return { f: [6, 2 + (n >> 1) % 2], flip: n % 2 ? -1 : 1 };
+      }
+      return { f: pick(list, p.mt / m.dur) };
+    }
+  }
+  return { f: [0, 0] };
+}
+// 그림 한 장을 발 위치(x, y: 논리 좌표)에 그린다.
+function drawHeroSprite(fr, x, y, face, alpha, white, ghosts) {
+  const [sx, sy, w, h, ax, ay] = HERO_F[fr[0]][fr[1]], img = white && HERO_WHITE ? HERO_WHITE : HERO_IMG;
+  const px = Math.round(x * SC) + SHX, py = Math.round(y * SC) + SHY;
+  wctx.save(); wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.imageSmoothingEnabled = false;
+  const one = (dx, a) => {
+    wctx.globalAlpha = alpha * a;
+    if (face > 0) wctx.drawImage(img, sx, sy, w, h, px + dx - ax, py - ay, w, h);
+    else { wctx.save(); wctx.translate(px + dx, py); wctx.scale(-1, 1); wctx.drawImage(img, sx, sy, w, h, -ax, -ay, w, h); wctx.restore(); }
+  };
+  if (ghosts) for (const g of ghosts) one(Math.round(g.dx * SC), g.a);
+  one(0, 1);
+  wctx.restore();
+}
+
 /* ───────── 소리 (Web Audio로 직접 합성) ───────── */
 let AC = null, soundOn = true, NB = null;
 function audioInit() {
@@ -803,7 +868,10 @@ function drawPlayer(p, cam, t) {
     ctx.lineWidth = 4; ctx.strokeStyle = '#e6fbff'; ctx.lineDashOffset = -p.mt * 900; ctx.beginPath(); ctx.ellipse(0, -46, 96, 26, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
   const ghosts = m && p.move === 'dash' && p.mt >= m.act[0] && p.mt <= m.act[1] ? [1, 2, 3].map(i => ({ dx: -p.face * i * 22, a: .26 / i })) : null;
-  sprite('hero', x, y, alpha, () => {
+  if (heroReady()) {
+    const hf = heroFrame(p, t);
+    drawHeroSprite(hf.f, x, y, p.face * (hf.flip || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts);
+  } else sprite('hero', x, y, alpha, () => { // 그림을 아직 못 불러왔을 때만 예전 도형 캐릭터
     ctx.scale(p.face * CFG.PS, CFG.PS);
     if (lying) { ctx.translate(-6, -8); ctx.rotate(-Math.PI / 2); }
     ctx.translate(P.step, 0); ctx.rotate(P.lean); ctx.scale(spin, 1);
