@@ -43,8 +43,10 @@ loadSave();
 let sel = 0;
 try { sel = Math.max(0, ORDER.indexOf(localStorage.getItem('db_char'))); } catch (e) {}
 const BASE_P = { ...CFG.player };
+// 지금 캐릭터의 스킬 레벨에 맞춰 기술 표를 다시 만든다 (마을에서 강화한 뒤에도 부른다)
+function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k]); }
 function useChar(id) {
-  CH = CHARS[id]; MOVES = CH.moves; SK = { A: 's1', S: 's2', D: 's3', F: 's4' };
+  CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves();
   Object.assign(CFG.player, BASE_P, CH.stats);
   try { localStorage.setItem('db_char', id); } catch (e) {}
 }

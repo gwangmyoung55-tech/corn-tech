@@ -126,50 +126,82 @@ const fr = (row, ...ids) => ids.map(i => Array.isArray(i) ? [row, ...i] : [row, 
 /* 기술 표 — 시간 단위는 '프레임'(그림 번호, 1부터)
    frames 그림 순서 · fps 재생 속도 · hits ★타격 프레임 · shoot 화살 쏘는 프레임 · go [시작, 끝, 거리] 그 프레임 동안 앞으로 이동(음수 = 뒤로)
    inv [시작, 끝] 무적 · cancelF 다음 타로 넘어갈 수 있는 프레임 · range 앞뒤 판정 거리 · 거리 단위는 게임 좌표(960×540) */
+// 새 그림 줄이 아직 없으면 비슷한 그림으로 대신한다 (그림이 오면 저절로 바뀐다)
+const rowOr = (id, row, alt) => SHEETS[id][row] ? all(id, row) : alt;
+/* 스킬 강화 모양: up[3] · up[5] = 그 레벨부터 덮어쓰는 값, upTxt = 마을 수련장에 보이는 설명
+   새 효과 키 — wave 검기 날리기 · tp 적 뒤로 순간이동 · tpChain 연속 이동 횟수 · echo 잔상 타격(늦게 한 번 더) · pull 끌어오기
+   boom 마지막 타격 때 둘레 폭발 · finWave 마지막 타격 때 검기 · vine 덩굴 묶기 · spread 화살 여러 발 · boomFull 다 모은 화살 폭발 · rainFin 큰 화살 한 방 */
 const CHARS = {
   aren: {
-    name: '아렌', job: '검사', color: '#e0524a', desc: '균형형 근접 · 베기, 찌르기, 띄우기를 고르게',
-    stats: { hp: 320, mp: 120, speed: 220 },
+    name: '아렌', job: '검사', color: '#e0524a', desc: '균형형 근접 · 베기, 검기, 띄우기를 고르게',
+    stats: { hp: 320, mp: 120, speed: 220 }, keys: { A: 's1', S: 's5', D: 's3', F: 's4' },
     moves: {
       atk1: { label: '평타 1타', frames: all('aren', 'atk1'), fps: 16, hits: [3], cancelF: 3, next: 'atk2', dmg: 12, kb: 110, stun: .32, stop: .05, range: [0, 84], arc: { r: 76, a0: -1.3, a1: 1.0 } },
       atk2: { label: '평타 2타', frames: all('aren', 'atk2'), fps: 16, hits: [3], cancelF: 3, next: 'atk3', dmg: 14, kb: 130, stun: .34, stop: .055, shake: 1, range: [0, 86], arc: { r: 78, a0: -1.7, a1: 1.1 } },
       atk3: { label: '평타 3타 · 찌르기', frames: all('aren', 'atk3'), fps: 14, hits: [4], go: [2, 4, 40], dmg: 22, kb: 320, lift: 400, stun: .5, stop: .09, shake: 5, heavy: true, range: [0, 108], arc: { r: 96, a0: -.22, a1: .22 } },
       air: { label: '공중 베기', frames: all('aren', 'jumpatk'), fps: 12, hits: [3], air: true, zr: [-100, 60], dmg: 13, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 82], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       runatk: { label: '달리기 공격', frames: all('aren', 'dashatk'), fps: 14, hits: [3], go: [1, 3, 110], dmg: 20, kb: 330, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 100], arc: { r: 90, a0: -.3, a1: .3 } },
-      s1: { skill: true, name: '돌진베기', icon: 'dash', cd: 5, mp: 15, frames: all('aren', 's1'), fps: 14, hits: [5], go: [2, 5, 180], ghost: true, dmg: 34, kb: 300, lift: 240, stun: .5, stop: .08, shake: 5, range: [-90, 96], arc: { r: 90, a0: -.5, a1: .7 } },
-      s2: { skill: true, name: '구르기', icon: 'roll', cd: 2.5, mp: 5, frames: all('aren', 's2'), fps: 14, inv: [2, 5], go: [2, 5, 120] },
-      s3: { skill: true, name: '올려베기', icon: 'rise', cd: 3, mp: 10, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 28, kb: 50, lift: 860, stun: .6, stop: .09, shake: 4, range: [-5, 92], arc: { r: 84, a0: 1.5, a1: -1.8 } },
-      s4: { skill: true, name: '회전베기', icon: 'spin', cd: 8, mp: 25, frames: all('aren', 's4'), fps: 14, hits: [3, 5, 7], dmg: 16, kb: 60, stun: .4, stop: .05, shake: 2, range: [-95, 95], depthTol: 46, ring: true }
+      s1: { skill: true, name: '돌진베기', icon: 'dash', cd: 5, mp: 14, frames: all('aren', 's1'), fps: 14, hits: [5], go: [2, 5, 180], ghost: true, dmg: 36, kb: 300, lift: 240, stun: .5, stop: .08, shake: 5, range: [-90, 96], arc: { r: 90, a0: -.5, a1: .7 },
+        up: { 3: { go: [2, 5, 240], hits: [4, 6], dmg: 24 }, 5: { boom: { rx: 130, ry: 52, dmg: 34, lift: 360, col: '#ffb46a' } } },
+        upTxt: { 3: '더 멀리 돌진하며 두 번 벤다', 5: '끝에 둘레 충격파가 터진다' } },
+      s5: { skill: true, name: '검풍', icon: 'wave', cd: 4, mp: 12, frames: rowOr('aren', 's5', all('aren', 'atk3')), fps: 14, shoot: [4], dmg: 24, kb: 160, stun: .45, stop: .05, shake: 2,
+        wave: { speed: 760, life: .5, n: 1, scale: 1 },
+        up: { 3: { wave: { speed: 760, life: .5, n: 2, scale: 1 } }, 5: { wave: { speed: 800, life: .6, n: 2, scale: 1.7 }, lift: 300, kb: 220 } },
+        upTxt: { 3: '검기가 두 발 나간다', 5: '검기가 커지고 적을 띄운다' } },
+      s3: { skill: true, name: '올려베기', icon: 'rise', cd: 3.5, mp: 10, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 30, kb: 50, lift: 860, stun: .6, stop: .09, shake: 4, range: [-5, 92], arc: { r: 84, a0: 1.5, a1: -1.8 },
+        up: { 3: { pull: 170 }, 5: { echo: { delay: .32, mul: .7, lift: 560, fx: 'pillar' } } },
+        upTxt: { 3: '앞쪽 적을 끌어와서 벤다', 5: '벤 자리에 검기 기둥이 한 번 더 솟는다' } },
+      s4: { skill: true, name: '회전베기', icon: 'spin', cd: 7.5, mp: 22, frames: all('aren', 's4'), fps: 14, hits: [3, 5, 7], dmg: 18, kb: 60, stun: .4, stop: .05, shake: 2, range: [-95, 95], depthTol: 46, ring: true,
+        up: { 3: { hits: [3, 4, 5, 6, 7], dmg: 13 }, 5: { pull: 200, final: { dmg: 34, lift: 500, kb: 300, shake: 7, stop: .12 } } },
+        upTxt: { 3: '다섯 바퀴 돈다', 5: '둘레 적을 끌어모은 뒤 마지막에 날린다' } }
     }
   },
   mujin: {
-    name: '무진', job: '도객', color: '#b48cff', desc: '속도형 근접 · 칼집에서 뽑아 베는 발도술',
-    stats: { hp: 280, mp: 130, speed: 236 },
+    name: '무진', job: '도객', color: '#b48cff', desc: '속도형 근접 · 적 뒤로 파고드는 발도술',
+    stats: { hp: 280, mp: 130, speed: 236 }, keys: { A: 's5', S: 's2', D: 's3', F: 's4' },
     moves: {
       atk1: { label: '평타 1타', frames: all('mujin', 'atk1'), fps: 16, hits: [3], cancelF: 3, next: 'atk2', dmg: 11, kb: 100, stun: .3, stop: .045, range: [0, 86], arc: { r: 78, a0: 1.2, a1: -1.4 } },
       atk2: { label: '평타 2타', frames: all('mujin', 'atk2'), fps: 16, hits: [3], cancelF: 3, next: 'atk3', dmg: 12, kb: 120, stun: .32, stop: .05, shake: 1, range: [0, 88], arc: { r: 78, a0: -1.5, a1: 1.2 } },
       atk3: { label: '평타 3타 · 휘두르기', frames: all('mujin', 'atk3'), fps: 14, hits: [4], go: [2, 3, 40], dmg: 21, kb: 300, lift: 320, stun: .5, stop: .09, shake: 5, heavy: true, range: [-10, 110], arc: { r: 96, a0: -.7, a1: .6 } },
       air: { label: '공중 베기', frames: all('mujin', 'jumpatk'), fps: 12, hits: [2], air: true, zr: [-100, 60], dmg: 12, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 84], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       runatk: { label: '달리기 공격', frames: all('mujin', 'dashatk'), fps: 15, hits: [4], go: [1, 3, 120], dmg: 19, kb: 320, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 104], arc: { r: 92, a0: .8, a1: -.6 } },
-      s1: { skill: true, name: '순보', icon: 'dash', cd: 4, mp: 10, frames: all('mujin', 's1'), fps: 14, inv: [2, 5], go: [2, 4, 240], ghost: true },
-      s2: { skill: true, name: '흘려베기', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 4], parry: true, hits: [5], dmg: 30, kb: 260, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 } },
-      s3: { skill: true, name: '발도일섬', icon: 'iaido', cd: 6, mp: 20, frames: all('mujin', 's3'), fps: 14, hits: [5], go: [4, 5, 150], dmg: 62, kb: 360, stun: .7, stop: .14, shake: 7, heavy: true, range: [-160, 140], flashLine: true, snd: 'flash' },
-      s4: { skill: true, name: '난무', icon: 'flurry', cd: 10, mp: 30, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 16, kb: 40, stun: .45, stop: .05, shake: 2, range: [-20, 112], depthTol: 40, xslash: true, final: { lift: 520, kb: 260, shake: 6, stop: .1 } }
+      s5: { skill: true, name: '잔영참', icon: 'shadow', cd: 5, mp: 12, frames: rowOr('mujin', 's5', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, ghost: true,
+        hits: [5], dmg: 34, kb: 200, stun: .55, stop: .1, shake: 4, pierceGuard: true, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
+        up: { 3: { tpChain: 2 }, 5: { echo: { delay: .35, mul: .5, fx: 'cut' } } },
+        upTxt: { 3: '두 번째 적에게 한 번 더 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } },
+      s2: { skill: true, name: '흘려베기', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 4], parry: true, hits: [5], dmg: 30, kb: 260, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
+        up: { 3: { parryMp: 15, parryCd: .5 }, 5: { parryWide: true } },
+        upTxt: { 3: '흘려내면 MP 15 회복 · 쿨타임 절반', 5: '반격이 앞뒤 모두 베고 높이 띄운다' } },
+      s3: { skill: true, name: '발도일섬', icon: 'iaido', cd: 6.5, mp: 20, frames: all('mujin', 's3'), fps: 14, hits: [5], go: [4, 5, 150], dmg: 58, kb: 360, stun: .7, stop: .14, shake: 7, heavy: true, range: [-160, 140], flashLine: true, snd: 'flash',
+        up: { 3: { go: [4, 5, 230], range: [-240, 150] }, 5: { echo: { delay: .4, mul: .45, fx: 'line' } } },
+        upTxt: { 3: '더 멀리, 더 넓게 벤다', 5: '0.4초 뒤 벤 선이 한 번 더 터진다' } },
+      s4: { skill: true, name: '난무', icon: 'flurry', cd: 9, mp: 26, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 17, kb: 40, stun: .45, stop: .05, shake: 2, range: [-20, 112], depthTol: 40, xslash: true, final: { lift: 520, kb: 260, shake: 6, stop: .1 },
+        up: { 3: { hits: [3, 4, 5, 6, 7, 9], dmg: 14 }, 5: { finWave: { speed: 680, life: .55, scale: 1.3, dmg: 30, kb: 260, lift: 380 } } },
+        upTxt: { 3: '여섯 번 벤다', 5: '마지막에 X자 검기가 날아간다' } }
     }
   },
   serin: {
-    name: '세린', job: '궁수', color: '#5ba86b', desc: '기동형 원거리 · 빠지며 쏘고 미끄러지며 거리를 벌린다',
-    stats: { hp: 260, mp: 140, speed: 232 },
+    name: '세린', job: '궁수', color: '#5ba86b', desc: '기동형 원거리 · 묶고, 빠지며 쏘고, 모아서 꿰뚫는다',
+    stats: { hp: 260, mp: 140, speed: 232 }, keys: { A: 's5', S: 's2', D: 's3', F: 's4' },
     moves: {
       atk1: { label: '평타 1타 · 속사', frames: all('serin', 'atk1'), fps: 16, shoot: [4], cancelF: 4, next: 'atk2', dmg: 9, kb: 80, stun: .28, stop: .03, arrow: { speed: 900, life: .6 } },
       atk2: { label: '평타 2타 · 속사', frames: all('serin', 'atk2'), fps: 16, shoot: [4], cancelF: 4, next: 'atk3', dmg: 10, kb: 90, stun: .3, stop: .03, arrow: { speed: 900, life: .6 } },
       atk3: { label: '평타 3타 · 강사', frames: all('serin', 'atk3'), fps: 14, shoot: [5], dmg: 22, kb: 300, lift: 300, stun: .5, stop: .07, shake: 3, heavy: true, arrow: { speed: 1000, life: .7, pierce: true, big: true } },
       air: { label: '공중 사격', frames: all('serin', 'jumpatk'), fps: 12, shoot: [2], air: true, dmg: 9, kb: 80, stun: .3, stop: .03, arrow: { speed: 900, life: .5 } },
       runatk: { label: '달리며 쏘기', frames: all('serin', 'dashatk'), fps: 14, shoot: [5], go: [1, 4, 150], dmg: 14, kb: 200, stun: .4, stop: .05, shake: 1, arrow: { speed: 950, life: .6 } },
-      s1: { skill: true, name: '슬라이딩', icon: 'slide', cd: 3, mp: 5, frames: all('serin', 's1'), fps: 14, inv: [2, 4], go: [2, 4, 195], ghost: true },
-      s2: { skill: true, name: '백덤블링 샷', icon: 'flip', cd: 5, mp: 10, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -150], shoot: [5], dmg: 25, kb: 220, lift: 200, stun: .5, stop: .06, shake: 2, arrow: { speed: 950, life: .6 } },
-      s3: { skill: true, name: '차지샷', icon: 'charge', cd: 6, mp: 20, frames: all('serin', 's3'), fps: 14, charge: { loop: [3, 5], max: 1.2 }, shoot: [6], dmg: 30, kb: 340, lift: 260, stun: .6, stop: .08, shake: 3, heavy: true, arrow: { speed: 1100, life: .9, pierce: true, big: true } },
-      s4: { skill: true, name: '화살비', icon: 'rain', cd: 10, mp: 30, frames: all('serin', 's4'), fps: 12, rain: [5], rainArea: { count: 18, from: 70, to: 400, dur: 1.0 }, dmg: 13, kb: 40, stun: .35, stop: .02, pierceGuard: true }
+      s5: { skill: true, name: '덩굴 화살', icon: 'vine', cd: 6, mp: 14, frames: rowOr('serin', 's5', all('serin', 'atk3')), fps: 14, shoot: [5], dmg: 14, kb: 0, stun: .4, stop: .05, shake: 1, arrow: { speed: 820, life: .55, vine: true },
+        vine: { rx: 95, ry: 38, dur: 2.2, vuln: 0 },
+        up: { 3: { vine: { rx: 140, ry: 54, dur: 3, vuln: 0 } }, 5: { vine: { rx: 140, ry: 54, dur: 3, vuln: .2 } } },
+        upTxt: { 3: '덩굴이 넓게 퍼지고 오래 묶는다', 5: '묶인 적은 받는 피해 +20%' } },
+      s2: { skill: true, name: '백덤블링 샷', icon: 'flip', cd: 5, mp: 10, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -150], shoot: [5], dmg: 26, kb: 220, lift: 200, stun: .5, stop: .06, shake: 2, arrow: { speed: 950, life: .6 },
+        up: { 3: { spread: 3, dmg: 17 }, 5: { arrow: { speed: 1000, life: .65, pierce: true, big: true }, kb: 280 } },
+        upTxt: { 3: '화살 세 발이 부채꼴로 나간다', 5: '화살이 꿰뚫는 큰 화살이 된다' } },
+      s3: { skill: true, name: '차지샷', icon: 'charge', cd: 6, mp: 20, frames: all('serin', 's3'), fps: 14, charge: { loop: [3, 5], max: 1.2 }, shoot: [6], dmg: 30, kb: 340, lift: 260, stun: .6, stop: .08, shake: 3, heavy: true, arrow: { speed: 1100, life: .9, pierce: true, big: true },
+        up: { 3: { charge: { loop: [3, 5], max: .8 } }, 5: { boomFull: { rx: 120, ry: 48, dmg: 40, lift: 380, col: '#fff0a0' } } },
+        upTxt: { 3: '다 모으는 시간 1.2초 → 0.8초', 5: '다 모아 쏘면 맞은 자리가 터진다' } },
+      s4: { skill: true, name: '화살비', icon: 'rain', cd: 9, mp: 28, frames: all('serin', 's4'), fps: 12, rain: [5], rainArea: { count: 18, from: 30, to: 400, dur: 1.0 }, dmg: 12, kb: 40, stun: .35, stop: .02, pierceGuard: true,
+        up: { 3: { rainArea: { count: 28, from: 50, to: 470, dur: 1.1 } }, 5: { rainFin: { rx: 150, ry: 60, dmg: 60, lift: 420, col: '#c8ffb0' } } },
+        upTxt: { 3: '화살이 더 많이, 더 넓게 쏟아진다', 5: '마지막에 큰 화살이 떨어져 터진다' } }
     }
   }
 };
@@ -187,19 +219,38 @@ const AWK_FIN = { dmg: 150, kb: 380, lift: 520, stun: .8, stop: .2, shake: 14, s
 const AWK_END = 2.35, AWK_CUT = .9;
 const CUTS = ['aren', 'mujin', 'serin'];                        // 컷인 그림이 있는 캐릭터
 for (const id of CUTS) { IMGS['cut_' + id] = new Image(); IMGS['cut_' + id].src = `img/cut_${id}.png`; }
+// 기술 하나의 시간표를 프레임 번호에서 초 단위로 바꿔 둔다 (강화로 값이 바뀌면 다시 부른다)
+function prepMove(m) {
+  const f = m.fps;
+  m.dur = m.frames.length / f;
+  // 타격 구간: 그 프레임 + 0.03초. 바로 다음 프레임에 또 타격이 있으면 겹치지 않게 자른다
+  m.acts = (m.hits || []).map((h, i, H) => [(h - 1) / f, Math.min(h / f + .03, H[i + 1] ? (H[i + 1] - 1) / f - .001 : 1e9)]);
+  const t0 = m.shoot || m.rain;
+  m.act = m.acts[0] || (t0 ? [(t0[0] - 1) / f, t0[0] / f] : [m.dur * .3, m.dur * .5]);
+  m.lastAct = m.acts.length ? m.acts[m.acts.length - 1][1] : t0 ? t0[t0.length - 1] / f : m.dur * .6;
+  m.cancel = m.cancelF ? m.cancelF / f : m.lastAct;
+  m.goT = m.goV = m.invT = m.chargeT = undefined;
+  if (m.go) { m.goT = [(m.go[0] - 1) / f, m.go[1] / f]; m.goV = m.go[2] / (m.goT[1] - m.goT[0]); }
+  if (m.inv) m.invT = [(m.inv[0] - 1) / f, m.inv[1] / f];
+  if (m.charge) m.chargeT = [(m.charge.loop[0] - 1) / f, m.charge.loop[1] / f];
+  if (m.tpF) m.tpT = (m.tpF - 1) / f;
+  m.range = m.range || [0, 84]; m.lift = m.lift || 0;
+  // 점프로 끊기: 높이 띄우는 기술은 맞힌 뒤 X로 끊고 따라 뛸 수 있다
+  m.jc = m.lift >= 400 || !!(m.final && m.final.lift >= 400);
+  return m;
+}
+// 강화 레벨에 맞춘 기술 한 벌: Lv3 · Lv5 값을 덮어쓴 복사본
+function movesAt(c, lvOf) {
+  const out = {};
+  for (const k in c.moves) {
+    const key = Object.keys(c.keys).find(K => c.keys[K] === k), lv = key ? lvOf(key) : 1, b = c.moves[k];
+    let m = { ...b };
+    if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
+    out[k] = prepMove(m);
+  }
+  return out;
+}
 for (const id of ORDER) {
   const c = CHARS[id]; c.id = id; c.rows = SHEETS[id];
-  for (const k in c.moves) {
-    const m = c.moves[k], f = m.fps;
-    m.dur = m.frames.length / f;
-    m.acts = (m.hits || []).map(h => [(h - 1) / f, h / f + .03]);
-    const t0 = m.shoot || m.rain;
-    m.act = m.acts[0] || (t0 ? [(t0[0] - 1) / f, t0[0] / f] : [m.dur * .3, m.dur * .5]);
-    m.lastAct = m.acts.length ? m.acts[m.acts.length - 1][1] : t0 ? t0[t0.length - 1] / f : m.dur * .6;
-    m.cancel = m.cancelF ? m.cancelF / f : m.lastAct;
-    if (m.go) { m.goT = [(m.go[0] - 1) / f, m.go[1] / f]; m.goV = m.go[2] / (m.goT[1] - m.goT[0]); }
-    if (m.inv) m.invT = [(m.inv[0] - 1) / f, m.inv[1] / f];
-    if (m.charge) m.chargeT = [(m.charge.loop[0] - 1) / f, m.charge.loop[1] / f];
-    m.range = m.range || [0, 84];
-  }
+  for (const k in c.moves) prepMove(c.moves[k]);
 }

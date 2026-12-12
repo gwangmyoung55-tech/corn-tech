@@ -20,11 +20,11 @@ function townItems() {
       buy() { s[k]++; TOWN.hammer = .5; return `${w ? '무기' : '갑옷'} +${s[k]} 강화 성공!`; } };
   });
   if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
-    const m = MOVES[SK[k]], lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
+    const m = CH.moves[SK[k]], lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
     const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
-    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0,
+    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0, up: m.upTxt, upLv: lv,
       desc: dm + (lv >= 5 ? `쿨타임 ${cd(lv)}초 (최대)` : `쿨타임 ${cd(lv)} → ${cd(lv + 1)}초`),
-      buy() { s.sk[k]++; return `${m.name} Lv${s.sk[k]}!`; } };
+      buy() { s.sk[k]++; refreshMoves(); const u = m.upTxt && m.upTxt[s.sk[k]]; if (u) TOWN.newUp = 1.6; return u ? `${m.name} Lv${s.sk[k]} — ${u}!` : `${m.name} Lv${s.sk[k]}!`; } };
   });
   if (TOWN.tab === 2) return ['hp', 'mp'].map(t => {
     const P = POT[t];
@@ -53,7 +53,7 @@ function townBuy() {
   townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
 }
 function townInput(dt) {
-  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt);
+  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.newUp = Math.max(0, (TOWN.newUp || 0) - dt);
   if (pressed.has('left') || pressed.has('right')) { TOWN.tab = (TOWN.tab + (pressed.has('left') ? 3 : 1)) % 4; TOWN.idx = 0; sfx('coin'); }
   const n = townItems().length;
   if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
@@ -177,9 +177,21 @@ function drawTown(t) {
     else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + 27); }
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + 27); }
   });
+  const cur = items[TOWN.idx];
+  if (TOWN.tab === 1 && cur && cur.up) {
+    const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2;
+    rr(TP.x, y0, TP.w, 48, 9, 'rgba(12,24,20,.9)');
+    [3, 5].forEach((L, i) => {
+      const got = cur.upLv >= L, y = y0 + 20 + i * 20, pop = got && TOWN.newUp > 0 && cur.upLv === L;
+      ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ffd84a' : '#6f8580';
+      ctx.fillText(`${got ? '★' : '☆'} Lv${L}`, TP.x + 14, y);
+      ctx.font = `13px ${FONT}`; ctx.fillStyle = pop ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a') : got ? '#f4fbf6' : '#8fa39a';
+      ctx.fillText(cur.up[L], TP.x + 74, y);
+    });
+  }
   if (TOWN.msgT > 0) {
     ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
-    bigText(TOWN.msg, TP.x + TP.w / 2, 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 ? 488 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기';
