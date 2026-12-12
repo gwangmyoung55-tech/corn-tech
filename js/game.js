@@ -300,7 +300,11 @@ function meleeCheck(p, m, last) {
     p.hitSet.add(e); p.hitAny = true;
     const dir = Math.sign(e.x - p.x) || p.face;
     hitEnemy(e, hm, dir, p.dmgMul);
-    if (m.echo) G.echo.push({ t: m.echo.delay, e, dir, mul: p.dmgMul * m.echo.mul, m: { ...hm, lift: m.echo.lift ?? hm.lift, stop: .06, shake: 4 }, fx: m.echo.fx });
+    if (m.echo) G.echo.push({ t: m.echo.delay, e, dir, mul: p.dmgMul * m.echo.mul, m: { ...hm, lift: m.echo.lift ?? hm.lift, kb: m.echo.kb ?? hm.kb, stop: .06, shake: 4 }, fx: m.echo.fx });
+    if (m.blade && !m.skill) { // 도객 평타: 맞은 자리에 칼이 지나간 방향으로 짧은 베인 선
+      const A = m.sw ? m.sw[Math.min(p.actIdx, m.sw.length - 1)] : { cut: 0 };
+      G.efx.push({ k: 'nick', wx: e.x, wy: e.y - e.z - 46 * ETYPES[e.t].r, a: p.face > 0 ? A.cut : -A.cut, t: 0, dur: m.heavy ? .26 : .18, L: m.heavy ? 96 : 66 });
+    }
   }
 }
 // 잔영참: 가까운 적(앞쪽 우선)을 고른다. 이미 파고든 적은 빼고
@@ -351,7 +355,7 @@ function updateEcho(dt) {
     if (q.t > 0 || q.done) continue;
     q.done = true; if (q.e.dead) continue;
     if (q.fx === 'pillar') G.efx.push({ k: 'pillar', wx: q.e.x, wy: q.e.y, t: 0, dur: .32 });
-    if (q.fx === 'cut') G.efx.push({ k: 'cut', wx: q.e.x, wy: q.e.y - 44, t: 0, dur: .24, a: rand(-.4, .4) });
+    if (q.fx === 'cut') G.efx.push({ k: 'cut', wx: q.e.x, wy: q.e.y - q.e.z - 46 * ETYPES[q.e.t].r, t: 0, dur: .3, a: rand(-.35, .35) });
     hitEnemy(q.e, q.m, q.dir, q.mul); sfx('flash');
   }
   G.echo = G.echo.filter(q => !q.done);

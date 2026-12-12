@@ -160,9 +160,12 @@ const CHARS = {
     name: '무진', job: '도객', color: '#b48cff', desc: '속도형 근접 · 적 뒤로 파고드는 발도술',
     stats: { hp: 280, mp: 130, speed: 236 }, keys: { A: 's5', S: 's2', D: 's3', F: 's4' },
     moves: {
-      atk1: { label: '평타 1타', frames: all('mujin', 'atk1'), fps: 16, hits: [3], cancelF: 3, next: 'atk2', dmg: 11, kb: 100, stun: .3, stop: .045, range: [0, 86], arc: { r: 78, a0: 1.2, a1: -1.4 } },
-      atk2: { label: '평타 2타', frames: all('mujin', 'atk2'), fps: 16, hits: [3], cancelF: 3, next: 'atk3', dmg: 12, kb: 120, stun: .32, stop: .05, shake: 1, range: [0, 88], arc: { r: 78, a0: -1.5, a1: 1.2 } },
-      atk3: { label: '평타 3타 · 휘두르기', frames: all('mujin', 'atk3'), fps: 14, hits: [4], go: [2, 3, 40], dmg: 21, kb: 300, lift: 320, stun: .5, stop: .09, shake: 5, heavy: true, range: [-10, 110], arc: { r: 96, a0: -.7, a1: .6 } },
+      // 평타: 1타 가볍게 올려 벰 → 2타 X자로 두 번 겹쳐 벰 → 3타 크게 가로 벤 뒤 베인 자국이 늦게 터짐 (blade: 도객 칼선 굵기)
+      atk1: { label: '평타 1타 · 역베기', frames: all('mujin', 'atk1'), fps: 16, hits: [3], cancelF: 3, next: 'atk2', dmg: 11, kb: 100, stun: .3, stop: .045, range: [0, 86], arc: { r: 80, a0: 1.25, a1: -1.45 }, blade: 9, sw: [{ cx: 4, cy: -50, rx: 92, ry: 40, rot: -.5, a0: 1.7, a1: -2.1, cut: -.8 }] },
+      atk2: { label: '평타 2타 · 겹베기', frames: all('mujin', 'atk2'), fps: 16, hits: [2, 4], cancelF: 4, next: 'atk3', dmg: 7, kb: 70, stun: .32, stop: .04, shake: 1, range: [0, 90], arc: { r: 80, a0: -1.45, a1: 1.15 }, blade: 8,
+        sw: [{ cx: 6, cy: -52, rx: 90, ry: 38, rot: .55, a0: -2.0, a1: 1.7, cut: .8 }, { cx: 6, cy: -52, rx: 86, ry: 36, rot: -.55, a0: 1.9, a1: -1.8, cut: -.8 }] },
+      atk3: { label: '평타 3타 · 발도 베기', frames: all('mujin', 'atk3'), fps: 14, hits: [4], go: [2, 3, 46], dmg: 21, kb: 300, lift: 320, stun: .5, stop: .1, shake: 5, heavy: true, range: [-10, 116], arc: { r: 104, a0: -.75, a1: .55 }, blade: 15, trail: 2, sw: [{ cx: -6, cy: -46, rx: 128, ry: 38, rot: .1, a0: -2.7, a1: .95, cut: .12 }],
+        echo: { delay: .24, mul: .35, lift: 0, kb: 40, fx: 'cut' } },
       air: { label: '공중 베기', frames: all('mujin', 'jumpatk'), fps: 12, hits: [2], air: true, zr: [-100, 60], dmg: 12, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 84], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       runatk: { label: '달리기 공격', frames: all('mujin', 'dashatk'), fps: 15, hits: [4], go: [1, 3, 120], dmg: 19, kb: 320, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 104], arc: { r: 92, a0: .8, a1: -.6 } },
       s5: { skill: true, name: '잔영참', icon: 'shadow', cd: 5, mp: 12, frames: rowOr('mujin', 's5', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, ghost: true,

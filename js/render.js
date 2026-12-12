@@ -116,6 +116,52 @@ function drawArc(cx, cy, r, a0, a1, alpha, skill) {
   ctx.beginPath(); ctx.arc(cx, cy, r + 5, a0, a1, ccw); ctx.stroke();
   ctx.restore();
 }
+/* ───────── 도객(무진) 칼선: 양 끝이 뾰족한 가는 초승달 ───────── */
+// 각도 s→e 를 따라 바깥 반지름 r, 가장 두꺼운 곳 w. 두께는 앞쪽(칼끝 쪽)으로 쏠려 있다
+function bladePath(cx, cy, r, s, e, w) {
+  const N = 20; ctx.beginPath();
+  for (let i = 0; i <= N; i++) { const a = s + (e - s) * i / N; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+  for (let i = N; i >= 0; i--) { const u = i / N, a = s + (e - s) * u, th = w * Math.pow(Math.sin(Math.PI * Math.pow(u, .75)), .8); ctx.lineTo(cx + Math.cos(a) * (r - th), cy + Math.sin(a) * (r - th)); }
+  ctx.closePath();
+}
+// 한 번 휘두름: q(0~1) 동안 칼끝(head)이 먼저 지나가고 꼬리(tail)가 따라와 지워진다
+const MJ = { glow: 'rgba(150,80,255,.55)', mid: '#8f5cff', light: '#e2d2ff', core: '#ffffff', dark: 'rgba(110,50,220,.55)' };
+// 납작하게 기울인 타원을 따라 휘두르기 (sw: cx, cy 중심 · rx, ry 반지름 · rot 기울기 · a0→a1 지나가는 각도)
+function drawSweep(S, q, w, alpha, trail) {
+  ctx.save(); ctx.translate(S.cx, S.cy); ctx.rotate(S.rot); ctx.scale(1, S.ry / S.rx);
+  drawBlade(0, 0, S.rx, S.a0, S.a1, q, w * S.rx / S.ry * .5, alpha, trail); ctx.restore();
+}
+function drawBlade(cx, cy, r, a0, a1, q, w, alpha, trail) {
+  const head = 1 - Math.pow(1 - Math.min(1, q / .42), 3), tail = Math.pow(Math.max(0, (q - .3) / .7), 1.4);
+  const s = a0 + (a1 - a0) * tail, e = a0 + (a1 - a0) * head; if (Math.abs(e - s) < .03) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.globalCompositeOperation = 'lighter';
+  for (let i = trail || 0; i >= 1; i--) { // 큰 베기: 뒤따르는 잔상 칼선
+    const lag = .22 * i * Math.sign(a1 - a0); ctx.fillStyle = MJ.dark; ctx.globalAlpha = alpha * (.55 - i * .15);
+    bladePath(cx, cy, r - i * 9, s - lag, e - lag, w * 1.1); ctx.fill();
+  }
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = MJ.glow; bladePath(cx, cy, r + 5, s, e, w * 2.3); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = alpha * .92; ctx.fillStyle = MJ.mid; bladePath(cx, cy, r, s, e, w); ctx.fill();
+  ctx.globalAlpha = alpha; ctx.fillStyle = MJ.light; bladePath(cx, cy, r, s, e, w * .55); ctx.fill();
+  ctx.fillStyle = MJ.core; bladePath(cx, cy, r, s, e, w * .22); ctx.fill();
+  // 칼끝 반짝임
+  if (q < .5) { const a = e, px = cx + Math.cos(a) * (r - 2), py = cy + Math.sin(a) * (r - 2), g = 7 * (1 - q * 2) + 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px - g * 2, py); ctx.lineTo(px, py - g * .5); ctx.lineTo(px + g * 2, py); ctx.lineTo(px, py + g * .5); ctx.fill(); ctx.beginPath(); ctx.moveTo(px, py - g * 1.6); ctx.lineTo(px + g * .4, py); ctx.lineTo(px, py + g * 1.6); ctx.lineTo(px - g * .4, py); ctx.fill(); }
+  ctx.restore();
+}
+// 베인 선: 마름모처럼 가운데가 두꺼운 가는 선이 빠르게 그어지고 흩어진다 (a: 기울기, L: 길이)
+function drawNick(x, y, a, L, k, big) {
+  const grow = Math.min(1, k / .3), fade = k < .45 ? 1 : 1 - (k - .45) / .55, len = L * (.35 + .65 * grow), th = (big ? 5 : 3.2) * (1 - k * .6);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalCompositeOperation = 'lighter';
+  const dia = (l, t, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-l / 2, 0); ctx.lineTo(0, -t); ctx.lineTo(l / 2, 0); ctx.lineTo(0, t); ctx.closePath(); ctx.fill(); };
+  ctx.globalAlpha = fade * .7; dia(len * 1.1, th * 3.2, 'rgba(150,90,255,.6)');
+  ctx.globalAlpha = fade; dia(len, th, '#f2eaff');
+  if (big && k > .25) { // 늦게 터지는 자국: 선을 따라 작은 조각이 튄다
+    const sp = (k - .25) / .75; ctx.globalAlpha = fade; ctx.fillStyle = '#d9c4ff';
+    for (let i = 0; i < 7; i++) { const u = (i / 6 - .5) * len * .9, off = (i % 2 ? 1 : -1) * (6 + sp * 26) * (.6 + (i * 37 % 10) / 20); ctx.fillRect(u - 1.5, off - 1.5, 3, 3); }
+  }
+  ctx.restore();
+}
 // 베기 궤적 · 일섬 · X자 · 회전 고리 — 이펙트 시트가 오기 전까지 코드로 그린다
 function drawSwingFx(p, m, x, y) {
   const f = p.face;
@@ -146,6 +192,11 @@ function drawSwingFx(p, m, x, y) {
       // 아렌: 베기 궤적 그림. 초승달은 오른쪽으로 불룩 — 궤적의 가운데 방향으로 돌린다
       const mid = (m.arc.a0 + m.arc.a1) / 2, r = m.arc.r * CFG.PS;
       drawFx('aren_slash', Math.floor(q * 3), 6 * CFG.PS + Math.cos(mid) * r * .35, -54 * CFG.PS + Math.sin(mid) * r * .35, { rot: mid, sx: r / 75, alpha: m.skill ? 1 : .9 });
+    } else if (m.arc && CH.id === 'mujin') {
+      // 무진: 끝이 뾰족한 보랏빛 칼선 (겹베기는 타격마다 다른 방향)
+      ctx.scale(CFG.PS, CFG.PS);
+      if (m.sw) drawSweep(m.sw[Math.min(m.acts.indexOf(a), m.sw.length - 1)], q, m.blade, 1, m.trail);
+      else drawBlade(6, -54, m.arc.r, m.arc.a0, m.arc.a1, q, m.skill ? 13 : 10, 1, m.trail);
     } else if (m.arc) {
       ctx.scale(CFG.PS, CFG.PS); drawArc(6, -54, m.arc.r, m.arc.a0, lerp(m.arc.a0, m.arc.a1, 1 - (1 - k) ** 3), fade, m.skill);
     }
@@ -505,7 +556,18 @@ function drawProj(q, cam, t) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(x, y, 4, x, y, 60 * sc); g.addColorStop(0, q.kind === 'xwave' ? 'rgba(200,150,255,.45)' : 'rgba(150,220,255,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 70 * sc, y - 70 * sc, 140 * sc, 140 * sc); ctx.restore();
-      if (q.kind === 'xwave') { for (let i = 2; i >= 0; i--) drawFx('mujin_x', 1, x - f * i * 22, y, { rot: t * 14 + i, sx: sc * (1 - i * .15), add: true, alpha: 1 - i * .3 }); return; }
+      if (q.kind === 'xwave') { // X자 검기: 두 칼선이 엇갈린 채 날아가고 뒤로 잔상이 남는다
+        const pulse = 1 + Math.sin(t * 40) * .05;
+        for (let i = 3; i >= 0; i--) {
+          const xx = x - f * i * 26 * sc, al = i ? .4 - i * .1 : 1, s = sc * pulse * (1 - i * .08);
+          ctx.save(); ctx.translate(xx, y); ctx.scale(f * s, s); ctx.globalAlpha = al;
+          if (i) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = MJ.dark; bladePath(-44, 0, 60, -.95, .95, 12); ctx.fill(); ctx.restore(); continue; }
+          for (const sg of [1, -1]) { ctx.save(); ctx.rotate(sg * .78); ctx.scale(1, 1.1); ctx.translate(-52, 0); drawBlade(0, 0, 56, -1.0, 1.0, .45, 11, 1); ctx.restore(); } // 두 칼선의 가운데가 겹쳐 X가 된다
+          ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
+          ctx.restore();
+        }
+        return;
+      }
       for (let i = 3; i >= 0; i--) drawFx('aren_slash', 1, x - f * i * sp * .022, y, { face: f, sx: sc * .62, sy: sc * (1.05 - i * .08), add: i > 0, alpha: i ? .45 - i * .1 : 1 });
       return;
     }
@@ -656,8 +718,10 @@ function drawSkillFx(f, cam, t) {
     g.addColorStop(0, `rgba(160,230,255,${.8 * (1 - k)})`); g.addColorStop(1, 'rgba(160,230,255,0)');
     ctx.fillStyle = g; ctx.fillRect(x - w / 2, f.wy - 240, w, 240);
     ctx.fillStyle = `rgba(255,255,255,${.9 * (1 - k)})`; ctx.fillRect(x - w / 6, f.wy - 220, w / 3, 220);
-  } else if (f.k === 'cut') {
-    drawFx('mujin_x', Math.min(2, Math.floor(k * 3)), x, f.wy, { rot: f.a, sx: 1.1, add: true });
+  } else if (f.k === 'cut') { // 늦게 터지는 베인 자국: 굵은 선 + 엇갈린 가는 선
+    drawNick(x, f.wy, f.a, 130, k, true); drawNick(x, f.wy, f.a + .5, 70, Math.min(1, k * 1.3), false);
+  } else if (f.k === 'nick') {
+    drawNick(x, f.wy, f.a, f.L, k, false);
   }
   ctx.restore();
 }
