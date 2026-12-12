@@ -1,0 +1,68 @@
+// 던전 브레이커 — 설정값 · 적 · 던전 · 난이도
+// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
+/* ───────── 설정값 (config.js 역할: 손맛은 여기 숫자로 조정) ───────── */
+const W = 960, H = 540;
+const CFG = {
+  floorTop: 312, floorBot: 462, gravity: 2300, depthTol: 24, comboReset: 1.8, PS: .8,
+  player: { speed: 220, runMul: 1.75, depthSpeed: 150, jumpV: 740, hp: 320, mp: 120, mpRegen: 8, dodgeCd: 0.55 }
+};
+let RW = 1500; // 지금 방의 가로 길이
+// 기술 표는 캐릭터마다 다르다 (아래 CHARS). 게임을 시작할 때 고른 캐릭터 것으로 바뀐다.
+let MOVES = {}, SK = {}, CH = null;
+// ai: 어떻게 움직이나 · look: 어떻게 생겼나 (고블린 뼈대를 옷·모자·무기만 바꿔 쓴다) · 디자인 단계에서 그림으로 바꿀 자리
+const P_GOB = { skin: '#6fae3f', sh: '#4c7f2a', hi: '#9ad35e', cloth: '#7a5230', clothS: '#553620' };
+const ETYPES = {
+  // 고블린 숲
+  gob:    { name: '고블린', ai: 'gob', hp: 130, speed: 90, r: .74, wind: .42, rec: .45, reach: 62, dmg: 9, gold: [20, 45], look: { pal: P_GOB, weapon: 'club' } },
+  sling:  { name: '투석 고블린', ai: 'sling', proj: 'rock', hp: 100, speed: 80, r: .7, wind: .5, rec: .6, keep: 270, dmg: 7, gold: [25, 50], look: { pal: { skin: '#7aa83e', sh: '#557a2a', hi: '#a2cc5c', cloth: '#6b4a2a', clothS: '#4a321c' }, hat: 'hood', weapon: 'sling' } },
+  boar:   { name: '멧돼지', ai: 'boar', draw: 'boar', hp: 170, speed: 75, r: .8, rec: .9, dmg: 14, charge: { speed: 560, dur: 1.3, prep: .6 }, gold: [30, 55] },
+  shield: { name: '방패병', ai: 'shield', guard: true, hp: 170, speed: 62, r: .76, wind: .5, rec: .5, reach: 58, dmg: 10, turn: .6, gold: [30, 55], look: { pal: { skin: '#5f9a44', sh: '#40702c', hi: '#84bf5c', cloth: '#6c7480', clothS: '#4a5058' }, hat: 'helm', armor: '#6c7480', shield: true } },
+  boss:   { name: '고블린 대장', boss: true, ai: 'boss', hp: 1200, speed: 78, r: 1.25, wind: .6, rec: .7, reach: 118, dmg: 22, slam: 28, charge: { speed: 640, dur: 1.0, prep: .55 }, gold: [400, 400],
+            moves: { leap: true, charge: true, summon: 'gob' }, look: { pal: { skin: '#4f8f33', sh: '#356322', hi: '#72b44a', cloth: '#5a3a22', clothS: '#3c2614' }, hat: 'horn', weapon: 'axe', cape: ['#6e1c16', '#9e2b22'], pauldron: true, skull: true } },
+  // 버려진 광산
+  miner:  { name: '광부 고블린', ai: 'gob', hp: 190, speed: 88, r: .76, wind: .45, rec: .45, reach: 68, dmg: 13, gold: [30, 60], look: { pal: { skin: '#7a9a48', sh: '#55702e', hi: '#a0c062', cloth: '#5a4a3a', clothS: '#3e3226' }, hat: 'miner', weapon: 'pick' } },
+  bomber: { name: '폭탄 고블린', ai: 'sling', proj: 'bomb', hp: 130, speed: 78, r: .72, wind: .6, rec: .7, keep: 300, dmg: 16, gold: [35, 65], look: { pal: { skin: '#8a9e3e', sh: '#62722a', hi: '#b2c45a', cloth: '#7a3a2a', clothS: '#55261c' }, hat: 'miner', weapon: 'bomb' } },
+  golem:  { name: '바위 골렘', ai: 'gob', draw: 'golem', armor: true, hp: 420, speed: 55, r: .95, wind: .75, rec: .7, reach: 82, dmg: 19, gold: [50, 80], look: { rock: '#7d7a72', rockS: '#56534d', rockH: '#a19d93', glow: '#7fe0ff' } },
+  rockking: { name: '골렘 왕', boss: true, ai: 'boss', draw: 'golem', armor: true, hp: 2100, speed: 62, r: 1.35, wind: .7, rec: .8, reach: 130, dmg: 28, slam: 34, gold: [700, 700],
+            moves: { leap: true, shock: 'both', rockfall: 4, summon: 'miner' }, shockRow: 'pound', look: { rock: '#6e6a74', rockS: '#4a4650', rockH: '#948fa0', glow: '#ff9a3a', crown: true } },
+  // 흑철 성채
+  knight: { name: '성채 기사', ai: 'shield', guard: true, hp: 300, speed: 66, r: .8, wind: .48, rec: .45, reach: 66, dmg: 17, turn: .45, gold: [45, 75], look: { pal: { skin: '#5a8a4a', sh: '#3e6432', hi: '#7cae62', cloth: '#3a3e4a', clothS: '#262a34' }, hat: 'knight', armor: '#4a4e5a', shield: true, weapon: 'sword' } },
+  archer: { name: '성채 궁수', ai: 'sling', proj: 'arrow', hp: 150, speed: 82, r: .72, wind: .55, rec: .55, keep: 330, dmg: 14, gold: [40, 70], look: { pal: { skin: '#6a9a4a', sh: '#4a7032', hi: '#8cbe62', cloth: '#3a4a3a', clothS: '#28342a' }, hat: 'hood', weapon: 'bow' } },
+  mage:   { name: '주술사', ai: 'mage', hp: 160, speed: 70, r: .74, wind: .7, rec: .8, keep: 320, dmg: 22, gold: [45, 80], look: { pal: { skin: '#6a9a5a', sh: '#4a7040', hi: '#8cbe7a', cloth: '#4a2a6a', clothS: '#321c4a' }, hat: 'wizard', weapon: 'staff' } },
+  darkknight: { name: '흑철 기사단장', boss: true, ai: 'boss', hp: 2700, speed: 84, r: 1.28, wind: .5, rec: .6, reach: 124, dmg: 30, slam: 34, charge: { speed: 720, dur: .9, prep: .5 }, gold: [1000, 1000],
+            moves: { leap: true, charge: true, shock: 'fwd', summon: 'knight' }, shockRow: 'wave', look: { pal: { skin: '#4a7a3a', sh: '#30562a', hi: '#68a052', cloth: '#22222c', clothS: '#16161e' }, hat: 'knight', armor: '#2e2e3a', weapon: 'greatsword', cape: ['#2a1440', '#4a2470'], pauldron: true } }
+};
+const isBoss = e => !!ETYPES[e.t].boss;
+/* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
+const DUNGEONS = [
+  { id: 'forest', name: '고블린 숲', boss: 'boss', gold: 1, rec: 0, tint: null, rooms: [
+    { id: 'r1', gx: 0, gy: 0, w: 1300, foes: [['gob', 560], ['gob', 760], ['gob', 980]] },
+    { id: 'r2', gx: 1, gy: 0, w: 1500, foes: [['gob', 420], ['gob', 720], ['sling', 1250], ['boar', 1050]] },
+    { id: 'r3', gx: 2, gy: 0, w: 1300, foes: [['sling', 260], ['shield', 640], ['shield', 860], ['sling', 1100]] },
+    { id: 'r4', gx: 1, gy: 1, w: 1400, foes: [['boar', 320], ['gob', 640], ['gob', 880], ['boar', 1150]] },
+    { id: 'r5', gx: 2, gy: 1, w: 1500, foes: [['sling', 220], ['shield', 560], ['boar', 900], ['gob', 1050], ['sling', 1300]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['boss', 1050]] }] },
+  { id: 'mine', name: '버려진 광산', boss: 'rockking', gold: 1.5, rec: 3, need: 'forest', tint: ['rgba(120,70,30,.55)', 'rgba(20,10,0,.25)'], rooms: [
+    { id: 'm1', gx: 0, gy: 0, w: 1300, foes: [['miner', 600], ['gob', 800], ['miner', 1000]] },
+    { id: 'm2', gx: 1, gy: 0, w: 1400, foes: [['miner', 450], ['bomber', 1200], ['bomber', 1000], ['golem', 800]] },
+    { id: 'm3', gx: 2, gy: 0, w: 1300, foes: [['golem', 500], ['golem', 900], ['bomber', 1150]] },
+    { id: 'm4', gx: 1, gy: 1, w: 1500, foes: [['golem', 600], ['miner', 400], ['miner', 900], ['sling', 1300]] },
+    { id: 'm5', gx: 2, gy: 1, w: 1400, foes: [['bomber', 260], ['golem', 700], ['miner', 950], ['boar', 1150], ['bomber', 1250]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['rockking', 1050]] }] },
+  { id: 'fort', name: '흑철 성채', boss: 'darkknight', gold: 2.2, rec: 6, need: 'mine', tint: ['rgba(70,60,120,.55)', 'rgba(10,0,30,.3)'], rooms: [
+    { id: 'f1', gx: 0, gy: 1, w: 1300, foes: [['knight', 650], ['archer', 1100], ['shield', 850]] },
+    { id: 'f2', gx: 1, gy: 1, w: 1500, foes: [['knight', 500], ['knight', 800], ['mage', 1250], ['archer', 1100]] },
+    { id: 'f3', gx: 1, gy: 0, w: 1300, foes: [['mage', 400], ['mage', 1100], ['knight', 750], ['boar', 950]] },
+    { id: 'f4', gx: 2, gy: 0, w: 1400, foes: [['archer', 300], ['archer', 1200], ['knight', 700], ['golem', 900]] },
+    { id: 'f5', gx: 2, gy: 1, w: 1500, foes: [['knight', 500], ['knight', 900], ['mage', 1200], ['archer', 300], ['mage', 1350]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['darkknight', 1050]] }] }
+];
+// 난이도: 적 체력 · 적 공격력 · 적 공격 빈도 · 골드
+const DIFFS = [
+  { id: 'n', name: '보통', hp: 1, dmg: 1, spd: 1, gold: 1, col: '#7fe08a' },
+  { id: 'h', name: '어려움', hp: 1.7, dmg: 1.5, spd: 1.25, gold: 1.7, col: '#ffb05a' },
+  { id: 'x', name: '지옥', hp: 2.6, dmg: 2.2, spd: 1.5, gold: 2.6, col: '#ff5a4a' }
+];
+let DUNGEON = DUNGEONS[0], DIFF = DIFFS[0];
+const DOOR_Y = (CFG.floorTop + CFG.floorBot) / 2;
+

@@ -1,0 +1,188 @@
+// 던전 브레이커 — 마을: 대장간 · 수련장 · 잡화점 · 던전 입구
+// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
+/* ───────── 마을: 대장간 · 수련장 · 잡화점 · 던전 입구 ───────── */
+const TOWN = { tab: 0, idx: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#9fffe0', cheer: 0, hammer: 0 };
+const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a']];
+function goTown() {
+  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0;
+  if (G && G.result && G.mode === 'clear') townSay(`클리어 보상 ${(G.gold + G.result.bonus).toLocaleString()} G를 받았어요`, '#ffd84a');
+  else if (G && G.gold) townSay(`주운 골드 ${G.gold.toLocaleString()} G를 챙겼어요`, '#ffd84a');
+  G = null;
+}
+function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
+function townItems() {
+  const s = slot();
+  if (TOWN.tab === 0) return ['wpn', 'arm'].map(k => {
+    const n = s[k], w = k === 'wpn';
+    return { name: w ? '무기 강화' : '갑옷 강화', lv: '+' + n, max: n >= 10, cost: gearCost(n, k),
+      desc: n >= 10 ? (w ? `공격력 +${8 * n}% (최대)` : `최대 HP +${5 * n}% · 받는 피해 -${3 * n}% (최대)`)
+        : w ? `공격력 +${8 * n}% → +${8 * (n + 1)}%` : `최대 HP +${5 * n}% → +${5 * (n + 1)}% · 받는 피해 -${3 * n}% → -${3 * (n + 1)}%`,
+      buy() { s[k]++; TOWN.hammer = .5; return `${w ? '무기' : '갑옷'} +${s[k]} 강화 성공!`; } };
+  });
+  if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
+    const m = MOVES[SK[k]], lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
+    const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
+    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0,
+      desc: dm + (lv >= 5 ? `쿨타임 ${cd(lv)}초 (최대)` : `쿨타임 ${cd(lv)} → ${cd(lv + 1)}초`),
+      buy() { s.sk[k]++; return `${m.name} Lv${s.sk[k]}!`; } };
+  });
+  if (TOWN.tab === 2) return ['hp', 'mp'].map(t => {
+    const P = POT[t];
+    return { name: `${P.key}  ${P.name}`, pot: t, lv: `${s.pot[t]} / ${P.max}`, max: s.pot[t] >= P.max, cost: P.price,
+      desc: `던전에서 ${P.key} 키 · 최대 ${t === 'hp' ? 'HP' : 'MP'}의 ${Math.round(P.heal * 100)}% 회복`,
+      buy() { s.pot[t]++; return `${P.name}을 샀어요`; } };
+  });
+  const f = DIFFS[TOWN.diff];
+  return [...DUNGEONS.map((D, i) => {
+    const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
+    return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 강화 +${D.rec + TOWN.diff * 2}   ·   ${rec}` };
+  }), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `적 체력 ×${f.hp} · 공격력 ×${f.dmg} · 골드 ×${f.gold}   (Z로 바꾸기)` }];
+}
+function townBuy() {
+  const it = townItems()[TOWN.idx]; if (!it) return;
+  if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
+  if (it.go) {
+    const lk = lockReason(slot(), DUNGEONS[it.dg], TOWN.diff);
+    if (lk) { townSay(lk, '#ff8a7a'); sfx('deny'); return; }
+    TOWN.dg = it.dg; sfx('door'); newGame(); return;
+  }
+  const s = slot();
+  if (it.max) { townSay('이미 최대예요', '#ffb05a'); sfx('deny'); return; }
+  if (s.gold < it.cost) { townSay(`골드가 ${(it.cost - s.gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
+  s.gold -= it.cost; const m = it.buy(); writeSave();
+  townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
+}
+function townInput(dt) {
+  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt);
+  if (pressed.has('left') || pressed.has('right')) { TOWN.tab = (TOWN.tab + (pressed.has('left') ? 3 : 1)) % 4; TOWN.idx = 0; sfx('coin'); }
+  const n = townItems().length;
+  if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
+  if (pressed.has('down')) TOWN.idx = (TOWN.idx + 1) % n;
+  if (pressed.has('atk') || pressed.has('start')) townBuy();
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) scene = 'title';
+}
+const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
+function townClick(lx, ly) {
+  for (let i = 0; i < 4; i++) { const x = TP.x + i * TP.w / 4; if (lx >= x && lx < x + TP.w / 4 && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) { TOWN.tab = i; TOWN.idx = 0; sfx('coin'); } return; } }
+  const items = townItems();
+  for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (TP.itemH + TP.gap); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + TP.itemH) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
+  if (ly > 500 && lx < 220) scene = 'title';
+}
+// 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
+const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(bgImg);
+// 간판 자리 (그림 픽셀): [가운데 x, 가운데 y, 너비]
+const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
+const townRect = i => { const im = TOWN_IMG[i], w = im.width / SC, h = im.height / SC; return { x: 240 - w / 2, y: 414 - h, w, h }; };
+function drawTownWorld(t) {
+  const bx = 240, by = 318, tab = TOWN.tab, im = TOWN_IMG[tab];
+  if (im.complete && im.naturalWidth) {
+    ctx.fillStyle = 'rgba(6,16,20,.42)'; ctx.fillRect(0, 0, W, H);
+    const r = townRect(tab), gl = ctx.createRadialGradient(bx, by - 40, 20, bx, by - 40, 260);
+    gl.addColorStop(0, 'rgba(255,190,110,.20)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gl; ctx.fillRect(bx - 280, by - 320, 560, 480);
+    ell(bx, r.y + r.h - 4, r.w * .48, 12, 'rgba(0,0,0,.35)');
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(r.x * SC) / SC, Math.round(r.y * SC) / SC, r.w, r.h); ctx.restore();
+    if (tab === 0 && TOWN.hammer > 0) for (let i = 0; i < 4; i++) circ(r.x + 120 / SC + rand(-14, 14), r.y + 124 / SC - rand(0, 26), 2, '#ffd27a');
+    drawTownHero(t, tab); return;
+  }
+  ctx.fillStyle = 'rgba(6,20,18,.35)'; ctx.fillRect(0, 0, W, H);
+  // 바닥 길
+  ctx.fillStyle = 'rgba(40,34,26,.55)'; ctx.fillRect(0, by - 4, 480, 150);
+  for (let i = 0; i < 9; i++) rr(10 + i * 54 + (i % 2) * 12, by + 30 + (i % 3) * 34, 34, 10, 3, 'rgba(90,78,58,.45)');
+  const glow = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (tab < 3) {
+    const roof = ['#6a2a1e', '#2a4a6a', '#2f5a34'][tab], wall = '#3b2c22';
+    rr(bx - 150, by - 160, 300, 160, 3, wall);
+    for (let i = 0; i < 7; i++) ctx.fillStyle = 'rgba(0,0,0,.18)', ctx.fillRect(bx - 150, by - 150 + i * 22, 300, 2);
+    rr(bx - 160, by - 6, 320, 8, 2, '#2a1f18');
+    poly(roof, [[bx - 175, by - 156], [bx, by - 236], [bx + 175, by - 156]]);
+    poly('rgba(0,0,0,.25)', [[bx - 175, by - 156], [bx + 175, by - 156], [bx + 165, by - 146], [bx - 165, by - 146]]);
+    rr(bx - 26, by - 86, 52, 86, 4, '#1c140f'); rr(bx - 22, by - 82, 44, 82, 3, '#4a3424'); circ(bx + 12, by - 40, 3, '#c9a25a');
+    for (const wx of [bx - 100, bx + 70]) { const f = .8 + .2 * Math.sin(t * 3 + wx); glow(wx + 15, by - 92, 70, .25 * f); rr(wx, by - 112, 30, 36, 3, '#1c140f'); rr(wx + 3, by - 109, 24, 30, 2, `rgba(255,${190 + 30 * f | 0},110,1)`); ctx.fillStyle = '#1c140f'; ctx.fillRect(wx + 14, by - 109, 2, 30); ctx.fillRect(wx + 3, by - 95, 24, 2); }
+    rr(bx - 70, by - 196, 140, 32, 5, '#2a1f18'); rr(bx - 66, by - 192, 132, 24, 4, '#6b4a2e');
+    if (tab === 0) {
+      rr(bx + 92, by - 270, 30, 90, 2, '#2e2a28');
+      for (let i = 0; i < 5; i++) { const k = (t * .35 + i / 5) % 1; ctx.fillStyle = `rgba(150,150,150,${.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(bx + 107 + Math.sin(k * 6 + i) * 10, by - 276 - k * 120, 10 + k * 22, 0, 7); ctx.fill(); }
+      const f = .7 + .3 * Math.sin(t * 11) * Math.sin(t * 7); glow(bx - 170, by + 60, 120, .35 * f + TOWN.hammer * .5);
+      poly('#2b2b30', [[bx - 200, by + 40], [bx - 140, by + 40], [bx - 150, by + 52], [bx - 190, by + 52]]); rr(bx - 182, by + 52, 24, 26, 2, '#232328'); rr(bx - 196, by + 76, 52, 8, 2, '#232328');
+      if (TOWN.hammer > 0) for (let i = 0; i < 3; i++) circ(bx - 170 + rand(-20, 20), by + 30 - rand(0, 30), 2, '#ffd27a');
+    } else if (tab === 1) {
+      rr(bx - 174, by + 6, 8, 80, 2, '#5a3d24'); rr(bx - 196, by + 26, 52, 7, 2, '#5a3d24'); circ(bx - 170, by - 4, 14, '#7a5a34'); rr(bx - 182, by + 36, 24, 34, 4, '#8a6a3e');
+      ctx.strokeStyle = '#b0302a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx - 182, by + 44); ctx.lineTo(bx - 158, by + 60); ctx.stroke();
+      for (const sx of [-130, 130]) { rr(bx + sx - 3, by - 150, 6, 120, 2, '#3a2a1e'); poly('#2a4a8a', [[bx + sx + 3, by - 146], [bx + sx + 40, by - 140 + Math.sin(t * 2 + sx) * 3], [bx + sx + 3, by - 104]]); }
+    } else {
+      for (let i = 0; i < 8; i++) poly(i % 2 ? '#e8dcc0' : '#2f7a3a', [[bx - 160 + i * 40, by - 150], [bx - 120 + i * 40, by - 150], [bx - 116 + i * 40, by - 124], [bx - 164 + i * 40, by - 124]]);
+      rr(bx - 205, by + 40, 70, 40, 3, '#5a3d24'); rr(bx - 209, by + 36, 78, 8, 2, '#6b4a2e');
+      [['#ff5a4a', -195], ['#4aa8ff', -175], ['#ff5a4a', -155]].forEach(([c, dx]) => { circ(bx + dx, by + 28, 7, '#d8e8f0'); circ(bx + dx, by + 29, 5.5, c); rr(bx + dx - 2, by + 16, 4, 6, 1, '#c9a25a'); });
+    }
+    for (const lx of [bx - 190, bx + 190]) { const f = .8 + .2 * Math.sin(t * 9 + lx); rr(lx - 2, by - 130, 4, 130, 1, '#2a1f18'); glow(lx, by - 136, 90, .35 * f); rr(lx - 7, by - 146, 14, 16, 3, '#2a1f18'); rr(lx - 5, by - 144, 10, 12, 2, '#ffcf6a'); }
+  } else {
+    // 던전 입구: 나무 아치와 횃불
+    const gx = 240;
+    rr(gx - 140, by - 200, 30, 220, 3, '#3a2a1e'); rr(gx + 110, by - 200, 30, 220, 3, '#3a2a1e');
+    rr(gx - 160, by - 220, 320, 34, 4, '#2a1f18'); rr(gx - 152, by - 214, 304, 22, 3, '#5a3d24');
+    const g = ctx.createLinearGradient(0, by - 186, 0, by + 20); g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = g; ctx.fillRect(gx - 110, by - 186, 220, 206);
+    for (let i = 0; i < 6; i++) { const ex = gx - 80 + hash(i) * 160, ey = by - 120 + hash(i + 9) * 80, b = Math.sin(t * 2 + i * 3) > .6; if (b) { circ(ex, ey, 2, '#ffde5a'); circ(ex + 8, ey, 2, '#ffde5a'); } }
+    for (const lx of [gx - 170, gx + 170]) { const f = .75 + .25 * Math.sin(t * 13 + lx) * Math.sin(t * 5); glow(lx, by - 120, 120, .45 * f); rr(lx - 4, by - 110, 8, 110, 2, '#2a1f18'); poly('#ff9a2a', [[lx - 9, by - 112], [lx, by - 138 - 6 * f], [lx + 9, by - 112]]); poly('#ffe27a', [[lx - 4, by - 112], [lx, by - 126 - 4 * f], [lx + 4, by - 112]]); }
+  }
+  drawTownHero(t, tab);
+}
+function drawTownHero(t, tab) {
+  const id = CH.id, hx = tab === 3 ? 240 : 425, hy = 318 + 112;
+  ell(hx, hy, 30, 7, 'rgba(0,0,0,.4)');
+  if (imgReady(id)) {
+    const rows = SHEETS[id], f = TOWN.cheer > 0 && rows.victory ? ['victory', clamp(Math.floor((.9 - TOWN.cheer) / .9 * rows.victory.length * 1.4), 0, rows.victory.length - 1)] : ['idle', Math.floor(t * 8) % rows.idle.length];
+    drawHeroSprite(id, f, hx, hy, tab === 3 ? 1 : -1, 1, false);
+  }
+}
+// 마을 글자·메뉴 (선명한 해상도)
+function drawTown(t) {
+  const s = slot(), items = townItems();
+  // 왼쪽 위: 캐릭터 정보
+  ctx.textAlign = 'left'; bigText(`${CH.name}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(CH.name).width;
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = CH.color; ctx.fillText(CH.job, 36 + nw, 46);
+  ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
+  const st = [`공격력 ×${atkMul().toFixed(2)}  (무기 +${s.wpn})`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${3 * s.arm}%  (갑옷 +${s.arm})`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개`];
+  st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
+  // 간판
+  const sign = TOWN.tab < 3 ? TABS[TOWN.tab][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[TOWN.tab];
+  ctx.textAlign = 'center';
+  if (tim.complete && tim.naturalWidth) {
+    const r = townRect(TOWN.tab), [sx, sy, sw] = TOWN_SIGN[TOWN.tab], fs = Math.min(18, sw / SC / (sign.length * 1.08));
+    ctx.font = `bold ${fs}px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a0e'; ctx.strokeText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36); ctx.fillStyle = '#ffe9c4'; ctx.fillText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36);
+  } else if (TOWN.tab < 3) bigText(sign, 240, 318 - 173, 20, '#ffe9c4', '#2a1f18');
+  else bigText(sign, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18');
+  // 오른쪽: 메뉴
+  ctx.textAlign = 'right'; bigText(`${s.gold.toLocaleString()} G`, TP.x + TP.w, 52, 24, '#ffd84a');
+  rr(TP.x - 8, TP.y - 8, TP.w + 16, 392, 12, 'rgba(3,10,8,.82)');
+  TABS.forEach(([nm, c], i) => {
+    const x = TP.x + i * TP.w / 4, on = i === TOWN.tab;
+    rr(x + 2, TP.y, TP.w / 4 - 4, TP.tabH, 8, on ? 'rgba(40,64,56,.95)' : 'rgba(14,26,22,.9)');
+    if (on) { ctx.fillStyle = c; ctx.fillRect(x + 10, TP.y + TP.tabH - 4, TP.w / 4 - 20, 3); }
+    ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#8fa39a'; ctx.fillText(nm, x + TP.w / 8, TP.y + 27);
+  });
+  items.forEach((it, i) => {
+    const y = TP.itemY + i * (TP.itemH + TP.gap), on = i === TOWN.idx, poor = !it.go && !it.max && s.gold < it.cost;
+    rr(TP.x, y, TP.w, TP.itemH, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
+    if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, TP.itemH - 2); }
+    let tx = TP.x + 16;
+    if (it.icon) { rr(TP.x + 10, y + 9, 46, 46, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 33, y + 32); ctx.scale(.8, .8); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + 68; }
+    if (it.pot) { rr(TP.x + 10, y + 9, 46, 46, 7, '#2a2318'); potionIcon(TP.x + 33, y + 34, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); tx = TP.x + 68; }
+    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#fff1dc'; ctx.fillText(it.name, tx, y + 27);
+    if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + 27); }
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + 50);
+    ctx.textAlign = 'right'; ctx.font = `bold 16px ${FONT}`;
+    if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + 27); }
+    else if (it.go) { ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .5; ctx.fillStyle = '#ffb05a'; ctx.fillText('Enter ▶', TP.x + TP.w - 14, y + 27); ctx.globalAlpha = 1; }
+    else if (it.diffRow) { ctx.fillStyle = it.lvCol; ctx.fillText('◀ ▶', TP.x + TP.w - 14, y + 27); }
+    else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + 27); }
+    else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + 27); }
+  });
+  if (TOWN.msgT > 0) {
+    ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
+    bigText(TOWN.msg, TP.x + TP.w / 2, 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+  }
+  ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
+  const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2, 514); ctx.fillText(help, W / 2, 514);
+}
+

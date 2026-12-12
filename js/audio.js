@@ -1,0 +1,56 @@
+// 던전 브레이커 — 소리 (Web Audio 합성) · 입력
+// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
+/* ───────── 소리 (Web Audio로 직접 합성) ───────── */
+let AC = null, soundOn = true, NB = null;
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { AC = null; }
+}
+function noise(dur, f, type, g) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(), t = AC.currentTime; s.buffer = NB; fl.type = type; fl.frequency.value = f; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(AC.destination); s.start(t); s.stop(t + dur); }
+function tone(f0, f1, dur, type, g, delay) { const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (delay || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur); }
+function sfx(k) {
+  if (!AC || !soundOn) return;
+  try {
+    if (k === 'swing') noise(.09, 2600, 'highpass', .07);
+    else if (k === 'hit') { noise(.07, 1700, 'bandpass', .4); tone(190, 60, .08, 'square', .1); }
+    else if (k === 'heavy') { noise(.15, 900, 'lowpass', .55); tone(130, 40, .18, 'sine', .45); }
+    else if (k === 'hurt') tone(320, 110, .16, 'sawtooth', .12);
+    else if (k === 'jump') tone(320, 520, .08, 'sine', .06);
+    else if (k === 'wave') { noise(.25, 3200, 'bandpass', .14); tone(620, 980, .2, 'sine', .05); }
+    else if (k === 'thud') tone(95, 40, .12, 'sine', .3);
+    else if (k === 'roar') { tone(120, 70, .8, 'sawtooth', .14); noise(.6, 400, 'lowpass', .2); }
+    else if (k === 'dodge') noise(.1, 4200, 'highpass', .06);
+    else if (k === 'draw') tone(170, 240, .12, 'triangle', .05);
+    else if (k === 'shoot') { noise(.07, 3200, 'highpass', .1); tone(520, 260, .07, 'triangle', .06); }
+    else if (k === 'flash') { noise(.28, 5200, 'highpass', .2); tone(1500, 300, .25, 'sine', .07); }
+    else if (k === 'deny') tone(160, 150, .07, 'square', .05);
+    else if (k === 'coin') { tone(1320, 1320, .06, 'square', .04); tone(1760, 1760, .1, 'square', .04, .06); }
+    else if (k === 'potion') { tone(500, 900, .18, 'sine', .1); }
+    else if (k === 'block') { tone(1100, 800, .09, 'square', .07); noise(.06, 5000, 'highpass', .12); }
+    else if (k === 'charge') { noise(.5, 300, 'lowpass', .3); tone(90, 160, .4, 'sawtooth', .08); }
+    else if (k === 'door') { noise(.35, 600, 'lowpass', .25); tone(200, 120, .3, 'triangle', .08); }
+    else if (k === 'open') { [392, 523, 659].forEach((f, i) => tone(f, f, .16, 'triangle', .09, i * .08)); }
+    else if (k === 'clear') { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .22, 'triangle', .12, i * .11)); }
+  } catch (e) {}
+}
+
+/* ───────── 입력 ───────── */
+const keys = new Set(), pressed = new Set();
+const MAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'atk', KeyX: 'jump', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', Space: 'dodge', KeyR: 'restart', Enter: 'start', KeyT: 'slow', KeyP: 'pause', Escape: 'pause', KeyC: 'char', KeyQ: 'Q', KeyW: 'W', KeyV: 'awk' };
+let slowMo = false;
+let lastTap = { k: '', t: 0 }, runReq = 0;
+addEventListener('keydown', e => {
+  const k = MAP[e.code]; if (!k) return; e.preventDefault();
+  if (!keys.has(k)) {
+    pressed.add(k);
+    if (k === 'left' || k === 'right') { const now = performance.now(); if (lastTap.k === k && now - lastTap.t < 260) runReq = k === 'right' ? 1 : -1; lastTap = { k, t: now }; }
+  }
+  keys.add(k); audioInit();
+});
+addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { keys.delete(k); e.preventDefault(); } });
+let hasFocus = document.hasFocus();
+addEventListener('blur', () => { keys.clear(); hasFocus = false; });
+addEventListener('focus', () => { hasFocus = true; });
+const axisX = () => (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+const axisY = () => (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
+
