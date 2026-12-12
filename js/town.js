@@ -215,7 +215,7 @@ const gCell = i => i < 5 ? { x: GL.eqX + i * (GL.eqS + GL.eqG), y: GL.eqY, s: GL
 const gAt = i => { const sl = slot(); return i < 5 ? sl.eq[GSLOTS[i]] : sl.bag[i - 5]; };
 // 아래쪽 버튼 (왼쪽 카드 밑)
 const GBTN = [{ k: 'use', x: 24, w: 140 }, { k: 'lock', x: 172, w: 120 }, { k: 'sell', x: 300, w: 164 }].map(b => ({ ...b, y: 430, h: 34 }));
-const gScore = g => g ? g.r * 10 + g.lv : -1;
+const gScore = g => g ? R_SCORE[g.r] * 10 + g.lv : -1;
 function gearUse() {
   const sl = slot(), i = TOWN.gc, it = gAt(i);
   if (!it) { sfx('deny'); return; }
@@ -256,7 +256,6 @@ function gearClick(lx, ly) {
   return false;
 }
 // 한 장비의 능력치 표 { 옵션: 값 }
-function gearMap(g) { const m = {}; if (!g) return m; m[GSLOT[g.s].base] = g.b; for (const [k, v] of g.o) m[k] = (m[k] || 0) + v; return m; }
 function gearSlotBox(g, r, on, t, empty) {
   rr(r.x, r.y, r.s, r.s, 8, on ? 'rgba(40,66,58,.98)' : 'rgba(14,26,22,.95)');
   if (g) {
@@ -275,26 +274,56 @@ function gearCard(g, x, y, w, h, title, cmp) {
   if (!g) { ctx.font = `14px ${FONT}`; ctx.fillStyle = '#6f8580'; ctx.fillText('비어 있어요', x + 12, y + 46); return; }
   const R = RARITY[g.r], two = !cmp && w > 300;
   ctx.strokeStyle = R.col; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  if (h < 80) {   // 짧은 카드: 이름 한 줄 + 능력치 한 줄
+    rr(x + 10, y + 24, 28, 28, 6, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 24, y + 38, .55, R.col, g.ch);
+    ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 46, y + 36);
+    const nw = ctx.measureText(g.n).width; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3';
+    ctx.fillText(`${R.name} · Lv${g.lv}${g.u ? ' · ★' + UNIQ[g.u].name : ''}${g.set ? ' · ◆' + SETS[g.set].name : ''}`, x + 54 + nw, y + 36);
+    const tx = gearLines(g).join('  ·  '); let fs = 12; do { ctx.font = `${fs}px ${FONT}`; } while (ctx.measureText(tx).width > w - 56 && --fs > 9);
+    ctx.fillStyle = '#e8efe9'; ctx.fillText(tx, x + 46, y + 52); return;
+  }
   rr(x + 10, y + 26, 42, 42, 8, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 31, y + 47, .8, R.col, g.ch);
   ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 62, y + 44);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(`${R.name} · ${GSLOT[g.s].name} · Lv${g.lv} (${TIER_NAME[tierOf(g.lv)]})${g.lk ? ' · 잠김' : ''}`, x + 62, y + 62);
-  const L = gearLines(g); if (g.r === 3) L.push('고유 효과: 다음 업데이트에서 열려요');
+  const L = gearLines(g), nL = L.length;
   L.forEach((ln, i) => {
     const col = two ? i % 2 : 0, row = two ? Math.floor(i / 2) : i;
-    ctx.font = `${i ? '' : 'bold '}13px ${FONT}`; ctx.fillStyle = i === 0 ? '#ffe9c4' : g.r === 3 && i === L.length - 1 ? '#c9a070' : '#e8efe9';
-    ctx.fillText((i ? '· ' : '') + ln, x + 14 + col * (w / 2), y + 90 + row * 18);
+    ctx.font = `${i ? '' : 'bold '}13px ${FONT}`; ctx.fillStyle = i === 0 ? '#ffe9c4' : '#e8efe9';
+    ctx.fillText((i ? '· ' : '') + ln, x + 14 + col * (w / 2), y + 88 + row * 17);
   });
+  // 고유 효과 · 세트 효과는 줄 전체를 쓴다
+  let ey = y + 88 + (two ? Math.ceil(nL / 2) : nL) * 17 + 3;
+  const tw = cmp ? w / 2 - 20 : w - 28;
+  // 띄어쓰기 단위로 줄 바꾸기
+  const wrap = (txt, col, f) => { ctx.font = f; ctx.fillStyle = col; let ln = ''; for (const wd of txt.split(' ')) { const t2 = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t2).width > tw) { ctx.fillText(ln, x + 14, ey); ey += 16; ln = '   ' + wd; } else ln = t2; } if (ln) { ctx.fillText(ln, x + 14, ey); ey += 16; } };
+  if (g.u) wrap(`★ ${UNIQ[g.u].name}: ${UNIQ[g.u].txt}`, '#ffc46a', `bold 12px ${FONT}`);
+  if (g.set) {
+    const S = SETS[g.set], n = gearStats(slot()).sets[g.set] || 0;
+    wrap(`◆ ${S.name} 세트 (${n}/5 착용)`, '#5ae07a', `bold 12px ${FONT}`);
+    wrap(`2세트: ${S.b2}`, n >= 2 ? '#bfffd0' : '#6f8580', `12px ${FONT}`);
+    wrap(`4세트: ${S.b4}`, n >= 4 ? '#bfffd0' : '#6f8580', `12px ${FONT}`);
+  }
   if (cmp) {
-    const a = gearMap(g), b = gearMap(cmp.g), ks = OPT_KEYS.filter(k => (a[k] || 0) !== (b[k] || 0)), cx = x + w / 2 + 14;
+    // 바꾼 뒤 전체 능력치 (세트 개수 · 상한까지 반영)를 지금과 비교
+    const sl = slot(), a = gearStats({ eq: { ...sl.eq, [g.s]: g } }), b = gearStats(sl), cx = x + w / 2 + 14, rows = [], st = [];
+    const tier = n => n >= 4 ? 4 : n >= 2 ? 2 : 0;
+    for (const k of SET_KEYS) { const ta = tier(a.sets[k] || 0), tb = tier(b.sets[k] || 0); if (ta !== tb) rows.push([ta > tb, ta > tb ? `◆ ${SETS[k].name} ${ta}세트 켜짐` : `◆ ${SETS[k].name} ${tb}세트 꺼짐`]); }
+    for (const u of a.ux) if (!b.ux.includes(u)) rows.push([true, `★ ${UNIQ[u].name} 얻음`]);
+    for (const u of b.ux) if (!a.ux.includes(u)) rows.push([false, `★ ${UNIQ[u].name} 잃음`]);
+    for (const k of OPT_KEYS) { const d = a[k] - b[k]; if (d) rows.push([d > 0, `${d > 0 ? '▲' : '▼'} ${GOPT[k].name} ${Math.abs(d)}${GOPT[k].unit}`]); }
     ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#8fa39a'; ctx.fillText(cmp.g ? '바꾸면' : '끼면', cx, y + 90);
-    ks.slice(0, 7).forEach((k, i) => { const d = (a[k] || 0) - (b[k] || 0); ctx.font = `13px ${FONT}`; ctx.fillStyle = d > 0 ? '#7dff8a' : '#ff7a6a'; ctx.fillText(`${d > 0 ? '▲' : '▼'} ${GOPT[k].name} ${Math.abs(d)}${GOPT[k].unit}`, cx, y + 108 + i * 17); });
-    if (!ks.length) { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText('달라지는 게 없어요', cx, y + 108); }
+    const lim = Math.floor((h - 112) / 16);
+    rows.slice(0, lim).forEach(([up, tx], i) => { ctx.font = `${tx[0] === '▲' || tx[0] === '▼' ? '' : 'bold '}13px ${FONT}`; ctx.fillStyle = up ? '#7dff8a' : '#ff7a6a'; ctx.fillText(tx, cx, y + 108 + i * 16); });
+    if (rows.length > lim) { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa39a'; ctx.fillText(`외 ${rows.length - lim}개`, cx, y + 108 + lim * 16); }
+    if (!rows.length) { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText('달라지는 게 없어요', cx, y + 108); }
   }
 }
 function drawGearTab(t) {
   const sl = slot(), cur = gAt(TOWN.gc), inBag = TOWN.gc >= 5;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   ctx.fillText('착용', TP.x + 4, GL.eqY - 8);
+  const gsNow = gearStats(sl), setTxt = Object.entries(gsNow.sets).filter(([, n]) => n >= 2).map(([k, n]) => `${SETS[k].name} ${n >= 4 ? 4 : 2}세트`).concat(gsNow.ux.map(u => '★' + UNIQ[u].name)).join(' · ');
+  if (setTxt) { ctx.textAlign = 'right'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#5ae07a'; ctx.fillText(setTxt, TP.x + TP.w - 4, GL.eqY - 8); }
   GSLOTS.forEach((k, i) => gearSlotBox(sl.eq[k], gCell(i), TOWN.gc === i, t, GSLOT[k].name));
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = sl.bag.length >= BAG_MAX ? '#ff8a7a' : '#cfe0d8';
   ctx.fillText(`가방 ${sl.bag.length} / ${BAG_MAX}`, TP.x + 4, GL.bagY - 10);
@@ -304,8 +333,8 @@ function drawGearTab(t) {
   }
   // 왼쪽: 고른 장비 카드 + 지금 낀 장비 카드
   const eqd = cur ? sl.eq[cur.s] : null;
-  gearCard(cur, 20, 124, 444, 176, inBag ? '고른 장비' : '낀 장비', inBag ? { g: eqd } : null);
-  gearCard(inBag ? eqd : null, 20, 306, 444, 118, inBag && cur ? `지금 낀 ${GSLOT[cur.s].name}` : '지금 낀 장비 (가방에서 고르면 비교해요)');
+  gearCard(cur, 20, 124, 444, 236, inBag ? '고른 장비' : '낀 장비', inBag ? { g: eqd } : null);
+  gearCard(inBag ? eqd : null, 20, 366, 444, 58, inBag && cur ? `지금 낀 ${GSLOT[cur.s].name}` : '지금 낀 장비 (가방에서 고르면 비교해요)');
   const lbl = { use: inBag ? 'Z 장착' : 'Z 벗기', lock: cur && cur.lk ? 'A 잠금 풀기' : 'A 잠금', sell: cur && inBag ? `S 팔기 +${gearPrice(cur)} G` : 'S 팔기' };
   for (const b of GBTN) {
     const off = !cur || (b.k === 'sell' && (!inBag || cur.lk));

@@ -18,8 +18,31 @@ const RARITY = [
   { name: '일반', col: '#d6d6d6', opts: 0, pre: ['낡은', '평범한'], price: 20 },
   { name: '희귀', col: '#5aa8ff', opts: 2, pre: ['단단한', '날렵한'], price: 60 },
   { name: '영웅', col: '#c77dff', opts: 3, pre: ['영웅의', '빛나는'], price: 150 },
-  { name: '전설', col: '#ffa53a', opts: 3, pre: ['전설의', '태고의'], price: 400 }
+  { name: '전설', col: '#ffa53a', opts: 3, pre: ['전설의', '태고의'], price: 400 },
+  { name: '세트', col: '#5ae07a', opts: 3, pre: [], price: 250 }
 ];
+// 좋은 순서 (가방 ▲ 표시용): 일반 < 희귀 < 영웅 < 세트 < 전설
+const R_SCORE = [0, 1, 2, 4, 3];
+/* ───────── 전설 고유 효과 (같은 효과는 겹치지 않아요) ───────── */
+const UNIQ = {
+  vamp:   { name: '피의 갈증', txt: '치명타가 터지면 최대 HP 1.5% 회복' },
+  mana:   { name: '마나 순환', txt: '스킬이 처음 맞을 때마다 MP 6 회복' },
+  exec:   { name: '처형인',    txt: 'HP 30% 아래인 적에게 피해 +25%' },
+  sky:    { name: '하늘 사냥', txt: '공중에 뜬 적에게 치명타 확률 +20%' },
+  flow:   { name: '끊김 없는 흐름', txt: '연계에 성공하면 다른 스킬 쿨타임 1초 감소' },
+  mirage: { name: '신기루',    txt: '저스트 회피 강화가 4초 · 피해 +50%로' },
+  brew:   { name: '독한 물약', txt: '물약을 마시면 5초 동안 피해 +20%' },
+  thorn:  { name: '가시 갑주', txt: '맞으면 주변 적에게 반격 피해' }
+};
+const UNIQ_KEYS = Object.keys(UNIQ);
+/* ───────── 세트 3종: 던전마다 하나씩 (보스 · 클리어 상자에서) ───────── */
+const SETS = {
+  gale:  { name: '질풍', dg: 'forest', b2: '이동 속도 +8% · 회피 쿨타임 -20%', b4: '회피한 뒤 2초 동안 스킬 피해 +25%', st2: { spd: 8 } },
+  wall:  { name: '철벽', dg: 'mine',   b2: '받는 피해 감소 +8%',              b4: 'HP 50% 아래면 받는 피해 -20% · 피해 +15%', st2: { def: 8 } },
+  chain: { name: '연격', dg: 'fort',   b2: '치명타 확률 +8%',                 b4: '연계 피해 보너스가 두 배 (최대 +60%)', st2: { crit: 8 } }
+};
+const SET_KEYS = Object.keys(SETS);
+const setOfDungeon = () => { const D = typeof DUNGEON !== 'undefined' && DUNGEON; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
 /* ───────── 옵션 ───────── */
 // 단계 Ⅰ (아이템 Lv1~3) · Ⅱ (Lv4~6) · Ⅲ (Lv7~9): [최소, 최대]
 const GOPT = {
@@ -57,12 +80,16 @@ function makeGear(lv, r, ch, s) {
     const k = keys.splice(Math.floor(Math.random() * keys.length), 1)[0], [a, b] = GOPT[k].t[ti];
     o.push([k, Math.round(a + (b - a) * (good + Math.random() * (1 - good)))]);
   }
-  const b = Math.round(GSLOT[s].bv(lv) * (r === 3 ? 1.25 : r === 2 ? 1.12 : 1));
-  const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(2, ti)];
-  return { id: ++GUID, s, r, lv, b, o, ch, lk: false, n: `${pick(RARITY[r].pre)} ${base}` };
+  const b = Math.round(GSLOT[s].bv(lv) * (r === 3 ? 1.25 : r >= 2 ? 1.12 : 1));
+  const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(2, ti)], g = { id: ++GUID, s, r, lv, b, o, ch, lk: false };
+  if (r === 3) g.u = pick(UNIQ_KEYS);
+  if (r === 4) g.set = setOfDungeon();
+  g.n = r === 4 ? `${SETS[g.set].name}의 ${base}` : `${pick(RARITY[r].pre)} ${base}`;
+  return g;
 }
 // 등급 굴리기: [일반, 희귀, 영웅, 전설] 무게
-const DROP_W = { mob: [55, 33, 10, 2], boss: [0, 0, 85, 15] };
+// [일반, 희귀, 영웅, 전설, 세트]
+const DROP_W = { mob: [55, 33, 10, 1.5, 0.5], boss: [0, 0, 62, 13, 25] };
 function rollRarity(w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0; }
 // 85%는 지금 캐릭터 것, 15%는 다른 동료 것 (그 동료 가방으로 간다)
 const dropOwner = () => Math.random() < .85 ? CH.id : pick(ORDER.filter(id => id !== CH.id));
@@ -70,11 +97,16 @@ const dropOwner = () => Math.random() < .85 ? CH.id : pick(ORDER.filter(id => id
 function gearStats(sl) {
   const s = {}; for (const k of OPT_KEYS) s[k] = 0;
   for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it) continue; s[GSLOT[k].base] += it.b; for (const [ok, v] of it.o) s[ok] += v; }
+  // 세트 개수 · 2세트 능력치 · 고유 효과
+  s.sets = {}; s.ux = [];
+  for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it) continue; if (it.set) s.sets[it.set] = (s.sets[it.set] || 0) + 1; if (it.u && !s.ux.includes(it.u)) s.ux.push(it.u); }
+  for (const k in s.sets) if (s.sets[k] >= 2) for (const [ok, v] of Object.entries(SETS[k].st2)) s[ok] += v;
   for (const k in GCAP) s[k] = Math.min(GCAP[k], s[k]);
   return s;
 }
 // 게임 중엔 시작할 때 한 번 계산해 둔 값을 쓴다
 const GS = () => (G && G.gs) || gearStats(slot());
+const hasU = k => GS().ux.includes(k), setN = k => GS().sets[k] || 0;
 const CRIT0 = 5, CRITD0 = 50;                                         // 기본 치명타: 5% · 피해 +50%
 const critRate = () => CRIT0 + GS().crit, critDmg = () => CRITD0 + GS().critD;
 /* ───────── 가방 ───────── */
@@ -90,6 +122,9 @@ function bagPut(it) {
 // 저장된 장비가 이상하면 버린다
 function cleanGear(it, ch) {
   if (!it || typeof it !== 'object' || !GSLOTS.includes(it.s)) return null;
-  const r = int(it.r, 0, 3), lv = int(it.lv, 1, 9), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
-  return { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
+  const r = int(it.r, 0, 4), lv = int(it.lv, 1, 9), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
+  const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
+  if (r === 3) g.u = UNIQ[it.u] ? it.u : pick(UNIQ_KEYS);
+  if (r === 4) g.set = SETS[it.set] ? it.set : pick(SET_KEYS);
+  return g;
 }

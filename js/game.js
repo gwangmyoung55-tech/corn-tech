@@ -8,7 +8,7 @@ function newGame() {
   scene = 'game'; paused = false; useChar(ORDER[sel]); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
-  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
         rooms: DUNGEON.rooms.map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
@@ -91,7 +91,7 @@ function pickGear(it) {
   G.loot.push(g);
   const who = g.ch === CH.id ? '' : `${CHARS[g.ch].name} 몫 · `;
   G.nums.push({ wx: p.x, wy: p.y - 100, v: `${who}${R.name} ${g.n}`, t: 0, c: R.col, small: g.r < 2, big: g.r >= 2 });
-  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r === 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
+  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r >= 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
   return true;
 }
 // 방을 나가거나 판이 끝날 때 바닥에 남은 장비를 가방에 챙긴다 (자리가 있으면)
@@ -100,7 +100,8 @@ function sweepGear() {
   for (const it of G.items) if (it.k === 'gear' && !it.got && bagPut(it.g)) { it.got = true; G.loot.push(it.g); }
 }
 // 클리어 상자: 랭크가 높을수록 좋은 장비가 잘 나온다
-const CHEST_W = { D: [60, 35, 5, 0], C: [60, 35, 5, 0], B: [50, 40, 10, 0], A: [30, 50, 18, 2], S: [10, 50, 35, 5], SS: [0, 45, 45, 10], SSS: [0, 30, 55, 15] };
+// [일반, 희귀, 영웅, 전설, 세트]
+const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9, 0, 1], A: [30, 48, 17, 2, 3], S: [10, 46, 33, 5, 6], SS: [0, 40, 40, 9, 11], SSS: [0, 25, 47, 13, 15] };
 function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
   G.mode = 'clear'; G.endT = 0;
@@ -140,14 +141,16 @@ function bufferInput(dt) {
 function startMove(name) {
   const p = G.p, m = MOVES[name], ix = axisX();
   if (ix && !m.air) p.face = ix;
-  const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? 1.3 : 1);
+  const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? (hasU('mirage') ? 1.5 : 1.3) : 1)
+    * (m.skill && p.galeT > 0 ? 1.25 : 1) * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? 1.15 : 1) * (p.brewT > 0 ? 1.2 : 1);
+  p.manaHit = false;
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false;
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
   sfx(m.shoot || m.rain ? 'draw' : 'swing');
 }
 // 연계: 스킬을 스킬로 끊어 이으면 한 번마다 피해 +10% (최대 +30%)
-const chainMul = p => 1 + .1 * Math.min(3, p.chain);
+const chainMul = p => 1 + (setN('chain') >= 4 ? .2 : .1) * Math.min(3, p.chain);
 function trySkill(k, cancel) {
   const p = G.p, m = MOVES[SK[k]];
   p.bufSk = null;
@@ -156,7 +159,7 @@ function trySkill(k, cancel) {
   p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k) * (1 - GS().cdr / 100);
   const from = cancel && p.move && MOVES[p.move];
   p.chain = from && from.skill ? p.chain + 1 : 0;
-  if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; }
+  if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; if (hasU('flow')) for (const o in p.cds) if (o !== k) p.cds[o] = Math.max(0, p.cds[o] - 1); }
   p.tpN = 1; p.tpHit = new Set();
   startMove(SK[k]); p.chargeKey = k;
   return true;
@@ -165,10 +168,11 @@ function trySkill(k, cancel) {
 function startDodge() {
   const p = G.p;
   p.state = 'dodge'; p.st = 0; p.jdUsed = false; p.vx = -p.face * 560; p.vy = 0; p.inv = .32; p.dodgeCd = CFG.player.dodgeCd; sfx('dodge');
+  if (setN('gale') >= 4) p.galeT = 2;
 }
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
-  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.jd = Math.max(0, p.jd - dt);
+  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
   if (pressed.has('awk') && can) tryAwk();
   for (const t of ['hp', 'mp']) if (pressed.has(POT[t].key) && can) usePotion(t);
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
@@ -216,7 +220,8 @@ function usePotion(t) {
   if (p.state === 'dead' || p.potCd > 0) return;
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
   sl.pot[t]--; writeSave(); p.potCd = 1;
-  const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v); sfx('potion');
+  const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v);
+  if (hasU('brew')) { p.brewT = 5; G.nums.push({ wx: p.x, wy: p.y - 116, v: '독한 물약! 피해 +20%', t: 0, c: '#ffa53a', small: true }); } sfx('potion');
   G.nums.push({ wx: p.x, wy: p.y - 90, v: '+' + v, t: 0, c: t === 'hp' ? '#7dff8a' : '#8fd0ff' });
   for (let i = 0; i < 14; i++) G.parts.push({ wx: p.x + rand(-24, 24), wy: p.y - rand(0, 90), vx: rand(-20, 20), vy: rand(-160, -60), life: rand(.3, .6), max: .6, c: t === 'hp' ? '#9dffb0' : '#a8dcff', len: 6 });
 }
@@ -418,11 +423,13 @@ function hitEnemy(e, m, dir, mul = 1) {
   const gs = GS();
   if (boss) dmg *= 1 + gs.boss / 100;
   if (airNow) dmg *= 1 + gs.air / 100;
-  const crit = Math.random() * 100 < critRate();                    // 치명타
+  if (gs.ux.includes('exec') && e.hp < e.maxHp * .3) dmg *= 1.25;
+  const crit = Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   dmg = Math.max(1, Math.round(dmg));
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
+  uniqOnHit(m, crit);
   if (crit) G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 92 * r, v: dmg + '!', t: 0, c: '#ff5a3c', big: !m.tick, crit: true });
   else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
   G.combo++; G.comboT = CFG.comboReset; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboPop = 1;
@@ -453,6 +460,19 @@ function hitEnemy(e, m, dir, mul = 1) {
     e.vx = dir * m.kb * .5; e.state = 'air'; e.st = 0; e.bounced = false;
   } else { e.state = 'hurt'; e.st = 0; e.stunT = m.stun; e.vx = dir * m.kb; e.jug = 0; }
 }
+// 전설 고유 효과: 맞혔을 때
+function uniqOnHit(m, crit) {
+  const p = G.p, gs = GS();
+  if (crit && gs.ux.includes('vamp') && G.playT - (G.vampAt || -9) > .25) { G.vampAt = G.playT; const v = Math.max(1, Math.round(CFG.player.hp * .015)); p.hp = Math.min(CFG.player.hp, p.hp + v); G.nums.push({ wx: p.x, wy: p.y - 84, v: '+' + v, t: 0, c: '#ff7a9a', small: true }); }
+  if (m.skill && !m.tick && !p.manaHit && gs.ux.includes('mana')) { p.manaHit = true; p.mp = Math.min(CFG.player.mp, p.mp + 6); }
+}
+// 가시 갑주: 맞으면 주변 적에게 반격 (0.6초에 한 번)
+const THORN_M = { dmg: 30, kb: 160, stun: .25, stop: .04, shake: 2, tick: true };
+function thornBurst(p) {
+  if (G.playT - (G.thornAt || -9) < .6) return; G.thornAt = G.playT;
+  for (const e of G.enemies) if (!e.dead && Math.abs(e.x - p.x) < 130 && Math.abs(e.y - p.y) < 50) hitEnemy(e, THORN_M, Math.sign(e.x - p.x) || p.face, atkMul());
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 40, vx: Math.cos(a) * 300, vy: Math.sin(a) * 200, life: .25, max: .25, c: '#ffa53a', len: 10 }); }
+}
 function kill(e, dir) {
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260;
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
@@ -469,7 +489,8 @@ function hurtPlayer(dmg, dir, down) {
       p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
     return false;
   }
-  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul()));
+  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1)));
+  if (hasU('thorn')) thornBurst(p);
   p.hp = Math.max(0, p.hp - dmg); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
   G.shake = Math.max(G.shake, down ? 9 : 5); G.hitstop = Math.max(G.hitstop, down ? .08 : .05);
   G.nums.push({ wx: p.x, wy: p.y - p.z - 84, v: dmg, t: 0, c: '#ff5a4a', big: down });
@@ -481,7 +502,7 @@ function hurtPlayer(dmg, dir, down) {
 
 // 저스트 회피: 백스텝 직후 0.22초 안에 공격이 닿으면 시간이 느려지고 반격이 강해진다
 function justDodge(dir) {
-  const p = G.p; p.jdUsed = true; p.jd = 2.5; p.inv = Math.max(p.inv, .5);
+  const p = G.p; p.jdUsed = true; p.jd = hasU('mirage') ? 4 : 2.5; p.inv = Math.max(p.inv, .5);
   p.mp = Math.min(CFG.player.mp, p.mp + 10); p.awk = Math.min(100, p.awk + 8);
   G.slowT = .55; G.jdFlash = .5; sfx('block'); sfx('flash');
   G.nums.push({ wx: p.x, wy: p.y - 112, v: '저스트 회피!', t: 0, c: '#9fe8ff', big: true });
