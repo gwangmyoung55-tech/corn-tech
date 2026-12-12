@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq, asc } from "drizzle-orm";
@@ -17,7 +18,7 @@ export default async function ItemEdit({ params, searchParams }: {
   const { id } = await params;
   const { saved } = await searchParams;
   const isNew = id === "new";
-  const it = isNew ? null : (await db.select().from(schema.items).where(eq(schema.items.id, Number(id))))[0];
+  const it = isNew ? null : (await db.select().from(schema.items).where(eq(schema.items.id, idParam(id))))[0];
   if (!isNew && !it) notFound();
   const editable = can(s.role, "item.edit");
   const showCost = can(s.role, "cost.view");

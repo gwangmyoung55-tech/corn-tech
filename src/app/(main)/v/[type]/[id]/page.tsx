@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
@@ -24,11 +25,11 @@ export default async function VoucherPage({ params, searchParams }: {
   const canEdit = can(s.role, editPerm);
 
   const initial = await loadVoucherInitial({
-    type, id: isNew ? undefined : Number(id), fromId: isNew && from ? Number(from) : undefined,
+    type, id: isNew ? undefined : idParam(id), fromId: isNew && from ? Number(from) : undefined,
     showCost: can(s.role, "cost.view"), showBalance: can(s.role, "partner.balance"),
   });
   if (!initial) notFound();
-  const importLink = !isNew ? (await db.query.vouchers.findFirst({ where: eq(schema.vouchers.id, Number(id)), columns: { importId: true } }))?.importId : null;
+  const importLink = !isNew ? (await db.query.vouchers.findFirst({ where: eq(schema.vouchers.id, idParam(id)), columns: { importId: true } }))?.importId : null;
   const warehouses = await db.select({ id: schema.warehouses.id, name: schema.warehouses.name, isDefault: schema.warehouses.isDefault })
     .from(schema.warehouses).where(eq(schema.warehouses.active, true)).orderBy(asc(schema.warehouses.code));
 

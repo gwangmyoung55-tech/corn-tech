@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
@@ -34,7 +35,7 @@ export default async function ImportPage({ params }: { params: Promise<{ id: str
       blNo: "", invoiceNo: "", declNo: "", warehouseId: null, memo: "", voucherNo: null, lines: [], costs: [],
     };
   } else {
-    const im = await db.query.imports.findFirst({ where: and(eq(schema.imports.id, Number(id)), isNull(schema.imports.deletedAt)) });
+    const im = await db.query.imports.findFirst({ where: and(eq(schema.imports.id, idParam(id)), isNull(schema.imports.deletedAt)) });
     if (!im) notFound();
     const [lines, costs, remRows, voucher] = await Promise.all([
       db.select().from(schema.importLines).where(eq(schema.importLines.importId, im.id)).orderBy(asc(schema.importLines.lineNo)),

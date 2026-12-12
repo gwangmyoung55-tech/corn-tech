@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -19,7 +20,7 @@ export default async function PrintVoucher({ params, searchParams }: {
   const s = await requireSession();
   const { id } = await params;
   const sp = await searchParams;
-  const v = await db.query.vouchers.findFirst({ where: and(eq(schema.vouchers.id, Number(id)), isNull(schema.vouchers.deletedAt)) });
+  const v = await db.query.vouchers.findFirst({ where: and(eq(schema.vouchers.id, idParam(id)), isNull(schema.vouchers.deletedAt)) });
   if (!v) notFound();
   if (v.type === "purchase") await requireSession("voucher.purchase");
   const [lines, partner, settings, pays] = await Promise.all([

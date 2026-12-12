@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
@@ -17,7 +18,7 @@ export default async function PartnerLedger({ params, searchParams }: {
   const s = await requireSession("partner.balance");
   const { id } = await params;
   const sp = await searchParams;
-  const p = await db.query.partners.findFirst({ where: eq(schema.partners.id, Number(id)) });
+  const p = await db.query.partners.findFirst({ where: eq(schema.partners.id, idParam(id)) });
   if (!p) notFound();
   const td = today();
   const from = sp.from || td.slice(0, 5) + "01-01";

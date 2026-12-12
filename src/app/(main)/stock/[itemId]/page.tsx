@@ -1,3 +1,4 @@
+import { idParam } from "@/lib/params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
@@ -12,7 +13,7 @@ import { PageHeader } from "@/components/Field";
 export default async function ItemLedger({ params }: { params: Promise<{ itemId: string }> }) {
   const s = await requireSession();
   const { itemId } = await params;
-  const item = await db.query.items.findFirst({ where: eq(schema.items.id, Number(itemId)) });
+  const item = await db.query.items.findFirst({ where: eq(schema.items.id, idParam(itemId)) });
   if (!item) notFound();
   const showCost = can(s.role, "cost.view");
   const canSale = can(s.role, "voucher.sale"), canPurchase = can(s.role, "voucher.purchase");
