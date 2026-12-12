@@ -459,7 +459,7 @@ function drawItem(it, cam, t) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.fillStyle = g; ctx.fillRect(gx - bw, gy - hgt, bw * 2, hgt);
       ctx.globalAlpha = a; ctx.fillRect(gx - bw / 3, gy - hgt, bw * 2 / 3, hgt); ctx.globalAlpha = a * .7; ell(gx, gy, 18 + q * 4, 6, R.col); ctx.restore();
     }
-    ctx.save(); ctx.shadowColor = R.col; ctx.shadowBlur = 8; gearIcon(it.g.s, gx, y - 6, .6, R.col, it.g.ch); ctx.restore(); return;
+    ctx.save(); ctx.shadowColor = R.col; ctx.shadowBlur = 8; gearIcon(it.g.s, gx, y - 8, .85, R.col, it.g.ch, it.g.lv); ctx.restore(); return;
   }
   if (it.k === 'gold') {
     const sq = Math.abs(Math.cos(t * 6 + it.x));
@@ -686,7 +686,15 @@ function skillIcon(k, cx, cy) {
   ctx.restore();
 }
 // 장비 그림 (코드로 그린 임시 아이콘): 가운데 (cx, cy), 크기 k (1이면 약 40px)
-function gearIcon(s, cx, cy, k, col, ch) {
+// 그린 아이콘 (img/gear.png): 줄 = 아렌 무기 · 무진 무기 · 세린 무기 · 투구 · 갑옷 · 신발 · 장신구, 칸 = 단계 Ⅰ Ⅱ Ⅲ
+const GEAR_IMG = new Image(); GEAR_IMG.src = 'img/gear.png';
+const GEAR_ROW = { head: 3, body: 4, feet: 5, acc: 6 }, GEAR_CELL = 96;
+function gearIcon(s, cx, cy, k, col, ch, lv) {
+  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth) {
+    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = tierOf(lv || 1), sz = 46 * k;
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(GEAR_IMG, c * GEAR_CELL, row * GEAR_CELL, GEAR_CELL, GEAR_CELL, cx - sz / 2, cy - sz / 2, sz, sz); ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const line = (w, c, pts) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
   const fill = (c, pts) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
@@ -887,7 +895,7 @@ function drawLoot(head, y) {
   const x0 = 24, best = L.reduce((a, g) => R_SCORE[g.r] > R_SCORE[a] ? g.r : a, 0);
   rr(x0 - 8, y - 22, 236, 40 + Math.ceil(Math.min(L.length, 18) / 6) * 36 + (head ? 22 : 0), 10, 'rgba(3,10,8,.7)');
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = L.length ? RARITY[best].col : '#cfe0d8'; ctx.fillText(`얻은 장비 ${L.length}개`, x0, y);
-  L.slice(0, 18).forEach((g, i) => { const cx = x0 + 16 + (i % 6) * 36, cy = y + 26 + Math.floor(i / 6) * 36; rr(cx - 16, cy - 16, 32, 32, 6, 'rgba(20,30,28,.95)'); ctx.strokeStyle = RARITY[g.r].col; ctx.lineWidth = 2; ctx.strokeRect(cx - 15, cy - 15, 30, 30); gearIcon(g.s, cx, cy, .62, RARITY[g.r].col, g.ch); });
+  L.slice(0, 18).forEach((g, i) => { const cx = x0 + 16 + (i % 6) * 36, cy = y + 26 + Math.floor(i / 6) * 36; rr(cx - 16, cy - 16, 32, 32, 6, 'rgba(20,30,28,.95)'); ctx.strokeStyle = RARITY[g.r].col; ctx.lineWidth = 2; ctx.strokeRect(cx - 15, cy - 15, 30, 30); gearIcon(g.s, cx, cy, .62, RARITY[g.r].col, g.ch, g.lv); });
   if (head) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(head, x0, y + 26 + Math.ceil(Math.min(L.length, 18) / 6) * 36 - (L.length ? 4 : 18)); }
   ctx.restore();
 }

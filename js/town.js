@@ -334,7 +334,7 @@ function gearSlotBox(g, r, on, t, empty) {
     const col = RARITY[g.r].col, gl = ctx.createRadialGradient(r.x + r.s / 2, r.y + r.s / 2, 2, r.x + r.s / 2, r.y + r.s / 2, r.s * .6);
     gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00'); ctx.fillStyle = gl; ctx.fillRect(r.x, r.y, r.s, r.s);
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.s - 3, r.s - 3);
-    gearIcon(g.s, r.x + r.s / 2, r.y + r.s / 2, r.s / 52, col, g.ch);
+    gearIcon(g.s, r.x + r.s / 2, r.y + r.s / 2, r.s / 52, col, g.ch, g.lv);
     ctx.textAlign = 'left'; ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText('Lv' + g.lv, r.x + 5, r.y + r.s - 5);
     if (g.lk) { const lx = r.x + r.s - 13, ly = r.y + 6; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx + 4, ly + 5, 3, Math.PI, 0); ctx.stroke(); rr(lx, ly + 5, 8, 7, 1, '#ffd84a'); }
   } else if (empty) { ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#5f726b'; ctx.fillText(empty, r.x + r.s / 2, r.y + r.s / 2 + 5); }
@@ -347,14 +347,14 @@ function gearCard(g, x, y, w, h, title, cmp) {
   const R = RARITY[g.r], two = !cmp && w > 300;
   ctx.strokeStyle = R.col; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   if (h < 80) {   // 짧은 카드: 이름 한 줄 + 능력치 한 줄
-    rr(x + 10, y + 24, 28, 28, 6, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 24, y + 38, .55, R.col, g.ch);
+    rr(x + 10, y + 24, 28, 28, 6, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 24, y + 38, .55, R.col, g.ch, g.lv);
     ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 46, y + 36);
     const nw = ctx.measureText(g.n).width; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3';
     ctx.fillText(`${R.name} · Lv${g.lv}${g.u ? ' · ★' + UNIQ[g.u].name : ''}${g.set ? ' · ◆' + SETS[g.set].name : ''}`, x + 54 + nw, y + 36);
     const tx = gearLines(g).join('  ·  '); let fs = 12; do { ctx.font = `${fs}px ${FONT}`; } while (ctx.measureText(tx).width > w - 56 && --fs > 9);
     ctx.fillStyle = '#e8efe9'; ctx.fillText(tx, x + 46, y + 52); return;
   }
-  rr(x + 10, y + 26, 42, 42, 8, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 31, y + 47, .8, R.col, g.ch);
+  rr(x + 10, y + 26, 42, 42, 8, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 31, y + 47, .8, R.col, g.ch, g.lv);
   ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 62, y + 44);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(`${R.name} · ${GSLOT[g.s].name} · Lv${g.lv} (${TIER_NAME[tierOf(g.lv)]})${g.lk ? ' · 잠김' : ''}`, x + 62, y + 62);
   const L = gearLines(g), nL = L.length;
