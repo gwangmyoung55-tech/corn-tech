@@ -15,15 +15,17 @@ export type Permission =
   | "warehouse.edit"
   | "data.import" // 엑셀 일괄 등록
   | "users.manage"
-  | "settings.edit";
+  | "settings.edit"
+  | "voucher.sale" // 매출 전표·견적서 입력
+  | "voucher.purchase"; // 매입 전표 입력 (원가가 보이므로 경리 이상)
 
 const MATRIX: Record<Role, Permission[]> = {
   admin: [
     "partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit",
-    "data.import", "users.manage", "settings.edit",
+    "data.import", "users.manage", "settings.edit", "voucher.sale", "voucher.purchase",
   ],
-  accounting: ["partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit", "data.import"],
-  sales: ["partner.edit", "partner.balance"],
+  accounting: ["partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit", "data.import", "voucher.sale", "voucher.purchase"],
+  sales: ["partner.edit", "partner.balance", "voucher.sale"],
   warehouse: ["item.edit", "warehouse.edit"],
 };
 

@@ -11,19 +11,20 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
   const items: NavItem[] = [
     { href: "/", label: "홈", icon: "🏠", mobile: true },
-    { href: "/sales", label: "매출 전표", icon: "🧾", soon: "2단계" },
-    { href: "/purchases", label: "매입 전표", icon: "📥", soon: "2단계" },
-    { href: "/stock", label: "재고 현황", icon: "📦", soon: "2단계" },
+    ...(can(s.role, "voucher.sale") ? [{ href: "/v/sale", label: "매출 전표", icon: "🧾", mobile: true }, { href: "/v/quote", label: "견적서", icon: "📝" }] : []),
+    ...(can(s.role, "voucher.purchase") ? [{ href: "/v/purchase", label: "매입 전표", icon: "📥" }] : []),
+    { href: "/stock", label: "재고 현황", icon: "📦", mobile: true },
+    ...(can(s.role, "partner.balance") ? [{ href: "/balances", label: "미수·미지급", icon: "💳" }] : []),
     ...(settings.modules.import ? [{ href: "/imports", label: "수입 관리", icon: "🚢", soon: "3단계" }] : []),
     { href: "/money", label: "입금·출금", icon: "💰", soon: "4단계" },
     { href: "/reports", label: "보고서", icon: "📊", soon: "4단계" },
     ...(settings.modules.as ? [{ href: "/as", label: "A/S 접수", icon: "🔧", soon: "추후" }] : []),
     { href: "/partners", label: "거래처", icon: "🏢", mobile: true },
-    { href: "/items", label: "품목", icon: "🛠️", mobile: true },
+    { href: "/items", label: "품목", icon: "🛠️" },
     { href: "/warehouses", label: "창고", icon: "🏬" },
     ...(can(s.role, "data.import") ? [{ href: "/data", label: "엑셀 등록", icon: "📑" }] : []),
     ...(can(s.role, "users.manage") ? [{ href: "/users", label: "사용자", icon: "👤" }] : []),
-    ...(can(s.role, "settings.edit") ? [{ href: "/settings", label: "환경설정", icon: "⚙️", mobile: true }] : []),
+    ...(can(s.role, "settings.edit") ? [{ href: "/settings", label: "환경설정", icon: "⚙️" }] : []),
   ];
 
   return (

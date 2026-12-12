@@ -29,6 +29,7 @@ export default async function ItemEdit({ params, searchParams }: {
   return (
     <div className="max-w-4xl">
       <PageHeader title={isNew ? "품목 등록" : `품목: ${it!.name} ${it!.spec ?? ""}`} desc="Enter = 다음 칸, Ctrl+Enter 또는 F9 = 저장">
+        {!isNew && <Link href={`/stock/${it!.id}`} className="btn-secondary">수불부</Link>}
         <Link href="/items" className="btn-secondary">목록</Link>
       </PageHeader>
       {saved && <p className="mb-3 rounded bg-green-50 p-2 text-sm text-green-700">저장했습니다. 다음 품목을 입력하세요.</p>}

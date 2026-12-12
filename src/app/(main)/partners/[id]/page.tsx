@@ -30,6 +30,7 @@ export default async function PartnerEdit({ params, searchParams }: {
   return (
     <div className="max-w-4xl">
       <PageHeader title={isNew ? "거래처 등록" : `거래처: ${p!.name}`} desc="Enter = 다음 칸, Ctrl+Enter 또는 F9 = 저장">
+        {!isNew && showBal && <Link href={`/partners/${p!.id}/ledger`} className="btn-secondary">원장 보기</Link>}
         <Link href="/partners" className="btn-secondary">목록</Link>
       </PageHeader>
       {saved && <p className="mb-3 rounded bg-green-50 p-2 text-sm text-green-700">저장했습니다. 다음 거래처를 입력하세요.</p>}

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { and, asc, eq, gt, lt } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { freeSearch } from "@/lib/search";
+import { itemStocks } from "@/lib/ledger";
 import { getSettings } from "@/lib/settings";
 import { num, won } from "@/lib/format";
 import { PageHeader } from "@/components/Field";
@@ -25,9 +26,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
     ...freeSearch(sp.q, [it.name, it.spec, it.code, it.brand, it.model, it.barcode, it.memo]),
   ];
   if (sp.cat) conds.push(eq(it.categoryId, Number(sp.cat)));
-  if (sp.low === "1") conds.push(gt(it.safetyStock, 0), lt(it.openingStock, it.safetyStock));
-
-  const rows = await db.select().from(it).where(and(...conds)).orderBy(asc(it.name), asc(it.spec)).limit(500);
+  const raw = await db.select().from(it).where(and(...conds)).orderBy(asc(it.name), asc(it.spec)).limit(500);
+  const stocks = await itemStocks({ ids: raw.map((r) => r.id) });
+  let rows = raw.map((r) => ({ ...r, stock: stocks.get(r.id) ?? 0 }));
+  if (sp.low === "1") rows = rows.filter((r) => r.safetyStock > 0 && r.stock < r.safetyStock);
   const g = settings.priceGradeNames;
 
   return (
@@ -52,7 +54,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
       {/* 스마트폰: 카드 목록 */}
       <div className="space-y-2 md:hidden">
         {rows.map((r) => {
-          const low = r.safetyStock > 0 && r.openingStock < r.safetyStock;
+          const low = r.safetyStock > 0 && r.stock < r.safetyStock;
           return (
             <Link key={r.id} href={`/items/${r.id}`} className="card block p-3">
               <div className="flex items-start gap-2">
@@ -62,7 +64,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
                   <div className="text-xs text-slate-400">{[r.code, r.brand, r.categoryId && catName.get(r.categoryId)].filter(Boolean).join(" · ")}</div>
                 </div>
                 <div className={`text-right text-sm tabular-nums ${low ? "font-semibold text-red-600" : ""}`}>
-                  {num(r.openingStock)} <span className="text-xs text-slate-400">{r.unit}</span>
+                  {num(r.stock)} <span className="text-xs text-slate-400">{r.unit}</span>
                 </div>
               </div>
               <div className="mt-1 flex gap-3 text-xs tabular-nums text-slate-600">
@@ -87,7 +89,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
           </thead>
           <tbody>
             {rows.map((r) => {
-              const low = r.safetyStock > 0 && r.openingStock < r.safetyStock;
+              const low = r.safetyStock > 0 && r.stock < r.safetyStock;
               const margin = r.price2 > 0 && r.purchasePrice > 0 ? ((r.price2 - r.purchasePrice) / r.price2) * 100 : null;
               return (
                 <tr key={r.id}>
@@ -100,7 +102,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
                   <td className="text-slate-600">{r.brand}</td>
                   <td className="text-slate-500">{r.categoryId ? catName.get(r.categoryId) : ""}</td>
                   <td className="text-slate-500">{r.unit}{r.boxQty > 1 && ` (${r.boxUnit}=${r.boxQty})`}</td>
-                  <td className={`num ${low ? "font-semibold text-red-600" : ""}`}>{num(r.openingStock)}</td>
+                  <td className={`num ${low ? "font-semibold text-red-600" : ""}`}>{num(r.stock)}</td>
                   <td className="num text-slate-400">{r.safetyStock ? num(r.safetyStock) : ""}</td>
                   <td className="num">{won(r.price1)}</td>
                   <td className="num">{won(r.price2)}</td>
@@ -117,7 +119,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: SP }) 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-slate-400">{rows.length}개{rows.length === 500 && " (최대 500개까지 표시, 검색어로 좁혀주세요)"} · 재고는 지금은 이월재고 기준</p>
+      <p className="mt-2 text-xs text-slate-400">{rows.length}개{rows.length === 500 && " (최대 500개까지 표시, 검색어로 좁혀주세요)"}</p>
     </div>
   );
 }

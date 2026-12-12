@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { and, asc, eq, gt, lt, or } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { freeSearch } from "@/lib/search";
+import { partnerBalances } from "@/lib/ledger";
 import { PARTNER_KIND_LABELS, won } from "@/lib/format";
 import { PageHeader } from "@/components/Field";
 import { SearchBar } from "@/components/SearchBar";
 import type { PartnerKind } from "@/db/schema";
 
-type SP = Promise<{ q?: string; kind?: string; bal?: string; off?: string }>;
+type SP = Promise<{ q?: string; kind?: string; off?: string }>;
 
 export default async function PartnersPage({ searchParams }: { searchParams: SP }) {
   const s = await requireSession();
@@ -25,10 +26,9 @@ export default async function PartnersPage({ searchParams }: { searchParams: SP 
     const k = sp.kind as PartnerKind;
     conds.push(k === "sales" || k === "purchase" ? or(eq(p.kind, k), eq(p.kind, "both"))! : eq(p.kind, k));
   }
-  if (showBal && sp.bal === "ar") conds.push(gt(p.openingBalance, 0));
-  if (showBal && sp.bal === "ap") conds.push(lt(p.openingBalance, 0));
-
-  const rows = await db.select().from(p).where(and(...conds)).orderBy(asc(p.name)).limit(500);
+  const raw = await db.select().from(p).where(and(...conds)).orderBy(asc(p.name)).limit(500);
+  const bals = showBal ? await partnerBalances(raw.map((r) => r.id)) : new Map<number, number>();
+  const rows = raw.map((r) => ({ ...r, balance: bals.get(r.id) ?? 0 }));
 
   return (
     <div>
@@ -59,8 +59,8 @@ export default async function PartnersPage({ searchParams }: { searchParams: SP 
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
               {r.mobile && <a href={`tel:${r.mobile}`} className="btn-secondary px-2 py-1">📱 {r.mobile}</a>}
               {r.phone && <a href={`tel:${r.phone}`} className="btn-secondary px-2 py-1">☎ {r.phone}</a>}
-              {showBal && r.openingBalance !== 0 && (
-                <span className={`ml-auto tabular-nums ${r.openingBalance < 0 ? "text-red-600" : ""}`}>잔액 {won(r.openingBalance)}원</span>
+              {showBal && r.balance !== 0 && (
+                <span className={`ml-auto tabular-nums ${r.balance < 0 ? "text-red-600" : ""}`}>잔액 {won(r.balance)}원</span>
               )}
             </div>
           </div>
@@ -73,7 +73,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: SP 
           <thead>
             <tr>
               <th>코드</th><th>상호</th><th>구분</th><th>대표자</th><th>전화</th><th>휴대폰</th><th>담당자</th><th>단가등급</th>
-              {showBal && <><th className="num">이월잔액</th><th className="num">외상한도</th></>}
+              {showBal && <><th className="num">현재 잔액</th><th className="num">외상한도</th></>}
             </tr>
           </thead>
           <tbody>
@@ -89,7 +89,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: SP 
                 <td className="text-center">{r.kind === "import" ? r.currency : r.priceGrade}</td>
                 {showBal && (
                   <>
-                    <td className={`num ${r.openingBalance < 0 ? "text-red-600" : ""}`}>{won(r.openingBalance)}</td>
+                    <td className={`num ${r.balance < 0 ? "text-red-600" : ""}`}><Link href={`/partners/${r.id}/ledger`} className="hover:underline">{won(r.balance)}</Link></td>
                     <td className="num text-slate-500">{r.creditLimit ? won(r.creditLimit) : "-"}</td>
                   </>
                 )}

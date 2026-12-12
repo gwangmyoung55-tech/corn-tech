@@ -154,3 +154,83 @@ export type Category = typeof categories.$inferSelect;
 export type Warehouse = typeof warehouses.$inferSelect;
 export type Role = (typeof roleEnum.enumValues)[number];
 export type PartnerKind = (typeof partnerKindEnum.enumValues)[number];
+
+/* ═════════════ 2단계: 전표 (거래명세표) ═════════════ */
+
+// sale=매출, purchase=매입, quote=견적서(재고·잔액에 영향 없음)
+export const voucherTypeEnum = pgEnum("voucher_type", ["sale", "purchase", "quote"]);
+// separate=부가세 별도, included=부가세 포함, none=부가세 없음(면세/영세)
+export const vatModeEnum = pgEnum("vat_mode", ["separate", "included", "none"]);
+
+export const vouchers = pgTable(
+  "vouchers",
+  {
+    id: serial("id").primaryKey(),
+    type: voucherTypeEnum("type").notNull(),
+    no: text("no").notNull().unique(), // 전표번호 S-20261212-001
+    date: text("date").notNull(), // YYYY-MM-DD
+    partnerId: integer("partner_id").notNull().references(() => partners.id),
+    warehouseId: integer("warehouse_id").references(() => warehouses.id),
+    vatMode: vatModeEnum("vat_mode").notNull().default("separate"),
+    supplyAmount: money("supply_amount").notNull().default(0), // 공급가액
+    vatAmount: money("vat_amount").notNull().default(0), // 부가세
+    totalAmount: money("total_amount").notNull().default(0), // 합계
+    costAmount: money("cost_amount").notNull().default(0), // 원가 합계 (매출 이익 계산용)
+    salesRepId: integer("sales_rep_id").references(() => users.id),
+    userId: integer("user_id").references(() => users.id), // 작성자
+    sourceId: integer("source_id"), // 견적서에서 전환된 경우 원본
+    memo: text("memo"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("vouchers_date_idx").on(t.type, t.date), index("vouchers_partner_idx").on(t.partnerId)],
+);
+
+export const voucherLines = pgTable(
+  "voucher_lines",
+  {
+    id: serial("id").primaryKey(),
+    voucherId: integer("voucher_id").notNull().references(() => vouchers.id, { onDelete: "cascade" }),
+    lineNo: integer("line_no").notNull(),
+    itemId: integer("item_id").notNull().references(() => items.id),
+    itemName: text("item_name").notNull(), // 당시 품명 (나중에 품목명이 바뀌어도 명세표 그대로)
+    spec: text("spec"),
+    unit: text("unit"),
+    qty: qty("qty").notNull(), // 낱개 기준 수량. 음수 = 반품
+    unitPrice: money("unit_price").notNull().default(0),
+    supply: money("supply").notNull().default(0),
+    vat: money("vat").notNull().default(0),
+    unitCost: money("unit_cost").notNull().default(0), // 당시 원가
+    memo: text("memo"),
+  },
+  (t) => [index("voucher_lines_item_idx").on(t.itemId)],
+);
+
+/* ═════════════ 입금·출금 (2단계는 전표 동시 입금만, 4단계에서 별도 화면) ═════════════ */
+
+export const payDirEnum = pgEnum("pay_dir", ["in", "out"]); // in=입금(받음), out=출금(지급)
+export const payMethodEnum = pgEnum("pay_method", ["cash", "bank", "card", "bill", "etc"]);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: serial("id").primaryKey(),
+    date: text("date").notNull(),
+    partnerId: integer("partner_id").notNull().references(() => partners.id),
+    direction: payDirEnum("direction").notNull(),
+    method: payMethodEnum("method").notNull().default("cash"),
+    amount: money("amount").notNull(),
+    voucherId: integer("voucher_id").references(() => vouchers.id),
+    userId: integer("user_id").references(() => users.id),
+    memo: text("memo"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("payments_partner_idx").on(t.partnerId)],
+);
+
+export type Voucher = typeof vouchers.$inferSelect;
+export type VoucherLine = typeof voucherLines.$inferSelect;
+export type VoucherType = (typeof voucherTypeEnum.enumValues)[number];
+export type VatMode = (typeof vatModeEnum.enumValues)[number];
+export type PayMethod = (typeof payMethodEnum.enumValues)[number];
