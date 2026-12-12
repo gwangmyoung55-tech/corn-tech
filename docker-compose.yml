@@ -1,0 +1,15 @@
+# 클라우드 서버 또는 Docker가 있는 PC에서 DB를 띄울 때 사용합니다.
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: toolerp
+      POSTGRES_PASSWORD: toolerp
+      POSTGRES_DB: toolerp
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+volumes:
+  dbdata:
