@@ -412,6 +412,19 @@ function arrowRain(p, m) {
 }
 
 /* ───────── 타격 처리: 히트스톱 · 흔들림 · 넉백 · 띄우기 ───────── */
+/* ───────── 보스 무력화 ───────── */
+// 때릴 때마다 게이지가 깎이고 (피해 ÷ 최대 체력 × 100 × k), 다 깎이면 time초 동안 쓰러져서 마음껏 띄울 수 있어요.
+// 안 맞으면 regenWait초 뒤부터 초당 regen씩 다시 차요. 무력화가 끝나면 게이지가 가득 차고, 다음 게이지는 grow만큼 길어져요.
+const BRK = { k: 4, skill: 1.3, tick: .4, regenWait: 2.5, regen: 6, time: 4.5, dmgUp: 1.3, grow: .25 };
+const brkMax = e => 100 * (1 + BRK.grow * (e.brkN || 0));
+function bossBreak(e, dir) {
+  const r = ETYPES[e.t].r;
+  e.brokenT = BRK.time; e.brk = 0; e.brkN = (e.brkN || 0) + 1;
+  e.state = 'air'; e.st = 0; e.vz = 300; e.z = Math.max(1, e.z); e.vx = dir * 140; e.bounced = false; e.jug = 0; e.relift = false; e.dazed = 0;
+  G.hitstop = Math.max(G.hitstop, .28); G.shake = Math.max(G.shake, 12); sfx('heavy'); sfx('thud');
+  G.nums.push({ wx: e.x, wy: e.y - e.z - 140 * r, v: '무력화!', t: 0, c: '#ffd23a', big: true });
+  pxSpawn('burst', 3, e.x, e.y - e.z - 50 * r, SC * .55);
+}
 function hitEnemy(e, m, dir, mul = 1) {
   const d = ETYPES[e.t], boss = !!d.boss, r = d.r, strong = !!(m.heavy || m.skill) && !m.tick, lift = m.lift || 0;
   const guard = d.guard && !m.pierceGuard && dir === -e.face && e.z <= 0 && ['idle', 'enter', 'wind', 'act', 'rec'].includes(e.state);
@@ -423,11 +436,12 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (guard) G.nums.push({ wx: e.x, wy: e.y - 100 * r, v: '가드 브레이크!', t: 0, c: '#ff9a5a', small: true });
   const airNow = e.z > 0 || e.state === 'air';
   let dmg = m.dmg * mul * (.9 + Math.random() * .2);
-  if (e.state === 'down' && !m.downOnly) dmg *= .6;
+  if (e.state === 'down' && !m.downOnly && !(e.brokenT > 0)) dmg *= .6;
   if (airNow) dmg *= Math.max(.5, 1 - .03 * e.jug);              // 띄우기 보정: 오래 띄울수록 약해진다
   if (e.root > 0 && e.vulnK) dmg *= 1 + e.vulnK;                  // 덩굴 화살 Lv5: 묶인 적은 더 아프다
   const gs = GS();
   if (boss) dmg *= 1 + gs.boss / 100;
+  if (boss && e.brokenT > 0) dmg *= BRK.dmgUp;                       // 무력화된 보스는 더 아프다
   if (airNow) dmg *= 1 + gs.air / 100;
   if (gs.ux.includes('exec') && e.hp < e.maxHp * .3) dmg *= 1.25;
   const crit = Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
@@ -444,7 +458,10 @@ function hitEnemy(e, m, dir, mul = 1) {
   else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(strong ? 'heavy' : 'hit'); }
   G.hitstop = Math.max(G.hitstop, m.stop); G.shake = Math.max(G.shake, m.shake || 0);
   if (e.hp <= 0) { kill(e, dir); return; }
-  if (boss) {
+  if (boss && !(e.brokenT > 0)) {
+    if (e.brk === undefined) e.brk = brkMax(e);
+    e.brk -= dmg / e.maxHp * 100 * BRK.k * (m.tick ? BRK.tick : m.skill || m.heavy ? BRK.skill : 1); e.brkAt = G.playT;
+    if (e.brk <= 0) { bossBreak(e, dir); return; }
     e.vx = dir * m.kb * .15;
     if (!['wind', 'act', 'slamPrep', 'leap', 'roar', 'prep', 'charge'].includes(e.state)) { e.state = 'hurt'; e.st = 0; e.stunT = .14; }
     return;
@@ -455,7 +472,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   const air = e.z > 0 || e.state === 'air';
   if (e.state === 'down' || e.state === 'getup') {
     if (m.downOnly) { e.state = 'air'; e.vz = 230; e.z = 1; e.jug = Math.max(e.jug, 8); e.vx = dir * 40; e.bounced = true; dust(e.x, e.y, 8); return; }
-    if (lift > 0 && !e.relift) { e.relift = true; e.state = 'air'; e.vz = 300; e.z = 1; e.jug = Math.max(e.jug, 4); e.vx = dir * m.kb * .4; e.bounced = false; e.inv = 0; }
+    if (lift > 0 && (!e.relift || e.brokenT > 0)) { e.relift = true; e.state = 'air'; e.vz = e.brokenT > 0 ? Math.max(300, lift * .8) : 300; e.z = 1; e.jug = Math.max(e.jug, 4); e.vx = dir * m.kb * .4; e.bounced = false; e.inv = 0; }
     else if (e.downHits < 3) { e.downHits++; e.st = Math.max(0, e.st - .15); }
     return;
   }
@@ -584,6 +601,11 @@ function updateEnemy(e, dt) {
   const dx = p.x - e.x, dy = p.y - e.y, adx = Math.abs(dx);
   const alive = G.mode === 'play' && p.state !== 'dead';
   const boss = !!d.boss, enr = boss && e.hp < e.maxHp * .3;
+  if (boss) { // 무력화 시간 · 게이지 회복
+    if (e.brk === undefined) e.brk = brkMax(e);
+    if (e.brokenT > 0) { e.brokenT -= dt; if (e.brokenT <= 0) { e.brokenT = 0; e.brk = brkMax(e); G.nums.push({ wx: e.x, wy: e.y - 130 * d.r, v: '일어남', t: 0, c: '#ffb0a0', small: true }); } }
+    else if (e.brk < brkMax(e) && G.playT - (e.brkAt || 0) > BRK.regenWait) e.brk = Math.min(brkMax(e), e.brk + BRK.regen * dt);
+  }
   if (enr && !e.enraged) { e.enraged = true; G.msg = `${d.name} — 분노!`; G.msgT = 2; G.shake = 8; sfx('roar'); }
   switch (e.state) {
     case 'enter': e.face = dx >= 0 ? 1 : -1; walkTo(e, p.x - Math.sign(dx) * 90, p.y + e.yOff, d.speed * 1.2, dt); if (e.st > .7) toIdle(e); break;
@@ -600,7 +622,7 @@ function updateEnemy(e, dt) {
       break;
     case 'rec': if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
     case 'hurt': e.vx *= Math.exp(-9 * dt); if (e.st >= e.stunT) toIdle(e); break;
-    case 'down': e.vx *= Math.exp(-8 * dt); if (e.st >= .85) { e.state = 'getup'; e.st = 0; e.inv = .4; } break;
+    case 'down': e.vx *= Math.exp(-8 * dt); if (e.st >= .85 && !(e.brokenT > 0)) { e.state = 'getup'; e.st = 0; e.inv = .4; } break;
     case 'getup': e.vx = 0; if (e.st >= .35) { toIdle(e); e.atkCd = Math.min(e.atkCd, .3); e.downHits = 0; } break;
     case 'slamPrep': e.vx = 0; if (e.st >= .45 * (enr ? .7 : 1)) { e.state = 'leap'; e.st = 0; e.sx = e.x; e.sy = e.y; e.tx = p.x; e.ty = p.y; } break;
     case 'leap': {

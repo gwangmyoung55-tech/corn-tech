@@ -407,7 +407,7 @@ function drawWorldUI(cam, t) {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
       ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
     }
-    if (e.dazed > 0 && pxReady('stun')) pxDraw('stun', 0, pxFrame('stun', t), x, y, SC * .8 / r); // 머리 위로 도는 별과 새
+    if ((e.dazed > 0 || e.brokenT > 0) && pxReady('stun')) pxDraw('stun', 0, pxFrame('stun', t), x, y, SC * .8 / r); // 머리 위로 도는 별과 새
     else if (e.dazed > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.fillText('★', x + Math.cos(a) * 18 * r, y - 84 * r + Math.sin(a) * 5); }
   }
   if (slowMo && p.state === 'move') { const x = p.x - cam, y = p.y - p.z; ctx.font = `bold 15px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const nm = MOVES[p.move].label || MOVES[p.move].name; ctx.strokeText(nm, x, y - 108); ctx.fillStyle = '#ffe9c4'; ctx.fillText(nm, x, y - 108); }
@@ -863,6 +863,11 @@ function drawHUD(t) {
     ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 4;
     const bn = ETYPES[boss.t].name; ctx.strokeText(bn, bx + 6, by + 14); ctx.fillText(bn, bx + 6, by + 14);
     ctx.textAlign = 'right'; ctx.strokeText('×' + n, bx + bw + 40, by + 15); ctx.fillText('×' + n, bx + bw + 40, by + 15);
+    // 무력화 게이지: 평소엔 보라색으로 줄어들고, 무력화 중엔 남은 시간이 금색으로 깜빡인다
+    const gy = by + 21, broke = boss.brokenT > 0, fr = clamp(broke ? boss.brokenT / BRK.time : (boss.brk ?? brkMax(boss)) / brkMax(boss), 0, 1);
+    rr(bx - 3, gy - 2, bw + 6, 10, 3, '#050c0a'); rr(bx, gy, bw, 6, 2, '#2a2236');
+    if (fr > .01) rr(bx, gy, bw * fr, 6, 2, broke ? (Math.floor(G.playT * 8) % 2 ? '#fff6a0' : '#ffc83a') : '#b88cff');
+    if (broke) { ctx.textAlign = 'center'; ctx.font = `bold 18px ${FONT}`; ctx.lineWidth = 4; ctx.strokeText('무력화!  마음껏 띄우세요', bx + bw / 2, gy + 26); ctx.fillStyle = '#ffd23a'; ctx.fillText('무력화!  마음껏 띄우세요', bx + bw / 2, gy + 26); }
   }
   if (G.combo >= 2) {
     const s = 1 + G.comboPop * .35, a = clamp(G.comboT / .5, 0, 1);
