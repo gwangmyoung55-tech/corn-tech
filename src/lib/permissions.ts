@@ -17,15 +17,19 @@ export type Permission =
   | "users.manage"
   | "settings.edit"
   | "voucher.sale" // 매출 전표·견적서 입력
-  | "voucher.purchase"; // 매입 전표 입력 (원가가 보이므로 경리 이상)
+  | "voucher.purchase" // 매입 전표 입력 (원가가 보이므로 경리 이상)
+  | "money.collect" // 거래처 수금(입금) 입력
+  | "money.manage" // 출금·경비·이체·계좌 관리
+  | "report.view"; // 보고서 (이익 포함)
 
 const MATRIX: Record<Role, Permission[]> = {
   admin: [
     "partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit",
     "data.import", "users.manage", "settings.edit", "voucher.sale", "voucher.purchase",
+    "money.collect", "money.manage", "report.view",
   ],
-  accounting: ["partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit", "data.import", "voucher.sale", "voucher.purchase"],
-  sales: ["partner.edit", "partner.balance", "voucher.sale"],
+  accounting: ["partner.edit", "partner.balance", "item.edit", "cost.view", "warehouse.edit", "data.import", "voucher.sale", "voucher.purchase", "money.collect", "money.manage", "report.view"],
+  sales: ["partner.edit", "partner.balance", "voucher.sale", "money.collect"],
   warehouse: ["item.edit", "warehouse.edit"],
 };
 

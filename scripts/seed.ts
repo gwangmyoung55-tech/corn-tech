@@ -36,6 +36,16 @@ async function main() {
     .values([{ code: "W01", name: "본사 창고", isDefault: true }])
     .onConflictDoNothing();
 
+  // 3-1) 기본 자금 계좌
+  if (!(await db.query.accounts.findFirst())) {
+    await db.insert(schema.accounts).values([
+      { kind: "cash", name: "현금 시재", isDefault: true },
+      { kind: "bank", name: "주거래 통장", isDefault: true },
+      { kind: "card", name: "카드 매출 (카드사 미수)", isDefault: true },
+      { kind: "bill", name: "받을 어음", isDefault: true },
+    ]);
+  }
+
   // 4) 기본 분류
   const cats = ["전동공구", "수공구", "절삭공구", "측정공구", "공압공구", "철물", "안전용품", "소모품", "부품"];
   await db

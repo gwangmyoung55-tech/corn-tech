@@ -222,6 +222,8 @@ export const payments = pgTable(
     method: payMethodEnum("method").notNull().default("cash"),
     amount: money("amount").notNull(),
     voucherId: integer("voucher_id").references(() => vouchers.id),
+    accountId: integer("account_id"), // 돈이 오간 계좌 (없으면 결제방법의 기본 계좌)
+    adjust: boolean("adjust").notNull().default(false), // 할인·잔액조정 (돈은 안 움직이고 잔액만)
     userId: integer("user_id").references(() => users.id),
     memo: text("memo"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -306,3 +308,59 @@ export const importRemittances = pgTable("import_remittances", {
 export type Import = typeof imports.$inferSelect;
 export type ImportStatus = (typeof importStatusEnum.enumValues)[number];
 export type AllocMethod = (typeof allocMethodEnum.enumValues)[number];
+
+/* ═════════════ 4단계: 자금 ═════════════ */
+
+// cash=현금, bank=통장, card=카드(카드사 미수), bill=어음 보관
+export const accountKindEnum = pgEnum("account_kind", ["cash", "bank", "card", "bill"]);
+
+export const accounts = pgTable("accounts", {
+  id: serial("id").primaryKey(),
+  kind: accountKindEnum("kind").notNull(),
+  name: text("name").notNull(),
+  bankName: text("bank_name"),
+  accountNo: text("account_no"),
+  openingBalance: money("opening_balance").notNull().default(0), // 시작 잔고
+  isDefault: boolean("is_default").notNull().default(false), // 같은 종류 중 기본 계좌
+  active: boolean("active").notNull().default(true),
+  memo: text("memo"),
+});
+
+// expense=경비(일반관리비), income=기타수입(이자 등)
+export const entryKindEnum = pgEnum("entry_kind", ["expense", "income"]);
+
+export const cashEntries = pgTable(
+  "cash_entries",
+  {
+    id: serial("id").primaryKey(),
+    date: text("date").notNull(),
+    kind: entryKindEnum("kind").notNull(),
+    category: text("category").notNull(), // 계정과목: 급여, 임차료, 운반비 ...
+    accountId: integer("account_id").notNull().references(() => accounts.id),
+    amount: money("amount").notNull(), // 실제 오간 금액 (부가세 포함)
+    vat: money("vat").notNull().default(0), // 그중 부가세 (매입세액 공제분)
+    vendor: text("vendor"), // 거래처/상대방
+    importId: integer("import_id"), // 수입 부대비용 지급이면 해당 수입 건
+    userId: integer("user_id").references(() => users.id),
+    memo: text("memo"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("cash_entries_date_idx").on(t.date)],
+);
+
+export const transfers = pgTable("transfers", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull(),
+  fromAccountId: integer("from_account_id").notNull().references(() => accounts.id),
+  toAccountId: integer("to_account_id").notNull().references(() => accounts.id),
+  amount: money("amount").notNull(), // 보낸 금액
+  fee: money("fee").notNull().default(0), // 수수료 (받는 쪽은 amount - fee)
+  userId: integer("user_id").references(() => users.id),
+  memo: text("memo"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Account = typeof accounts.$inferSelect;
+export type AccountKind = (typeof accountKindEnum.enumValues)[number];

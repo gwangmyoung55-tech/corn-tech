@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { nextNo } from "@/lib/numbering";
 import { computeLanded } from "@/lib/landed";
+import { defaultAccountId } from "@/lib/money";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type ImportResult = { ok: true; id: number; no: string } | { ok: false; error: string };
@@ -162,7 +163,7 @@ export async function addRemittance(importId: number, r: { date: string; foreign
     if (!im) return { ok: false, error: "수입 건이 없습니다." };
     await db.transaction(async (tx) => {
       const [pay] = await tx.insert(schema.payments).values({
-        date: r.date, partnerId: im.partnerId, direction: "out", method: "bank",
+        date: r.date, partnerId: im.partnerId, direction: "out", method: "bank", accountId: await defaultAccountId(tx, "bank"),
         amount: Math.round(r.foreignAmount * im.exchangeRate), userId: s.uid,
         memo: `${im.no} 송금 ${im.currency} ${r.foreignAmount.toLocaleString("ko-KR")}`,
       }).returning({ id: schema.payments.id });

@@ -7,6 +7,7 @@ import { won } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import { itemStocks, partnerBalances } from "@/lib/ledger";
 import { today, VOUCHER_LABEL } from "@/lib/calc";
+import { accountBalances } from "@/lib/money";
 
 export default async function Home() {
   const s = await requireSession();
@@ -41,6 +42,13 @@ export default async function Home() {
     select count(*)::int as open, count(*) filter (where eta_date < ${td})::int as late
     from imports where deleted_at is null and status in ('ordered','shipped','arrived','cleared')`)).rows;
   const low = items.filter((i) => i.safety > 0 && (stocks.get(i.id) ?? 0) < i.safety).length;
+  const manageMoney = can(s.role, "money.manage");
+  let cash = 0, bank = 0;
+  if (manageMoney) {
+    const accs = await db.select({ id: schema.accounts.id, kind: schema.accounts.kind }).from(schema.accounts).where(eq(schema.accounts.active, true));
+    const ab = await accountBalances();
+    for (const a of accs) { if (a.kind === "cash") cash += ab.get(a.id) ?? 0; else if (a.kind === "bank") bank += ab.get(a.id) ?? 0; }
+  }
   let ar = 0, ap = 0;
   for (const b of bals.values()) { if (b > 0) ar += b; else ap -= b; }
 
@@ -54,6 +62,7 @@ export default async function Home() {
       { label: "받을 돈 (미수금)", value: `${won(ar)}원`, href: "/balances?tab=ar" },
       { label: "줄 돈 (미지급금)", value: `${won(ap)}원`, href: "/balances?tab=ap" },
     ] : []),
+    ...(manageMoney ? [{ label: "현금 · 통장 잔고", value: `${won(cash + bank)}원`, sub: `현금 ${won(cash)} · 통장 ${won(bank)}`, href: "/accounts" }] : []),
     { label: "안전재고 미달", value: `${low}개`, href: "/stock?low=1", warn: low > 0 },
     ...(can(s.role, "voucher.purchase") && settings.modules.import ? [{ label: "진행 중 수입", value: `${imp.open}건`, sub: imp.late ? `입항 지연 ${imp.late}건` : "", href: "/imports", warn: imp.late > 0 }] : []),
   ];
@@ -65,6 +74,7 @@ export default async function Home() {
         <div className="ml-auto flex gap-2">
           {canSale && <Link href="/v/sale/new" className="btn-primary">+ 매출 입력</Link>}
           {can(s.role, "voucher.purchase") && <Link href="/v/purchase/new" className="btn-secondary">+ 매입 입력</Link>}
+          {can(s.role, "money.collect") && <Link href="/money" className="btn-secondary">+ 입금·출금</Link>}
         </div>
       </div>
       {!settings.company.name && can(s.role, "settings.edit") && (
@@ -72,7 +82,7 @@ export default async function Home() {
           ⚠️ 회사 정보가 아직 없습니다. <b>환경설정</b>에서 상호·사업자번호를 입력하세요. (거래명세표에 인쇄됩니다)
         </Link>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href} className="card p-4 hover:border-blue-300">
             <div className="text-xs text-slate-500">{t.label}</div>
@@ -107,8 +117,8 @@ export default async function Home() {
             ["1단계", "로그인·권한, 거래처·품목·창고 등록, 엑셀 일괄 등록", "완료"],
             ["2단계", "매출·매입·견적 전표, 재고 자동 반영, 미수·미지급, 명세표 인쇄", "완료"],
             ["3단계", "수입 관리 (일본 엔화, 부대비용 배분 → 입고원가, 송금·환차)", "완료"],
-            ["4단계", "입금·출금, 자금, 보고서", "다음"],
-            ["5단계", "전자세금계산서, 알림톡·문자, 바코드", "예정"],
+            ["4단계", "입금·출금, 경비, 계좌·자금 관리, 보고서 (자금 일보·일계표·매출 분석·손익)", "완료"],
+            ["5단계", "전자세금계산서, 알림톡·문자, 바코드", "다음"],
             ["추후", "A/S 수리 접수 (환경설정에서 켜기)", "예정"],
           ].map(([step, text, st]) => (
             <li key={step} className="flex items-start gap-2">

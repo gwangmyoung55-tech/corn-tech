@@ -8,7 +8,7 @@ import { won } from "@/lib/format";
 import { PAY_METHOD_LABEL, today } from "@/lib/calc";
 import { PageHeader } from "@/components/Field";
 
-type Row = { kind: "sale" | "purchase" | "in" | "out"; date: string; ord: number; vid: number | null; no: string | null; text: string | null; amount: number; method: string | null };
+type Row = { kind: "sale" | "purchase" | "in" | "out"; date: string; ord: number; vid: number | null; no: string | null; text: string | null; amount: number; method: string | null; adjust: boolean };
 
 /** 거래처 원장: 기간 중 매출·매입·입금·출금과 잔액 흐름 */
 export default async function PartnerLedger({ params, searchParams }: {
@@ -33,10 +33,10 @@ export default async function PartnerLedger({ params, searchParams }: {
   const rows = (await db.execute<Row>(sql`
     select type::text as kind, date, id * 2 as ord, id as vid, no,
       (select item_name from voucher_lines where voucher_id = v.id order by line_no limit 1) || coalesce(' 외 ' || nullif((select count(*) from voucher_lines where voucher_id = v.id) - 1, 0) || '건', '') as text,
-      total_amount::float as amount, null as method
+      total_amount::float as amount, null as method, false as adjust
     from vouchers v where partner_id = ${p.id} and deleted_at is null and type in ('sale','purchase') and date between ${from} and ${to}
     union all
-    select direction::text, y.date, coalesce(y.voucher_id * 2 + 1, 999999999), y.voucher_id, null, y.memo, y.amount::float, y.method::text
+    select direction::text, y.date, coalesce(y.voucher_id * 2 + 1, 999999999), y.voucher_id, null, y.memo, y.amount::float, y.method::text, y.adjust
     from payments y where partner_id = ${p.id} and deleted_at is null and date between ${from} and ${to}
     order by date, ord`)).rows;
 
@@ -69,7 +69,7 @@ export default async function PartnerLedger({ params, searchParams }: {
             {lines.map((r, i) => (
               <tr key={i}>
                 <td>{r.date}</td>
-                <td>{{ sale: "매출", purchase: "매입", in: "입금", out: "출금" }[r.kind]}{r.method && <span className="text-xs text-slate-400"> ({PAY_METHOD_LABEL[r.method as keyof typeof PAY_METHOD_LABEL]})</span>}</td>
+                <td>{r.adjust ? <span className="text-amber-700">잔액조정</span> : <>{{ sale: "매출", purchase: "매입", in: "입금", out: "출금" }[r.kind]}{r.method && <span className="text-xs text-slate-400"> ({PAY_METHOD_LABEL[r.method as keyof typeof PAY_METHOD_LABEL]})</span>}</>}</td>
                 <td className="max-w-72 truncate text-slate-600">
                   {r.no && (canOpen(r.kind) ? <Link href={`/v/${r.kind}/${r.vid}`} className="mr-1 text-blue-700 hover:underline">{r.no}</Link> : <span className="mr-1">{r.no}</span>)}
                   {r.text}

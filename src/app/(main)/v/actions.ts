@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import { audit } from "@/lib/audit";
 import { lineAmounts, sumLines } from "@/lib/calc";
 import { nextNo } from "@/lib/numbering";
+import { defaultAccountId } from "@/lib/money";
 
 const payloadZ = z.object({
   id: z.number().int().nullable(),
@@ -93,7 +94,7 @@ export async function saveVoucher(input: VoucherPayload): Promise<SaveResult> {
       if (pay && pay.amount !== 0) {
         const row = {
           date: v.date, partnerId: v.partnerId, direction: (v.type === "sale" ? "in" : "out") as "in" | "out",
-          method: pay.method, amount: pay.amount, voucherId: id, userId: s.uid, memo: `${no} 동시${v.type === "sale" ? "입금" : "지급"}`,
+          method: pay.method, amount: pay.amount, voucherId: id, userId: s.uid, accountId: await defaultAccountId(tx, pay.method), memo: `${no} 동시${v.type === "sale" ? "입금" : "지급"}`,
         };
         if (existing[0]) await tx.update(schema.payments).set({ ...row, updatedAt: new Date() }).where(eq(schema.payments.id, existing[0].id));
         else await tx.insert(schema.payments).values(row);
