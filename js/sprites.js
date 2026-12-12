@@ -166,7 +166,7 @@ const CHARS = {
       air: { label: '공중 베기', frames: all('mujin', 'jumpatk'), fps: 12, hits: [2], air: true, zr: [-100, 60], dmg: 12, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 84], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       runatk: { label: '달리기 공격', frames: all('mujin', 'dashatk'), fps: 15, hits: [4], go: [1, 3, 120], dmg: 19, kb: 320, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 104], arc: { r: 92, a0: .8, a1: -.6 } },
       s5: { skill: true, name: '잔영참', icon: 'shadow', cd: 5, mp: 12, frames: rowOr('mujin', 's5', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, ghost: true,
-        hits: [5], dmg: 34, kb: 200, stun: .55, stop: .1, shake: 4, pierceGuard: true, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
+        hits: [SHEETS.mujin.s5 ? 4 : 5], dmg: 34, kb: 200, stun: .55, stop: .1, shake: 4, pierceGuard: true, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
         up: { 3: { tpChain: 2 }, 5: { echo: { delay: .35, mul: .5, fx: 'cut' } } },
         upTxt: { 3: '두 번째 적에게 한 번 더 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } },
       s2: { skill: true, name: '흘려베기', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 4], parry: true, hits: [5], dmg: 30, kb: 260, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
