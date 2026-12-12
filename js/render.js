@@ -454,7 +454,8 @@ function drawItem(it, cam, t) {
   if (it.k === 'gear') {
     // 등급 색 빛기둥 + 장비 그림
     const R = RARITY[it.g.r], q = R_SCORE[it.g.r], gx = it.x - cam, gy = it.y - it.z, hgt = 90 + q * 40, a = .7 + .2 * Math.sin(t * 4 + it.x), bw = 8 + q * 3;
-    if (it.z <= 0) {
+    if (it.z <= 0 && pxDraw('beam', it.g.r, pxFrame('beam', t + it.x * .013), gx, gy + 2, SC / [.75, .9, 1.05, 1.25, 1.15][it.g.r], .95)) {}
+    else if (it.z <= 0) {
       const g = ctx.createLinearGradient(0, gy - hgt, 0, gy); g.addColorStop(0, R.col + '00'); g.addColorStop(.7, R.col + 'aa'); g.addColorStop(1, R.col);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.fillStyle = g; ctx.fillRect(gx - bw, gy - hgt, bw * 2, hgt);
       ctx.globalAlpha = a; ctx.fillRect(gx - bw / 3, gy - hgt, bw * 2 / 3, hgt); ctx.globalAlpha = a * .7; ell(gx, gy, 18 + q * 4, 6, R.col); ctx.restore();
@@ -578,6 +579,7 @@ function drawWorld(cam, t) {
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (e.root > 0 && !e.dead) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
+  pxDrawAll(cam);
   for (const q of G.parts) {
     ctx.globalAlpha = clamp(q.life / q.max, 0, 1);
     if (q.puff) ell(q.wx - cam, q.wy, q.puff * (1.6 - q.life), q.puff * .6 * (1.6 - q.life), q.c);
@@ -877,6 +879,7 @@ function drawEnd(t) {
     ctx.fillText(`클리어 시간  ${tm}`, W / 2, 310); ctx.fillText(`최대 콤보  ${r.mc}`, W / 2, 338); ctx.fillText(`맞은 횟수  ${r.h}`, W / 2, 366); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 394);
     const news = [r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
     if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 422); }
+    if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
     drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);
   } else {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');

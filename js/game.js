@@ -26,7 +26,7 @@ function enterRoom(r, via) {
   if (G.items) for (const it of G.items) if (it.k === 'gold' && !it.got) G.gold += it.v;
   sweepGear();
   G.room = r; RW = r.w; r.visited = true;
-  G.enemies = []; G.projs = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = [];
+  G.enemies = []; G.projs = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
   else if (via === 'U') { p.x = RW / 2; p.y = CFG.floorBot - 8; }
@@ -89,7 +89,7 @@ function updateItems(dt) {
 function pickGear(it) {
   const p = G.p, g = it.g, R = RARITY[g.r];
   if (!bagPut(g)) { if (!it.warn) { it.warn = true; G.nums.push({ wx: p.x, wy: p.y - 96, v: `${CHARS[g.ch].name} 가방이 가득 찼어요`, t: 0, c: '#ff8a7a', small: true }); sfx('deny'); } return false; }
-  G.loot.push(g);
+  G.loot.push(g); pxSpawn('burst', g.r, p.x, p.y - 34);
   const who = g.ch === CH.id ? '' : `${CHARS[g.ch].name} 몫 · `;
   G.nums.push({ wx: p.x, wy: p.y - 100, v: `${who}${R.name} ${g.n}`, t: 0, c: R.col, small: g.r < 2, big: g.r >= 2 });
   sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r >= 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
@@ -431,6 +431,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
   uniqOnHit(m, crit);
+  if (crit && !m.tick && G.playT - (G.critFxAt || -9) > .12) { G.critFxAt = G.playT; pxSpawn('crit', 0, e.x, e.y - e.z - 44 * r, SC / .8); }
   if (crit) G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 92 * r, v: dmg + '!', t: 0, c: '#ff5a3c', big: !m.tick, crit: true });
   else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
   G.combo++; G.comboT = CFG.comboReset; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboPop = 1;
@@ -773,6 +774,7 @@ function updateFx(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   for (const f of G.efx) f.t += dt;
   G.efx = G.efx.filter(f => f.t < f.dur);
+  pxUpdate(dt);
   G.chainPop = Math.max(0, (G.chainPop || 0) - dt * 4); G.chainT = Math.max(0, (G.chainT || 0) - dt);
   for (const q of G.parts) { q.wx += q.vx * dt; q.wy += q.vy * dt; q.vx *= Math.exp(-4 * dt); q.vy *= Math.exp(-4 * dt); q.life -= dt; }
   G.parts = G.parts.filter(q => q.life > 0);
