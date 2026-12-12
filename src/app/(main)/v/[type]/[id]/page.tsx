@@ -28,6 +28,7 @@ export default async function VoucherPage({ params, searchParams }: {
     showCost: can(s.role, "cost.view"), showBalance: can(s.role, "partner.balance"),
   });
   if (!initial) notFound();
+  const importLink = !isNew ? (await db.query.vouchers.findFirst({ where: eq(schema.vouchers.id, Number(id)), columns: { importId: true } }))?.importId : null;
   const warehouses = await db.select({ id: schema.warehouses.id, name: schema.warehouses.name, isDefault: schema.warehouses.isDefault })
     .from(schema.warehouses).where(eq(schema.warehouses.active, true)).orderBy(asc(schema.warehouses.code));
 
@@ -37,8 +38,13 @@ export default async function VoucherPage({ params, searchParams }: {
         desc="거래처·품목: 한두 글자 + Enter → ↑↓ 선택 · Enter로 다음 칸 · F9 저장">
         <Link href={`/v/${type}`} className="btn-secondary">목록</Link>
       </PageHeader>
+      {importLink && (
+        <p className="mb-3 rounded border border-purple-200 bg-purple-50 p-2 text-sm text-purple-800">
+          🚢 수입 입고로 자동 생성된 전표입니다. 수정·취소는 <Link href={`/imports/${importLink}`} className="font-semibold underline">수입 관리</Link>에서 하세요.
+        </p>
+      )}
       <VoucherForm key={`${id}-${from ?? ""}`} type={type} initial={initial} warehouses={warehouses}
-        showCost={can(s.role, "cost.view")} showBalance={can(s.role, "partner.balance")} canEdit={canEdit} />
+        showCost={can(s.role, "cost.view")} showBalance={can(s.role, "partner.balance")} canEdit={canEdit && !importLink} />
     </div>
   );
 }

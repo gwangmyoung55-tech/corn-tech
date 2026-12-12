@@ -37,6 +37,7 @@ export async function GET(req: Request) {
       id: r.id, code: r.code, name: r.name, spec: r.spec, brand: r.brand, unit: r.unit,
       boxUnit: r.boxUnit, boxQty: r.boxQty, taxFree: r.taxFree, stock: stocks.get(r.id) ?? 0,
       price, priceSource: source, cost: showCost ? r.purchasePrice : null,
+      foreignPrice: showCost ? r.foreignPrice : null, wholesale: r.price2,
     };
   }));
 }

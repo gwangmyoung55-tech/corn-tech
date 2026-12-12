@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { requireSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { freeSearch } from "@/lib/search";
-import { itemStocks } from "@/lib/ledger";
+import { incomingQty, itemStocks } from "@/lib/ledger";
 import { num, won } from "@/lib/format";
 import { PageHeader } from "@/components/Field";
 import { SearchBar } from "@/components/SearchBar";
@@ -24,7 +24,7 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
   if (sp.cat) conds.push(eq(it.categoryId, Number(sp.cat)));
   const items = await db.select().from(it).where(and(...conds)).orderBy(asc(it.name), asc(it.spec)).limit(1000);
   const whId = Number(sp.wh) || undefined;
-  const stocks = await itemStocks({ ids: items.map((i) => i.id), warehouseId: whId });
+  const [stocks, incoming] = await Promise.all([itemStocks({ ids: items.map((i) => i.id), warehouseId: whId }), incomingQty(items.map((i) => i.id))]);
   let rows = items.map((i) => ({ ...i, stock: stocks.get(i.id) ?? 0 }));
   if (sp.low === "1") rows = rows.filter((r) => r.safetyStock > 0 && r.stock < r.safetyStock);
   const totalValue = rows.reduce((a, r) => a + Math.max(0, r.stock) * r.purchasePrice, 0);
@@ -32,7 +32,7 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
 
   return (
     <div>
-      <PageHeader title="재고 현황" desc="이월재고 + 매입 − 매출. 품목을 누르면 입출고 내역(수불부)이 나옵니다." />
+      <PageHeader title="재고 현황" desc="이월재고 + 매입 − 매출. 입고예정 = 진행 중인 수입 건 수량. 품목을 누르면 수불부가 나옵니다." />
       <SearchBar defaultValue={sp.q} placeholder="품목 검색">
         <select name="wh" defaultValue={sp.wh ?? ""} className="input w-auto">
           <option value="">전체 창고</option>
@@ -52,7 +52,7 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
       <div className="card overflow-x-auto">
         <table className="table">
           <thead>
-            <tr><th>코드</th><th>품목</th><th>규격</th><th className="num">현재고</th><th>단위</th><th className="hidden md:table-cell num">묶음 환산</th><th className="num">안전재고</th>
+            <tr><th>코드</th><th>품목</th><th>규격</th><th className="num">현재고</th><th>단위</th><th className="hidden md:table-cell num">묶음 환산</th><th className="num">안전재고</th><th className="num">입고예정</th>
               {showCost && <><th className="num">원가</th><th className="num">재고금액</th></>}</tr>
           </thead>
           <tbody>
@@ -67,6 +67,7 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
                   <td className="text-slate-500">{r.unit}</td>
                   <td className="hidden md:table-cell num text-slate-500">{r.boxQty > 1 ? `${Math.floor(r.stock / r.boxQty)}${r.boxUnit} ${num(r.stock % r.boxQty)}${r.unit}` : ""}</td>
                   <td className="num text-slate-400">{r.safetyStock ? num(r.safetyStock) : ""}</td>
+                  <td className="num text-purple-700">{incoming.get(r.id) ? `+${num(incoming.get(r.id)!)}` : ""}</td>
                   {showCost && <><td className="num text-slate-500">{won(r.purchasePrice)}</td><td className="num">{won(Math.max(0, r.stock) * r.purchasePrice)}</td></>}
                 </tr>
               );

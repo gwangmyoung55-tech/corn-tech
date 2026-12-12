@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { audit } from "@/lib/audit";
 import { lineAmounts, sumLines } from "@/lib/calc";
+import { nextNo } from "@/lib/numbering";
 
 const payloadZ = z.object({
   id: z.number().int().nullable(),
@@ -71,19 +72,14 @@ export async function saveVoucher(input: VoucherPayload): Promise<SaveResult> {
         const before = await tx.query.vouchers.findFirst({ where: and(eq(schema.vouchers.id, id), isNull(schema.vouchers.deletedAt)) });
         if (!before) throw new Error("전표가 없거나 삭제되었습니다.");
         if (before.type !== v.type) throw new Error("전표 종류는 바꿀 수 없습니다.");
+        if (before.importId) throw new Error("수입 입고로 만들어진 전표는 '수입 관리'에서 수정하세요.");
         const beforeLines = await tx.select().from(schema.voucherLines).where(eq(schema.voucherLines.voucherId, id));
         await tx.update(schema.vouchers).set({ ...header, updatedAt: new Date() }).where(eq(schema.vouchers.id, id));
         await tx.delete(schema.voucherLines).where(eq(schema.voucherLines.voucherId, id));
         no = before.no;
         await audit(s.uid, "update", "voucher", id, { before: { ...before, lines: beforeLines } });
       } else {
-        // 같은 날 같은 종류 전표번호를 차례로 (동시 입력해도 겹치지 않게 잠금)
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('voucher-no'))`);
-        const prefix = `${PREFIX[v.type]}-${v.date.replace(/-/g, "")}-`;
-        const [r] = (await tx.execute<{ n: number }>(sql`
-          select coalesce(max(substring(no from ${prefix.length + 1})::int), 0) + 1 as n
-          from vouchers where no like ${prefix + "%"}`)).rows;
-        no = prefix + String(r.n).padStart(3, "0");
+        no = await nextNo(tx, "vouchers", PREFIX[v.type], v.date);
         const [row] = await tx.insert(schema.vouchers).values({ ...header, no, userId: s.uid }).returning({ id: schema.vouchers.id });
         id = row.id;
         await audit(s.uid, "create", "voucher", id, { no, total: t.total });
@@ -130,6 +126,7 @@ export async function deleteVoucher(id: number): Promise<SaveResult> {
   const v = await db.query.vouchers.findFirst({ where: and(eq(schema.vouchers.id, id), isNull(schema.vouchers.deletedAt)) });
   if (!v) return { ok: false, error: "전표가 없거나 이미 삭제되었습니다." };
   if (!can(s.role, v.type === "purchase" ? "voucher.purchase" : "voucher.sale")) return { ok: false, error: "권한이 없습니다." };
+  if (v.importId) return { ok: false, error: "수입 입고로 만들어진 전표는 '수입 관리'에서 입고 취소하세요." };
   const lines = await db.select().from(schema.voucherLines).where(eq(schema.voucherLines.voucherId, id));
   await db.transaction(async (tx) => {
     await tx.update(schema.vouchers).set({ deletedAt: new Date() }).where(eq(schema.vouchers.id, id));

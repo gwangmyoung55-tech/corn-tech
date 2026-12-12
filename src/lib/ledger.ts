@@ -75,3 +75,14 @@ export async function balanceBefore(partnerId: number, date: string, voucherId: 
     from partners p where p.id = ${partnerId}`);
   return r.rows[0]?.bal ?? 0;
 }
+
+/** 입고 예정 수량 (진행 중인 수입 건: 발주~통관) */
+export async function incomingQty(ids?: number[]): Promise<Map<number, number>> {
+  if (ids && ids.length === 0) return new Map();
+  const filter = ids ? sql`and l.item_id in (${sql.join(ids.map((x) => sql`${x}`), sql`, `)})` : sql``;
+  const r = await db.execute<{ id: number; q: number }>(sql`
+    select l.item_id as id, sum(l.qty)::float as q from import_lines l join imports i on i.id = l.import_id
+    where i.deleted_at is null and i.status in ('ordered','shipped','arrived','cleared') ${filter}
+    group by l.item_id`);
+  return new Map(r.rows.map((x) => [x.id, x.q]));
+}

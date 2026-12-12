@@ -179,6 +179,7 @@ export const vouchers = pgTable(
     salesRepId: integer("sales_rep_id").references(() => users.id),
     userId: integer("user_id").references(() => users.id), // 작성자
     sourceId: integer("source_id"), // 견적서에서 전환된 경우 원본
+    importId: integer("import_id"), // 수입 입고로 자동 생성된 매입 전표 (수입 관리에서만 수정)
     memo: text("memo"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,
@@ -234,3 +235,74 @@ export type VoucherLine = typeof voucherLines.$inferSelect;
 export type VoucherType = (typeof voucherTypeEnum.enumValues)[number];
 export type VatMode = (typeof vatModeEnum.enumValues)[number];
 export type PayMethod = (typeof payMethodEnum.enumValues)[number];
+
+/* ═════════════ 3단계: 수입 관리 ═════════════ */
+
+// ordered=발주, shipped=선적, arrived=입항, cleared=통관, received=입고완료, cancelled=취소
+export const importStatusEnum = pgEnum("import_status", ["ordered", "shipped", "arrived", "cleared", "received", "cancelled"]);
+export const allocMethodEnum = pgEnum("alloc_method", ["amount", "qty", "weight"]);
+
+export const imports = pgTable("imports", {
+  id: serial("id").primaryKey(),
+  no: text("no").notNull().unique(), // IM-20261212-001
+  partnerId: integer("partner_id").notNull().references(() => partners.id), // 수입처
+  status: importStatusEnum("status").notNull().default("ordered"),
+  currency: text("currency").notNull().default("JPY"),
+  exchangeRate: numeric("exchange_rate", { precision: 14, scale: 6, mode: "number" }).notNull(), // 장부 환율: 1 외화당 원
+  incoterms: text("incoterms"), // FOB, CIF, EXW ...
+  orderDate: text("order_date").notNull(),
+  shipDate: text("ship_date"), // 선적(ETD)
+  etaDate: text("eta_date"), // 입항 예정
+  arrivalDate: text("arrival_date"),
+  clearDate: text("clear_date"), // 통관
+  receivedDate: text("received_date"), // 입고
+  blNo: text("bl_no"),
+  invoiceNo: text("invoice_no"),
+  declNo: text("decl_no"), // 수입신고번호
+  warehouseId: integer("warehouse_id").references(() => warehouses.id),
+  voucherId: integer("voucher_id"), // 입고 시 생성된 매입 전표
+  userId: integer("user_id").references(() => users.id),
+  memo: text("memo"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const importLines = pgTable("import_lines", {
+  id: serial("id").primaryKey(),
+  importId: integer("import_id").notNull().references(() => imports.id, { onDelete: "cascade" }),
+  lineNo: integer("line_no").notNull(),
+  itemId: integer("item_id").notNull().references(() => items.id),
+  qty: qty("qty").notNull(),
+  foreignPrice: numeric("foreign_price", { precision: 18, scale: 4, mode: "number" }).notNull(), // 외화 단가
+  weight: numeric("weight", { precision: 14, scale: 3, mode: "number" }).notNull().default(0), // 이 줄 총중량 kg
+  memo: text("memo"),
+});
+
+export const importCosts = pgTable("import_costs", {
+  id: serial("id").primaryKey(),
+  importId: integer("import_id").notNull().references(() => imports.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // 해상운임, 관세, 통관수수료 ...
+  amount: money("amount").notNull(), // 원화
+  alloc: allocMethodEnum("alloc").notNull().default("amount"),
+  include: boolean("include").notNull().default(true), // 원가 포함 여부 (수입부가세는 제외)
+  vendor: text("vendor"), // 청구처 (운송사, 관세사)
+  date: text("date"),
+  memo: text("memo"),
+});
+
+export const importRemittances = pgTable("import_remittances", {
+  id: serial("id").primaryKey(),
+  importId: integer("import_id").notNull().references(() => imports.id),
+  date: text("date").notNull(),
+  foreignAmount: money("foreign_amount").notNull(),
+  rate: numeric("rate", { precision: 14, scale: 6, mode: "number" }).notNull(), // 실제 송금 환율 (1 외화당 원)
+  krwActual: money("krw_actual").notNull(), // 실제 나간 원화
+  paymentId: integer("payment_id").references(() => payments.id), // 장부환율로 잡힌 출금
+  memo: text("memo"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type Import = typeof imports.$inferSelect;
+export type ImportStatus = (typeof importStatusEnum.enumValues)[number];
+export type AllocMethod = (typeof allocMethodEnum.enumValues)[number];

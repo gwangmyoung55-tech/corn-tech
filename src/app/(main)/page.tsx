@@ -37,6 +37,9 @@ export default async function Home() {
       : Promise.resolve([]),
   ]);
   const stocks = await itemStocks({ ids: items.map((i) => i.id) });
+  const [imp] = (await db.execute<{ open: number; late: number }>(sql`
+    select count(*)::int as open, count(*) filter (where eta_date < ${td})::int as late
+    from imports where deleted_at is null and status in ('ordered','shipped','arrived','cleared')`)).rows;
   const low = items.filter((i) => i.safety > 0 && (stocks.get(i.id) ?? 0) < i.safety).length;
   let ar = 0, ap = 0;
   for (const b of bals.values()) { if (b > 0) ar += b; else ap -= b; }
@@ -52,6 +55,7 @@ export default async function Home() {
       { label: "줄 돈 (미지급금)", value: `${won(ap)}원`, href: "/balances?tab=ap" },
     ] : []),
     { label: "안전재고 미달", value: `${low}개`, href: "/stock?low=1", warn: low > 0 },
+    ...(can(s.role, "voucher.purchase") && settings.modules.import ? [{ label: "진행 중 수입", value: `${imp.open}건`, sub: imp.late ? `입항 지연 ${imp.late}건` : "", href: "/imports", warn: imp.late > 0 }] : []),
   ];
 
   return (
@@ -68,7 +72,7 @@ export default async function Home() {
           ⚠️ 회사 정보가 아직 없습니다. <b>환경설정</b>에서 상호·사업자번호를 입력하세요. (거래명세표에 인쇄됩니다)
         </Link>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href} className="card p-4 hover:border-blue-300">
             <div className="text-xs text-slate-500">{t.label}</div>
@@ -102,8 +106,8 @@ export default async function Home() {
           {[
             ["1단계", "로그인·권한, 거래처·품목·창고 등록, 엑셀 일괄 등록", "완료"],
             ["2단계", "매출·매입·견적 전표, 재고 자동 반영, 미수·미지급, 명세표 인쇄", "완료"],
-            ["3단계", "수입 관리 (일본 엔화, 부대비용 배분 → 입고원가)", "다음"],
-            ["4단계", "입금·출금, 자금, 보고서", "예정"],
+            ["3단계", "수입 관리 (일본 엔화, 부대비용 배분 → 입고원가, 송금·환차)", "완료"],
+            ["4단계", "입금·출금, 자금, 보고서", "다음"],
             ["5단계", "전자세금계산서, 알림톡·문자, 바코드", "예정"],
             ["추후", "A/S 수리 접수 (환경설정에서 켜기)", "예정"],
           ].map(([step, text, st]) => (
