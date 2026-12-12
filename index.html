@@ -64,13 +64,13 @@ const ETYPES = {
   bomber: { name: '폭탄 고블린', ai: 'sling', proj: 'bomb', hp: 130, speed: 78, r: .72, wind: .6, rec: .7, keep: 300, dmg: 16, gold: [35, 65], look: { pal: { skin: '#8a9e3e', sh: '#62722a', hi: '#b2c45a', cloth: '#7a3a2a', clothS: '#55261c' }, hat: 'miner', weapon: 'bomb' } },
   golem:  { name: '바위 골렘', ai: 'gob', draw: 'golem', armor: true, hp: 420, speed: 55, r: .95, wind: .75, rec: .7, reach: 82, dmg: 19, gold: [50, 80], look: { rock: '#7d7a72', rockS: '#56534d', rockH: '#a19d93', glow: '#7fe0ff' } },
   rockking: { name: '골렘 왕', boss: true, ai: 'boss', draw: 'golem', armor: true, hp: 2100, speed: 62, r: 1.35, wind: .7, rec: .8, reach: 130, dmg: 28, slam: 34, gold: [700, 700],
-            moves: { leap: true, shock: 'both', rockfall: 4, summon: 'miner' }, look: { rock: '#6e6a74', rockS: '#4a4650', rockH: '#948fa0', glow: '#ff9a3a', crown: true } },
+            moves: { leap: true, shock: 'both', rockfall: 4, summon: 'miner' }, shockRow: 'pound', look: { rock: '#6e6a74', rockS: '#4a4650', rockH: '#948fa0', glow: '#ff9a3a', crown: true } },
   // 흑철 성채
   knight: { name: '성채 기사', ai: 'shield', guard: true, hp: 300, speed: 66, r: .8, wind: .48, rec: .45, reach: 66, dmg: 17, turn: .45, gold: [45, 75], look: { pal: { skin: '#5a8a4a', sh: '#3e6432', hi: '#7cae62', cloth: '#3a3e4a', clothS: '#262a34' }, hat: 'knight', armor: '#4a4e5a', shield: true, weapon: 'sword' } },
   archer: { name: '성채 궁수', ai: 'sling', proj: 'arrow', hp: 150, speed: 82, r: .72, wind: .55, rec: .55, keep: 330, dmg: 14, gold: [40, 70], look: { pal: { skin: '#6a9a4a', sh: '#4a7032', hi: '#8cbe62', cloth: '#3a4a3a', clothS: '#28342a' }, hat: 'hood', weapon: 'bow' } },
   mage:   { name: '주술사', ai: 'mage', hp: 160, speed: 70, r: .74, wind: .7, rec: .8, keep: 320, dmg: 22, gold: [45, 80], look: { pal: { skin: '#6a9a5a', sh: '#4a7040', hi: '#8cbe7a', cloth: '#4a2a6a', clothS: '#321c4a' }, hat: 'wizard', weapon: 'staff' } },
   darkknight: { name: '흑철 기사단장', boss: true, ai: 'boss', hp: 2700, speed: 84, r: 1.28, wind: .5, rec: .6, reach: 124, dmg: 30, slam: 34, charge: { speed: 720, dur: .9, prep: .5 }, gold: [1000, 1000],
-            moves: { leap: true, charge: true, shock: 'fwd', summon: 'knight' }, look: { pal: { skin: '#4a7a3a', sh: '#30562a', hi: '#68a052', cloth: '#22222c', clothS: '#16161e' }, hat: 'knight', armor: '#2e2e3a', weapon: 'greatsword', cape: ['#2a1440', '#4a2470'], pauldron: true } }
+            moves: { leap: true, charge: true, shock: 'fwd', summon: 'knight' }, shockRow: 'wave', look: { pal: { skin: '#4a7a3a', sh: '#30562a', hi: '#68a052', cloth: '#22222c', clothS: '#16161e' }, hat: 'knight', armor: '#2e2e3a', weapon: 'greatsword', cape: ['#2a1440', '#4a2470'], pauldron: true } }
 };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
@@ -199,6 +199,9 @@ function sprite(key, x, y, alpha, draw, ghosts) {
    SHEETS[캐릭터][동작][칸] = [x, y, 너비, 높이, 발 기준점 x, 발 기준점 y]
    단위는 도트 화면 픽셀(640×360), 그림은 모두 오른쪽을 본다. 왼쪽은 좌우 반전. */
 const SHEETS = {"aren":{"idle":[[2,2,54,68,26,68],[58,2,54,68,26,68],[114,2,53,68,26,68],[169,2,54,68,26,68],[225,2,52,68,25,68],[279,2,53,68,25,68]],"walk":[[334,2,52,68,25,68],[388,2,51,68,25,68],[441,2,51,66,25,67],[494,2,53,66,25,67],[549,2,51,67,25,67],[602,2,52,68,25,68],[656,2,54,68,26,68],[712,2,52,68,25,68]],"run":[[766,2,51,62,23,62],[819,2,47,62,22,62],[868,2,66,62,39,62],[936,2,59,62,32,62],[2,72,56,62,29,62],[60,72,46,62,22,62],[108,72,53,62,25,62],[163,72,52,62,25,62]],"jump":[[217,72,47,51,22,50],[266,72,54,63,32,62],[322,72,53,66,32,67],[377,72,50,62,27,67],[429,72,51,58,25,60],[482,72,47,51,22,50]],"backstep":[[531,72,60,65,30,64],[593,72,46,65,25,66],[641,72,47,61,26,61],[690,72,46,60,25,60],[738,72,51,67,24,66]],"atk1":[[791,72,66,65,40,65],[859,72,49,62,22,62],[910,72,73,61,28,61],[2,141,65,65,24,65],[69,141,53,67,25,66]],"atk2":[[124,141,56,66,32,66],[182,141,61,64,27,64],[245,141,54,60,25,60],[301,141,65,60,26,60],[368,141,53,67,25,66]],"atk3":[[423,141,48,54,22,54],[473,141,82,56,43,56],[557,141,77,59,32,59],[636,141,70,61,29,61],[708,141,68,64,32,63],[778,141,56,66,27,66],[836,141,53,66,25,66]],"hit":[[891,141,54,66,27,66],[947,141,61,66,21,66]],"down":[[2,210,63,57,30,57],[67,210,66,51,31,51],[135,210,62,45,26,46],[199,210,62,49,28,37],[263,210,69,31,32,29]],"getup":[[334,210,126,55,53,55],[462,210,41,62,23,62],[505,210,52,61,26,64]],"s1":[[573,210,48,53,22,53],[623,210,54,56,27,56],[679,210,58,56,31,56],[739,210,65,60,37,60],[806,210,86,60,37,60],[894,210,54,62,32,62],[950,210,64,54,27,54],[2,274,53,66,26,64]],"s2":[[57,274,54,51,27,51],[113,274,48,53,22,54],[163,274,46,43,20,46],[211,274,52,45,27,46],[265,274,36,52,20,51],[303,274,54,66,26,63]],"dashatk":[[359,274,47,62,23,62],[408,274,48,63,23,63],[458,274,71,73,23,73],[531,274,61,74,24,74],[594,274,53,62,24,62],[649,274,50,67,24,67]],"jumpatk":[[701,274,63,101,30,102],[766,274,64,98,33,98],[832,274,57,84,29,80],[891,274,61,82,29,82]],"s3":[[954,274,47,62,23,62],[2,377,58,64,25,64],[62,377,44,95,23,95],[108,377,39,109,23,110],[149,377,56,67,25,67],[207,377,50,67,24,67]],"s4":[[259,377,57,63,33,63],[318,377,48,64,26,64],[368,377,46,65,25,65],[416,377,56,64,31,64],[474,377,51,64,24,64],[527,377,65,62,24,63],[594,377,80,62,25,62],[676,377,63,56,25,56],[741,377,51,67,24,67]],"victory":[[794,377,50,67,24,67],[846,377,50,67,26,67],[898,377,50,67,26,67],[950,377,50,67,26,67]]},"mujin":{"idle":[[2,2,54,70,24,70],[58,2,52,70,24,70],[112,2,54,72,25,72],[168,2,52,71,23,71],[222,2,53,70,25,70],[277,2,56,70,25,70]],"walk":[[335,2,56,71,24,71],[393,2,56,70,24,69],[451,2,57,70,24,71],[510,2,55,69,25,71],[567,2,56,71,24,71],[625,2,56,70,24,70],[683,2,57,70,24,70],[742,2,55,69,25,70]],"run":[[799,2,57,67,27,68],[858,2,56,66,29,66],[916,2,53,67,29,68],[2,76,57,68,27,68],[61,76,56,68,27,68],[119,76,56,66,29,66],[177,76,55,65,28,69],[234,76,57,69,28,69]],"jump":[[293,76,56,70,25,70],[351,76,49,78,24,78],[402,76,49,74,26,87],[453,76,52,65,27,91],[507,76,49,81,25,81],[558,76,55,59,27,59]],"backstep":[[615,76,55,70,24,70],[672,76,52,72,25,73],[726,76,52,70,28,74],[780,76,51,70,27,70],[833,76,55,70,24,70]],"atk1":[[890,76,55,70,24,70],[947,76,53,68,24,68],[2,159,59,68,28,68],[63,159,55,89,30,89],[120,159,55,70,24,70]],"atk2":[[177,159,53,81,26,82],[232,159,51,69,23,70],[285,159,51,69,28,69],[338,159,55,70,24,70],[395,159,55,70,24,70]],"atk3":[[452,159,56,68,24,68],[510,159,48,65,25,65],[560,159,59,68,27,68],[621,159,85,68,29,68],[708,159,80,68,29,68],[790,159,62,69,27,69],[854,159,55,70,24,70]],"hit":[[911,159,56,68,26,68],[2,250,65,66,29,66]],"down":[[69,250,49,64,27,64],[120,250,63,50,32,59],[185,250,60,44,29,41],[247,250,56,48,25,48],[305,250,63,29,33,25]],"getup":[[370,250,64,44,25,42],[436,250,53,58,26,59],[491,250,53,66,24,66],[546,250,55,70,24,70]],"s1":[[603,250,53,62,26,62],[658,250,56,63,30,63],[716,250,56,59,29,59],[774,250,58,60,29,60],[834,250,53,66,26,66],[889,250,55,70,24,70]],"s2":[[946,250,56,70,26,70],[2,322,46,72,20,72],[50,322,52,61,26,61],[104,322,45,70,26,70],[151,322,71,68,36,69],[224,322,55,70,24,70]],"s3":[[281,322,49,70,26,70],[332,322,52,66,26,66],[386,322,54,62,30,62],[442,322,49,65,25,65],[493,322,63,65,31,65],[558,322,77,66,44,66],[637,322,64,70,40,70],[703,322,56,70,24,70]],"s4":[[761,322,55,70,24,70],[818,322,62,78,27,78],[882,322,55,70,26,70],[939,322,49,68,27,68],[2,402,61,68,27,68],[65,402,49,70,26,70],[116,402,58,70,27,70],[176,402,60,78,27,78],[238,402,66,67,29,67],[306,402,55,70,24,70]],"dashatk":[[363,402,52,62,27,63],[417,402,62,62,37,63],[481,402,74,63,31,63],[557,402,77,75,31,75],[636,402,59,62,29,61],[697,402,55,70,24,70]],"victory":[[754,402,48,70,21,70],[804,402,44,75,20,75],[850,402,41,76,20,76],[893,402,41,76,19,76]],"jumpatk":[[936,402,54,80,25,88],[2,484,58,76,27,76],[62,484,41,74,23,74],[105,484,49,75,23,75]]},"serin":{"idle":[[2,2,42,64,18,64],[46,2,41,64,18,64],[89,2,40,66,17,66],[131,2,40,64,17,64],[173,2,41,64,18,64],[216,2,41,64,18,64]],"walk":[[259,2,48,64,20,64],[309,2,48,63,21,63],[359,2,48,64,21,64],[409,2,50,64,22,65],[461,2,48,64,21,64],[511,2,48,63,21,62],[561,2,48,64,21,64],[611,2,50,64,22,65]],"run":[[663,2,51,62,23,62],[716,2,54,60,25,60],[772,2,55,61,25,63],[829,2,52,62,23,62],[883,2,51,62,23,62],[936,2,52,61,24,61],[2,70,55,61,25,63],[59,70,51,62,23,62]],"jump":[[112,70,47,64,20,61],[161,70,47,69,21,68],[210,70,46,69,21,74],[258,70,49,61,22,79],[309,70,46,69,21,70],[357,70,47,64,20,61]],"backstep":[[406,70,47,64,20,64],[455,70,46,67,20,67],[503,70,49,66,23,68],[554,70,46,64,21,64],[602,70,47,60,20,60],[651,70,47,64,20,64]],"atk1":[[700,70,46,64,19,64],[748,70,50,66,20,66],[800,70,49,68,19,68],[851,70,46,68,19,68],[899,70,47,64,20,64],[948,70,47,64,20,64]],"atk2":[[2,141,49,64,21,64],[53,141,51,66,21,66],[106,141,49,70,19,70],[157,141,47,70,19,70],[206,141,47,64,20,64],[255,141,47,64,20,64]],"s3":[[304,141,51,62,22,62],[357,141,51,72,21,72],[410,141,53,72,21,72],[465,141,57,71,24,71],[524,141,53,70,24,70],[579,141,60,64,26,64],[641,141,50,64,22,64],[693,141,47,64,20,64]],"hit":[[742,141,47,64,21,64],[791,141,52,62,23,62]],"down":[[845,141,51,58,23,58],[898,141,57,56,24,62],[957,141,57,44,23,44],[2,215,57,40,22,40],[61,215,62,29,30,23]],"getup":[[125,215,60,43,24,43],[187,215,45,50,21,51],[234,215,49,59,21,59],[285,215,47,64,20,64]],"s1":[[334,215,54,58,24,58],[390,215,59,45,23,46],[451,215,59,47,22,48],[512,215,54,49,25,49],[568,215,47,64,20,64]],"s2":[[617,215,51,53,22,49],[670,215,55,64,22,63],[727,215,50,59,24,61],[779,215,50,62,20,63],[831,215,44,62,20,64],[877,215,49,65,27,66],[928,215,52,50,23,48],[2,282,47,64,20,61]],"atk3":[[51,282,47,64,20,64],[100,282,51,64,21,64],[153,282,52,69,21,69],[207,282,52,69,21,69],[261,282,51,67,22,67],[314,282,52,70,22,70],[368,282,46,64,20,64]],"s4":[[416,282,49,53,20,53],[467,282,48,70,19,70],[517,282,50,73,20,73],[569,282,53,73,22,73],[624,282,48,73,20,73],[674,282,50,64,23,64],[726,282,47,64,20,64]],"dashatk":[[775,282,52,62,23,62],[829,282,54,51,21,51],[885,282,55,53,20,53],[942,282,55,55,21,55],[2,357,52,47,23,47],[56,357,47,64,20,64]],"victory":[[105,357,43,64,19,64],[150,357,45,64,19,64],[197,357,45,64,19,64],[244,357,45,64,19,64]],"jumpatk":[[291,357,47,59,20,60],[340,357,44,61,19,61],[386,357,42,61,18,61],[430,357,44,61,19,61]]}};
+// 적 그림 시트 (img/e_아이디.png) — 주인공과 같은 형식
+const ESHEETS = {"miner":{"idle":[[2,2,40,54,18,54],[44,2,40,54,18,54],[86,2,40,54,18,54],[128,2,40,54,18,54]],"walk":[[170,2,40,54,18,54],[212,2,39,54,18,54],[253,2,40,54,17,54],[295,2,40,54,18,54],[337,2,40,54,18,54],[379,2,39,54,17,54]],"attack":[[420,2,40,61,24,61],[462,2,36,72,19,72],[2,76,44,50,18,50],[48,76,44,50,18,50],[94,76,46,53,18,53],[142,76,40,54,18,54]],"hurt":[[184,76,36,54,17,54],[222,76,40,54,18,54],[264,76,47,50,21,50],[313,76,55,25,25,24],[370,76,34,46,18,46],[406,76,31,54,14,54]]},"bomber":{"idle":[[2,2,34,52,17,52],[38,2,34,52,17,52],[74,2,34,52,17,52],[110,2,34,52,17,52]],"walk":[[146,2,33,52,17,52],[181,2,33,52,17,52],[216,2,32,52,17,52],[250,2,32,52,17,52],[284,2,32,52,17,52],[318,2,32,52,17,52]],"attack":[[352,2,38,52,20,52],[392,2,31,52,16,52],[425,2,44,52,21,52],[471,2,38,51,16,51],[2,56,36,49,18,49],[40,56,35,52,17,52]],"hurt":[[77,56,37,52,17,52],[116,56,41,52,18,52],[159,56,46,46,19,46],[207,56,53,23,21,23],[262,56,33,43,16,43],[297,56,32,52,15,52]]},"golem":{"idle":[[2,2,77,79,37,79],[81,2,77,81,37,81],[160,2,77,81,38,81],[239,2,76,79,37,79]],"walk":[[317,2,72,80,35,80],[391,2,71,80,34,80],[2,85,66,80,32,80],[70,85,68,80,34,80],[140,85,66,80,34,80],[208,85,71,79,35,79]],"attack":[[281,85,83,78,40,78],[366,85,70,103,35,103],[438,85,70,69,35,68],[2,190,70,70,35,69],[74,190,76,97,32,97],[152,190,73,80,35,80]],"hurt":[[227,190,72,81,33,81],[301,190,72,80,32,80],[375,190,77,74,37,74],[2,289,82,37,38,35],[86,289,70,64,36,63],[158,289,72,80,35,80]]},"knight":{"idle":[[2,2,38,58,19,58],[42,2,37,58,19,58],[81,2,37,58,19,58],[120,2,38,58,19,58]],"walk":[[160,2,38,58,19,58],[200,2,38,58,19,58],[240,2,38,58,19,58],[280,2,38,58,19,58],[320,2,39,58,20,58],[361,2,39,58,20,58]],"attack":[[402,2,38,58,19,58],[442,2,44,57,23,57],[2,62,49,56,23,56],[53,62,55,57,24,57],[110,62,39,57,20,57],[151,62,38,58,19,58]],"hurt":[[191,62,39,57,20,57],[232,62,42,53,22,53],[276,62,47,48,22,48],[325,62,57,21,28,20],[384,62,41,50,22,50],[427,62,38,58,19,58]]},"archer":{"idle":[[2,2,38,54,14,54],[42,2,38,54,14,54],[82,2,38,54,15,54],[122,2,38,54,14,54]],"walk":[[162,2,40,54,16,54],[204,2,40,54,16,54],[246,2,40,54,16,54],[288,2,40,54,16,54],[330,2,39,54,15,54],[371,2,39,54,16,54]],"attack":[[412,2,40,54,15,54],[454,2,42,59,16,59],[2,63,43,59,16,59],[47,63,39,59,16,59],[88,63,41,61,17,61],[131,63,38,54,15,54]],"hurt":[[171,63,38,58,17,58],[211,63,40,50,16,50],[253,63,46,52,19,53],[301,63,48,19,21,19],[351,63,40,41,21,41],[393,63,38,54,14,54]]},"mage":{"idle":[[2,2,38,62,15,62],[42,2,38,62,14,62],[82,2,38,62,15,62],[122,2,38,62,15,62]],"walk":[[162,2,40,62,16,62],[204,2,42,62,18,62],[248,2,42,62,18,62],[292,2,42,62,18,62],[336,2,41,62,16,62],[379,2,41,62,16,62]],"attack":[[422,2,42,73,19,73],[466,2,40,74,20,74],[2,78,45,61,20,61],[49,78,48,56,19,57],[99,78,44,62,20,62],[145,78,38,62,15,62]],"hurt":[[185,78,46,60,25,60],[233,78,40,56,18,56],[275,78,46,62,19,62],[323,78,56,25,24,25],[381,78,42,54,21,54],[425,78,40,62,16,62]]},"rockking":{"idle":[[2,2,97,118,46,118],[101,2,97,118,46,118],[200,2,98,118,46,118],[300,2,98,117,46,117]],"walk":[[400,2,99,118,47,118],[501,2,90,118,44,118],[593,2,88,116,43,119],[683,2,85,119,42,119],[770,2,84,117,43,117],[856,2,94,118,45,119]],"attack":[[2,123,98,118,47,117],[102,123,108,112,58,112],[212,123,104,110,50,111],[318,123,108,111,47,112],[428,123,109,112,54,112],[539,123,97,118,46,117]],"slam":[[638,123,98,103,46,100],[738,123,114,116,55,120],[854,123,95,141,47,144],[2,266,108,108,51,116],[112,266,88,87,45,83],[202,266,98,118,46,116]],"pound":[[302,266,98,124,48,124],[402,266,97,125,47,125],[501,266,91,87,46,87],[594,266,95,92,47,92],[691,266,99,119,46,119],[792,266,98,118,46,118]],"roar":[[892,266,110,122,51,122],[2,393,124,121,62,121],[128,393,115,120,56,120],[245,393,98,118,46,118]],"hurt":[[345,393,105,116,47,117],[452,393,108,116,47,116],[562,393,108,101,50,103],[672,393,112,58,51,56],[786,393,93,85,48,84],[881,393,97,118,46,118]]},"darkknight":{"idle":[[2,2,92,106,40,106],[96,2,94,106,40,106],[192,2,92,106,40,106],[286,2,92,106,39,106]],"walk":[[380,2,94,106,39,106],[476,2,99,105,44,106],[577,2,94,107,39,106],[673,2,99,105,43,106],[774,2,95,106,41,105],[871,2,99,106,43,107]],"attack":[[2,111,88,114,42,113],[92,111,84,117,44,118],[178,111,117,98,48,99],[297,111,117,99,46,99],[416,111,95,97,54,98],[513,111,95,106,39,105]],"slam":[[610,111,92,84,52,85],[704,111,99,115,62,115],[805,111,98,118,61,121],[905,111,91,102,40,102],[2,231,84,94,47,93],[88,231,110,106,44,106]],"charge":[[200,231,113,94,57,94],[315,231,114,93,57,94],[431,231,113,95,55,95],[546,231,115,97,58,96]],"wave":[[663,231,115,99,76,100],[780,231,99,112,57,113],[881,231,125,97,57,97],[2,345,120,96,49,96],[124,345,101,100,43,100],[227,345,95,106,40,105]],"roar":[[324,345,93,105,40,105],[419,345,100,106,46,106],[521,345,93,105,42,105],[616,345,93,106,40,106]],"hurt":[[711,345,98,107,39,107],[811,345,90,106,39,106],[903,345,109,96,50,97],[2,454,118,46,56,46],[122,454,88,88,54,89],[212,454,95,106,39,106]]}};
+for (const k in ESHEETS) SHEETS['e_' + k] = ESHEETS[k];
 const IMGS = {}, WHITES = {};
 for (const id in SHEETS) {
   const im = new Image();
@@ -213,16 +216,18 @@ const imgReady = id => IMGS[id].complete && IMGS[id].naturalWidth > 0;
 // 이펙트 시트: FXS[이름][칸] = [x, y, 너비, 높이, 기준점 x, 기준점 y] (도트 픽셀)
 const FXS = {"aren_slash":[[2,2,43,40,22,20],[47,2,64,61,32,30],[113,2,53,57,26,29]],"mujin_flash":[[168,2,115,10,58,5],[285,2,187,15,94,8],[2,65,168,13,84,6],[172,65,160,10,80,5]],"mujin_x":[[334,65,34,34,17,17],[370,65,60,61,30,31],[432,65,50,51,25,25]],"serin_arrow":[[2,128,30,5,15,2]],"serin_charged":[[34,128,46,18,23,9],[82,128,59,19,29,10]],"serin_fall":[[143,128,26,38,13,37],[171,128,27,24,15,23],[200,128,25,24,13,23],[227,128,16,24,13,23]]};
 IMGS.fx = new Image(); IMGS.fx.src = 'img/fx.png';
+const EFXS = {"e_bomb":[[2,2,11,12,5,6],[15,2,14,14,7,7]],"e_boom":[[31,2,31,23,15,23],[64,2,71,53,35,53],[137,2,72,69,36,69],[211,2,64,68,32,68],[277,2,61,68,30,68]],"e_arrow":[[340,2,30,6,15,3]],"e_magic":[[372,2,82,35,41,35],[2,73,84,42,42,42],[88,73,84,51,42,51],[174,73,84,69,42,69]],"e_shock":[[260,73,30,20,15,20],[292,73,50,23,25,23],[344,73,52,27,26,27],[398,73,42,26,21,26]],"e_wave":[[442,73,20,50,10,25],[464,73,26,59,13,29],[2,144,24,58,12,29],[28,144,17,54,8,27]],"e_rock":[[47,144,31,60,15,60],[80,144,44,33,22,33],[126,144,47,39,23,39],[175,144,36,21,18,21]]};
+IMGS.efx = new Image(); IMGS.efx.src = 'img/efx.png';
 // 이펙트 한 칸을 게임 좌표 (x, y)에 그린다. o: { face, rot, sx, sy, alpha, add, ay }
 function drawFx(name, i, x, y, o = {}) {
-  const fr = FXS[name] && FXS[name][i]; if (!fr || !imgReady('fx')) return;
+  const ef = name.startsWith('e_'), SH = ef ? EFXS : FXS, fr = SH[name] && SH[name][i]; if (!fr || !imgReady(ef ? 'efx' : 'fx')) return;
   const [sx, sy, w, h, ax, ay] = fr;
   ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
   ctx.scale((o.face || 1) * (o.sx || 1) / SC, (o.sy || o.sx || 1) / SC);
   if (o.alpha != null) ctx.globalAlpha *= o.alpha;
   if (o.add) ctx.globalCompositeOperation = 'lighter';
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(IMGS.fx, sx, sy, w, h, -ax, o.ay != null ? -o.ay : -ay, w, h);
+  ctx.drawImage(ef ? IMGS.efx : IMGS.fx, sx, sy, w, h, -ax, o.ay != null ? -o.ay : -ay, w, h);
   ctx.restore();
 }
 // 프레임 목록 만들기: all('aren','atk1') = 그 줄 전체, fr('atk2', 0, 1, [2, -1]) = 고른 칸 ([칸, -1]은 좌우 뒤집기)
@@ -768,7 +773,7 @@ function updateEnemy(e, dt) {
         else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, 'magic'); sfx('wave'); }
         else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70) hurtPlayer(d.dmg, e.face, boss || d.armor); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
       }
-      if (e.st >= .12) { e.state = 'rec'; e.st = 0; }
+      if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
     case 'rec': if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
     case 'hurt': e.vx *= Math.exp(-9 * dt); if (e.st >= e.stunT) toIdle(e); break;
@@ -781,7 +786,7 @@ function updateEnemy(e, dt) {
       if (k >= 1) {
         e.z = 0; G.shake = 13; sfx('heavy'); sfx('thud'); dust(e.x, e.y, 18);
         if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50) hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true);
-        e.state = 'rec'; e.st = 0;
+        e.state = 'rec'; e.st = 0; e.recRow = 'slam';
       }
       break;
     }
@@ -791,10 +796,10 @@ function updateEnemy(e, dt) {
       if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) e.hitDone = true;
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
       if (e.x <= 24 || e.x >= RW - 24) { e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
-      else if (e.st >= d.charge.dur) { e.state = 'rec'; e.st = 0; e.vx = 0; }
+      else if (e.st >= d.charge.dur) { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; }
       break;
     }
-    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { bossShock(e, d); e.state = 'rec'; e.st = 0; } break;
+    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
     case 'roar': e.vx = 0; if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
   }
   if (e.state !== 'leap') physicsE(e, dt);
@@ -872,7 +877,7 @@ function updateZones(dt) {
 function bossShock(e, d) {
   G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16);
   const dirs = d.moves.shock === 'both' ? [1, -1] : [e.face];
-  for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
+  for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', fx: d.moves.shock === 'both' ? 'e_shock' : 'e_wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
   for (let i = 0; i < (d.moves.rockfall || 0); i++) {
     const x = i ? G.p.x + rand(-240, 240) : G.p.x, y = i ? rand(CFG.floorTop + 10, CFG.floorBot - 10) : G.p.y;
     castZone(x, y, 50, .9 + i * .18, Math.round(d.dmg * .7), 'rock');
@@ -1011,7 +1016,27 @@ function drawTrees(cam, k, spacing, base, hMin, hVar, col, seed) {
    도트 픽셀 단위 그림이라 논리 좌표로는 1/SC배로 그린다. 그림이 아직 없으면 아래 drawBGCode가 그린다. */
 const bgImg = id => { const im = new Image(); im.src = `img/${id}.png`; return im; };
 const BGL = [['bg_sky', .02], ['bg_moon', 0], ['bg_far', .15], ['bg_mid', .35], ['bg_play', 1]].map(([id, k]) => ({ id, im: bgImg(id), k }));
+// 광산 · 성채: 먼 벽(천천히) → 중간 기둥 → 바닥, 모두 가로로 이어 붙인다
+for (const D of DUNGEONS) if (D.id !== 'forest') D.bg = { far: bgImg(`bg_${D.id}_far`), mid: bgImg(`bg_${D.id}_mid`), floor: bgImg(`bg_${D.id}_floor`) };
+const bgReady = D => D.bg && ['far', 'mid', 'floor'].every(k => D.bg[k].complete && D.bg[k].naturalWidth);
+const TOWN_BG = bgImg('town_bg');
+function tileX(im, k, cam, y) {
+  const w = im.width / SC, h = im.height / SC; let x = -((cam * k) % w); x = Math.round(x * SC) / SC;
+  for (; x < W; x += w) ctx.drawImage(im, x, y, w, h);
+}
+function drawDungeonBG(D, cam, t) {
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  tileX(D.bg.far, .2, cam, 0);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, CFG.floorTop);
+  tileX(D.bg.mid, .55, cam, CFG.floorTop + 6 - D.bg.mid.height / SC);
+  tileX(D.bg.floor, 1, cam, CFG.floorTop - 4);
+  const g = ctx.createLinearGradient(0, CFG.floorTop - 6, 0, CFG.floorTop + 26); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, CFG.floorTop - 6, W, 32);
+  ctx.restore();
+}
 function drawBG(cam, t) {
+  if (scene === 'town' && TOWN_BG.complete && TOWN_BG.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(TOWN_BG, 0, 0, W, H); ctx.restore(); return; }
+  if (scene === 'game' && bgReady(DUNGEON)) return drawDungeonBG(DUNGEON, cam, t);
   if (!BGL.every(l => l.im.complete && l.im.naturalWidth)) return drawBGCode(cam, t);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   for (const l of BGL) {
@@ -1267,12 +1292,38 @@ function drawBoar(e, t) {
   poly('#2a1a10', [[26, -40], [36, -37], [35, -35], [26, -38]]);
   ctx.strokeStyle = C('#f4f0dc'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(38, -18); ctx.quadraticCurveTo(50, -19, 48, -33); ctx.stroke();
 }
+// 적 상태 → 시트의 [줄, 칸]
+function enemyFrame(e, t) {
+  const d = ETYPES[e.t], Rw = SHEETS['e_' + e.t], st = e.st, slow = e.enraged ? .7 : 1;
+  const L = (row, fps) => [row, Math.floor(t * fps + hash(e.yOff) * 7) % Rw[row].length];
+  const S = (row, a, b, k) => [row, clamp(a + Math.floor(k * (b - a + 1)), a, b)];
+  const w = d.ai === 'sling' || d.ai === 'mage' ? 2 : 1;          // 마지막 준비 칸
+  if (e.dead) return ['hurt', e.z > 0 ? 2 : 3];
+  switch (e.state) {
+    case 'enter': case 'idle': return e.walking ? L('walk', 9) : L('idle', 6);
+    case 'wind': return S('attack', 0, w, st / (d.wind * slow));
+    case 'act': return ['attack', w + 1];
+    case 'rec': { const row = Rw[e.recRow] ? e.recRow : 'attack', n = Rw[row].length, a = { slam: 4, pound: 2, wave: 3 }[row] ?? w + 2; return S(row, Math.min(a, n - 1), n - 1, st / (d.rec * slow)); }
+    case 'hurt': return S('hurt', 0, 1, st / Math.max(.1, e.stunT || .3));
+    case 'air': return ['hurt', 2];
+    case 'down': case 'dying': return ['hurt', 3];
+    case 'getup': return S('hurt', 4, 5, st / .35);
+    case 'slamPrep': return ['slam', 0];
+    case 'leap': return S('slam', 1, 3, st / .75);
+    case 'shockPrep': return S(d.shockRow, 0, 1, st / (.6 * slow));
+    case 'prep': return Rw.charge ? ['charge', 0] : ['attack', 0];
+    case 'charge': return Rw.charge ? L('charge', 12) : L('walk', 16);
+    case 'roar': return S('roar', 0, Rw.roar.length - 1, st);
+  }
+  return ['idle', 0];
+}
 function drawEnemy(e, cam, t) {
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
-  sprite(e.t, x, y, alpha, () => {
+  if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha, e.flash > 0);
+  else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
     const lying = (e.state === 'down' || e.state === 'getup' && e.st < .15 || (e.dead && e.z <= 0));
     const dr = ETYPES[e.t].draw;
@@ -1396,7 +1447,10 @@ function drawProj(q, cam, t) {
     else drawFx('serin_arrow', 0, x, y, { face: f });
   } else {
     const f = Math.sign(q.vx) || 1;
-    if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
+    if (q.kind === 'bomb' && imgReady('efx')) drawFx('e_bomb', Math.floor(t * 12) % 2, x, y);
+    else if (q.kind === 'arrow' && imgReady('efx')) drawFx('e_arrow', 0, x, y, { face: f });
+    else if (q.kind === 'wave' && q.fx && imgReady('efx')) drawFx(q.fx, Math.floor(t * 14) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : { face: f });
+    else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
     else if (q.kind === 'wave') {
       ctx.save(); ctx.translate(x, q.y); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
@@ -1421,7 +1475,15 @@ function drawWorld(cam, t) {
       ctx.save(); ctx.fillStyle = `rgba(${col},.18)`; ctx.strokeStyle = `rgba(${col},${.5 + .4 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, z.y, z.r, z.r * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = `rgba(${col},.3)`; ctx.beginPath(); ctx.ellipse(x, z.y, z.r * k, z.r * .45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (z.kind === 'rock') { const h = (1 - k) * 420; ctx.save(); ctx.translate(x, z.y - h); ctx.rotate(t * 5); ell(0, -10, 16, 13, '#7d7a72'); ell(-4, -6, 10, 7, '#56534d'); ctx.restore(); }
+      const im = imgReady('efx');
+      if (z.kind === 'rock') { const h = (1 - k) * 420; if (im) drawFx('e_rock', 0, x, z.y - h, { ay: 40 }); else { ctx.save(); ctx.translate(x, z.y - h); ctx.rotate(t * 5); ell(0, -10, 16, 13, '#7d7a72'); ell(-4, -6, 10, 7, '#56534d'); ctx.restore(); } }
+      if (z.kind === 'magic' && im) drawFx('e_magic', Math.min(2, Math.floor(k * 3)), x, z.y, { ay: EFXS.e_magic[0][3] - 17, add: true });
+      if (z.kind === 'bomb' && im) drawFx('e_bomb', Math.floor(t * 16) % 2, x, z.y - 6);
+    } else if (imgReady('efx')) {
+      const k2 = (z.t - z.delay) / .35;
+      if (z.kind === 'magic') drawFx('e_magic', 3, x, z.y, { ay: EFXS.e_magic[3][3] - 17, add: true, alpha: 1 - k2 });
+      else if (z.kind === 'rock') drawFx('e_rock', 1 + Math.min(2, Math.floor(k2 * 3)), x, z.y + 4);
+      else drawFx('e_boom', Math.min(4, Math.floor(k2 * 5)), x, z.y + 6);
     } else { const a = 1 - (z.t - z.delay) / .35; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${col},.6)`; ctx.beginPath(); ctx.ellipse(x, z.y - 10, z.r * 1.1, z.r * .6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   }
   const shadow = (x, y, z, r) => { const s = 1 - Math.min(z, 220) / 440; ell(x - cam, y, 24 * r * s, 7 * r * s, 'rgba(0,0,0,.38)'); };
@@ -1527,7 +1589,7 @@ function drawHUD(t) {
   const boss = G.enemies.find(e => isBoss(e) && !e.dead);
   if (boss) {
     const per = Math.round(boss.maxHp / 8), n = Math.ceil(boss.hp / per), frac = (boss.hp - (n - 1) * per) / per, cols = ['#e04848', '#e08a2e', '#d6c23a', '#4fb04f', '#3f8fd6'];
-    const bw = 330, bx = 250, by = 22;
+    const bw = 290, bx = 300, by = 22;
     rr(bx - 3, by - 3, bw + 6, 22, 5, '#050c0a'); rr(bx, by, bw, 16, 3, n > 1 ? cols[(n - 2) % 5] : '#2a2a2a'); rr(bx, by, bw * frac, 16, 3, cols[(n - 1) % 5]);
     ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 4;
     const bn = ETYPES[boss.t].name; ctx.strokeText(bn, bx + 6, by + 14); ctx.fillText(bn, bx + 6, by + 14);
@@ -1705,8 +1767,21 @@ function townClick(lx, ly) {
   if (ly > 500 && lx < 220) scene = 'title';
 }
 // 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
+const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(bgImg);
+// 간판 자리 (그림 픽셀): [가운데 x, 가운데 y, 너비]
+const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
+const townRect = i => { const im = TOWN_IMG[i], w = im.width / SC, h = im.height / SC; return { x: 240 - w / 2, y: 414 - h, w, h }; };
 function drawTownWorld(t) {
-  const bx = 240, by = 318, tab = TOWN.tab;
+  const bx = 240, by = 318, tab = TOWN.tab, im = TOWN_IMG[tab];
+  if (im.complete && im.naturalWidth) {
+    ctx.fillStyle = 'rgba(6,16,20,.42)'; ctx.fillRect(0, 0, W, H);
+    const r = townRect(tab), gl = ctx.createRadialGradient(bx, by - 40, 20, bx, by - 40, 260);
+    gl.addColorStop(0, 'rgba(255,190,110,.20)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gl; ctx.fillRect(bx - 280, by - 320, 560, 480);
+    ell(bx, r.y + r.h - 4, r.w * .48, 12, 'rgba(0,0,0,.35)');
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(r.x * SC) / SC, Math.round(r.y * SC) / SC, r.w, r.h); ctx.restore();
+    if (tab === 0 && TOWN.hammer > 0) for (let i = 0; i < 4; i++) circ(r.x + 120 / SC + rand(-14, 14), r.y + 124 / SC - rand(0, 26), 2, '#ffd27a');
+    drawTownHero(t, tab); return;
+  }
   ctx.fillStyle = 'rgba(6,20,18,.35)'; ctx.fillRect(0, 0, W, H);
   // 바닥 길
   ctx.fillStyle = 'rgba(40,34,26,.55)'; ctx.fillRect(0, by - 4, 480, 150);
@@ -1747,8 +1822,10 @@ function drawTownWorld(t) {
     for (let i = 0; i < 6; i++) { const ex = gx - 80 + hash(i) * 160, ey = by - 120 + hash(i + 9) * 80, b = Math.sin(t * 2 + i * 3) > .6; if (b) { circ(ex, ey, 2, '#ffde5a'); circ(ex + 8, ey, 2, '#ffde5a'); } }
     for (const lx of [gx - 170, gx + 170]) { const f = .75 + .25 * Math.sin(t * 13 + lx) * Math.sin(t * 5); glow(lx, by - 120, 120, .45 * f); rr(lx - 4, by - 110, 8, 110, 2, '#2a1f18'); poly('#ff9a2a', [[lx - 9, by - 112], [lx, by - 138 - 6 * f], [lx + 9, by - 112]]); poly('#ffe27a', [[lx - 4, by - 112], [lx, by - 126 - 4 * f], [lx + 4, by - 112]]); }
   }
-  // 캐릭터
-  const id = CH.id, hx = tab === 3 ? 240 : 300, hy = by + 112;
+  drawTownHero(t, tab);
+}
+function drawTownHero(t, tab) {
+  const id = CH.id, hx = tab === 3 ? 240 : 425, hy = 318 + 112;
   ell(hx, hy, 30, 7, 'rgba(0,0,0,.4)');
   if (imgReady(id)) {
     const rows = SHEETS[id], f = TOWN.cheer > 0 && rows.victory ? ['victory', clamp(Math.floor((.9 - TOWN.cheer) / .9 * rows.victory.length * 1.4), 0, rows.victory.length - 1)] : ['idle', Math.floor(t * 8) % rows.idle.length];
@@ -1765,8 +1842,13 @@ function drawTown(t) {
   const st = [`공격력 ×${atkMul().toFixed(2)}  (무기 +${s.wpn})`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${3 * s.arm}%  (갑옷 +${s.arm})`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
-  if (TOWN.tab < 3) { ctx.textAlign = 'center'; bigText(TABS[TOWN.tab][0], 240, 318 - 173, 20, '#ffe9c4', '#2a1f18'); }
-  else { ctx.textAlign = 'center'; bigText(DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18'); }
+  const sign = TOWN.tab < 3 ? TABS[TOWN.tab][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[TOWN.tab];
+  ctx.textAlign = 'center';
+  if (tim.complete && tim.naturalWidth) {
+    const r = townRect(TOWN.tab), [sx, sy, sw] = TOWN_SIGN[TOWN.tab], fs = Math.min(18, sw / SC / (sign.length * 1.08));
+    ctx.font = `bold ${fs}px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a0e'; ctx.strokeText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36); ctx.fillStyle = '#ffe9c4'; ctx.fillText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36);
+  } else if (TOWN.tab < 3) bigText(sign, 240, 318 - 173, 20, '#ffe9c4', '#2a1f18');
+  else bigText(sign, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18');
   // 오른쪽: 메뉴
   ctx.textAlign = 'right'; bigText(`${s.gold.toLocaleString()} G`, TP.x + TP.w, 52, 24, '#ffd84a');
   rr(TP.x - 8, TP.y - 8, TP.w + 16, 392, 12, 'rgba(3,10,8,.82)');
@@ -1829,7 +1911,7 @@ function frame(now) {
   wctx.setTransform(SC, 0, 0, SC, SHX, SHY);
   const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : G.camX;
   drawBG(cam, t);
-  if (scene === 'game' && DUNGEON.tint) {
+  if (scene === 'game' && DUNGEON.tint && !bgReady(DUNGEON)) {
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
