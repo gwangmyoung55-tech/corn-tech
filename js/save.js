@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 저장 · 성장 (캐릭터마다 따로) ───────── */
 const SAVE_KEY = 'db_save_v1';
-const newSlot = () => ({ gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [] });
+const newSlot = () => ({ gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
 let SAVE = { v: 1, chars: {} };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 function loadSave() {
@@ -10,7 +10,7 @@ function loadSave() {
   for (const id of ORDER) {
     const d = newSlot(), c = Object.assign(d, SAVE.chars[id] || {});
     c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
-    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6);
+    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7);
     for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
     for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
     if (!RANKS.includes(c.best)) c.best = '';

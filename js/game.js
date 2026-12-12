@@ -61,8 +61,10 @@ function tryDoors() {
 }
 function dropLoot(e) {
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
-  // 장비: 보스는 영웅 이상 하나 확정, 졸개는 7%
-  if (boss || Math.random() < GEAR_DROP) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(boss ? DROP_W.boss : DROP_W.mob), dropOwner()), x: e.x, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
+  // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
+  // 지옥 보스는 하나 더
+  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;
+  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(dropW(boss ? 'boss' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
   if (Math.random() < (boss ? 1 : .14)) G.items.push({ k: 'hp', v: 70, x: e.x, y: e.y, z: 20, vx: rand(-80, 80), vz: 380, t: 0 });
 }
@@ -83,7 +85,6 @@ function updateItems(dt) {
   }
   G.items = G.items.filter(it => !it.got);
 }
-const GEAR_DROP = .07;
 // 장비 줍기: 주인 가방에 넣고 이름을 띄운다. 가방이 가득 차면 바닥에 남는다
 function pickGear(it) {
   const p = G.p, g = it.g, R = RARITY[g.r];

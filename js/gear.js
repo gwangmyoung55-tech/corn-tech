@@ -42,6 +42,12 @@ const SETS = {
   chain: { name: '연격', dg: 'fort',   b2: '치명타 확률 +8%',                 b4: '연계 피해 보너스가 두 배 (최대 +60%)', st2: { crit: 8 } }
 };
 const SET_KEYS = Object.keys(SETS);
+// 세트는 절반 확률로 아직 없는 칸을 고른다 (가방 · 착용 모두 확인)
+function smartSlot(ch) {
+  const st = setOfDungeon(), sl = SAVE.chars[ch]; if (!sl || Math.random() < .5) return pick(GSLOTS);
+  const have = new Set([...Object.values(sl.eq), ...sl.bag].filter(g => g && g.set === st).map(g => g.s)), miss = GSLOTS.filter(k => !have.has(k));
+  return miss.length ? pick(miss) : pick(GSLOTS);
+}
 const setOfDungeon = () => { const D = typeof DUNGEON !== 'undefined' && DUNGEON; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
 /* ───────── 옵션 ───────── */
 // 단계 Ⅰ (아이템 Lv1~3) · Ⅱ (Lv4~6) · Ⅲ (Lv7~9): [최소, 최대]
@@ -73,7 +79,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const itemLv = () => clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 9);
 let GUID = Date.now() % 1e6;
 function makeGear(lv, r, ch, s) {
-  s = s || pick(GSLOTS); ch = ch || CH.id;
+  ch = ch || CH.id; s = s || (r === 4 ? smartSlot(ch) : pick(GSLOTS));
   const ti = tierOf(lv), keys = OPT_KEYS.filter(k => k !== GSLOT[s].base), o = [];
   const good = r === 3 ? .5 : 0;                                    // 전설은 옵션이 위쪽 절반에서 굴러간다
   for (let i = 0; i < RARITY[r].opts; i++) {
@@ -83,13 +89,19 @@ function makeGear(lv, r, ch, s) {
   const b = Math.round(GSLOT[s].bv(lv) * (r === 3 ? 1.25 : r >= 2 ? 1.12 : 1));
   const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(2, ti)], g = { id: ++GUID, s, r, lv, b, o, ch, lk: false };
   if (r === 3) g.u = pick(UNIQ_KEYS);
-  if (r === 4) g.set = setOfDungeon();
+  if (r === 4) g.set = g.set || setOfDungeon();
   g.n = r === 4 ? `${SETS[g.set].name}의 ${base}` : `${pick(RARITY[r].pre)} ${base}`;
   return g;
 }
 // 등급 굴리기: [일반, 희귀, 영웅, 전설] 무게
-// [일반, 희귀, 영웅, 전설, 세트]
-const DROP_W = { mob: [55, 33, 10, 1.5, 0.5], boss: [0, 0, 62, 13, 25] };
+// [일반, 희귀, 영웅, 전설, 세트] — 난이도(보통 · 어려움 · 지옥)마다. 천장은 없어요: 운이 없으면 안 나와요
+const DROP_W = {
+  mob:  [[55, 33, 10, 1.5, .5], [45, 37, 14, 2.5, 1.5], [35, 40, 19, 4, 2]],
+  boss: [[0, 0, 62, 13, 25], [0, 0, 55, 17, 28], [0, 0, 45, 22, 33]]
+};
+const GEAR_DROP_D = [.07, .09, .12];                                  // 졸개가 장비를 떨굴 확률
+const diffIdx = () => Math.max(0, typeof DIFF !== 'undefined' && DIFF ? DIFFS.indexOf(DIFF) : 0);
+const dropW = k => DROP_W[k][diffIdx()];
 function rollRarity(w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0; }
 // 85%는 지금 캐릭터 것, 15%는 다른 동료 것 (그 동료 가방으로 간다)
 const dropOwner = () => Math.random() < .85 ? CH.id : pick(ORDER.filter(id => id !== CH.id));
@@ -114,6 +126,18 @@ const BAG_MAX = 24;
 const fmtOpt = (k, v) => `${GOPT[k].name} +${v}${GOPT[k].unit}`;
 const gearLines = it => [fmtOpt(GSLOT[it.s].base, it.b), ...it.o.map(([k, v]) => fmtOpt(k, v))];
 const gearPrice = it => Math.round(RARITY[it.r].price * (1 + .25 * (it.lv - 1)));
+/* ───────── 분해 · 재련 ───────── */
+// 분해: 골드(예전 판매값의 절반) + 정수
+const ESS_R = [1, 3, 8, 14, 12];
+const dismantleOf = it => ({ gold: Math.round(gearPrice(it) / 2), ess: Math.round(ESS_R[it.r] * (1 + .2 * (it.lv - 1))) });
+// 재련: 옵션 하나를 골라 새 후보 2개 중 하나로 바꾸거나 그대로 둔다. 한 번 고친 줄만 계속 고칠 수 있어요
+const rerollCost = it => { const ti = tierOf(it.lv), n = 1 + (it.rr || 0); return { ess: (4 + 3 * ti) * n, gold: 60 * (1 + ti) * n }; };
+function rerollCands(it, idx) {
+  const ti = tierOf(it.lv), used = new Set(it.o.map(o => o[0])); used.add(GSLOT[it.s].base);
+  const pool = OPT_KEYS.filter(k => !used.has(k)), out = [], good = it.r === 3 ? .5 : 0;
+  for (let i = 0; i < 2 && pool.length; i++) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], [a, b] = GOPT[k].t[ti]; out.push([k, Math.round(a + (b - a) * (good + Math.random() * (1 - good)))]); }
+  return out;
+}
 // 장비를 주인 캐릭터 가방에 넣는다. 가득 차면 false
 function bagPut(it) {
   const sl = SAVE.chars[it.ch] || slot(); if (sl.bag.length >= BAG_MAX) return false;
@@ -124,6 +148,8 @@ function cleanGear(it, ch) {
   if (!it || typeof it !== 'object' || !GSLOTS.includes(it.s)) return null;
   const r = int(it.r, 0, 4), lv = int(it.lv, 1, 9), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
   const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
+  if (it.rr) g.rr = int(it.rr, 0, 999);
+  if (it.rk !== undefined && it.rk !== null) { const k = int(it.rk, -1, 3); if (k >= 0 && k < o.length) g.rk = k; }
   if (r === 3) g.u = UNIQ[it.u] ? it.u : pick(UNIQ_KEYS);
   if (r === 4) g.set = SETS[it.set] ? it.set : pick(SET_KEYS);
   return g;
