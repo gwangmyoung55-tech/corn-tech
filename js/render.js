@@ -356,7 +356,8 @@ function drawWorldUI(cam, t) {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
       ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
     }
-    if (e.dazed > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.fillText('★', x + Math.cos(a) * 18 * r, y - 84 * r + Math.sin(a) * 5); }
+    if (e.dazed > 0 && pxReady('stun')) pxDraw('stun', 0, pxFrame('stun', t), x, y, SC * .8 / r); // 머리 위로 도는 별과 새
+    else if (e.dazed > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.fillText('★', x + Math.cos(a) * 18 * r, y - 84 * r + Math.sin(a) * 5); }
   }
   if (slowMo && p.state === 'move') { const x = p.x - cam, y = p.y - p.z; ctx.font = `bold 15px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const nm = MOVES[p.move].label || MOVES[p.move].name; ctx.strokeText(nm, x, y - 108); ctx.fillStyle = '#ffe9c4'; ctx.fillText(nm, x, y - 108); }
   drawAwk(cam, t);
@@ -577,9 +578,10 @@ function drawWorld(cam, t) {
   for (const s of G.stuck) list.push({ y: s.y + .05, d: () => drawFx('serin_fall', s.t < .08 ? 1 : s.t < .2 ? 2 : 3, s.x - cam, s.y, { face: s.f, alpha: s.t > .7 ? (1 - s.t) / .3 : 1, sx: s.big ? 2.4 : 1 }) });
   for (const it of G.items) list.push({ y: it.y - .1, d: () => drawItem(it, cam, t) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
-  for (const e of G.enemies) if (e.root > 0 && !e.dead) drawRoot(e, cam, t);
+  for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
   pxDrawAll(cam);
+  pxWeather(cam, t);
   for (const q of G.parts) {
     ctx.globalAlpha = clamp(q.life / q.max, 0, 1);
     if (q.puff) ell(q.wx - cam, q.wy, q.puff * (1.6 - q.life), q.puff * .6 * (1.6 - q.life), q.c);
@@ -613,6 +615,12 @@ function drawVine(z, cam, t) {
 // 묶인 적: 발목에 감긴 덩굴
 function drawRoot(e, cam, t) {
   const x = e.x - cam, y = e.y - e.z, r = ETYPES[e.t].r;
+  if (pxReady('root')) { // pixelfx 덩굴: 감기고 → 조이고 → 풀리면 부서짐
+    pxDraw('root', 0, pxRootFrame(e), x, y, SC * .9 / r);
+    if (e.root > 0 && e.vulnK) { ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe08a'; ctx.fillText('약점', x, y - 92 * r); }
+    return;
+  }
+  if (!(e.root > 0)) return;
   ctx.save(); ctx.globalAlpha = Math.min(1, e.root * 5); ctx.lineCap = 'round';
   for (let i = 0; i < 3; i++) {
     const yy = y - 6 - i * 13 * r, w = (20 - i * 3) * r, sw = Math.sin(t * 6 + i) * 3;

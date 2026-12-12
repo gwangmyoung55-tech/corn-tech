@@ -370,6 +370,7 @@ function updatePz(dt) {
       if (e.dead || e.z > 40) continue;
       const big = Math.max(0, ETYPES[e.t].r - 1) * 40, nx = (e.x - z.x) / (z.rx + big), ny = (e.y - z.y) / z.ry;
       if (nx * nx + ny * ny > 1) continue;
+      if (!(e.root > 0)) { e.rootT = 0; e.rootOff = undefined; }
       e.root = Math.max(e.root || 0, .3); e.vulnK = Math.max(e.vulnK || 0, z.vuln);
       if (tick) hitEnemy(e, VINE_TICK, Math.sign(e.x - z.x) || 1, z.mul);
     }
@@ -564,13 +565,18 @@ function toIdle(e) { e.state = 'idle'; e.st = 0; e.vx = 0; e.relift = false; }
 function updateEnemy(e, dt) {
   const d = ETYPES[e.t], p = G.p;
   // 덩굴에 묶임: 일반 적은 꼼짝 못 하고, 보스는 느려진다
+  if (e.rootOff !== undefined && !(e.root > 0)) e.rootOff += dt; // 풀린 덩굴이 부서지는 시간
   if (e.root > 0 && !e.dead) {
-    e.root -= dt; if (e.root <= 0) e.vulnK = 0;
+    e.rootT = (e.rootT || 0) + dt; e.root -= dt; if (e.root <= 0) { e.vulnK = 0; e.rootOff = 0; }
     if (d.boss) dt *= .55;
     else if (['idle', 'enter', 'wind', 'rec', 'hurt', 'prep', 'charge'].includes(e.state)) { if (e.state !== 'hurt') { e.state = 'hurt'; e.st = 0; } e.stunT = Math.max(e.stunT || 0, e.st + .1); e.vx *= .5; }
   }
   e.st += dt; e.flash = Math.max(0, e.flash - dt); e.inv = Math.max(0, e.inv - dt); e.atkCd -= dt * DIFF.spd; e.walking = false; e.dazed = Math.max(0, (e.dazed || 0) - dt);
-  if (e.dead) { e.deadT += dt; physicsE(e, dt); return; }
+  if (e.dead) { // 사라지기 시작할 때 연기 (보스는 영혼이 떠오름)
+    const was = e.deadT; e.deadT += dt; physicsE(e, dt);
+    if (was < .7 && e.deadT >= .7) { const r = ETYPES[e.t].r; isBoss(e) ? pxSpawn('soul', 0, e.x, e.y, SC * .7 / r) : pxSpawn('poof', 0, e.x, e.y - e.z, SC * 1.1 / r); }
+    return;
+  }
   const dx = p.x - e.x, dy = p.y - e.y, adx = Math.abs(dx);
   const alive = G.mode === 'play' && p.state !== 'dead';
   const boss = !!d.boss, enr = boss && e.hp < e.maxHp * .3;
@@ -598,6 +604,7 @@ function updateEnemy(e, dt) {
       e.x = lerp(e.sx, e.tx, k); e.y = lerp(e.sy, e.ty, k); e.z = Math.sin(Math.PI * k) * 220; e.vx = 0; e.vz = 0;
       if (k >= 1) {
         e.z = 0; G.shake = 13; sfx('heavy'); sfx('thud'); dust(e.x, e.y, 18);
+        e.t === 'rockking' ? pxSpawn('quake', 0, e.x, e.y + 4, .8) : pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
         if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50) hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true);
         e.state = 'rec'; e.st = 0; e.recRow = 'slam';
       }
@@ -688,7 +695,7 @@ function updateZones(dt) {
 }
 // 보스 땅치기: 바닥을 타고 가는 충격파 (+ 골렘 왕은 낙석)
 function bossShock(e, d) {
-  G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16);
+  G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
   const dirs = d.moves.shock === 'both' ? [1, -1] : [e.face];
   for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', fx: d.moves.shock === 'both' ? 'e_shock' : 'e_wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
   for (let i = 0; i < (d.moves.rockfall || 0); i++) {

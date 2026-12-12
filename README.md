@@ -73,7 +73,7 @@ python3 -m http.server 8000
 
 ## 효과 그림 출처
 
-장비 빛기둥 · 줍기 반짝임 · 치명타 · 클리어 상자 효과는 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT)로 뽑은 그림이에요. 자세한 건 `NOTICE-pixelfx.md`.
+장비 빛기둥 · 줍기 반짝임 · 치명타 · 클리어 상자 · 보스 땅울림(골렘 왕 찍기, 보스 내려찍기) · 덩굴 묶기 · 기절 별 · 쓰러짐 연기 · 보스 영혼 · 던전 날씨(숲 낙엽, 광산 불티, 요새 안개) 효과는 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT)로 뽑은 그림이에요. 자세한 건 `NOTICE-pixelfx.md`.
 
 ## 폴더
 
