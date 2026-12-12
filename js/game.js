@@ -5,10 +5,13 @@ let scene = 'title', G = null;
 function newGame() {
   if (G && scene === 'game') bank();
   DUNGEON = DUNGEONS[TOWN.dg]; DIFF = DIFFS[TOWN.diff];
-  scene = 'game'; paused = false; useChar(ORDER[sel]); CFG.player.hp = Math.round(CFG.player.hp * hpMul());
+  scene = 'game'; paused = false; useChar(ORDER[sel]); G = null;
+  // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
+  const gs = gearStats(slot()), P0 = CFG.player;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
-        rooms: DUNGEON.rooms.map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0 };
+        rooms: DUNGEON.rooms.map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
   G.p = { x: 200, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, mt: 0, hitSet: new Set(), nextQ: false, fired: 0, actIdx: -1, chargeT: 0, chargeKey: null, parried: false, iframe: false,
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
@@ -21,6 +24,7 @@ function doorsOf(r) { return { L: roomAt(r.gx - 1, r.gy), R: roomAt(r.gx + 1, r.
 function enterRoom(r, via) {
   const p = G.p;
   if (G.items) for (const it of G.items) if (it.k === 'gold' && !it.got) G.gold += it.v;
+  sweepGear();
   G.room = r; RW = r.w; r.visited = true;
   G.enemies = []; G.projs = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
@@ -56,7 +60,9 @@ function tryDoors() {
   if (via && p.z <= 0 && ['idle', 'walk'].includes(p.state)) { G.trans = { t: 0, to: d[via], via, done: false }; sfx('door'); }
 }
 function dropLoot(e) {
-  const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold;
+  const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
+  // 장비: 보스는 영웅 이상 하나 확정, 졸개는 7%
+  if (boss || Math.random() < GEAR_DROP) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(boss ? DROP_W.boss : DROP_W.mob), dropOwner()), x: e.x, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
   if (Math.random() < (boss ? 1 : .14)) G.items.push({ k: 'hp', v: 70, x: e.x, y: e.y, z: 20, vx: rand(-80, 80), vz: 380, t: 0 });
 }
@@ -70,12 +76,31 @@ function updateItems(dt) {
     if (it.t > .4 && Math.abs(dx) < 90 && Math.abs(dy) < 40) { it.x += dx * Math.min(1, dt * 8); it.y += dy * Math.min(1, dt * 8); }
     if (it.t > .4 && Math.abs(dx) < 16 && Math.abs(dy) < 14 && p.state !== 'dead') {
       it.got = true;
-      if (it.k === 'gold') { G.gold += it.v; G.nums.push({ wx: p.x, wy: p.y - 80, v: '+' + it.v + 'G', t: 0, c: '#ffd84a', small: true }); sfx('coin'); }
+      if (it.k === 'gear') { if (!pickGear(it)) it.got = false; }
+      else if (it.k === 'gold') { G.gold += it.v; G.nums.push({ wx: p.x, wy: p.y - 80, v: '+' + it.v + 'G', t: 0, c: '#ffd84a', small: true }); sfx('coin'); }
       else { p.hp = Math.min(CFG.player.hp, p.hp + it.v); G.nums.push({ wx: p.x, wy: p.y - 80, v: '+' + it.v, t: 0, c: '#7dff8a' }); sfx('potion'); }
     }
   }
   G.items = G.items.filter(it => !it.got);
 }
+const GEAR_DROP = .07;
+// 장비 줍기: 주인 가방에 넣고 이름을 띄운다. 가방이 가득 차면 바닥에 남는다
+function pickGear(it) {
+  const p = G.p, g = it.g, R = RARITY[g.r];
+  if (!bagPut(g)) { if (!it.warn) { it.warn = true; G.nums.push({ wx: p.x, wy: p.y - 96, v: `${CHARS[g.ch].name} 가방이 가득 찼어요`, t: 0, c: '#ff8a7a', small: true }); sfx('deny'); } return false; }
+  G.loot.push(g);
+  const who = g.ch === CH.id ? '' : `${CHARS[g.ch].name} 몫 · `;
+  G.nums.push({ wx: p.x, wy: p.y - 100, v: `${who}${R.name} ${g.n}`, t: 0, c: R.col, small: g.r < 2, big: g.r >= 2 });
+  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r === 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
+  return true;
+}
+// 방을 나가거나 판이 끝날 때 바닥에 남은 장비를 가방에 챙긴다 (자리가 있으면)
+function sweepGear() {
+  if (!G || !G.items) return;
+  for (const it of G.items) if (it.k === 'gear' && !it.got && bagPut(it.g)) { it.got = true; G.loot.push(it.g); }
+}
+// 클리어 상자: 랭크가 높을수록 좋은 장비가 잘 나온다
+const CHEST_W = { D: [60, 35, 5, 0], C: [60, 35, 5, 0], B: [50, 40, 10, 0], A: [30, 50, 18, 2], S: [10, 50, 35, 5], SS: [0, 45, 45, 10], SSS: [0, 30, 55, 15] };
 function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
   G.mode = 'clear'; G.endT = 0;
@@ -84,6 +109,9 @@ function finish() {
   const rank = s >= 95 ? 'SSS' : s >= 85 ? 'SS' : s >= 75 ? 'S' : s >= 60 ? 'A' : s >= 45 ? 'B' : s >= 30 ? 'C' : 'D';
   const bonus = Math.round({ SSS: 300, SS: 240, S: 180, A: 120, B: 80, C: 50, D: 30 }[rank] * DUNGEON.gold * DIFF.gold);
   G.result = { t, mc, h, rank, bonus }; sfx('clear');
+  sweepGear();
+  const chest = makeGear(itemLv(), rollRarity(CHEST_W[rank]), CH.id);
+  if (bagPut(chest)) { G.loot.push(chest); G.result.chest = chest; } else G.result.chestFull = true;
   const sl = slot(), rec = dgRec(sl, DUNGEON.id, DIFF.id); sl.clears++; rec.c++;
   if (RANKS.indexOf(rank) > RANKS.indexOf(rec.best)) { rec.best = rank; G.result.newBest = true; }
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;
@@ -95,7 +123,7 @@ function finish() {
 function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; bank(); }
 // 이번 판에 주운 골드를 캐릭터 지갑에 넣는다 (한 판에 한 번만)
 function bank(bonus = 0) {
-  if (!G || G.banked) return; G.banked = true;
+  if (!G || G.banked) return; G.banked = true; sweepGear();
   slot().gold += G.gold + bonus; writeSave();
 }
 
@@ -112,7 +140,7 @@ function bufferInput(dt) {
 function startMove(name) {
   const p = G.p, m = MOVES[name], ix = axisX();
   if (ix && !m.air) p.face = ix;
-  const sk = keyOf(name); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) : 1) * (p.jd > 0 ? 1.3 : 1);
+  const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? 1.3 : 1);
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false;
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
@@ -125,7 +153,7 @@ function trySkill(k, cancel) {
   p.bufSk = null;
   if (p.z > 0) return false;
   if (p.cds[k] > 0 || p.mp < m.mp) { G.denyK = k; G.denyT = .4; sfx('deny'); return false; }
-  p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k);
+  p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k) * (1 - GS().cdr / 100);
   const from = cancel && p.move && MOVES[p.move];
   p.chain = from && from.skill ? p.chain + 1 : 0;
   if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; }
@@ -188,7 +216,7 @@ function usePotion(t) {
   if (p.state === 'dead' || p.potCd > 0) return;
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
   sl.pot[t]--; writeSave(); p.potCd = 1;
-  const v = Math.round(max * P.heal); p[t] = Math.min(max, p[t] + v); sfx('potion');
+  const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v); sfx('potion');
   G.nums.push({ wx: p.x, wy: p.y - 90, v: '+' + v, t: 0, c: t === 'hp' ? '#7dff8a' : '#8fd0ff' });
   for (let i = 0; i < 14; i++) G.parts.push({ wx: p.x + rand(-24, 24), wy: p.y - rand(0, 90), vx: rand(-20, 20), vy: rand(-160, -60), life: rand(.3, .6), max: .6, c: t === 'hp' ? '#9dffb0' : '#a8dcff', len: 6 });
 }
@@ -387,10 +415,16 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (e.state === 'down' && !m.downOnly) dmg *= .6;
   if (airNow) dmg *= Math.max(.5, 1 - .03 * e.jug);              // 띄우기 보정: 오래 띄울수록 약해진다
   if (e.root > 0 && e.vulnK) dmg *= 1 + e.vulnK;                  // 덩굴 화살 Lv5: 묶인 적은 더 아프다
+  const gs = GS();
+  if (boss) dmg *= 1 + gs.boss / 100;
+  if (airNow) dmg *= 1 + gs.air / 100;
+  const crit = Math.random() * 100 < critRate();                    // 치명타
+  if (crit) dmg *= 1 + critDmg() / 100;
   dmg = Math.max(1, Math.round(dmg));
-  if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1));
+  if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
-  G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
+  if (crit) G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 92 * r, v: dmg + '!', t: 0, c: '#ff5a3c', big: !m.tick, crit: true });
+  else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
   G.combo++; G.comboT = CFG.comboReset; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboPop = 1;
   if (m.tick) { for (let i = 0; i < 4; i++) G.parts.push({ wx: e.x + rand(-14, 14), wy: e.y - rand(0, 30), vx: rand(-40, 40), vy: rand(-120, -40), life: .3, max: .3, c: '#8fe07a', len: 7 }); }
   else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(strong ? 'heavy' : 'hit'); }

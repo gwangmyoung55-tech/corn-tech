@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 저장 · 성장 (캐릭터마다 따로) ───────── */
 const SAVE_KEY = 'db_save_v1';
-const newSlot = () => ({ gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {} });
+const newSlot = () => ({ gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [] });
 let SAVE = { v: 1, chars: {} };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 function loadSave() {
@@ -19,6 +19,9 @@ function loadSave() {
     for (const D of DUNGEONS) { dg[D.id] = {}; for (const f of DIFFS) { const o = (c.dg && c.dg[D.id] && c.dg[D.id][f.id]) || {}; dg[D.id][f.id] = { c: int(o.c, 0, 1e6), best: RANKS.includes(o.best) ? o.best : '' }; } }
     if (!c.dg && (c.clears || c.best)) dg.forest.n = { c: c.clears, best: c.best };
     c.dg = dg;
+    // 장비: 낀 것 5칸 + 가방 24칸
+    const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
+    c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
     SAVE.chars[id] = c;
   }
 }
@@ -28,8 +31,9 @@ const slot = () => SAVE.chars[CH.id];
 const gearCost = (n, k) => Math.round((k === 'arm' ? 70 : 80) * Math.pow(1.45, n) / 10) * 10;   // +n → +n+1
 const SK_COST = [0, 150, 300, 500, 800];                                                          // Lv n → n+1
 const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .45 }, mp: { name: '마력 물약', price: 50, max: 5, key: 'W', heal: .6 } };
-const atkMul = () => 1 + .08 * slot().wpn;
-const hpMul = () => 1 + .05 * slot().arm, defMul = () => 1 - .03 * slot().arm;
+// 대장간 강화 × 장비 능력치
+const atkMul = () => (1 + .08 * slot().wpn) * (1 + GS().atk / 100);
+const hpMul = () => (1 + .05 * slot().arm) * (1 + GS().hp / 100), defMul = () => (1 - .03 * slot().arm) * (1 - GS().def / 100);
 const skDmg = k => 1 + .15 * (slot().sk[k] - 1), skCd = k => 1 - .06 * (slot().sk[k] - 1);
 const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다

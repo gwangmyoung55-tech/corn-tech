@@ -345,6 +345,10 @@ function drawEnemy(e, cam, t) {
 /* 글자는 도트 화면 위, 선명한 해상도에서 */
 function drawWorldUI(cam, t) {
   const p = G.p;
+  for (const it of G.items) if (it.k === 'gear' && it.z <= 0 && it.t > .3) {
+    const R = RARITY[it.g.r]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
+    const nm = (it.g.ch === CH.id ? '' : CHARS[it.g.ch].name + ' 몫 · ') + it.g.n; ctx.strokeText(nm, it.x - cam, it.y - 34); ctx.fillStyle = R.col; ctx.fillText(nm, it.x - cam, it.y - 34);
+  }
   for (const e of G.enemies) {
     if (e.dead) continue;
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z;
@@ -364,7 +368,8 @@ function drawWorldUI(cam, t) {
   for (const n of G.nums) {
     const a = n.t < .6 ? 1 : 1 - (n.t - .6) / .3, pop = n.t < .08 ? 1.4 - n.t * 5 : 1;
     ctx.globalAlpha = clamp(a, 0, 1); ctx.font = `bold ${Math.round((n.big ? 28 : n.small ? 16 : 21) * pop)}px ${FONT}`;
-    ctx.lineWidth = 5; ctx.strokeStyle = '#1a0c05'; const y = n.wy - n.t * 55;
+    ctx.lineWidth = n.crit ? 7 : 5; ctx.strokeStyle = n.crit ? '#4a0800' : '#1a0c05'; const y = n.wy - n.t * 55;
+    if (n.crit && n.t < .5) { ctx.save(); ctx.font = `bold 14px ${FONT}`; ctx.lineWidth = 4; ctx.strokeText('치명타', n.wx - cam, y - 32 * pop); ctx.fillStyle = '#ffd0a0'; ctx.fillText('치명타', n.wx - cam, y - 32 * pop); ctx.restore(); }
     ctx.strokeText(n.v, n.wx - cam, y); ctx.fillStyle = n.c; ctx.fillText(n.v, n.wx - cam, y);
   }
   ctx.globalAlpha = 1;
@@ -446,6 +451,16 @@ function drawDoors(cam, t) {
 }
 function drawItem(it, cam, t) {
   const x = it.x - cam, y = it.y - it.z - (it.z <= 0 ? 4 + Math.sin(t * 5 + it.x) * 2 : 4);
+  if (it.k === 'gear') {
+    // 등급 색 빛기둥 + 장비 그림
+    const R = RARITY[it.g.r], gx = it.x - cam, gy = it.y - it.z, hgt = 90 + it.g.r * 40, a = .7 + .2 * Math.sin(t * 4 + it.x), bw = 8 + it.g.r * 3;
+    if (it.z <= 0) {
+      const g = ctx.createLinearGradient(0, gy - hgt, 0, gy); g.addColorStop(0, R.col + '00'); g.addColorStop(.7, R.col + 'aa'); g.addColorStop(1, R.col);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.fillStyle = g; ctx.fillRect(gx - bw, gy - hgt, bw * 2, hgt);
+      ctx.globalAlpha = a; ctx.fillRect(gx - bw / 3, gy - hgt, bw * 2 / 3, hgt); ctx.globalAlpha = a * .7; ell(gx, gy, 18 + it.g.r * 4, 6, R.col); ctx.restore();
+    }
+    ctx.save(); ctx.shadowColor = R.col; ctx.shadowBlur = 8; gearIcon(it.g.s, gx, y - 6, .6, R.col, it.g.ch); ctx.restore(); return;
+  }
   if (it.k === 'gold') {
     const sq = Math.abs(Math.cos(t * 6 + it.x));
     ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.ellipse(x, y, 7 * sq + 1.5, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -670,6 +685,35 @@ function skillIcon(k, cx, cy) {
   else if (k === 'vine') { ctx.beginPath(); ctx.moveTo(-10, 14); ctx.bezierCurveTo(10, 6, -12, -2, 6, -14); ctx.stroke(); ctx.beginPath(); ctx.ellipse(-6, 4, 5, 2.6, -.6, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(4, -6, 5, 2.6, .6, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
+// 장비 그림 (코드로 그린 임시 아이콘): 가운데 (cx, cy), 크기 k (1이면 약 40px)
+function gearIcon(s, cx, cy, k, col, ch) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const line = (w, c, pts) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
+  const fill = (c, pts) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
+  if (s === 'wpn' && ch === 'serin') {
+    ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-14, 0, 22, -1.2, 1.2); ctx.stroke();
+    line(1.5, '#e8e8e8', [[-14 + 22 * Math.cos(-1.2), 22 * Math.sin(-1.2)], [-14 + 22 * Math.cos(1.2), 22 * Math.sin(1.2)]]);
+    line(3, col, [[-4, -3], [-4, 3]]); line(2, '#d9c9a8', [[-12, 0], [16, 0]]); fill('#c9d3dc', [[16, -4], [22, 0], [16, 4]]);
+  } else if (s === 'wpn') {
+    const kat = ch === 'mujin';
+    if (kat) { ctx.strokeStyle = '#dfe7ee'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, 6); ctx.quadraticCurveTo(6, -8, 18, -18); ctx.stroke(); }
+    else fill('#dfe7ee', [[-4, 2], [14, -16], [19, -19], [16, -14], [2, 4]]);
+    line(4, col, [[-12, -2], [2, 12]]); line(4, '#5a3a22', [[-6, 6], [-15, 15]]); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-16, 16, 2.6, 0, 7); ctx.fill();
+  } else if (s === 'head') {
+    ctx.fillStyle = '#aab6c2'; ctx.beginPath(); ctx.arc(0, 4, 16, Math.PI, 0); ctx.fill(); ctx.fillRect(-16, 3, 32, 8);
+    ctx.fillStyle = '#26303a'; ctx.fillRect(-10, 4, 20, 4); line(3, col, [[0, -12], [0, 2]]); fill(col, [[-3, -12], [0, -19], [3, -12]]);
+  } else if (s === 'body') {
+    fill('#9aa8b6', [[-16, -14], [-6, -16], [0, -11], [6, -16], [16, -14], [14, 16], [-14, 16]]);
+    fill('rgba(0,0,0,.25)', [[0, -11], [6, -16], [16, -14], [14, 16], [0, 16]]); line(3, col, [[-13, 4], [13, 4]]);
+  } else if (s === 'feet') {
+    fill('#8a5a34', [[-8, -16], [4, -16], [4, 6], [16, 8], [17, 15], [-9, 15]]); line(3, col, [[-8, -8], [4, -8]]); fill('#4a2e1a', [[-9, 12], [17, 12], [17, 15], [-9, 15]]);
+  } else {
+    ctx.strokeStyle = '#e8c45a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 4, 11, 0, 7); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(6, -7); ctx.lineTo(0, 0); ctx.lineTo(-6, -7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-2, -10, 2, 3);
+  }
+  ctx.restore();
+}
 function potionIcon(cx, cy, col, a) {
   ctx.save(); ctx.globalAlpha = a;
   rr(cx - 4, cy - 15, 8, 6, 2, '#c9a25a'); rr(cx - 3, cy - 10, 6, 4, 1, '#d8e8f0');
@@ -825,13 +869,26 @@ function drawEnd(t) {
     ctx.fillText(`클리어 시간  ${tm}`, W / 2, 310); ctx.fillText(`최대 콤보  ${r.mc}`, W / 2, 338); ctx.fillText(`맞은 횟수  ${r.h}`, W / 2, 366); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 394);
     const news = [r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
     if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 422); }
+    drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);
   } else {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`최대 콤보  ${G.maxCombo}   ·   버틴 시간  ${Math.floor(G.playT)}초`, W / 2, 262);
     ctx.fillStyle = '#ffd84a'; ctx.fillText(`주운 골드 ${G.gold.toLocaleString()} G는 그대로 가져가요`, W / 2, 292);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('마을에서 장비를 강화하면 더 버틸 수 있어요', W / 2, 322);
+    drawLoot('', 360);
   }
   if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText('Enter 마을로   ·   R 다시 도전   ·   C 캐릭터 바꾸기', W / 2, 460, 22, '#ffb05a'); }
+  ctx.restore();
+}
+// 이번 판에 얻은 장비: 아이콘 줄 + 한 줄 설명
+function drawLoot(head, y) {
+  const L = G.loot || []; if (!L.length && !head) return;
+  ctx.save(); ctx.textAlign = 'left';
+  const x0 = 24, best = L.reduce((a, g) => Math.max(a, g.r), 0);
+  rr(x0 - 8, y - 22, 236, 40 + Math.ceil(Math.min(L.length, 18) / 6) * 36 + (head ? 22 : 0), 10, 'rgba(3,10,8,.7)');
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = L.length ? RARITY[best].col : '#cfe0d8'; ctx.fillText(`얻은 장비 ${L.length}개`, x0, y);
+  L.slice(0, 18).forEach((g, i) => { const cx = x0 + 16 + (i % 6) * 36, cy = y + 26 + Math.floor(i / 6) * 36; rr(cx - 16, cy - 16, 32, 32, 6, 'rgba(20,30,28,.95)'); ctx.strokeStyle = RARITY[g.r].col; ctx.lineWidth = 2; ctx.strokeRect(cx - 15, cy - 15, 30, 30); gearIcon(g.s, cx, cy, .62, RARITY[g.r].col, g.ch); });
+  if (head) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(head, x0, y + 26 + Math.ceil(Math.min(L.length, 18) / 6) * 36 - (L.length ? 4 : 18)); }
   ctx.restore();
 }
 function drawPause() {
