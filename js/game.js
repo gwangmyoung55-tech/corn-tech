@@ -256,9 +256,10 @@ function startMove(name) {
   const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? (hasU('mirage') ? 1.5 : 1.3) : 1)
     * (m.skill && p.galeT > 0 ? 1.25 : 1) * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? 1.15 : 1) * (p.brewT > 0 ? 1.2 : 1);
   p.manaHit = false;
-  p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false;
+  p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false; p.loops = 0;
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
+  if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: heroFrame(p, 0), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : 'swing');
 }
 // 연계: 스킬을 스킬로 끊어 이으면 한 번마다 피해 +10% (최대 +30%)
@@ -283,7 +284,7 @@ function trySkill(k, cancel) {
   const from = cancel && p.move && MOVES[p.move];
   p.chain = from && from.skill ? p.chain + 1 : 0;
   if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; if (hasU('flow')) for (const o in p.cds) if (o !== k) p.cds[o] = Math.max(0, p.cds[o] - 1); }
-  p.tpN = 1; p.tpHit = new Set();
+  p.tpN = 1; p.tpHit = new Set(); p.reN = 1;
   startMove(SK[k]); p.chargeKey = k;
   return true;
 }
@@ -303,7 +304,8 @@ function updatePlayer(dt) {
   p.st += dt;
   const ix = axisX(), iy = axisY();
   if (p.state !== 'move') p.iframe = false;
-  p.chillT = Math.max(0, (p.chillT || 0) - dt); const chk = p.chillT > 0 ? .6 : 1, slip = p.z <= 0 && onIce(p.x, p.y);
+  p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt);
+  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd(), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
@@ -364,8 +366,12 @@ function onLand(p) {
   else if (p.state === 'move' && MOVES[p.move].hop) { G.shake = Math.max(G.shake, 2); }
   else if (p.state === 'down' || p.state === 'dead') { G.shake = Math.max(G.shake, 3); sfx('thud'); }
 }
+// 광도객 「광기」: 콤보 1당 +1% (최대 +30%) · 피의 반격 버프 +20%
+const frenzySpd = () => jobIs('frenzy') ? 1 + Math.min(.3, G.combo * .01) + (G.p.rageT > 0 ? .2 : 0) : 1;
 function updateMove(p, dt) {
-  const m = MOVES[p.move]; p.mt += dt;
+  const m = MOVES[p.move]; p.mt += dt * frenzySpd();
+  // 끝없는 난무: 키를 누르고 있으면 MP를 쓰며 베는 구간을 되풀이한다
+  if (m.hold && p.mt >= m.holdT[1] && p.loops < m.hold.max && keys.has(p.chargeKey) && p.mp >= m.hold.mp) { p.mt = m.holdT[0]; p.actIdx = -1; p.mp -= m.hold.mp; p.loops++; }
   if (m.hang && p.mt < m.hang && p.z > 0) p.vz = Math.max(p.vz * .5, 0); // 공중 스킬: 잠깐 공중에 머문다
   // 차지: 스킬 키를 누르고 있으면 활을 당기는 프레임을 반복한다
   if (m.charge && p.mt >= m.chargeT[0] && p.fired === 0 && keys.has(p.chargeKey) && p.chargeT < m.charge.max) {
@@ -414,6 +420,7 @@ function updateMove(p, dt) {
   if (p.mt >= m.dur) {
     // 잔영참 Lv3: 다음 적이 있으면 한 번 더 파고든다 (MP · 쿨타임 없이)
     if (m.tpChain && p.tpN < m.tpChain && tpTarget(p, m)) { const n = p.tpN + 1; startMove(p.move); p.tpN = n; return; }
+    if (m.reDash && p.bufSk && SK[p.bufSk] === p.move && (p.reN || 1) < m.reDash) { const n = (p.reN || 1) + 1, ck = p.chargeKey; p.bufSk = null; const ne = nearFoe(p, 400); if (ne && !axisX()) p.face = Math.sign(ne.x - p.x) || p.face; startMove(p.move); p.reN = n; p.chargeKey = ck; return; }
     // 끝나는 순간 눌러 둔 스킬이 있으면 바로 이어서 (연계로 친다)
     if (p.bufSk && SK[p.bufSk] !== p.move && trySkill(p.bufSk, true)) return;
     p.move = null; p.st = 0; p.iframe = false; p.chain = 0; if (p.z > 0) { p.state = 'jump'; p.airUsed = true; } else p.state = 'idle';
@@ -444,6 +451,8 @@ function meleeCheck(p, m, last) {
     }
   }
 }
+// 가장 가까운 살아 있는 적
+const nearFoe = (p, r) => { let b = null, bd = r; for (const e of G.enemies) { const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y); if (!e.dead && d < bd) { bd = d; b = e; } } return b; };
 // 잔영참: 가까운 적(앞쪽 우선)을 고른다. 이미 파고든 적은 빼고
 function tpTarget(p, m) {
   let best = null, bd = 1e9;
@@ -614,7 +623,9 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (boss && e.brokenT > 0) dmg *= BRK.dmgUp;                       // 무력화된 보스는 더 아프다
   if (airNow) dmg *= 1 + gs.air / 100;
   if (gs.ux.includes('exec') && e.hp < e.maxHp * .3) dmg *= 1.25;
-  const crit = Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
+  const shade = jobIs('shade') && ((e.markT > 0 && dir === e.face) || G.p.shadeCrit);
+  if (shade && G.p.shadeCrit) { G.p.shadeCrit = false; G.p.shadeT = 0; }
+  const crit = shade || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   dmg = Math.max(1, Math.round(dmg));
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
@@ -622,6 +633,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
   if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
+  if (jobIs('frenzy') && G.p.hp > 0 && !m.tick) G.p.hp = Math.min(CFG.player.hp, G.p.hp + dmg * .03);
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
   uniqOnHit(m, crit);
   if (crit && !m.tick && G.playT - (G.critFxAt || -9) > .12) { G.critFxAt = G.playT; pxSpawn('crit', 0, e.x, e.y - e.z - 44 * r, SC / .8); }
@@ -722,6 +734,9 @@ function hurtPlayer(dmg, dir, down) {
       const pm = MOVES[p.move], pk = keyOf(p.move);
       if (pm.parryMp) { p.mp = Math.min(CFG.player.mp, p.mp + pm.parryMp); G.nums.push({ wx: p.x, wy: p.y - 74, v: '+' + pm.parryMp + ' MP', t: 0, c: '#8fd0ff', small: true }); }
       if (pm.parryCd && pk) p.cds[pk] *= pm.parryCd;
+      if (pm.parryBoom) { aoe(p.x, p.y, pm.parryBoom, p.dmgMul, { ...pm, mark: pm.parryBoom.mark }); G.efx.push({ k: 'after', wx: p.x - p.face * 50, wy: p.y, face: p.face, f: heroFrame(p, 0), t: 0, dur: .5 }); G.efx.push({ k: 'after', wx: p.x + p.face * 50, wy: p.y, face: -p.face, f: heroFrame(p, 0), t: 0, dur: .5 }); }
+      if (pm.parryHeal) { const h = Math.round(CFG.player.hp * pm.parryHeal); p.hp = Math.min(CFG.player.hp, p.hp + h); G.nums.push({ wx: p.x, wy: p.y - 120, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
+      if (pm.parryRage) { p.rageT = pm.parryRage; G.nums.push({ wx: p.x, wy: p.y - 136, v: '광폭!', t: 0, c: '#ff6a6a', small: true }); }
       p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
     return false;
   }
@@ -742,6 +757,7 @@ function hurtPlayer(dmg, dir, down) {
 // 저스트 회피: 백스텝 직후 0.22초 안에 공격이 닿으면 시간이 느려지고 반격이 강해진다
 function justDodge(dir) {
   const p = G.p; p.jdUsed = true; p.jd = hasU('mirage') ? 4 : 2.5; p.inv = Math.max(p.inv, .5);
+  if (jobIs('shade')) { p.shadeT = 1.5; p.shadeCrit = true; p.inv = Math.max(p.inv, 1.2); G.nums.push({ wx: p.x, wy: p.y - 130, v: '은신', t: 0, c: '#b48cff', small: true }); }
   p.mp = Math.min(CFG.player.mp, p.mp + 10); p.awk = Math.min(100, p.awk + 8);
   G.slowT = .55; G.jdFlash = .5; sfx('block'); sfx('flash');
   G.nums.push({ wx: p.x, wy: p.y - 112, v: '저스트 회피!', t: 0, c: '#9fe8ff', big: true });

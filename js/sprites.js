@@ -364,6 +364,71 @@ Object.assign(JOBS.aren[1], {   // 굉검사
 });
 JOBS.aren[0].skills = [['A', '질풍참', '짧게 돌진하고 끝에 큰 검기'], ['S', '연속 검풍', '검기 3연발 · 위아래로 퍼짐'], ['D', '회오리 검기', '솟는 회오리가 적을 공중에 묶음'], ['F', '검기 폭풍', '돌면서 앞뒤로 검기를 뿌림']];
 JOBS.aren[0].passive = { n: '바람의 칼날', d: '검기 피해 +15% · 더 멀리 · 평타 3타에 작은 검기' };
+/* ── 무진 갈래 스킬 ── */
+const NO_MJ = { ...NO, tp: undefined, tpChain: undefined, tpF: undefined, tpNone: undefined, parry: undefined, parryMp: undefined, parryCd: undefined, parryWide: undefined, flashLine: undefined, xslash: undefined, inv: undefined, hold: undefined, reDash: undefined };
+Object.assign(JOBS.mujin[0], {   // 영검객
+  moves: {
+    s5: m => ({ ...NO_MJ, name: '그림자 도약', icon: 'shadow', cd: 5, mp: 12, frames: m.frames, fps: 14, inv: [2, 5], tp: 420, tpF: 4, tpNone: 220, ghost: true, tpChain: 2,
+      hits: m.hits, dmg: 26, kb: 160, stun: .6, stop: .09, shake: 4, pierceGuard: true, range: [-10, 100], arc: m.arc,
+      up: { 3: { tpChain: 3 }, 5: { echo: { delay: .3, mul: .5, fx: 'cut' } } },
+      upTxt: { 3: '세 번째 적까지 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } }),
+    s2: m => ({ ...NO_MJ, name: '그림자 반격', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 5], parry: true, hits: [5], dmg: 30, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
+      parryBoom: { rx: 140, ry: 52, dmg: 34, lift: 300, col: '#b48cff' },
+      up: { 3: { parryMp: 15 }, 5: { parryBoom: { rx: 180, ry: 62, dmg: 44, lift: 360, col: '#b48cff' } } },
+      upTxt: { 3: '흘려내면 MP 15 회복', 5: '그림자 폭발이 커진다' } }),
+    s3: m => ({ ...NO_MJ, name: '영일섬', icon: 'iaido', cd: 6.5, mp: 20, frames: all('mujin', 's3'), fps: 14, hits: [5], go: [4, 5, 280], ghost: true, inv: [4, 6], dmg: 48, kb: 300, stun: .7, stop: .14, shake: 7, heavy: true, range: [-300, 140], flashLine: true, snd: 'flash', mark: true,
+      up: { 3: { dmg: 56 }, 5: { echo: { delay: .4, mul: .45, fx: 'line' } } },
+      upTxt: { 3: '일섬 피해 +17%', 5: '0.4초 뒤 벤 선이 한 번 더 터진다' } }),
+    s4: m => ({ ...NO_MJ, name: '분신 난무', icon: 'flurry', cd: 9, mp: 26, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 15, kb: 40, stun: .45, stop: .05, shake: 2, range: [-110, 112], depthTol: 44, xslash: true, clones: true,
+      echo: { delay: .12, mul: .45, fx: 'cut' }, final: { lift: 520, kb: 260, shake: 6, stop: .1 },
+      up: { 3: { hits: [3, 4, 5, 6, 7, 9], dmg: 12 }, 5: { echo: { delay: .12, mul: .65, fx: 'cut' } } },
+      upTxt: { 3: '여섯 번 벤다', 5: '분신의 베기가 세진다' } })
+  },
+  traits: {
+    s5: [{ n: '깊은 그림자', d: '더 멀리 파고들고 한 명 더 이어가요', f: m => ({ tp: Math.round(m.tp * 1.3), tpChain: m.tpChain + 1 }) },
+         { n: '그림자 표식', d: '맞은 적에게 표식 (4초 동안 받는 피해 +20%)', f: m => ({ mark: true }) }],
+    s2: [{ n: '그림자 폭발', d: '흘려낼 때 터지는 폭발 피해 +50% · 표식', f: m => ({ parryBoom: { ...m.parryBoom, dmg: Math.round(m.parryBoom.dmg * 1.5), mark: true } }) },
+         { n: '끝없는 그림자', d: '흘려내면 쿨타임이 절반으로', f: m => ({ parryCd: .5 }) }],
+    s3: [{ n: '그림자 일섬', d: '피해 +30%', f: m => ({ dmg: Math.round(m.dmg * 1.3) }) },
+         { n: '빠른 일섬', d: '쿨타임 -20%', f: m => ({ cd: m.cd * .8 }) }],
+    s4: [{ n: '분신 강화', d: '분신의 베기 피해 +50%', f: m => ({ echo: { ...m.echo, mul: m.echo.mul * 1.5 } }) },
+         { n: '그림자 흡수', d: '준 피해의 10%만큼 HP를 회복해요', f: m => ({ leech: .1 }) }]
+  },
+  awk: { name: '영겁분신참', col: '#9a6aff', col2: '#e6dcff', hits: [1.62, 1.66, 1.7, 1.74, 1.78, 1.82], hitK: .9, fin: 1.95, finK: 1.15 }
+});
+Object.assign(JOBS.mujin[1], {   // 광도객
+  moves: {
+    s5: m => ({ ...NO_MJ, name: '광풍 돌격', icon: 'dash', cd: 5, mp: 14, frames: all('mujin', 's1'), fps: 16, hits: [4], go: [1, 4, 170], ghost: true, reDash: 3, dmg: 26, kb: 160, stun: .45, stop: .06, shake: 3, range: [-60, 100], arc: { r: 90, a0: -.5, a1: .6 }, blade: 12,
+      up: { 3: { dmg: 31 }, 5: { reDash: 4 } },
+      upTxt: { 3: '돌격 피해 +20%', 5: '네 번까지 이어진다' } }),
+    s2: m => ({ ...NO_MJ, name: '피의 반격', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 4], parry: true, hits: [5], dmg: 34, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
+      parryHeal: .08, parryRage: 4,
+      up: { 3: { parryMp: 15 }, 5: { parryRage: 6, parryWide: true } },
+      upTxt: { 3: '흘려내면 MP 15 회복', 5: '광폭이 6초로 · 반격이 앞뒤로' } }),
+    s3: m => ({ ...NO_MJ, name: '열도', icon: 'flurry', cd: 6, mp: 18, frames: [...fr('atk1', 1, 2, 3), ...fr('atk2', 1, 2, 3), ...fr('atk1', 1, 2, 3), ...fr('atk3', 3, 4)], fps: 18, hits: [2, 4, 6, 8, 10], go: [1, 10, 200], dmg: 17, kb: 30, stun: .4, stop: .04, shake: 2, range: [-90, 104], arc: { r: 90, a0: -1.2, a1: 1.0 }, blade: 11,
+      final: { dmg: 30, kb: 300, lift: 360, shake: 5, stop: .1 },
+      up: { 3: { go: [1, 10, 260] }, 5: { hits: [2, 3, 4, 5, 6, 7, 8, 10], dmg: 13 } },
+      upTxt: { 3: '더 멀리 베어 나간다', 5: '여덟 번 벤다' } }),
+    s4: m => ({ ...NO_MJ, name: '끝없는 난무', icon: 'flurry', cd: 9, mp: 20, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 17, kb: 40, stun: .45, stop: .05, shake: 2, range: [-20, 112], depthTol: 40, xslash: true,
+      hold: { loop: [3, 8], max: 4, mp: 6 }, final: { lift: 520, kb: 260, shake: 6, stop: .1 },
+      up: { 3: { hold: { loop: [3, 8], max: 6, mp: 6 } }, 5: { finWave: { speed: 680, life: .55, scale: 1.3, dmg: 30, kb: 260, lift: 380 } } },
+      upTxt: { 3: '여섯 번까지 이어진다', 5: '마지막에 X자 검기가 날아간다' } })
+  },
+  traits: {
+    s5: [{ n: '끝없는 돌격', d: '한 번 더 이어서 돌격해요', f: m => ({ reDash: m.reDash + 1 }) },
+         { n: '광풍 가속', d: '쿨타임 -30%', f: m => ({ cd: m.cd * .7 }) }],
+    s2: [{ n: '피의 축복', d: '흘려낼 때 회복이 두 배', f: m => ({ parryHeal: m.parryHeal * 2 }) },
+         { n: '광폭 반격', d: '반격 피해 +50%', f: m => ({ dmg: Math.round(m.dmg * 1.5) }) }],
+    s3: [{ n: '열도 가속', d: '피해 +20%', f: m => ({ dmg: Math.round(m.dmg * 1.2) }) },
+         { n: '피의 열도', d: '준 피해의 10%만큼 HP를 회복해요', f: m => ({ leech: .1 }) }],
+    s4: [{ n: '끝없는 광란', d: '네 번 더 이어갈 수 있어요', f: m => ({ hold: { ...m.hold, max: m.hold.max + 4 } }) },
+         { n: '광란 절약', d: '이어갈 때 드는 MP -40%', f: m => ({ hold: { ...m.hold, mp: Math.round(m.hold.mp * .6) } }) }]
+  },
+  awk: { name: '광혈난무', col: '#ff6a6a', col2: '#ffe0e0', hits: [1.62, 1.65, 1.68, 1.71, 1.74, 1.77, 1.8, 1.83, 1.86], hitK: .8, fin: 1.95, finK: 1.1 }
+});
+JOBS.mujin[0].skills = [['A', '그림자 도약', '가까운 적 뒤로 연달아 순간이동하며 베기'], ['S', '그림자 반격', '흘려내면 둘레에 그림자 폭발'], ['D', '영일섬', '멀리 가로지르는 일섬 · 맞은 적에 표식'], ['F', '분신 난무', '베는 곳마다 분신이 한 번 더 벰']];
+JOBS.mujin[1].skills = [['A', '광풍 돌격', 'A를 다시 누르면 돌진베기 3연속'], ['S', '피의 반격', '흘려내면 HP 회복 + 4초 광폭(+20% 빨라짐)'], ['D', '열도', '앞으로 나아가며 빠른 5연속 베기'], ['F', '끝없는 난무', 'F를 누르고 있는 동안 MP를 쓰며 계속']];
+JOBS.mujin[1].passive = { n: '광기', d: '콤보 1당 1% 빨라짐(최대 +30%) · 피해의 3% 흡혈' };
 let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
 const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
 const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || (SAVE.chars[CH.id] || {}).job)) || '';
@@ -398,7 +463,8 @@ function prepMove(m) {
   m.act = m.acts[0] || (t0 ? [(t0[0] - 1) / f, t0[0] / f] : [m.dur * .3, m.dur * .5]);
   m.lastAct = m.acts.length ? m.acts[m.acts.length - 1][1] : t0 ? t0[t0.length - 1] / f : m.dur * .6;
   m.cancel = m.cancelF ? m.cancelF / f : m.lastAct;
-  m.goT = m.goV = m.invT = m.chargeT = undefined;
+  m.goT = m.goV = m.invT = m.chargeT = m.holdT = undefined;
+  if (m.hold) m.holdT = [(m.hold.loop[0] - 1) / f, m.hold.loop[1] / f];
   if (m.go) { m.goT = [(m.go[0] - 1) / f, m.go[1] / f]; m.goV = m.go[2] / (m.goT[1] - m.goT[0]); }
   if (m.inv) m.invT = [(m.inv[0] - 1) / f, m.inv[1] / f];
   if (m.charge) m.chargeT = [(m.charge.loop[0] - 1) / f, m.charge.loop[1] / f];

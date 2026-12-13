@@ -233,7 +233,7 @@ function drawSwingFx(p, m, x, y) {
 }
 function drawPlayer(p, cam, t) {
   const x = p.x - cam + (p.jit > 0 ? (Math.random() - .5) * 3 : 0), y = p.y - p.z;
-  let alpha = 1; if (p.inv > 0 && p.state !== 'dodge' && p.state !== 'grab' && Math.floor(t * 20) % 2) alpha = .45; if (p.state === 'dodge' || p.iframe) alpha = .72;
+  let alpha = 1; if (p.inv > 0 && p.state !== 'dodge' && p.state !== 'grab' && Math.floor(t * 20) % 2) alpha = .45; if (p.state === 'dodge' || p.iframe) alpha = .72; if (p.shadeT > 0) alpha = .38;   // 영검객 은신
   const m = p.state === 'move' ? MOVES[p.move] : null;
   const f = heroFrame(p, t);
   const ghosts = m && m.ghost && m.goT && p.mt >= m.goT[0] && p.mt <= m.goT[1] + .05 ? [1, 2, 3].map(i => ({ dx: -Math.sign(m.goV) * p.face * i * 26, a: .3 / i })) : null;
