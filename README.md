@@ -224,6 +224,8 @@ python3 -m http.server 8000
 | `fonts/` | 갈무리 픽셀 글꼴 |
 | `art/` | 그림 작업 자료 · Gemini 참고 시트 |
 | `docs/` | 그림 요청서 PDF |
+| `tools/test/` · `tools/art/` | 개발용 테스트 · 그림 넣기 스크립트 (게임 실행에는 필요 없어요) |
+| `CLAUDE.md` | Claude 작업 안내 (새 대화에서 이어서 작업할 때 읽어요) |
 
 스크립트는 모두 같은 전역 공간을 써요. `index.html`에 적힌 순서대로 읽혀야 해요.
 

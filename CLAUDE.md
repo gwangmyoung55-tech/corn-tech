@@ -1,0 +1,66 @@
+# 던전 브레이커 · 작업 안내 (Claude용)
+
+HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index.html`이 `js/*.js`를 일반 `<script>`로 불러요 (전역 공유, 모듈 아님).
+게임 내용(조작 · 스킬 · 던전 · 전직 · 장비)은 `README.md`에 있어요. 여기는 일하는 방법만 적어요.
+
+## 꼭 지킬 것
+- **사용자에게는 한국어로, 쉽고 친근하게** 보고해요.
+- **저작권:** 다른 게임(특히 던전앤파이터)의 캐릭터 · 그림 · 이름을 베끼지 않아요. 장르 표현 "2D 횡스크롤 벨트스크롤 액션 RPG"만 써요. 그림 요청서에도 다른 게임 이름 · 그림을 넣지 않아요.
+- 사용자 이메일 등 개인 정보는 바깥 서비스로 보내지 않아요.
+
+## 토큰 아끼기
+- `js/sheets.js`는 아주 긴 JSON 한 줄이에요. **grep/cat으로 통째로 띄우지 말 것.** 필요하면 python으로 JSON을 읽어 필요한 키만 출력해요.
+- 큰 파일(`render.js` · `game.js` · `sprites.js`)은 `grep -n`으로 위치를 찾고 `sed -n`으로 그 부분만 봐요.
+- 그림 확인은 여러 장을 한 장으로 모아서(PIL) 한 번만 봐요. 테스트 결과는 마지막 줄(`ERRORS []`)만 봐요.
+
+## 구조
+| 파일 | 내용 |
+|---|---|
+| `js/config.js` | 캐릭터 · 적 · 던전 수치 |
+| `js/sprites.js` | 프레임 도우미, 캐릭터 동작(MOVES), 전직 갈래(JOBS), 각성(AWK), `drawFx` |
+| `js/sheets.js` | `SHEETS`(주인공) · `ESHEETS`(적) · `FXS`(fx.png) · `EFXS`(efx.png) 좌표 |
+| `js/game.js` | 전투 · 판정 · 상태 |
+| `js/render.js` | 그리기 (주인공은 `jobFrame(heroFrame(...))`) |
+| `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
+| `js/town.js` | 마을 · 상점 · 수련장 |
+| `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
+| `docs/` | Gemini 그림 요청서 PDF |
+| `art/ref/` | 그림 요청 때 첨부하는 참고 시트 |
+| `tools/test/` | Playwright 테스트 (아래) |
+| `tools/art/` | 그림 넣을 때 쓴 파이썬 스크립트 (참고용, 아래) |
+
+- 논리 해상도 960×540, 도트 그림은 640×360 (`SC`).
+- 프레임 좌표: `[x, y, w, h, ax, ay]` (ax, ay = 발밑 기준점).
+- 동작의 `hits · shoot · go · inv · charge.loop · tpF · rain` 칸 번호는 **1부터** 세요.
+- 프레임 도우미: `all(id,row)`, `fr(row, i, [i,-1])`([i,-1]은 좌우 뒤집기), `rowOr`, `rowPick`, `curJob()`, `jobIs()`.
+- 갈래 스킬은 `SHEETS[id][row]`가 있을 때만 새 그림을 쓰고, 없으면 기존 그림을 빌려 써요 (`...(SHEETS.aren.wind_F ? {...} : {...})`).
+- 석궁사 기본 동작은 `JOB_ROWS` + `jobFrame()`이 `xbow_<row>` 줄로 바꿔 그려요.
+
+## 그림 넣는 순서 (Gemini 그림, 자홍색 #FF00FF 배경)
+1. 받은 그림을 작업 폴더에 png로 저장해요.
+2. 자홍색 배경 제거(keymask) → 칸 나누기 → 대기 키에 맞춰 줄이기 → 아틀라스 아래에 붙이기 → `sheets.js` 갱신.
+   `tools/art/`의 `segment.py`(keymask · 칸 나누기) · `build.py`(resize) · `build9.py`(주인공 갈래 줄) · `efxbuild.py`(효과) · `cuts10.py`(컷인 300px 높이) · `ebuild9.py`(적) · `bgbuild9.py`(배경)를 참고해요.
+   **경로가 예전 작업 폴더로 박혀 있어요.** 쓰기 전에 경로를 고쳐요. `build9.py`는 갈래 줄을 붙이기 전 아틀라스 백업에서 시작하는 방식이라, 새 대화에서는 지금 아틀라스 끝에 줄을 덧붙이는 식으로 바꿔 써요.
+3. 확인용 줄 그림(lineup)을 한 장으로 보고, `sprites.js`에서 칸 번호를 맞춰요.
+4. Gemini가 칸 수를 틀리거나 다른 캐릭터를 그리는 일이 잦아요. 다른 캐릭터면 넣지 말고 사용자에게 알려요. 칸이 모자라면 칸을 되풀이 · 뒤집어 이어 붙여요.
+
+## 테스트 (`tools/test/`, 출력은 /tmp/db-test/)
+`node tools/test/<이름>.js` — 모두 마지막 줄이 `ERRORS []` / `ERR []`면 통과.
+- `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
+- `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
+- `jobar.js <캐릭터> ,<갈래>,<갈래>` → 스킬별 피해 · 순환 측정 (밸런스 확인)
+- 테스트는 `_fuzz.html`을 만들어요. **커밋 전에 꼭 `rm -f _fuzz.html`.**
+
+## 마무리 순서 (작업 하나 끝날 때마다)
+```bash
+cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -qm "<한국어 요약>" && git -c push.negotiate=true push -q origin master:dungeon-breaker
+```
+- 로컬 `master` → 원격 브랜치 `dungeon-breaker`로 올려요. 커밋 메시지 끝에는 시스템이 알려 주는 Co-Authored-By 줄을 붙여요.
+- zip: `cd /home/user && rm -f dungeon-breaker.zip && zip -qr dungeon-breaker.zip dungeon-breaker -x "*/.git/*" "*.webp" "*/_fuzz.html" "*/tools/*"`
+- 게시: 아티팩트 slug `93588397-3e69-40ab-b2bb-816ea8bf37c2` (제목 "던전 브레이커", 나만 보기). `get_artifact`로 지금 버전을 확인하고 `publish_files`로 **바뀐 게임 파일만** 올려요 (tools/ · docs/ · art/는 올리지 않아요).
+- 그 다음 사용자에게 한국어로 짧게 보고해요.
+
+## 지금 상태 (2026-12-13)
+- 캐릭터 3명(아렌 · 무진 · 세린) × 전직 갈래 2개 = 6갈래. 모든 갈래의 스킬 그림 · 각성 컷인이 들어갔어요.
+- 던전 4곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 (난이도 보통 · 어려움 · 지옥). 얼음 동굴 그림까지 다 들어갔어요.
+- 다음 할 일 후보: **9단계(새 던전/콘텐츠)**, **배경음악**, **설정 메뉴**. 사용자에게 고르게 해요.
