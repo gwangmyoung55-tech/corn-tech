@@ -222,10 +222,21 @@ function startMove(name) {
 }
 // 연계: 스킬을 스킬로 끊어 이으면 한 번마다 피해 +10% (최대 +30%)
 const chainMul = p => 1 + (setN('chain') >= 4 ? .2 : .1) * Math.min(3, p.chain);
+// 공중 스킬: 점프 중 스킬 키. 한 번 뛸 때 한 번 · 따로 쿨타임
+function tryAirSkill(cancel) {
+  const p = G.p, m = MOVES.as; p.bufSk = null;
+  if (!m || p.airSkUsed) return false;
+  if (p.airCd > 0 || p.mp < m.mp) { G.denyK = 'air'; G.denyT = .4; sfx('deny'); return false; }
+  const fromSk = cancel ? !!(p.move && MOVES[p.move].skill) : !!p.jcSk; p.jcSk = false; // 스킬로 띄우고 점프로 끊은 뒤면 연계로 친다
+  p.chain = fromSk ? p.chain + 1 : 0; if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; }
+  p.mp -= m.mp; p.airCd = p.airCdMax = m.cd * (1 - GS().cdr / 100); p.airSkUsed = true; p.airUsed = true;
+  startMove('as'); p.dmgMul *= chainMul(p); p.vz = Math.max(p.vz, 120);
+  return true;
+}
 function trySkill(k, cancel) {
   const p = G.p, m = MOVES[SK[k]];
+  if (p.z > 0) return tryAirSkill(cancel);
   p.bufSk = null;
-  if (p.z > 0) return false;
   if (p.cds[k] > 0 || p.mp < m.mp) { G.denyK = k; G.denyT = .4; sfx('deny'); return false; }
   p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k) * (1 - GS().cdr / 100);
   const from = cancel && p.move && MOVES[p.move];
@@ -243,7 +254,7 @@ function startDodge() {
 }
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
-  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
+  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.airCd = Math.max(0, (p.airCd || 0) - dt); if (p.z <= 0 && p.state !== 'move') { p.airSkUsed = false; if (p.state !== 'jump') p.jcSk = false; } p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
   if (pressed.has('awk') && can) tryAwk();
   for (const t of ['hp', 'mp']) if (pressed.has(POT[t].key) && can) usePotion(t);
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
@@ -271,6 +282,7 @@ function updatePlayer(dt) {
     case 'jump':
       if (p.running && ix !== p.running) p.running = 0;
       p.vx = ix * P.speed * (p.running ? P.runMul : .9); p.vy = iy * P.depthSpeed * .5; if (ix) p.face = ix;
+      if (can && p.bufSk) { tryAirSkill(false); break; }
       if (can && p.bufAtk > 0 && !p.airUsed) { p.bufAtk = 0; p.airUsed = true; startMove('air'); }
       break;
     case 'move': updateMove(p, dt); break;
@@ -311,6 +323,7 @@ function onLand(p) {
 }
 function updateMove(p, dt) {
   const m = MOVES[p.move]; p.mt += dt;
+  if (m.hang && p.mt < m.hang && p.z > 0) p.vz = Math.max(p.vz * .5, 0); // 공중 스킬: 잠깐 공중에 머문다
   // 차지: 스킬 키를 누르고 있으면 활을 당기는 프레임을 반복한다
   if (m.charge && p.mt >= m.chargeT[0] && p.fired === 0 && keys.has(p.chargeKey) && p.chargeT < m.charge.max) {
     p.chargeT += dt; if (p.mt >= m.chargeT[1]) p.mt -= m.chargeT[1] - m.chargeT[0];
@@ -318,6 +331,7 @@ function updateMove(p, dt) {
   }
   if (m.goT && p.mt >= m.goT[0] && p.mt <= m.goT[1]) { p.vx = p.face * m.goV; if (Math.random() < .5) G.parts.push({ wx: p.x - Math.sign(m.goV) * p.face * 20, wy: p.y - rand(10, 60), vx: -Math.sign(m.goV) * p.face * 300, vy: 0, life: .2, max: .2, c: '#bfe9ff', len: 26 }); }
   else if (!m.air) p.vx *= Math.exp(-14 * dt);
+  else if (m.goT && p.mt > m.goT[1]) p.vx *= Math.exp(-10 * dt); // 공중에서 미끄러진 뒤엔 멈춘다
   if (!m.air) p.vy = 0;
   p.iframe = !!(m.invT && p.mt >= m.invT[0] && p.mt <= m.invT[1]);
   if (m.tp && !p.tpDone && p.mt >= m.tpT) { p.tpDone = true; teleport(p, m); }
@@ -342,14 +356,14 @@ function updateMove(p, dt) {
   }
   // 화살 · 화살비
   const shots = m.shoot || m.rain;
-  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); p.fired++; }
+  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; }
   if (p.bufAtk > 0 && m.next) { p.nextQ = true; p.bufAtk = 0; }
   // 스킬로 끊기: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
   if (p.bufSk && SK[p.bufSk] !== p.move && p.mt >= cancelAt(m) && trySkill(p.bufSk, true)) return;
   // 회피로 끊기: 타격 순간이 지나면 Space로 언제든 빠진다
   if (p.bufDodge > 0 && p.dodgeCd <= 0 && !m.air && p.z <= 0 && p.mt >= m.act[0] && G.mode === 'play') { p.bufDodge = 0; p.move = null; p.chain = 0; startDodge(); return; }
   // 점프로 끊기: 높이 띄운 기술은 맞힌 뒤 X로 끊고 따라 뛴다
-  if (p.bufJump > 0 && m.jc && p.hitAny && p.z <= 0 && p.mt >= m.lastAct && G.mode === 'play') { p.bufJump = 0; p.move = null; p.chain = 0; p.state = 'jump'; p.st = 0; p.vz = CFG.player.jumpV; p.airUsed = false; sfx('jump'); return; }
+  if (p.bufJump > 0 && m.jc && p.hitAny && p.z <= 0 && p.mt >= m.lastAct && G.mode === 'play') { p.bufJump = 0; p.move = null; p.jcSk = !!m.skill; if (!m.skill) p.chain = 0; p.state = 'jump'; p.st = 0; p.vz = CFG.player.jumpV; p.airUsed = false; sfx('jump'); return; }
   if (p.nextQ && p.mt >= m.cancel) { startMove(m.next); return; }
   if (p.mt >= m.dur) {
     // 잔영참 Lv3: 다음 적이 있으면 한 번 더 파고든다 (MP · 쿨타임 없이)
@@ -469,7 +483,7 @@ function shootArrow(p, m) {
   const hm = ch ? { ...m, dmg: Math.round(m.dmg * (1 + ch * 1.4)), kb: m.kb * (1 + ch * .5), shake: (m.shake || 0) + ch * 4, stop: m.stop + ch * .05 } : m;
   const n = m.spread || 1, boom = m.boomFull && ch >= .999 ? m.boomFull : null;
   for (let i = 0; i < n; i++)
-    G.projs.push({ own: 'p', kind: a.vine ? 'vine' : a.big ? 'big' : 'arrow', x: p.x + p.face * 34, y: p.y, z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : 0, life: a.life || .6, m: hm, mul: p.dmgMul, hit: new Set(), pierce: !!a.pierce, power: ch, vine: !!a.vine, boom });
+    G.projs.push({ own: 'p', airShot: p.z > 20, kind: a.vine ? 'vine' : a.big ? 'big' : 'arrow', x: p.x + p.face * 34, y: p.y, z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : 0, life: a.life || .6, m: hm, mul: p.dmgMul, hit: new Set(), pierce: !!a.pierce, power: ch, vine: !!a.vine, boom });
   sfx(a.big ? 'wave' : 'shoot');
   if (a.big) G.shake = Math.max(G.shake, 2 + ch * 3);
 }
@@ -558,6 +572,7 @@ function hitEnemy(e, m, dir, mul = 1) {
     else if (!e.jugMsg) { e.jugMsg = true; G.nums.push({ wx: e.x, wy: e.y - e.z - 110, v: '더 안 떠요', t: 0, c: '#b8c4d0', small: true }); }
     if (!air) e.z = 1;
     e.vx = dir * m.kb * .5; e.state = 'air'; e.st = 0; e.bounced = false;
+    if (m.spike && air) { e.vz = -760; e.jug = Math.max(0, e.jug - 2); G.nums.push({ wx: e.x, wy: e.y - e.z - 120, v: '내리꽂기!', t: 0, c: '#ffcf6a', small: true }); }
   } else { e.state = 'hurt'; e.st = 0; e.stunT = m.stun; e.vx = dir * m.kb; e.jug = 0; }
 }
 // 전설 고유 효과: 맞혔을 때
@@ -918,7 +933,7 @@ function updateProjs(dt) {
       for (const e of G.enemies) {
         if (e.dead || pr.hit.has(e) || pr.life <= 0) continue;
         const r = ETYPES[e.t].r;
-        if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && e.z < 130) {
+        if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && (pr.airShot ? Math.abs(e.z - (pr.z - 46)) < 95 : e.z < 130)) {
           pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul);
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
           if (pr.vine) { pr.x = e.x; pr.y = e.y; spawnVine(pr); pr.life = 0; }

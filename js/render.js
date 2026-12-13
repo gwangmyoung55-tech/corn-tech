@@ -835,6 +835,17 @@ function drawHUD(t) {
   }
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`${G.gold.toLocaleString()} G`, 196, 498);
   const keysK = ['A', 'S', 'D', 'F'], sz = 50, gap = 12, x0 = W / 2 - (sz * 4 + gap * 3) / 2 + 40;
+  // 공중 스킬 알림: 뛰어 있을 때나 쿨타임 중에만 스킬 칸 위에 작게
+  const am = MOVES.as, acd = p.airCd || 0;
+  if (am && (p.z > 0 || acd > 0)) {
+    const ready = p.z > 0 && !p.airSkUsed && acd <= 0 && p.mp >= am.mp, bw = sz * 4 + gap * 3, ax = x0, ay = 452;
+    rr(ax, ay, bw, 20, 6, 'rgba(5,12,10,.8)');
+    if (acd > 0) rr(ax, ay, bw * (1 - acd / (p.airCdMax || am.cd)), 20, 6, 'rgba(90,140,200,.45)');
+    if (ready) { ctx.strokeStyle = `rgba(255,214,110,${.6 + .4 * Math.sin(t * 24)})`; ctx.lineWidth = 2; ctx.strokeRect(ax + 1, ay + 1, bw - 2, 18); }
+    if (G.denyK === 'air' && G.denyT > 0) { ctx.strokeStyle = `rgba(255,80,60,${G.denyT * 2.5})`; ctx.lineWidth = 2; ctx.strokeRect(ax + 1, ay + 1, bw - 2, 18); }
+    ctx.textAlign = 'center'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = ready ? '#ffe9a8' : '#a8c4d8';
+    ctx.fillText(`공중 스킬 (점프 중 A~F) · ${am.name}${acd > 0 ? ' ' + acd.toFixed(1) : ''}`, ax + bw / 2, ay + 14);
+  }
   keysK.forEach((k, i) => {
     const m = MOVES[SK[k]], x = x0 + i * (sz + gap), y = 478, cd = p.cds[k], low = p.mp < m.mp;
     rr(x, y, sz, sz, 8, '#050c0a'); rr(x + 2, y + 2, sz - 4, sz - 4, 7, low ? '#16243a' : '#1e3a4f');
