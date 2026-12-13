@@ -302,15 +302,15 @@ const NO = { up: undefined, upTxt: undefined, pull: undefined, echo: undefined, 
 Object.assign(JOBS.aren[0], {   // 풍검사
   moves: {
     atk3: m => ({ finWave: { speed: 700, life: .3, scale: .7, dmg: 12, lift: 0, kb: 140, kind: 'swave' } }),   // 평타 마지막 타에 작은 검기
-    s1: m => ({ ...NO, name: '질풍참', icon: 'dash', cd: 5, mp: 14, ...(SHEETS.aren.wind_A ? { frames: all('aren', 'wind_A'), hits: [3], go: [1, 3, 150] } : { frames: all('aren', 's1'), hits: [5], go: [2, 5, 150] }), fps: 14, ghost: true, dmg: 28, kb: 200, lift: 0, stun: .5, stop: .07, shake: 4, range: [-80, 96],
+    s1: m => ({ ...NO, name: '질풍참', icon: 'dash', cd: 5, mp: 14, ...(SHEETS.aren.wind_A ? { frames: all('aren', 'wind_A'), hits: [4], go: [2, 4, 150] } : { frames: all('aren', 's1'), hits: [5], go: [2, 5, 150] }), fps: 14, ghost: true, dmg: 28, kb: 200, lift: 0, stun: .5, stop: .07, shake: 4, range: [-80, 96],
       finWave: { speed: 820, life: .45, scale: 1.25, dmg: 34, kb: 260, lift: 320, kind: 'swave' },
       up: { 3: { finWave: { speed: 820, life: .45, scale: 1.25, dmg: 30, kb: 260, lift: 320, kind: 'swave', n: 2 } }, 5: { finWave: { speed: 880, life: .55, scale: 1.7, dmg: 44, kb: 300, lift: 380, kind: 'swave', n: 2 } } },
       upTxt: { 3: '끝의 검기가 두 발 나간다', 5: '끝의 검기가 커지고 더 멀리 간다' } }),
-    s5: m => ({ ...NO, name: '연속 검풍', icon: 'wave', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_S ? { frames: all('aren', 'wind_S'), shoot: [1] } : { frames: m.frames, shoot: [4] }), fps: 14, dmg: 20, kb: 150, stun: .4, stop: .04, shake: 2,
+    s5: m => ({ ...NO, name: '연속 검풍', icon: 'wave', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_S ? { frames: all('aren', 'wind_S'), shoot: [2] } : { frames: m.frames, shoot: [4] }), fps: 14, dmg: 20, kb: 150, stun: .4, stop: .04, shake: 2,
       wave: { speed: 760, life: .5, n: 3, vys: [0, -70, 70], scale: .9 },
       up: { 3: { wave: { speed: 760, life: .5, n: 4, vys: [0, -70, 70, 0], scale: .9 } }, 5: { wave: { speed: 800, life: .55, n: 4, vys: [0, -70, 70, 0], scale: 1.3 }, lift: 280, kb: 200 } },
       upTxt: { 3: '검기가 네 발 나간다', 5: '검기가 커지고 적을 띄운다' } }),
-    s3: m => ({ ...NO, name: '회오리 검기', icon: 'rise', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_D ? { frames: all('aren', 'wind_D'), hits: [2] } : { frames: all('aren', 's3'), hits: [3] }), fps: 14, dmg: 26, kb: 40, lift: 700, stun: .6, stop: .08, shake: 4, range: [-5, 92],
+    s3: m => ({ ...NO, name: '회오리 검기', icon: 'rise', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_D ? { frames: all('aren', 'wind_D'), hits: [3] } : { frames: all('aren', 's3'), hits: [3] }), fps: 14, dmg: 26, kb: 40, lift: 700, stun: .6, stop: .08, shake: 4, range: [-5, 92],
       twister: { dur: 1.0, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 },
       up: { 3: { twister: { dur: 1.5, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 } }, 5: { twister: { dur: 1.5, rx: 84, ry: 40, dmg: 8, lift: 260, off: 70, pull: 160 } } },
       upTxt: { 3: '회오리가 더 오래 남는다', 5: '회오리가 커지고 둘레 적을 빨아들인다' } }),
@@ -333,19 +333,19 @@ Object.assign(JOBS.aren[0], {   // 풍검사
 });
 Object.assign(JOBS.aren[1], {   // 굉검사
   moves: {
-    s1: m => ({ ...NO, name: '대지 가르기', icon: 'rise', cd: 5.5, mp: 16, frames: [...fr('jumpatk', 0, 1, 2, 3), ...fr('stomp', 3, 4, 5)], fps: 12, hop: 560, go: [1, 5, 150], hits: [6], dmg: 30, kb: 240, lift: 420, stun: .6, stop: .12, shake: 8, heavy: true, range: [-60, 110], arc: { r: 100, a0: -.3, a1: .9 },
+    s1: m => ({ ...NO, name: '대지 가르기', icon: 'rise', cd: 5.5, mp: 16, ...(SHEETS.aren.heavy_A ? { frames: all('aren', 'heavy_A'), go: [2, 5, 150], hits: [5] } : { frames: [...fr('jumpatk', 0, 1, 2, 3), ...fr('stomp', 3, 4, 5)], go: [1, 5, 150], hits: [6] }), fps: 12, hop: 560, dmg: 30, kb: 240, lift: 420, stun: .6, stop: .12, shake: 8, heavy: true, range: [-60, 110], arc: { r: 100, a0: -.3, a1: .9 },
       boom: { rx: 120, ry: 48, dmg: 20, lift: 340, col: '#ffb05a' },
       up: { 3: { finShock: { speed: 520, life: .55, scale: 1, dmg: 22, lift: 300, kb: 120 } }, 5: { finShock: { speed: 540, life: .7, scale: 1.3, dmg: 30, lift: 360, kb: 140 }, boom: { rx: 150, ry: 56, dmg: 26, lift: 380, col: '#ffb05a' } } },
       upTxt: { 3: '내려찍은 자리에서 충격파가 나간다', 5: '충격파와 폭발이 커진다' } }),
-    s5: m => ({ ...NO, name: '굉파', icon: 'wave', cd: 4.5, mp: 14, frames: all('aren', 'stomp'), fps: 12, shoot: [4], dmg: 30, kb: 160, lift: 360, stun: .5, stop: .08, shake: 6, heavy: true,
+    s5: m => ({ ...NO, name: '굉파', icon: 'wave', cd: 4.5, mp: 14, ...(SHEETS.aren.heavy_S ? { frames: all('aren', 'heavy_S'), shoot: [3] } : { frames: all('aren', 'stomp'), shoot: [4] }), fps: 12, dmg: 30, kb: 160, lift: 360, stun: .5, stop: .08, shake: 6, heavy: true,
       gshock: { speed: 520, life: .8, scale: 1.1 },
       up: { 3: { gshock: { speed: 540, life: .9, scale: 1.1, n: 2 } }, 5: { gshock: { speed: 560, life: 1.0, scale: 1.5, n: 2 }, dmg: 36 } },
       upTxt: { 3: '충격파가 두 줄로 나간다', 5: '충격파가 커지고 더 멀리 간다' } }),
-    s3: m => ({ ...NO, name: '들어치기', icon: 'rise', cd: 4, mp: 12, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 24, kb: 40, lift: 640, stun: .6, stop: .09, shake: 4, heavy: true, range: [-5, 96],
+    s3: m => ({ ...NO, name: '들어치기', icon: 'rise', cd: 4, mp: 12, ...(SHEETS.aren.heavy_D ? { frames: all('aren', 'heavy_D'), hits: [2] } : { frames: all('aren', 's3'), hits: [3] }), fps: 14, dmg: 24, kb: 40, lift: 640, stun: .6, stop: .09, shake: 4, heavy: true, range: [-5, 96],
       echo: { delay: .42, mul: 1.1, fx: 'pillar', lift: 0, kb: 120, m: { spike: true, shake: 9, stop: .1 } },
       up: { 3: { echo: { delay: .42, mul: 1.4, fx: 'pillar', lift: 0, kb: 120, m: { spike: true, shake: 9, stop: .1 } } }, 5: { pull: 170 } },
       upTxt: { 3: '내리찍기가 더 세진다', 5: '앞쪽 적을 끌어와서 띄운다' } }),
-    s4: m => ({ ...NO, name: '차지 회전', icon: 'spin', cd: 8, mp: 24, frames: all('aren', 's4'), fps: 14, charge: { loop: [2, 3], max: 1.2, k: 1.0 }, hits: [4, 6, 8], dmg: 20, kb: 80, stun: .45, stop: .06, shake: 3, heavy: true, range: [-100, 100], depthTol: 50, ring: true,
+    s4: m => ({ ...NO, name: '차지 회전', icon: 'spin', cd: 8, mp: 24, ...(SHEETS.aren.heavy_F ? { frames: all('aren', 'heavy_F'), hits: [4, 6, 7] } : { frames: all('aren', 's4'), hits: [4, 6, 8] }), fps: 14, charge: { loop: [2, 3], max: 1.2, k: 1.0 }, dmg: 20, kb: 80, stun: .45, stop: .06, shake: 3, heavy: true, range: [-100, 100], depthTol: 50, ring: true,
       boomFull: { rx: 150, ry: 60, dmg: 36, lift: 420, col: '#ffb05a' },
       up: { 3: { charge: { loop: [2, 3], max: .9, k: 1.0 } }, 5: { hits: [4, 5, 6, 7, 8], dmg: 16 } },
       upTxt: { 3: '더 빨리 모인다', 5: '다섯 바퀴 돈다' } })
@@ -368,15 +368,15 @@ JOBS.aren[0].passive = { n: '바람의 칼날', d: '검기 피해 +15% · 더 �
 const NO_MJ = { ...NO, tp: undefined, tpChain: undefined, tpF: undefined, tpNone: undefined, parry: undefined, parryMp: undefined, parryCd: undefined, parryWide: undefined, flashLine: undefined, xslash: undefined, inv: undefined, hold: undefined, reDash: undefined };
 Object.assign(JOBS.mujin[0], {   // 영검객
   moves: {
-    s5: m => ({ ...NO_MJ, name: '그림자 도약', icon: 'shadow', cd: 5, mp: 12, frames: m.frames, fps: 14, inv: [2, 5], tp: 420, tpF: 4, tpNone: 220, ghost: true, tpChain: 2,
-      hits: m.hits, dmg: 26, kb: 160, stun: .6, stop: .09, shake: 4, pierceGuard: true, range: [-10, 100], arc: m.arc,
+    s5: m => ({ ...NO_MJ, name: '그림자 도약', icon: 'shadow', cd: 5, mp: 12, ...(SHEETS.mujin.shade_A ? { frames: all('mujin', 'shade_A'), tpF: 3, hits: [4] } : { frames: m.frames, tpF: 4, hits: m.hits }), fps: 14, inv: [2, 5], tp: 420, tpNone: 220, ghost: true, tpChain: 2,
+      dmg: 26, kb: 160, stun: .6, stop: .09, shake: 4, pierceGuard: true, range: [-10, 100], arc: m.arc,
       up: { 3: { tpChain: 3 }, 5: { echo: { delay: .3, mul: .5, fx: 'cut' } } },
       upTxt: { 3: '세 번째 적까지 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } }),
-    s2: m => ({ ...NO_MJ, name: '그림자 반격', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 5], parry: true, hits: [5], dmg: 30, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
+    s2: m => ({ ...NO_MJ, name: '그림자 반격', icon: 'parry', cd: 5, mp: 10, ...(SHEETS.mujin.shade_S ? { frames: all('mujin', 'shade_S'), inv: [1, 4], hits: [4] } : { frames: all('mujin', 's2'), inv: [1, 5], hits: [5] }), fps: 12, parry: true, dmg: 30, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
       parryBoom: { rx: 140, ry: 52, dmg: 34, lift: 300, col: '#b48cff' },
       up: { 3: { parryMp: 15 }, 5: { parryBoom: { rx: 180, ry: 62, dmg: 44, lift: 360, col: '#b48cff' } } },
       upTxt: { 3: '흘려내면 MP 15 회복', 5: '그림자 폭발이 커진다' } }),
-    s3: m => ({ ...NO_MJ, name: '영일섬', icon: 'iaido', cd: 6.5, mp: 20, frames: all('mujin', 's3'), fps: 14, hits: [5], go: [4, 5, 280], ghost: true, inv: [4, 6], dmg: 48, kb: 300, stun: .7, stop: .14, shake: 7, heavy: true, range: [-300, 140], flashLine: true, snd: 'flash', mark: true,
+    s3: m => ({ ...NO_MJ, name: '영일섬', icon: 'iaido', cd: 6.5, mp: 20, ...(SHEETS.mujin.shade_D ? { frames: all('mujin', 'shade_D'), go: [3, 5, 280], inv: [3, 6] } : { frames: all('mujin', 's3'), go: [4, 5, 280], inv: [4, 6] }), fps: 14, hits: [5], ghost: true, dmg: 48, kb: 300, stun: .7, stop: .14, shake: 7, heavy: true, range: [-300, 140], flashLine: true, snd: 'flash', mark: true,
       up: { 3: { dmg: 56 }, 5: { echo: { delay: .4, mul: .45, fx: 'line' } } },
       upTxt: { 3: '일섬 피해 +17%', 5: '0.4초 뒤 벤 선이 한 번 더 터진다' } }),
     s4: m => ({ ...NO_MJ, name: '분신 난무', icon: 'flurry', cd: 9, mp: 26, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 15, kb: 40, stun: .45, stop: .05, shake: 2, range: [-110, 112], depthTol: 44, xslash: true, clones: true,
@@ -398,16 +398,16 @@ Object.assign(JOBS.mujin[0], {   // 영검객
 });
 Object.assign(JOBS.mujin[1], {   // 광도객
   moves: {
-    s5: m => ({ ...NO_MJ, name: '광풍 돌격', icon: 'dash', cd: 5, mp: 14, frames: all('mujin', 's1'), fps: 16, hits: [4], go: [1, 4, 170], ghost: true, reDash: 3, dmg: 26, kb: 160, stun: .45, stop: .06, shake: 3, range: [-60, 100], arc: { r: 90, a0: -.5, a1: .6 }, blade: 12,
+    s5: m => ({ ...NO_MJ, name: '광풍 돌격', icon: 'dash', cd: 5, mp: 14, ...(SHEETS.mujin.frenzy_A ? { frames: all('mujin', 'frenzy_A'), hits: [3], go: [1, 3, 170] } : { frames: all('mujin', 's1'), hits: [4], go: [1, 4, 170] }), fps: 16, ghost: true, reDash: 3, dmg: 26, kb: 160, stun: .45, stop: .06, shake: 3, range: [-60, 100], arc: { r: 90, a0: -.5, a1: .6 }, blade: 12,
       up: { 3: { dmg: 31 }, 5: { reDash: 4 } },
       upTxt: { 3: '돌격 피해 +20%', 5: '네 번까지 이어진다' } }),
-    s2: m => ({ ...NO_MJ, name: '피의 반격', icon: 'parry', cd: 5, mp: 10, frames: all('mujin', 's2'), fps: 12, inv: [1, 4], parry: true, hits: [5], dmg: 34, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
+    s2: m => ({ ...NO_MJ, name: '피의 반격', icon: 'parry', cd: 5, mp: 10, ...(SHEETS.mujin.frenzy_S ? { frames: all('mujin', 'frenzy_S'), hits: [4] } : { frames: all('mujin', 's2'), hits: [5] }), fps: 12, inv: [1, 4], parry: true, dmg: 34, kb: 240, lift: 200, stun: .6, stop: .1, shake: 4, range: [-10, 100], arc: m.arc,
       parryHeal: .08, parryRage: 4,
       up: { 3: { parryMp: 15 }, 5: { parryRage: 6, parryWide: true } },
       upTxt: { 3: '흘려내면 MP 15 회복', 5: '광폭이 6초로 · 반격이 앞뒤로' } }),
-    s3: m => ({ ...NO_MJ, name: '열도', icon: 'flurry', cd: 6, mp: 18, frames: [...fr('atk1', 1, 2, 3), ...fr('atk2', 1, 2, 3), ...fr('atk1', 1, 2, 3), ...fr('atk3', 3, 4)], fps: 18, hits: [2, 4, 6, 8, 10], go: [1, 10, 200], dmg: 17, kb: 30, stun: .4, stop: .04, shake: 2, range: [-90, 104], arc: { r: 90, a0: -1.2, a1: 1.0 }, blade: 11,
+    s3: m => ({ ...NO_MJ, name: '열도', icon: 'flurry', cd: 6, mp: 18, ...(SHEETS.mujin.frenzy_D ? { frames: all('mujin', 'frenzy_D'), fps: 15, hits: [2, 3, 4, 6, 8], go: [1, 8, 200] } : { frames: [...fr('atk1', 1, 2, 3), ...fr('atk2', 1, 2, 3), ...fr('atk1', 1, 2, 3), ...fr('atk3', 3, 4)], fps: 18, hits: [2, 4, 6, 8, 10], go: [1, 10, 200] }), dmg: 17, kb: 30, stun: .4, stop: .04, shake: 2, range: [-90, 104], arc: { r: 90, a0: -1.2, a1: 1.0 }, blade: 11,
       final: { dmg: 30, kb: 300, lift: 360, shake: 5, stop: .1 },
-      up: { 3: { go: [1, 10, 260] }, 5: { hits: [2, 3, 4, 5, 6, 7, 8, 10], dmg: 13 } },
+      up: SHEETS.mujin.frenzy_D ? { 3: { go: [1, 8, 260] }, 5: { hits: [2, 3, 4, 5, 6, 7, 8, 9], dmg: 13 } } : { 3: { go: [1, 10, 260] }, 5: { hits: [2, 3, 4, 5, 6, 7, 8, 10], dmg: 13 } },
       upTxt: { 3: '더 멀리 베어 나간다', 5: '여덟 번 벤다' } }),
     s4: m => ({ ...NO_MJ, name: '끝없는 난무', icon: 'flurry', cd: 9, mp: 20, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 17, kb: 40, stun: .45, stop: .05, shake: 2, range: [-20, 112], depthTol: 40, xslash: true,
       hold: { loop: [3, 8], max: 4, mp: 6 }, final: { lift: 520, kb: 260, shake: 6, stop: .1 },
@@ -433,16 +433,16 @@ JOBS.mujin[1].passive = { n: '광기', d: '콤보 1당 1% 빨라짐(최대 +30%)
 const NO_SR = { ...NO_MJ, vine: undefined, spread: undefined, rain: undefined, rainArea: undefined, rainFin: undefined, boomFull: undefined, boomHit: undefined, arrow: undefined };
 Object.assign(JOBS.serin[0], {   // 명궁
   moves: {
-    s5: m => ({ ...NO_SR, name: '속박 화살', icon: 'vine', cd: 6, mp: 14, frames: m.frames, fps: 14, shoot: [5], dmg: 34, kb: 0, stun: .4, stop: .05, shake: 1, rootHit: 1.8, arrow: { speed: 980, life: .7, pierce: true },
+    s5: m => ({ ...NO_SR, name: '속박 화살', icon: 'vine', cd: 6, mp: 14, ...(SHEETS.serin.bow_A ? { frames: all('serin', 'bow_A'), shoot: [4] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 34, kb: 0, stun: .4, stop: .05, shake: 1, rootHit: 1.8, arrow: { speed: 980, life: .7, pierce: true },
       up: { 3: { rootHit: 2.6 }, 5: { rootVuln: .2 } },
       upTxt: { 3: '더 오래 묶는다', 5: '묶인 적은 받는 피해 +20%' } }),
-    s2: m => ({ ...NO_SR, name: '바람 화살', icon: 'flip', cd: 5, mp: 12, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -150], shoot: [5], spread: 3, dmg: 18, kb: 220, lift: 160, stun: .5, stop: .05, shake: 2, arrow: { speed: 1000, life: .65, pierce: true },
+    s2: m => ({ ...NO_SR, name: '바람 화살', icon: 'flip', cd: 5, mp: 12, ...(SHEETS.serin.bow_S ? { frames: all('serin', 'bow_S'), inv: [2, 5], go: [2, 5, -150], shoot: [4] } : { frames: all('serin', 's2'), inv: [2, 6], go: [2, 6, -150], shoot: [5] }), fps: 14, spread: 3, dmg: 18, kb: 220, lift: 160, stun: .5, stop: .05, shake: 2, arrow: { speed: 1000, life: .65, pierce: true },
       up: { 3: { spread: 5, dmg: 15 }, 5: { arrow: { speed: 1050, life: .75, pierce: true, big: true }, kb: 280 } },
       upTxt: { 3: '화살 다섯 발', 5: '꿰뚫는 큰 화살이 된다' } }),
-    s3: m => ({ ...NO_SR, name: '일격 저격', icon: 'charge', cd: 7, mp: 22, frames: all('serin', 's3'), fps: 14, charge: { loop: [3, 5], max: 1.6, k: 2.4 }, shoot: [6], dmg: 30, kb: 380, lift: 260, stun: .7, stop: .1, shake: 4, heavy: true, fullCrit: true, fullPierce: true, arrow: { speed: 1300, life: .7, pierce: false, big: true },
-      up: { 3: { charge: { loop: [3, 5], max: 1.2, k: 2.4 } }, 5: { boomFull: { rx: 130, ry: 50, dmg: 44, lift: 400, col: '#fff0a0' } } },
+    s3: m => ({ ...NO_SR, name: '일격 저격', icon: 'charge', cd: 7, mp: 22, ...(SHEETS.serin.bow_D ? { frames: all('serin', 'bow_D'), charge: { loop: [4, 5], max: 1.6, k: 2.4 } } : { frames: all('serin', 's3'), charge: { loop: [3, 5], max: 1.6, k: 2.4 } }), fps: 14, shoot: [6], dmg: 30, kb: 380, lift: 260, stun: .7, stop: .1, shake: 4, heavy: true, fullCrit: true, fullPierce: true, arrow: { speed: 1300, life: .7, pierce: false, big: true },
+      up: { 3: { charge: { loop: SHEETS.serin.bow_D ? [4, 5] : [3, 5], max: 1.2, k: 2.4 } }, 5: { boomFull: { rx: 130, ry: 50, dmg: 44, lift: 400, col: '#fff0a0' } } },
       upTxt: { 3: '다 모으는 시간 1.6초 → 1.2초', 5: '다 모아 쏘면 맞은 자리가 터진다' } }),
-    s4: m => ({ ...NO_SR, name: '유성 화살', icon: 'rain', cd: 9, mp: 26, frames: all('serin', 's4'), fps: 12, rain: [5], rainArea: { count: 6, from: 120, to: 340, dur: .4 }, dmg: 14, kb: 40, stun: .35, stop: .02, pierceGuard: true,
+    s4: m => ({ ...NO_SR, name: '유성 화살', icon: 'rain', cd: 9, mp: 26, ...(SHEETS.serin.bow_F ? { frames: all('serin', 'bow_F'), rain: [4] } : { frames: all('serin', 's4'), rain: [5] }), fps: 12, rainArea: { count: 6, from: 120, to: 340, dur: .4 }, dmg: 14, kb: 40, stun: .35, stop: .02, pierceGuard: true,
       rainFin: { rx: 170, ry: 64, dmg: 70, lift: 440, col: '#c8ffb0' },
       up: { 3: { rainFin: { rx: 200, ry: 72, dmg: 84, lift: 460, col: '#c8ffb0' } }, 5: { rainArea: { count: 14, from: 80, to: 400, dur: .6 } } },
       upTxt: { 3: '유성 폭발이 커진다', 5: '작은 화살도 더 많이 떨어진다' } })
@@ -461,18 +461,18 @@ Object.assign(JOBS.serin[0], {   // 명궁
 });
 Object.assign(JOBS.serin[1], {   // 석궁사
   moves: {
-    atk1: m => ({ label: '연발', frames: fr('atk1', 2, 3, 4), fps: 16, shoot: [2], cancelF: 2, next: 'atk1', autoFire: true, bolt: true, dmg: 8, kb: 60, stun: .25, stop: .02, arrow: { speed: 1050, life: .55 }, powerBoom: { rx: 70, ry: 32, dmg: 12, lift: 0, kb: 160, col: '#ffd84a' } }),
-    s5: m => ({ ...NO_SR, name: '덫 볼트', icon: 'vine', cd: 6, mp: 12, frames: m.frames, fps: 14, shoot: [5], dmg: 10, kb: 100, stun: .4, stop: .05, shake: 1, arrow: { speed: 700, life: .32 },
+    atk1: m => ({ label: '연발', frames: rowOr('serin', 'xbow_atk1', fr('atk1', 2, 3, 4)), fps: 16, shoot: [2], cancelF: 2, next: 'atk1', autoFire: true, bolt: true, dmg: 8, kb: 60, stun: .25, stop: .02, arrow: { speed: 1050, life: .55 }, powerBoom: { rx: 70, ry: 32, dmg: 12, lift: 0, kb: 160, col: '#ffd84a' } }),
+    s5: m => ({ ...NO_SR, name: '덫 볼트', icon: 'vine', cd: 6, mp: 12, ...(SHEETS.serin.xbow_atk1 ? { frames: fr('xbow_atk1', 0, 0, 1, 1, 2, 3), shoot: [3] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 10, kb: 100, stun: .4, stop: .05, shake: 1, arrow: { speed: 700, life: .32 },
       trap: { rx: 110, ry: 44, dmg: 12, lift: 380, col: '#ff8a5a' },
       up: { 3: { trap: { rx: 130, ry: 50, dmg: 15, lift: 400, col: '#ff8a5a' } }, 5: { spread: 2 } },
       upTxt: { 3: '덫 폭발이 커진다', 5: '덫 볼트 두 발' } }),
-    s2: m => ({ ...NO_SR, name: '구르기 연사', icon: 'flip', cd: 5, mp: 10, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -170], shoot: [4, 6], spread: 2, dmg: 9, kb: 120, stun: .4, stop: .03, shake: 1, arrow: { speed: 1050, life: .55 },
+    s2: m => ({ ...NO_SR, name: '구르기 연사', icon: 'flip', cd: 5, mp: 10, ...(SHEETS.serin.xbow_S ? { frames: all('serin', 'xbow_S'), inv: [1, 4], go: [1, 3, -170] } : { frames: all('serin', 's2'), inv: [2, 6], go: [2, 6, -170] }), fps: 14, shoot: [4, 6], spread: 2, dmg: 9, kb: 120, stun: .4, stop: .03, shake: 1, arrow: { speed: 1050, life: .55 },
       up: { 3: { spread: 3 }, 5: { dmg: 11, lift: 200 } },
       upTxt: { 3: '한 번에 세 발씩', 5: '볼트가 세지고 적을 띄운다' } }),
-    s3: m => ({ ...NO_SR, name: '급속 장전', icon: 'charge', cd: 8, mp: 14, frames: fr('s3', 0, 1, 2, 3), fps: 12, reloadNow: 8, dmg: 0, hits: [],
+    s3: m => ({ ...NO_SR, name: '급속 장전', icon: 'charge', cd: 8, mp: 14, frames: rowOr('serin', 'xbow_D', fr('s3', 0, 1, 2, 3)), fps: 12, reloadNow: 8, dmg: 0, hits: [],
       up: { 3: { cd: 7 }, 5: { reloadNow: 12 } },
       upTxt: { 3: '쿨타임 -1초', 5: '강화 볼트 12발' } }),
-    s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 4, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
+    s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => SHEETS.serin.xbow_F ? ['xbow_F', i % 6] : ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 4, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
       up: { 3: { dmg: 5 }, 5: { arrow: { speed: 1100, life: .6, pierce: true } } },
       upTxt: { 3: '볼트 피해 +15%', 5: '볼트가 꿰뚫는다' } })
   },
@@ -498,6 +498,13 @@ const jobName = () => { const b = myJob(); return b ? b.name : CH.job; };
 const jobColor = () => { const b = myJob(); return b ? b.color : CH.color; };
 const awkOf = () => { const b = myJob(); return b && b.awk ? { ...AWK[CH.id], ...b.awk } : AWK[CH.id]; };
 const jobIs = id => curJob() === id;
+const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab'] };
+const jobFrame = f => {   // 갈래 전용 기본 동작 그림이 있으면 그 줄로 바꿔 그려요 (석궁사)
+  const j = curJob(), rows = JOB_ROWS[j]; if (!rows || !rows.includes(f[0])) return f;
+  const S = SHEETS[CH.id], alt = S[j + '_' + f[0]]; if (!alt) return f;
+  const n = S[f[0]].length, i = n === alt.length ? f[1] : Math.min(alt.length - 1, Math.floor(f[1] * alt.length / n));
+  return [j + '_' + f[0], i, ...f.slice(2)];
+};
 const traitsFor = (id, k, job) => { const b = jobOf(id, job); return (b && b.traits && b.traits[k]) || traitsOf(id, k); };
 // 갈래가 바꾼 기본 스킬 (강화·특성 전)
 const jobBase = (c, k, job) => { const b = jobOf(c.id, job), f = b && b.moves && b.moves[k]; return f ? { ...c.moves[k], ...f(c.moves[k]) } : c.moves[k]; };
@@ -514,7 +521,7 @@ const AWK_FIN = { dmg: 150, kb: 380, lift: 520, stun: .8, stop: .2, shake: 14, s
 const AWK_END = 2.35, AWK_CUT = .9;
 const CUTS = ['aren', 'mujin', 'serin'];                        // 컷인 그림이 있는 캐릭터
 for (const id of CUTS) { IMGS['cut_' + id] = new Image(); IMGS['cut_' + id].src = `img/cut_${id}.png`; }
-const JOB_CUTS = ['aren_wind'];                                     // 갈래 컷인 그림이 있는 갈래 (없으면 기본 컷인)
+const JOB_CUTS = ['aren_wind', 'aren_heavy', 'mujin_shade', 'mujin_frenzy', 'serin_bow', 'serin_xbow'];                                     // 갈래 컷인 그림이 있는 갈래 (없으면 기본 컷인)
 for (const id of JOB_CUTS) { IMGS['cut_' + id] = new Image(); IMGS['cut_' + id].src = `img/cut_${id}.png`; }
 // 기술 하나의 시간표를 프레임 번호에서 초 단위로 바꿔 둔다 (강화로 값이 바뀌면 다시 부른다)
 function prepMove(m) {

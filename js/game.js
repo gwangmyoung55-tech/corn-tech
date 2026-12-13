@@ -261,7 +261,7 @@ function startMove(name) {
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
   if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
-  if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: heroFrame(p, 0), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
+  if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : 'swing');
 }
 // 연계: 스킬을 스킬로 끊어 이으면 한 번마다 피해 +10% (최대 +30%)
@@ -470,7 +470,7 @@ function tpTarget(p, m) {
 }
 function teleport(p, m) {
   const e = tpTarget(p, m), x0 = p.x;
-  G.efx.push({ k: 'after', wx: p.x, wy: p.y, face: p.face, f: heroFrame(p, 0), t: 0, dur: .4 });
+  G.efx.push({ k: 'after', wx: p.x, wy: p.y, face: p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .4 });
   if (e) {
     const side = Math.sign(e.x - p.x) || p.face, big = Math.max(0, ETYPES[e.t].r - 1) * 40;
     p.x = clamp(e.x + side * (58 + big), 30, RW - 30); p.y = e.y; p.face = Math.sign(e.x - p.x) || -side; p.tpHit.add(e);
@@ -768,7 +768,7 @@ function hurtPlayer(dmg, dir, down) {
       const pm = MOVES[p.move], pk = keyOf(p.move);
       if (pm.parryMp) { p.mp = Math.min(CFG.player.mp, p.mp + pm.parryMp); G.nums.push({ wx: p.x, wy: p.y - 74, v: '+' + pm.parryMp + ' MP', t: 0, c: '#8fd0ff', small: true }); }
       if (pm.parryCd && pk) p.cds[pk] *= pm.parryCd;
-      if (pm.parryBoom) { aoe(p.x, p.y, pm.parryBoom, p.dmgMul, { ...pm, mark: pm.parryBoom.mark }); G.efx.push({ k: 'after', wx: p.x - p.face * 50, wy: p.y, face: p.face, f: heroFrame(p, 0), t: 0, dur: .5 }); G.efx.push({ k: 'after', wx: p.x + p.face * 50, wy: p.y, face: -p.face, f: heroFrame(p, 0), t: 0, dur: .5 }); }
+      if (pm.parryBoom) { aoe(p.x, p.y, pm.parryBoom, p.dmgMul, { ...pm, mark: pm.parryBoom.mark }); G.efx.push({ k: 'after', wx: p.x - p.face * 50, wy: p.y, face: p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); G.efx.push({ k: 'after', wx: p.x + p.face * 50, wy: p.y, face: -p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); }
       if (pm.parryHeal) { const h = Math.round(CFG.player.hp * pm.parryHeal); p.hp = Math.min(CFG.player.hp, p.hp + h); G.nums.push({ wx: p.x, wy: p.y - 120, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
       if (pm.parryRage) { p.rageT = pm.parryRage; G.nums.push({ wx: p.x, wy: p.y - 136, v: '광폭!', t: 0, c: '#ff6a6a', small: true }); }
       p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }

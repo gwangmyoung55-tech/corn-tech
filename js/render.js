@@ -235,7 +235,7 @@ function drawPlayer(p, cam, t) {
   const x = p.x - cam + (p.jit > 0 ? (Math.random() - .5) * 3 : 0), y = p.y - p.z;
   let alpha = 1; if (p.inv > 0 && p.state !== 'dodge' && p.state !== 'grab' && Math.floor(t * 20) % 2) alpha = .45; if (p.state === 'dodge' || p.iframe) alpha = .72; if (p.shadeT > 0) alpha = .38;   // 영검객 은신
   const m = p.state === 'move' ? MOVES[p.move] : null;
-  const f = heroFrame(p, t);
+  const f = jobFrame(heroFrame(p, t));
   const ghosts = m && m.ghost && m.goT && p.mt >= m.goT[0] && p.mt <= m.goT[1] + .05 ? [1, 2, 3].map(i => ({ dx: -Math.sign(m.goV) * p.face * i * 26, a: .3 / i })) : null;
   if (m && m.charge && p.chargeT > 0 && p.fired === 0) {
     const k = Math.min(1, p.chargeT / m.charge.max);
@@ -647,7 +647,7 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'big') drawFx('serin_charged', Math.floor(t * 14) % 2, x, y, { face: f, sx: 1 + q.power * .45 });
     else if (q.kind === 'bolt') { // 석궁 볼트: 짧고 굵게 · 강화 볼트는 금빛
       if (q.power) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 2, x, y, 24); g.addColorStop(0, 'rgba(255,220,120,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 26, y - 26, 52, 52); ctx.restore(); }
-      drawFx('serin_arrow', 0, x, y, { face: f, sx: .7, sy: 1.1 });
+      if (EFXS.e_xbolt) drawFx('e_xbolt', 0, x, y, { face: f }); else drawFx('serin_arrow', 0, x, y, { face: f, sx: .7, sy: 1.1 });
     }
     else drawFx('serin_arrow', 0, x, y, { face: f });
   } else {
@@ -734,8 +734,9 @@ function drawWorld(cam, t) {
   for (const q of G.tw || []) drawTwister(q, cam, t);
   for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
     const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
-    ctx.save(); ctx.translate(x, q.y); ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke();
-    ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a');
+    ctx.save(); ctx.translate(x, q.y);
+    if (EFXS.e_xtrap && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_xtrap', bl ? 1 : 0, 0, 3, { sx: 1.3 }); if (bl) circ(5, -5, 3, 'rgba(255,110,60,.6)'); }
+    else { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke(); ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a'); }
     if (on) { ctx.strokeStyle = `rgba(255,120,80,${bl ? .5 : .2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, q.o.rx * .6, q.o.ry, 0, 0, 7); ctx.stroke(); }
     ctx.restore();
   }
