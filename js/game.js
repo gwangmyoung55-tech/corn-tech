@@ -142,9 +142,9 @@ function bufferInput(dt) {
 /* ───────── 잡기: 적에게 바짝 붙어 앞(→ 또는 ←)을 누른 채 Z ───────── */
 // hold: 붙잡고 있는 시간 · end: 동작 전체 · row: 던질 때 쓰는 그림 줄
 const GRAB = {
-  aren:  { name: '잡아 던지기', hold: .3,  end: .72, row: 's3',       dmg: 34, aoe: 22 },  // 들어 올려 등 뒤로 내던짐 → 떨어진 자리 둘레까지 띄움
-  mujin: { name: '업어치기',   hold: .26, end: .66, row: 'atk3',     dmg: 30, cut: 16 },  // 어깨 너머로 메쳐 띄움 → 늦게 베인 자국
-  serin: { name: '걷어차기',   hold: .14, end: .62, row: 'backstep', dmg: 16, arrow: 12 } // 걷어차 띄워 보내고 뒤로 뛰며 두 발
+  aren:  { name: '잡아 던지기', hold: .3,  end: .72, row: 's3',       dmg: 34, aoe: 22, seq: [[0, 0], [.08, 1], [.18, 2], [.26, 3], [.3, 4], [.42, 5], [.6, 6]] },  // 들어 올려 등 뒤로 내던짐 → 떨어진 자리 둘레까지 띄움
+  mujin: { name: '업어치기',   hold: .26, end: .66, row: 'atk3',     dmg: 30, cut: 16, seq: [[0, 0], [.06, 1], [.13, 2], [.2, 3], [.26, 4], [.4, 5], [.55, 6]] },  // 어깨 너머로 메쳐 띄움 → 늦게 베인 자국
+  serin: { name: '걷어차기',   hold: .14, end: .62, row: 'backstep', dmg: 16, arrow: 12, seq: [[0, 0], [.05, 1], [.12, 2], [.19, 3], [.24, 4], [.32, 5], [.46, 6]] } // 걷어차 띄워 보내고 뒤로 뛰며 두 발
 };
 const GRAB_CD = 1.2;
 const GRAB_M = (dmg, o) => ({ dmg, kb: 200, stun: .5, stop: .08, shake: 6, heavy: true, pierceGuard: true, ...o });

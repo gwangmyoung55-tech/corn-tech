@@ -122,6 +122,7 @@ function drawFx(name, i, x, y, o = {}) {
 }
 // 프레임 목록 만들기: all('aren','atk1') = 그 줄 전체, fr('atk2', 0, 1, [2, -1]) = 고른 칸 ([칸, -1]은 좌우 뒤집기)
 const all = (id, row) => SHEETS[id][row].map((_, i) => [row, i]);
+const rowPick = (id, row, idx, alt) => SHEETS[id][row] ? idx.map(i => [row, Math.min(i, SHEETS[id][row].length - 1)]) : alt; // 그림 줄이 있으면 그 칸들, 없으면 빌린 그림
 const fr = (row, ...ids) => ids.map(i => Array.isArray(i) ? [row, ...i] : [row, i]);
 /* 기술 표 — 시간 단위는 '프레임'(그림 번호, 1부터)
    frames 그림 순서 · fps 재생 속도 · hits ★타격 프레임 · shoot 화살 쏘는 프레임 · go [시작, 끝, 거리] 그 프레임 동안 앞으로 이동(음수 = 뒤로)
@@ -141,7 +142,7 @@ const CHARS = {
       atk3: { label: '평타 3타 · 찌르기', frames: all('aren', 'atk3'), fps: 14, hits: [4], go: [2, 4, 40], dmg: 22, kb: 320, lift: 400, stun: .5, stop: .09, shake: 5, heavy: true, range: [0, 108], arc: { r: 96, a0: -.22, a1: .22 } },
       air: { label: '공중 베기', frames: all('aren', 'jumpatk'), fps: 12, hits: [3], air: true, zr: [-100, 60], dmg: 13, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 82], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       // 공중 스킬 (점프 중 A·S·D·F 아무거나): 공중에 머물며 세 번 베고, 마지막에 땅으로 내리꽂아 튕겨 올린다
-      as: { skill: true, airSk: true, name: '낙화연참', icon: 'flip', cd: 4, mp: 12, frames: [...all('aren', 'jumpatk'), ...all('aren', 'jumpatk'), ...all('aren', 'jumpatk')], fps: 16, hits: [3, 7, 11], air: true, hang: .62,
+      as: { skill: true, airSk: true, name: '낙화연참', icon: 'flip', cd: 4, mp: 12, frames: rowPick('aren', 'as', [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], [...all('aren', 'jumpatk'), ...all('aren', 'jumpatk'), ...all('aren', 'jumpatk')]), fps: 16, hits: [3, 7, 11], air: true, hang: .62,
         zr: [-130, 90], dmg: 15, kb: 60, lift: 240, stun: .4, stop: .06, shake: 2, range: [-20, 96], arc: { r: 80, a0: -1.2, a1: 1.4 }, final: { dmg: 24, spike: true, lift: 0, shake: 6, stop: .1 } },
       runatk: { label: '달리기 공격', frames: all('aren', 'dashatk'), fps: 14, hits: [3], go: [1, 3, 110], dmg: 20, kb: 330, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 100], arc: { r: 90, a0: -.3, a1: .3 } },
       s1: { skill: true, name: '돌진베기', icon: 'dash', cd: 5, mp: 14, frames: all('aren', 's1'), fps: 14, hits: [5], go: [2, 5, 180], ghost: true, dmg: 36, kb: 300, lift: 240, stun: .5, stop: .08, shake: 5, range: [-90, 96], arc: { r: 90, a0: -.5, a1: .7 },
@@ -171,7 +172,7 @@ const CHARS = {
         echo: { delay: .24, mul: .35, lift: 0, kb: 40, fx: 'cut' } },
       air: { label: '공중 베기', frames: all('mujin', 'jumpatk'), fps: 12, hits: [2], air: true, zr: [-100, 60], dmg: 12, kb: 80, stun: .4, stop: .05, shake: 1, range: [-8, 84], arc: { r: 76, a0: -1.0, a1: 1.5 } },
       // 공중 스킬: 공중에서 앞으로 미끄러지며 한 번에 벤다 (지나간 적을 다시 띄움)
-      as: { skill: true, airSk: true, name: '공중 일섬', icon: 'iaido', cd: 5, mp: 14, frames: all('mujin', 's3'), fps: 16, hits: [5], go: [3, 5, 170], ghost: true, air: true, hang: .5,
+      as: { skill: true, airSk: true, name: '공중 일섬', icon: 'iaido', cd: 5, mp: 14, frames: rowPick('mujin', 'as', [0, 1, 1, 2, 2, 3, 4, 4, 5, 6], all('mujin', 's3')), fps: 16, hits: [5], go: [3, 5, 170], ghost: true, air: true, hang: .5,
         zr: [-140, 100], dmg: 40, kb: 120, lift: 420, stun: .6, stop: .12, shake: 6, heavy: true, range: [-150, 110], flashLine: true, snd: 'flash' },
       runatk: { label: '달리기 공격', frames: all('mujin', 'dashatk'), fps: 15, hits: [4], go: [1, 3, 120], dmg: 19, kb: 320, stun: .45, stop: .07, shake: 3, heavy: true, range: [0, 104], arc: { r: 92, a0: .8, a1: -.6 } },
       s5: { skill: true, name: '잔영참', icon: 'shadow', cd: 5, mp: 12, frames: rowOr('mujin', 's5', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, ghost: true,
@@ -198,7 +199,7 @@ const CHARS = {
       atk3: { label: '평타 3타 · 강사', frames: all('serin', 'atk3'), fps: 14, shoot: [5], dmg: 22, kb: 300, lift: 300, stun: .5, stop: .07, shake: 3, heavy: true, arrow: { speed: 1000, life: .7, pierce: true, big: true } },
       air: { label: '공중 사격', frames: all('serin', 'jumpatk'), fps: 12, shoot: [2], air: true, dmg: 9, kb: 80, stun: .3, stop: .03, arrow: { speed: 900, life: .5 } },
       // 공중 스킬: 떠오르며 같은 높이로 세 발 — 띄운 적을 계속 공중에 묶어 둔다
-      as: { skill: true, airSk: true, name: '공중 연사', icon: 'charge', cd: 4, mp: 12, frames: [...all('serin', 'jumpatk'), ...all('serin', 'jumpatk')], fps: 14, shoot: [2, 4, 6], air: true, hang: .5, hopShot: 170,
+      as: { skill: true, airSk: true, name: '공중 연사', icon: 'charge', cd: 4, mp: 12, frames: rowPick('serin', 'as', [0, 2, 3, 4, 3, 5, 6, 7], [...all('serin', 'jumpatk'), ...all('serin', 'jumpatk')]), fps: 14, shoot: [2, 4, 6], air: true, hang: .5, hopShot: 170,
         dmg: 12, kb: 60, lift: 200, stun: .4, stop: .04, shake: 1, arrow: { speed: 950, life: .55 } },
       runatk: { label: '달리며 쏘기', frames: all('serin', 'dashatk'), fps: 14, shoot: [5], go: [1, 4, 150], dmg: 14, kb: 200, stun: .4, stop: .05, shake: 1, arrow: { speed: 950, life: .6 } },
       s5: { skill: true, name: '덩굴 화살', icon: 'vine', cd: 6, mp: 14, frames: rowOr('serin', 's5', all('serin', 'atk3')), fps: 14, shoot: [5], dmg: 14, kb: 0, stun: .4, stop: .05, shake: 1, arrow: { speed: 820, life: .55, vine: true },

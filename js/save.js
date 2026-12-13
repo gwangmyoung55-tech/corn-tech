@@ -67,7 +67,7 @@ function heroFrame(p, t) {
     case 'down': case 'dead': { const n = CH.rows.down.length; return p.z > 0 ? ['down', clamp(Math.floor(p.st / .12), 0, n - 3)] : ['down', n - 1]; }
     case 'getup': return seqF('getup', p.st / .4);
     case 'victory': return CH.rows.victory ? seqF('victory', p.st / .5) : loopF('idle', 8, t);
-    case 'grab': { const g = GRAB[CH.id]; if (p.st < g.hold) return seqF('atk1', .3 + .3 * p.st / g.hold); return seqF(CH.rows[g.row] ? g.row : 'atk3', (p.st - g.hold) / (g.end - g.hold)); }
+    case 'grab': { const g = GRAB[CH.id]; if (CH.rows.grab && g.seq) { let f = 0; for (const [tt, ff] of g.seq) if (p.st >= tt) f = ff; return ['grab', Math.min(f, CH.rows.grab.length - 1)]; } if (p.st < g.hold) return seqF('atk1', .3 + .3 * p.st / g.hold); return seqF(CH.rows[g.row] ? g.row : 'atk3', (p.st - g.hold) / (g.end - g.hold)); }
     case 'move': { const m = MOVES[p.move]; return m.frames[clamp(Math.floor(p.mt * m.fps), 0, m.frames.length - 1)]; }
     case 'awk': {
       const m = MOVES[AWK[CH.id].move], at = G.awk ? G.awk.t : 0, A = CH.rows.awk;
