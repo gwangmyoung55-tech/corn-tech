@@ -461,8 +461,9 @@ Object.assign(JOBS.serin[0], {   // 명궁
 });
 Object.assign(JOBS.serin[1], {   // 석궁사
   moves: {
+    as: m => SHEETS.serin.xbow_as ? { frames: all('serin', 'xbow_as'), shoot: [2, 4, 6] } : {},   // 공중 연사: 석궁 그림
     atk1: m => ({ label: '연발', frames: rowOr('serin', 'xbow_atk1', fr('atk1', 2, 3, 4)), fps: 16, shoot: [2], cancelF: 2, next: 'atk1', autoFire: true, bolt: true, dmg: 8, kb: 60, stun: .25, stop: .02, arrow: { speed: 1050, life: .55 }, powerBoom: { rx: 70, ry: 32, dmg: 12, lift: 0, kb: 160, col: '#ffd84a' } }),
-    s5: m => ({ ...NO_SR, name: '덫 볼트', icon: 'vine', cd: 6, mp: 12, ...(SHEETS.serin.xbow_atk1 ? { frames: fr('xbow_atk1', 0, 0, 1, 1, 2, 3), shoot: [3] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 10, kb: 100, stun: .4, stop: .05, shake: 1, arrow: { speed: 700, life: .32 },
+    s5: m => ({ ...NO_SR, name: '덫 볼트', icon: 'vine', cd: 6, mp: 12, ...(SHEETS.serin.xbow_A ? { frames: all('serin', 'xbow_A'), shoot: [3] } : SHEETS.serin.xbow_atk1 ? { frames: fr('xbow_atk1', 0, 0, 1, 1, 2, 3), shoot: [3] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 10, kb: 100, stun: .4, stop: .05, shake: 1, arrow: { speed: 700, life: .32 },
       trap: { rx: 110, ry: 44, dmg: 12, lift: 380, col: '#ff8a5a' },
       up: { 3: { trap: { rx: 130, ry: 50, dmg: 15, lift: 400, col: '#ff8a5a' } }, 5: { spread: 2 } },
       upTxt: { 3: '덫 폭발이 커진다', 5: '덫 볼트 두 발' } }),
