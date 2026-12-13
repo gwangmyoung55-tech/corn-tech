@@ -493,7 +493,7 @@ function drawAwk(cam, t) {
     const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, d.col); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, cy - bh / 2); ctx.lineTo(W, cy - bh / 2 - 30); ctx.lineTo(W, cy + bh / 2 - 30); ctx.lineTo(0, cy + bh / 2); ctx.fill();
     for (let i = 0; i < 9; i++) { const yy = cy - 60 + ((i * 37 + at * 900) % 130); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(((i * 211 + at * 2400) % (W + 300)) - 300, yy, 220, 2); }
-    const cut = IMGS['cut_' + CH.id];
+    const jc = IMGS['cut_' + CH.id + '_' + curJob()], cut = jc && jc.complete && jc.naturalWidth ? jc : IMGS['cut_' + CH.id];
     if (cut && cut.complete && cut.naturalWidth) { const s = 300 / cut.naturalHeight; ctx.imageSmoothingEnabled = false; ctx.drawImage(cut, Math.max(0, 140 - cut.naturalWidth * s / 2), cy + bh / 2 + 6 - 300, cut.naturalWidth * s, 300); }
     else if (imgReady(CH.id)) {
       const fr = SHEETS[CH.id].idle[0], s2 = 4.2; ctx.imageSmoothingEnabled = false;

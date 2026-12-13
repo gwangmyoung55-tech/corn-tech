@@ -302,15 +302,15 @@ const NO = { up: undefined, upTxt: undefined, pull: undefined, echo: undefined, 
 Object.assign(JOBS.aren[0], {   // 풍검사
   moves: {
     atk3: m => ({ finWave: { speed: 700, life: .3, scale: .7, dmg: 12, lift: 0, kb: 140, kind: 'swave' } }),   // 평타 마지막 타에 작은 검기
-    s1: m => ({ ...NO, name: '질풍참', icon: 'dash', cd: 5, mp: 14, frames: all('aren', 's1'), fps: 14, hits: [5], go: [2, 5, 150], ghost: true, dmg: 28, kb: 200, lift: 0, stun: .5, stop: .07, shake: 4, range: [-80, 96],
+    s1: m => ({ ...NO, name: '질풍참', icon: 'dash', cd: 5, mp: 14, ...(SHEETS.aren.wind_A ? { frames: all('aren', 'wind_A'), hits: [3], go: [1, 3, 150] } : { frames: all('aren', 's1'), hits: [5], go: [2, 5, 150] }), fps: 14, ghost: true, dmg: 28, kb: 200, lift: 0, stun: .5, stop: .07, shake: 4, range: [-80, 96],
       finWave: { speed: 820, life: .45, scale: 1.25, dmg: 34, kb: 260, lift: 320, kind: 'swave' },
       up: { 3: { finWave: { speed: 820, life: .45, scale: 1.25, dmg: 30, kb: 260, lift: 320, kind: 'swave', n: 2 } }, 5: { finWave: { speed: 880, life: .55, scale: 1.7, dmg: 44, kb: 300, lift: 380, kind: 'swave', n: 2 } } },
       upTxt: { 3: '끝의 검기가 두 발 나간다', 5: '끝의 검기가 커지고 더 멀리 간다' } }),
-    s5: m => ({ ...NO, name: '연속 검풍', icon: 'wave', cd: 4.5, mp: 14, frames: m.frames, fps: 14, shoot: [4], dmg: 20, kb: 150, stun: .4, stop: .04, shake: 2,
+    s5: m => ({ ...NO, name: '연속 검풍', icon: 'wave', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_S ? { frames: all('aren', 'wind_S'), shoot: [1] } : { frames: m.frames, shoot: [4] }), fps: 14, dmg: 20, kb: 150, stun: .4, stop: .04, shake: 2,
       wave: { speed: 760, life: .5, n: 3, vys: [0, -70, 70], scale: .9 },
       up: { 3: { wave: { speed: 760, life: .5, n: 4, vys: [0, -70, 70, 0], scale: .9 } }, 5: { wave: { speed: 800, life: .55, n: 4, vys: [0, -70, 70, 0], scale: 1.3 }, lift: 280, kb: 200 } },
       upTxt: { 3: '검기가 네 발 나간다', 5: '검기가 커지고 적을 띄운다' } }),
-    s3: m => ({ ...NO, name: '회오리 검기', icon: 'rise', cd: 4.5, mp: 14, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 26, kb: 40, lift: 700, stun: .6, stop: .08, shake: 4, range: [-5, 92],
+    s3: m => ({ ...NO, name: '회오리 검기', icon: 'rise', cd: 4.5, mp: 14, ...(SHEETS.aren.wind_D ? { frames: all('aren', 'wind_D'), hits: [2] } : { frames: all('aren', 's3'), hits: [3] }), fps: 14, dmg: 26, kb: 40, lift: 700, stun: .6, stop: .08, shake: 4, range: [-5, 92],
       twister: { dur: 1.0, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 },
       up: { 3: { twister: { dur: 1.5, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 } }, 5: { twister: { dur: 1.5, rx: 84, ry: 40, dmg: 8, lift: 260, off: 70, pull: 160 } } },
       upTxt: { 3: '회오리가 더 오래 남는다', 5: '회오리가 커지고 둘레 적을 빨아들인다' } }),
@@ -320,7 +320,7 @@ Object.assign(JOBS.aren[0], {   // 풍검사
       upTxt: { 3: '검기를 세 번 뿌린다', 5: '검기가 커지고 마지막에 적을 띄운다' } })
   },
   traits: {
-    s1: [{ n: '질풍 가속', d: '더 멀리 돌진하고, 돌진하는 동안 맞지 않아요', f: m => ({ go: [2, 5, 200], inv: [2, 5] }) },
+    s1: [{ n: '질풍 가속', d: '더 멀리 돌진하고, 돌진하는 동안 맞지 않아요', f: m => ({ go: [m.go[0], m.go[1], 200], inv: [m.go[0], m.go[1]] }) },
          { n: '파쇄 질풍', d: '끝의 검기에 맞은 적에게 표식', f: m => ({ finWave: { ...m.finWave, mark: true } }) }],
     s5: [{ n: '검풍 확산', d: '검기가 위아래로 더 넓게 퍼져요', f: m => ({ wave: { ...m.wave, vys: m.wave.vys.map(v => v * 1.8) } }) },
          { n: '파쇄 검풍', d: '맞은 적에게 표식 (4초 동안 받는 피해 +20%)', f: m => ({ mark: true }) }],
@@ -514,6 +514,8 @@ const AWK_FIN = { dmg: 150, kb: 380, lift: 520, stun: .8, stop: .2, shake: 14, s
 const AWK_END = 2.35, AWK_CUT = .9;
 const CUTS = ['aren', 'mujin', 'serin'];                        // 컷인 그림이 있는 캐릭터
 for (const id of CUTS) { IMGS['cut_' + id] = new Image(); IMGS['cut_' + id].src = `img/cut_${id}.png`; }
+const JOB_CUTS = ['aren_wind'];                                     // 갈래 컷인 그림이 있는 갈래 (없으면 기본 컷인)
+for (const id of JOB_CUTS) { IMGS['cut_' + id] = new Image(); IMGS['cut_' + id].src = `img/cut_${id}.png`; }
 // 기술 하나의 시간표를 프레임 번호에서 초 단위로 바꿔 둔다 (강화로 값이 바뀌면 다시 부른다)
 function prepMove(m) {
   const f = m.fps;
