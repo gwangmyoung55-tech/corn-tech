@@ -378,7 +378,7 @@ function drawBoar(e, t) {
 // 적 상태 → 시트의 [줄, 칸]
 function enemyFrame(e, t) {
   const d = ETYPES[e.t], Rw = SHEETS['e_' + e.t], st = e.st, slow = e.enraged ? .7 : 1;
-  const L = (row, fps) => [row, Math.floor(t * fps + hash(e.yOff) * 7) % Rw[row].length];
+  const L = (row, fps) => { if (!Rw[row]) row = 'idle'; return [row, Math.floor(t * fps + hash(e.yOff) * 7) % Rw[row].length]; };
   const S = (row, a, b, k) => [row, clamp(a + Math.floor(k * (b - a + 1)), a, b)];
   const w = d.ai === 'sling' || d.ai === 'mage' ? 2 : 1;          // 마지막 준비 칸
   if (e.dead) return ['hurt', e.z > 0 ? 2 : 3];
@@ -657,6 +657,7 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'wave' && q.fx && imgReady('efx')) drawFx(q.fx, Math.floor(t * 14) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : { face: f });
     else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
+    else if (q.kind === 'ice' && imgReady('efx')) drawFx('e_ice', Math.floor(t * 10) % 2, x, y, { sx: 1.4 });
     else if (q.kind === 'ice') { ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot); poly('#6fb6ff', [[0, -11], [7, 0], [0, 11], [-7, 0]]); poly('#e6f6ff', [[0, -7], [3, 0], [0, 4], [-3, 0]]); ctx.restore(); }
     else if (q.kind === 'wave') {
       ctx.save(); ctx.translate(x, q.y); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
@@ -695,8 +696,13 @@ function drawWorld(cam, t) {
       if (z.kind === 'rock') { const h = (1 - k) * 420; if (im) drawFx('e_rock', 0, x, z.y - h, { ay: 40 }); else { ctx.save(); ctx.translate(x, z.y - h); ctx.rotate(t * 5); ell(0, -10, 16, 13, '#7d7a72'); ell(-4, -6, 10, 7, '#56534d'); ctx.restore(); } }
       if (z.kind === 'magic' && im) drawFx('e_magic', Math.min(2, Math.floor(k * 3)), x, z.y, { ay: EFXS.e_magic[0][3] - 17, add: true });
       if (z.kind === 'bomb' && im) drawFx('e_bomb', Math.floor(t * 16) % 2, x, z.y - 6);
-      if (z.kind === 'icicle') drawIcicle(x, z.y - (1 - k * k) * 420, z.r / 44, Math.min(1, k * 3));
-      if (z.kind === 'ice') { ctx.save(); ctx.translate(x, z.y); ctx.scale(1, .45); ctx.rotate(t * 2); ctx.strokeStyle = `rgba(220,245,255,${.4 + .5 * k})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-z.r * .8 * k, 0); ctx.lineTo(z.r * .8 * k, 0); ctx.stroke(); } ctx.restore(); }
+      if (z.kind === 'icicle') { if (im) drawFx('e_icicle', 0, x, z.y - (1 - k * k) * 420, { sx: z.r / 44, alpha: Math.min(1, k * 3) }); else drawIcicle(x, z.y - (1 - k * k) * 420, z.r / 44, Math.min(1, k * 3)); }
+      if (z.kind === 'ice' && im) { const f = Math.min(2, Math.floor(k * 3)); drawFx('e_icemagic', f, x, z.y, { sx: z.r * 2 / 95, ay: EFXS.e_icemagic[f][3] - 21, alpha: .55 + .45 * k }); }
+      else if (z.kind === 'ice') { ctx.save(); ctx.translate(x, z.y); ctx.scale(1, .45); ctx.rotate(t * 2); ctx.strokeStyle = `rgba(220,245,255,${.4 + .5 * k})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-z.r * .8 * k, 0); ctx.lineTo(z.r * .8 * k, 0); ctx.stroke(); } ctx.restore(); }
+    } else if (COLD(z.kind) && imgReady('efx')) { // 그림: 고드름이 깨지고 · 마법진에서 얼음 가시가 솟는다
+      const k2 = (z.t - z.delay) / .35;
+      if (z.kind === 'icicle') drawFx('e_icicle', 1 + Math.min(2, Math.floor(k2 * 3)), x, z.y + 4, { sx: z.r / 44 });
+      else drawFx('e_icemagic', 3, x, z.y, { sx: z.r * 2 / 95, ay: EFXS.e_icemagic[3][3] - 21, alpha: Math.max(0, 1 - k2 * .8) });
     } else if (COLD(z.kind)) { // 얼음이 부서지며 튄다
       const k2 = (z.t - z.delay) / .35; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k2);
       ctx.strokeStyle = 'rgba(230,248,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, z.y, z.r * (.6 + k2 * .7), z.r * .45 * (.6 + k2 * .7), 0, 0, Math.PI * 2); ctx.stroke();

@@ -71,7 +71,7 @@ const DUNGEONS = [
     { id: 'f5', gx: 2, gy: 1, w: 1500, foes: [['knight', 500], ['knight', 900], ['mage', 1200], ['archer', 300], ['mage', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['darkknight', 1050]] }] },
   // 얼음 동굴: ice = 빙판 [x 시작, x 끝, (y 위, y 아래)] · icicle = 고드름이 떨어지는 간격(초)
-  { id: 'ice', name: '얼음 동굴', boss: 'icelord', gold: 3, rec: 9, need: 'fort', bgFrom: 'mine', bgTint: ['rgba(70,130,230,.62)', 'rgba(190,225,255,.10)'], tint: ['rgba(90,150,230,.55)', 'rgba(10,20,50,.25)'], rooms: [
+  { id: 'ice', name: '얼음 동굴', boss: 'icelord', gold: 3, rec: 9, need: 'fort', tint: ['rgba(90,150,230,.55)', 'rgba(10,20,50,.25)'], rooms: [
     { id: 'i1', gx: 0, gy: 0, w: 1300, ice: [[300, 540], [850, 1060]], foes: [['frostgob', 560], ['frostgob', 820], ['icethrower', 1150]] },
     { id: 'i2', gx: 1, gy: 0, w: 1500, ice: [[200, 720]], icicle: 5, foes: [['frostgob', 500], ['wolf', 760], ['wolf', 1020], ['icethrower', 1300]] },
     { id: 'i3', gx: 2, gy: 0, w: 1400, ice: [[480, 920, 312, 392]], icicle: 4.5, foes: [['icethrower', 300], ['yeti', 650], ['frostgob', 900], ['icemage', 1150]] },
