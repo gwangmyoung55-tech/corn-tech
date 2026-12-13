@@ -314,7 +314,7 @@ Object.assign(JOBS.aren[0], {   // 풍검사
       twister: { dur: 1.0, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 },
       up: { 3: { twister: { dur: 1.5, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 } }, 5: { twister: { dur: 1.5, rx: 84, ry: 40, dmg: 8, lift: 260, off: 70, pull: 160 } } },
       upTxt: { 3: '회오리가 더 오래 남는다', 5: '회오리가 커지고 둘레 적을 빨아들인다' } }),
-    s4: m => ({ ...NO, name: '검기 폭풍', icon: 'spin', cd: 8, mp: 24, frames: all('aren', 's4'), fps: 14, hits: [3, 7], shoot: [4, 6], dmg: 16, kb: 120, stun: .4, stop: .04, shake: 3, range: [-90, 90], depthTol: 46, ring: true,
+    s4: m => ({ ...NO, name: '검기 폭풍', icon: 'spin', cd: 8, mp: 24, ...(SHEETS.aren.wind_F ? { frames: fr('wind_F', 0, 1, 3, [4, -1], 3, [4, -1], 2, 3, 5), hits: [3, 8] }   /* 6칸 그림: 뒤집은 칸으로 앞뒤를 번갈아 벤다 */ : { frames: all('aren', 's4'), hits: [3, 7] }), fps: 14, shoot: [4, 6], dmg: 16, kb: 120, stun: .4, stop: .04, shake: 3, range: [-90, 90], depthTol: 46, ring: true,
       wave: { speed: 620, life: .45, both: true, vys: [-130, 130], scale: .8 },
       up: { 3: { shoot: [3, 5, 7] }, 5: { wave: { speed: 660, life: .5, both: true, vys: [-130, 130], scale: 1.1 }, final: { dmg: 26, lift: 420, kb: 240, shake: 6, stop: .1 } } },
       upTxt: { 3: '검기를 세 번 뿌린다', 5: '검기가 커지고 마지막에 적을 띄운다' } })
