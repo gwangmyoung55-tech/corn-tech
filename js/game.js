@@ -419,7 +419,7 @@ const BRK = { k: 4, skill: 1.3, tick: .4, regenWait: 2.5, regen: 6, time: 4.5, d
 const brkMax = e => 100 * (1 + BRK.grow * (e.brkN || 0));
 function bossBreak(e, dir) {
   const r = ETYPES[e.t].r;
-  e.brokenT = BRK.time; e.brk = 0; e.brkN = (e.brkN || 0) + 1;
+  e.brokenT = BRK.time; e.brk = 0; e.brkN = (e.brkN || 0) + 1; clearPattern(e); e.phaseRoar = false;
   e.state = 'air'; e.st = 0; e.vz = 300; e.z = Math.max(1, e.z); e.vx = dir * 140; e.bounced = false; e.jug = 0; e.relift = false; e.dazed = 0;
   G.hitstop = Math.max(G.hitstop, .28); G.shake = Math.max(G.shake, 12); sfx('heavy'); sfx('thud');
   G.nums.push({ wx: e.x, wy: e.y - e.z - 140 * r, v: '무력화!', t: 0, c: '#ffd23a', big: true });
@@ -463,7 +463,7 @@ function hitEnemy(e, m, dir, mul = 1) {
     e.brk -= dmg / e.maxHp * 100 * BRK.k * (m.tick ? BRK.tick : m.skill || m.heavy ? BRK.skill : 1); e.brkAt = G.playT;
     if (e.brk <= 0) { bossBreak(e, dir); return; }
     e.vx = dir * m.kb * .15;
-    if (!['wind', 'act', 'slamPrep', 'leap', 'roar', 'prep', 'charge'].includes(e.state)) { e.state = 'hurt'; e.st = 0; e.stunT = .14; }
+    if (!['wind', 'act', 'slamPrep', 'leap', 'roar', 'prep', 'charge', ...(e.tri ? ['shockPrep'] : []), ...PAT_STATES].includes(e.state)) { e.state = 'hurt'; e.st = 0; e.stunT = .14; }
     return;
   }
   if ((e.state === 'prep' || e.state === 'charge') && lift <= 0) return;
@@ -607,10 +607,17 @@ function updateEnemy(e, dt) {
     else if (e.brk < brkMax(e) && G.playT - (e.brkAt || 0) > BRK.regenWait) e.brk = Math.min(brkMax(e), e.brk + BRK.regen * dt);
   }
   if (enr && !e.enraged) { e.enraged = true; G.msg = `${d.name} — 분노!`; G.msgT = 2; G.shake = 8; sfx('roar'); }
+  if (boss && PHASES[e.t] && !(e.brokenT > 0) && e.z <= 0 && ['idle', 'rec', 'hurt', 'enter'].includes(e.state)) {
+    const ph = e.phase || 0, P = PHASES[e.t][ph];
+    if (P && e.hp < e.maxHp * P.at) {
+      e.phase = ph + 1; clearPattern(e); e.state = 'roar'; e.st = 0; e.phaseRoar = true; e.inv = 1; e.vx = 0; e.forceP = P.k;
+      G.msg = `${d.name} ${ph + 2}단계 — ${P.name}!`; G.msgT = 2.4; G.shake = 10; sfx('roar');
+    }
+  }
   switch (e.state) {
     case 'enter': e.face = dx >= 0 ? 1 : -1; walkTo(e, p.x - Math.sign(dx) * 90, p.y + e.yOff, d.speed * 1.2, dt); if (e.st > .7) toIdle(e); break;
     case 'idle': think(e, d, dx, dy, adx, dt, alive, enr); break;
-    case 'wind': e.vx = 0; if (e.st >= d.wind * (enr ? .7 : 1)) { e.state = 'act'; e.st = 0; e.hitDone = false; } break;
+    case 'wind': e.vx = 0; if (e.st >= (e.fastWind ? .3 : d.wind * (enr ? .7 : 1))) { e.state = 'act'; e.st = 0; e.hitDone = false; e.fastWind = false; } break;
     case 'act':
       if (!e.hitDone) {
         e.hitDone = true;
@@ -620,7 +627,7 @@ function updateEnemy(e, dt) {
       }
       if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
-    case 'rec': if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
+    case 'rec': if (e.blinkLeft > 0 && e.st >= .3) { e.blinkLeft--; blinkOut(e); } else if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
     case 'hurt': e.vx *= Math.exp(-9 * dt); if (e.st >= e.stunT) toIdle(e); break;
     case 'down': e.vx *= Math.exp(-8 * dt); if (e.st >= .85 && !(e.brokenT > 0)) { e.state = 'getup'; e.st = 0; e.inv = .4; } break;
     case 'getup': e.vx = 0; if (e.st >= .35) { toIdle(e); e.atkCd = Math.min(e.atkCd, .3); e.downHits = 0; } break;
@@ -632,7 +639,8 @@ function updateEnemy(e, dt) {
         e.z = 0; G.shake = 13; sfx('heavy'); sfx('thud'); dust(e.x, e.y, 18);
         e.t === 'rockking' ? pxSpawn('quake', 0, e.x, e.y + 4, .8) : pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
         if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50) hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true);
-        e.state = 'rec'; e.st = 0; e.recRow = 'slam';
+        if (e.leapLeft > 0) { e.leapLeft--; e.state = 'slamPrep'; e.st = .45 * (enr ? .7 : 1) - .25; e.face = p.x >= e.x ? 1 : -1; } // 연속 찍기
+        else { e.state = 'rec'; e.st = 0; e.recRow = 'slam'; }
       }
       break;
     }
@@ -641,15 +649,71 @@ function updateEnemy(e, dt) {
       e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1); e.walking = true;
       if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) e.hitDone = true;
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
-      if (e.x <= 24 || e.x >= RW - 24) { e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
-      else if (e.st >= d.charge.dur) { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; }
+      if (e.x <= 24 || e.x >= RW - 24) { e.chargeLeft = 0; e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
+      else if (e.st >= d.charge.dur) {
+        if (e.chargeLeft > 0) { e.chargeLeft--; e.state = 'prep'; e.st = d.charge.prep * (enr ? .7 : 1) - .3; e.vx = 0; e.face = p.x >= e.x ? 1 : -1; } // 연속 돌진
+        else { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; }
+      }
       break;
     }
-    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
-    case 'roar': e.vx = 0; if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
+    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { if (e.tri) { e.tri = false; triWave(e, d); } else bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'spinPrep': e.vx = 0; if (e.st >= .6) { e.state = 'spin'; e.st = 0; e.spinHit = 0; sfx('charge'); } break;
+    case 'spin': { // 도끼 회오리: 빙글빙글 돌며 쫓아온다 (0.4초마다 한 번 맞음)
+      walkTo(e, p.x, p.y, d.speed * 1.7, dt); e.face = Math.floor(e.st * 14) % 2 ? 1 : -1; e.spinHit -= dt;
+      if (e.spinHit <= 0 && Math.abs(p.x - e.x) < 100 && Math.abs(p.y - e.y) < 40 && p.z < 60 && hurtPlayer(Math.round(d.dmg * .55), Math.sign(p.x - e.x) || 1, false)) e.spinHit = .4;
+      if (Math.random() < .4) dust(e.x + rand(-40, 40), e.y, 1);
+      if (e.st >= 1.8) { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; e.face = p.x >= e.x ? 1 : -1; }
+      break;
+    }
+    case 'rainPrep': e.vx = 0; if (e.st >= .7) { rockRain(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'blinkOut': e.vx = 0; if (e.st >= .35) {
+      const s = p.face || 1; e.x = clamp(p.x - s * 95, 40, RW - 40); e.y = p.y; e.face = p.x >= e.x ? 1 : -1;
+      e.state = 'blinkIn'; e.st = 0; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash');
+    } break;
+    case 'blinkIn': e.vx = 0; if (e.st >= .28) { e.state = 'wind'; e.st = 0; e.fastWind = true; } break;
+    case 'roar': e.vx = 0; if (e.st >= 1 && e.phaseRoar) { e.phaseRoar = false; toIdle(e); e.atkCd = 0; break; }
+      if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
   }
   if (e.state !== 'leap') physicsE(e, dt);
 }
+/* ───────── 보스 단계 패턴 ───────── */
+// 체력이 at 아래로 내려가면 포효하고 새 패턴이 열려요 (2단계 70% · 3단계 30%)
+const PHASES = {
+  boss:       [{ at: .7, name: '연속 돌진', k: 'multiCharge' }, { at: .3, name: '도끼 회오리', k: 'spin' }],
+  rockking:   [{ at: .7, name: '낙석 비', k: 'rockRain' },     { at: .3, name: '연속 찍기', k: 'multiLeap' }],
+  darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }]
+};
+const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
+function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.fastWind = false; }
+function startPattern(e, d, k) {
+  const p = G.p, adx = Math.abs(p.x - e.x);
+  e.face = p.x >= e.x ? 1 : -1; e.vx = 0; e.st = 0;
+  if (k === 'multiCharge') { if (adx < 120) return false; e.state = 'prep'; e.chargeLeft = 2; e.atkCd = 2.6; }
+  else if (k === 'spin') { e.state = 'spinPrep'; e.atkCd = 3; sfx('charge'); }
+  else if (k === 'rockRain') { e.state = 'rainPrep'; e.atkCd = 2.8; sfx('charge'); }
+  else if (k === 'multiLeap') { e.state = 'slamPrep'; e.leapLeft = 2; e.atkCd = 3; }
+  else if (k === 'triWave') { e.state = 'shockPrep'; e.tri = true; e.atkCd = 2.8; sfx('charge'); }
+  else if (k === 'blink') { blinkOut(e); e.blinkLeft = 1; e.atkCd = 2.8; }
+  else return false;
+  return true;
+}
+// 골렘 왕 낙석 비: 보스 앞에서 플레이어 쪽으로 줄지어 떨어지고, 플레이어 자리에도 세 번 떨어져요
+function rockRain(e, d) {
+  G.shake = Math.max(G.shake, 8); sfx('heavy'); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
+  const dir = Math.sign(G.p.x - e.x) || e.face, dm = Math.round(d.dmg * .7);
+  for (let i = 0; i < 8; i++) castZone(e.x + dir * (80 + i * 85), rand(CFG.floorTop + 10, CFG.floorBot - 10), 52, .7 + i * .13, dm, 'rock');
+  for (let i = 0; i < 3; i++) castZone(G.p.x + rand(-30, 30), G.p.y, 50, 1.4 + i * .45, dm, 'rock');
+}
+// 흑철 기사단장 삼연 검기: 줄 세 개 → 사이 줄 네 개 → 다시 세 개. 빈 줄로 옮겨 피해요
+function triWave(e, d) {
+  G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
+  [[0, -60, 60], [-30, 30, -90, 90], [0, -60, 60]].forEach((lanes, v) => lanes.forEach(o => {
+    const y = e.y + o; if (y < CFG.floorTop - 4 || y > CFG.floorBot + 4) return;
+    G.projs.push({ own: 'e', kind: 'wave', fx: 'e_wave', x: e.x + e.face * 50, y, z: 0, vx: e.face * 480, life: 2.4, dmg: Math.round(d.dmg * .7), rot: 0, delay: v * .55 });
+  }));
+}
+// 그림자 베기: 연기 속으로 사라졌다가 플레이어 등 뒤에서 나타나 바로 벤다
+function blinkOut(e) { e.state = 'blinkOut'; e.st = 0; e.vx = 0; e.inv = .4; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash'); }
 function think(e, d, dx, dy, adx, dt, alive, enr) {
   if (d.ai === 'shield') { const want = dx >= 0 ? 1 : -1; if (want !== e.face) { e.turnT = (e.turnT || 0) + dt; if (e.turnT >= d.turn) { e.face = want; e.turnT = 0; } } else e.turnT = 0; }
   else e.face = dx >= 0 ? 1 : -1;
@@ -673,6 +737,12 @@ function think(e, d, dx, dy, adx, dt, alive, enr) {
     if (e.atkCd <= 0 && Math.abs(dy) < 40 && adx < 560) { e.state = 'wind'; e.st = 0; e.atkCd = 2.2 + Math.random(); }
   } else {
     if (!e.summoned && e.hp < e.maxHp * .55) { e.summoned = true; e.state = 'roar'; e.st = 0; G.shake = 9; sfx('roar'); return; }
+    const PH = PHASES[e.t], ph = e.phase || 0;
+    if (e.forceP) { const k = e.forceP; e.forceP = null; if (startPattern(e, d, k)) return; }  // 단계가 바뀌면 새 패턴부터 한 번
+    if (PH && e.atkCd <= 0) {
+      if (ph >= 2 && Math.random() < .016 && startPattern(e, d, PH[1].k)) return;
+      if (ph >= 1 && Math.random() < .013 && startPattern(e, d, PH[0].k)) return;
+    }
     if (e.atkCd <= 0) {
       if (adx < d.reach && Math.abs(dy) < 40) { e.state = 'wind'; e.st = 0; e.atkCd = enr ? .9 : 1.5; return; }
       if (d.moves.shock && adx > 140 && Math.random() < .02) { e.state = 'shockPrep'; e.st = 0; e.atkCd = enr ? 1.3 : 2.2; sfx('charge'); return; }

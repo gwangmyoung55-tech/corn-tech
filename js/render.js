@@ -369,6 +369,11 @@ function enemyFrame(e, t) {
     case 'prep': return !Rw.charge ? ['attack', 0] : Rw.charge.length > 4 ? S('charge', 0, 1, st / d.charge.prep) : ['charge', 0];
     case 'charge': return !Rw.charge ? L('walk', 16) : Rw.charge.length > 4 ? ['charge', 2 + Math.floor(t * 12) % 4] : L('charge', 12);
     case 'roar': return S('roar', 0, Rw.roar.length - 1, st);
+    case 'spinPrep': return S('attack', 0, 2, st / .6);
+    case 'spin': return ['attack', 3 + Math.floor(t * 16) % 3];
+    case 'rainPrep': return Rw.pound ? S('pound', 0, 1, st / .7) : ['slam', 0];
+    case 'blinkOut': return ['idle', 0];
+    case 'blinkIn': return ['attack', 0];
   }
   return ['idle', 0];
 }
@@ -376,6 +381,7 @@ function drawEnemy(e, cam, t) {
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
+  if (e.state === 'blinkOut') alpha *= clamp(1 - e.st / .35, 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha, e.flash > 0);
   else sprite(e.t, x, y, alpha, () => {
@@ -403,7 +409,7 @@ function drawWorldUI(cam, t) {
   for (const e of G.enemies) {
     if (e.dead) continue;
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z;
-    if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep'].includes(e.state)) || e.state === 'prep') {
+    if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
       ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
     }
@@ -603,6 +609,14 @@ function drawProj(q, cam, t) {
 }
 function drawWorld(cam, t) {
   const p = G.p;
+  for (const e of G.enemies) if (e.state === 'spinPrep' || e.state === 'spin') { // 도끼 회오리: 바닥 경고 + 도는 고리
+    const x = e.x - cam, sp = e.state === 'spin';
+    ctx.save(); ctx.fillStyle = `rgba(255,60,40,${sp ? .16 : .1 + .1 * Math.sin(t * 20)})`; ctx.strokeStyle = 'rgba(255,90,60,.8)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(x, e.y, 100, 40, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (sp) { ctx.globalCompositeOperation = 'lighter'; ctx.setLineDash([50, 26]);
+      for (let i = 0; i < 2; i++) { ctx.lineDashOffset = -t * (900 + i * 300); ctx.strokeStyle = i ? 'rgba(255,240,200,.8)' : 'rgba(255,140,70,.65)'; ctx.lineWidth = i ? 4 : 10; ctx.beginPath(); ctx.ellipse(x, e.y - 50 - i * 6, 105 - i * 10, 30, 0, 0, Math.PI * 2); ctx.stroke(); } }
+    ctx.restore();
+  }
   for (const e of G.enemies) if (e.state === 'leap') {
     const k = Math.min(1, e.st / .75), x = e.tx - cam;
     ctx.save(); ctx.globalAlpha = .35 + .4 * k; ctx.fillStyle = 'rgba(255,60,40,.22)'; ctx.strokeStyle = '#ff4a32'; ctx.lineWidth = 3;
@@ -861,7 +875,7 @@ function drawHUD(t) {
     const bw = 290, bx = 300, by = 22;
     rr(bx - 3, by - 3, bw + 6, 22, 5, '#050c0a'); rr(bx, by, bw, 16, 3, n > 1 ? cols[(n - 2) % 5] : '#2a2a2a'); rr(bx, by, bw * frac, 16, 3, cols[(n - 1) % 5]);
     ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 4;
-    const bn = ETYPES[boss.t].name; ctx.strokeText(bn, bx + 6, by + 14); ctx.fillText(bn, bx + 6, by + 14);
+    const bn = ETYPES[boss.t].name + (boss.phase ? ` · ${boss.phase + 1}단계` : ''); ctx.strokeText(bn, bx + 6, by + 14); ctx.fillText(bn, bx + 6, by + 14);
     ctx.textAlign = 'right'; ctx.strokeText('×' + n, bx + bw + 40, by + 15); ctx.fillText('×' + n, bx + bw + 40, by + 15);
     // 무력화 게이지: 평소엔 보라색으로 줄어들고, 무력화 중엔 남은 시간이 금색으로 깜빡인다
     const gy = by + 21, broke = boss.brokenT > 0, fr = clamp(broke ? boss.brokenT / BRK.time : (boss.brk ?? brkMax(boss)) / brkMax(boss), 0, 1);
