@@ -23,7 +23,7 @@ function townItems() {
   if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
     const m = CH.moves[SK[k]], lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
     const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
-    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0, up: m.upTxt, upLv: lv,
+    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0, up: m.upTxt || {}, upLv: lv, key: k,
       desc: dm + (lv >= 5 ? `쿨타임 ${cd(lv)}초 (최대)` : `쿨타임 ${cd(lv)} → ${cd(lv + 1)}초`),
       buy() { s.sk[k]++; refreshMoves(); const u = m.upTxt && m.upTxt[s.sk[k]]; if (u) TOWN.newUp = 1.6; return u ? `${m.name} Lv${s.sk[k]} — ${u}!` : `${m.name} Lv${s.sk[k]}!`; } };
   });
@@ -145,6 +145,10 @@ function drawTown(t) {
   // 왼쪽 위: 캐릭터 정보
   ctx.textAlign = 'left'; bigText(`${CH.name}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(CH.name).width;
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = CH.color; ctx.fillText(CH.job, 36 + nw, 46);
+  { const jw = ctx.measureText(CH.job).width, x = 48 + nw + jw, full = s.lv >= LV_MAX, need = xpNeed(s.lv);
+    ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`Lv${s.lv}`, x, 46);
+    const bx = x + ctx.measureText(`Lv${s.lv}`).width + 8; rr(bx, 37, 90, 8, 4, 'rgba(0,0,0,.55)'); rr(bx, 37, 90 * (full ? 1 : clamp(s.xp / need, 0, 1)), 8, 4, full ? '#ffd84a' : '#8fd8ff');
+    ctx.font = `11px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(full ? 'MAX' : `${s.xp}/${need}`, bx + 96, 46); }
   ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   강화 무기 +${s.wpn} 갑옷 +${s.arm}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
@@ -188,18 +192,25 @@ function drawTown(t) {
   const cur = items[TOWN.idx];
   if (TOWN.tab === 1 && cur && cur.up) {
     const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2;
-    rr(TP.x, y0, TP.w, 48, 9, 'rgba(12,24,20,.9)');
+    rr(TP.x, y0, TP.w, 86, 9, 'rgba(12,24,20,.9)');
     [3, 5].forEach((L, i) => {
-      const got = cur.upLv >= L, y = y0 + 20 + i * 20, pop = got && TOWN.newUp > 0 && cur.upLv === L;
+      if (!cur.up[L]) return;
+      const got = cur.upLv >= L, y = y0 + 18 + i * 18, pop = got && TOWN.newUp > 0 && cur.upLv === L;
       ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ffd84a' : '#6f8580';
       ctx.fillText(`${got ? '★' : '☆'} Lv${L}`, TP.x + 14, y);
       ctx.font = `13px ${FONT}`; ctx.fillStyle = pop ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a') : got ? '#f4fbf6' : '#8fa39a';
       ctx.fillText(cur.up[L], TP.x + 74, y);
     });
+    traitsOf(CH.id, SK[cur.key]).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
+      const L = TRAIT_LV[cur.key][i], got = s.lv >= L, y = y0 + 54 + i * 18;
+      ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580';
+      ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${L}`, TP.x + 14, y);
+      ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(`${tr.n} — ${tr.d}`, TP.x + 104, y);
+    });
   }
   if (TOWN.msgT > 0) {
     ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
-    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 ? 488 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 ? 470 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기';

@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 저장 · 성장 (캐릭터마다 따로) ───────── */
 const SAVE_KEY = 'db_save_v1';
-const newSlot = () => ({ gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
+const newSlot = () => ({ lv: 1, xp: 0, gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
 let SAVE = { v: 1, chars: {} };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 function loadSave() {
@@ -10,7 +10,7 @@ function loadSave() {
   for (const id of ORDER) {
     const d = newSlot(), c = Object.assign(d, SAVE.chars[id] || {});
     c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
-    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7);
+    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9);
     for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
     for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
     if (!RANKS.includes(c.best)) c.best = '';
@@ -32,8 +32,11 @@ const gearCost = (n, k) => Math.round((k === 'arm' ? 70 : 80) * Math.pow(1.45, n
 const SK_COST = [0, 150, 300, 500, 800];                                                          // Lv n → n+1
 const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .45 }, mp: { name: '마력 물약', price: 50, max: 5, key: 'W', heal: .6 } };
 // 대장간 강화 × 장비 능력치
-const atkMul = () => (1 + .08 * slot().wpn) * (1 + GS().atk / 100);
-const hpMul = () => (1 + .05 * slot().arm) * (1 + GS().hp / 100), defMul = () => (1 - .03 * slot().arm) * (1 - GS().def / 100);
+// 캐릭터 레벨: 오를 때마다 공격력 +1% · 최대 HP +1.5%
+const xpNeed = lv => Math.round(100 * Math.pow(lv, 1.25) / 10) * 10;   // Lv → Lv+1
+const lvAtk = (lv = slot().lv) => 1 + .01 * (lv - 1), lvHp = (lv = slot().lv) => 1 + .015 * (lv - 1);
+const atkMul = () => (1 + .08 * slot().wpn) * (1 + GS().atk / 100) * lvAtk();
+const hpMul = () => (1 + .05 * slot().arm) * (1 + GS().hp / 100) * lvHp(), defMul = () => (1 - .03 * slot().arm) * (1 - GS().def / 100);
 const skDmg = k => 1 + .15 * (slot().sk[k] - 1), skCd = k => 1 - .06 * (slot().sk[k] - 1);
 const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다
@@ -48,7 +51,7 @@ let sel = 0;
 try { sel = Math.max(0, ORDER.indexOf(localStorage.getItem('db_char'))); } catch (e) {}
 const BASE_P = { ...CFG.player };
 // 지금 캐릭터의 스킬 레벨에 맞춰 기술 표를 다시 만든다 (마을에서 강화한 뒤에도 부른다)
-function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k]); }
+function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k], slot().lv); }
 function useChar(id) {
   CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves();
   Object.assign(CFG.player, BASE_P, CH.stats);

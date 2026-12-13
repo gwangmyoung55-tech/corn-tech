@@ -438,6 +438,10 @@ function drawWorldUI(cam, t) {
   for (const e of G.enemies) {
     if (e.dead) continue;
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z;
+    if (e.markT > 0) { // 특성 표식: 머리 위 분홍 과녁
+      const a = Math.min(1, e.markT * 2), yy = y - 108 * r, s = 7 + Math.sin(t * 8) * 1.2; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, yy - s); ctx.lineTo(x + s, yy); ctx.lineTo(x, yy + s); ctx.lineTo(x - s, yy); ctx.closePath(); ctx.stroke(); circ(x, yy, 2.5, '#ffd0e0'); ctx.restore();
+    }
     if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
       ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
@@ -861,7 +865,13 @@ function drawHUD(t) {
   ctx.fillStyle = '#c9a25a'; ctx.fillRect(0, 470, W, 2); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 472, W, 2);
   orb(52, 503, 26, clamp(p.hp / CFG.player.hp, 0, 1), ['#ff6a52', '#9a1d14'], 'HP', p.hp);
   orb(W - 52, 503, 26, clamp(p.mp / CFG.player.mp, 0, 1), ['#62b6ff', '#1d4f9a'], 'MP', p.mp);
-  ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(CH.name, 92, 498); ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = CH.color; ctx.fillText(CH.job, 92 + ctx.measureText(CH.name).width * 1.4 + 6, 498);
+  const sl = slot(), lvT = `Lv${sl.lv}`;
+  ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = G.lvPop > 0 && Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a'; ctx.fillText(lvT, 92, 498); const lw = ctx.measureText(lvT).width + 6;
+  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(CH.name, 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = CH.color; ctx.fillText(CH.job, 92 + lw + ctx.measureText(CH.name).width * 1.4 + 6, 498);
+  { // 경험치 줄 (각성 게이지 아래)
+    const k = sl.lv >= LV_MAX ? 1 : clamp(sl.xp / xpNeed(sl.lv), 0, 1);
+    rr(92, 523, 170, 4, 2, '#0e1614'); if (k > 0) rr(92, 523, 170 * k, 4, 2, sl.lv >= LV_MAX ? '#ffd84a' : '#8fd8ff');
+  }
   { // 각성 게이지
     const full = p.awk >= 100, bx = 92, by = 508, bw = 170, bh = 10, col = AWK[CH.id].col;
     rr(bx - 2, by - 2, bw + 4, bh + 4, 4, '#050c0a'); rr(bx, by, bw, bh, 3, '#1a2420');
@@ -946,6 +956,12 @@ function drawHUD(t) {
     ctx.textAlign = 'center'; ctx.font = `bold 46px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e04';
     const x = W / 2 + (1 - a) * 60; ctx.strokeText(G.bannerText, x, 214); ctx.fillStyle = boss2 ? '#ff6a4a' : '#ffe9c4'; ctx.fillText(G.bannerText, x, 214); ctx.restore();
   }
+  if (G.lvPop > 0) { // 레벨 업 알림
+    const a = clamp(Math.min((2.4 - G.lvPop) * 6, G.lvPop * 2), 0, 1), sc = 1 + Math.max(0, G.lvPop - 2.1) * 1.5;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 150); ctx.scale(sc, sc); ctx.textAlign = 'center';
+    ctx.font = `bold 34px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#3a2204'; ctx.strokeText(`LEVEL UP  Lv${slot().lv}`, 0, 0); ctx.fillStyle = '#ffd84a'; ctx.fillText(`LEVEL UP  Lv${slot().lv}`, 0, 0);
+    ctx.restore();
+  }
   drawMinimap();
   if (slowMo) { ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#9fffe0'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.strokeText('슬로모션 ×0.25 (T)', 18, 80); ctx.fillText('슬로모션 ×0.25 (T)', 18, 80); }
   if (G.tipT > 0 && G.mode === 'play') {
@@ -1017,14 +1033,15 @@ function drawEnd(t) {
     const tm = `${Math.floor(r.t / 60)}분 ${Math.floor(r.t % 60)}초`;
     ctx.fillText(`${CH.name} · ${CH.job}`, W / 2, 282);
     ctx.fillText(`클리어 시간  ${tm}`, W / 2, 310); ctx.fillText(`최대 콤보  ${r.mc}`, W / 2, 338); ctx.fillText(`맞은 횟수  ${r.h}`, W / 2, 366); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 394);
+    ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 422);
     const news = [r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
-    if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 422); }
+    if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 448); }
     if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
     drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);
   } else {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`최대 콤보  ${G.maxCombo}   ·   버틴 시간  ${Math.floor(G.playT)}초`, W / 2, 262);
-    ctx.fillStyle = '#ffd84a'; ctx.fillText(`주운 골드 ${G.gold.toLocaleString()} G는 그대로 가져가요`, W / 2, 292);
+    ctx.fillStyle = '#ffd84a'; ctx.fillText(`주운 골드 ${G.gold.toLocaleString()} G와 경험치 ${(G.xp || 0).toLocaleString()}는 그대로 가져가요`, W / 2, 292);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('마을에서 장비를 강화하면 더 버틸 수 있어요', W / 2, 322);
     drawLoot('', 360);
   }

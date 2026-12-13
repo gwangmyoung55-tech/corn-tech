@@ -229,6 +229,44 @@ const CHARS = {
   }
 };
 const ORDER = ['aren', 'mujin', 'serin'];
+/* ───────── 스킬 특성: 캐릭터 레벨이 오르면 스킬이 한 단계씩 진화해요 ─────────
+   TRAIT_LV[키] = [특성 I이 열리는 레벨, 특성 II가 열리는 레벨] · f(m) = 그 위에 덮어쓰는 값 (수련장 강화 다음에 적용) */
+const LV_MAX = 30;
+const TRAIT_LV = { A: [3, 12], S: [5, 14], D: [7, 16], F: [10, 18] };
+const MARK = { t: 4, k: .2 };   // 표식: 4초 동안 받는 피해 +20%
+const TRAITS = {
+  aren: {
+    s1: [{ n: '질풍 돌진', d: '더 멀리 돌진하고, 돌진하는 동안 맞지 않아요', f: m => ({ go: [m.go[0], m.go[1], Math.round(m.go[2] * 1.35)], inv: [m.go[0], m.go[1]] }) },
+         { n: '잔상 돌진', d: '0.3초 뒤 잔상이 한 번 더 베어요', f: m => ({ echo: m.echo || { delay: .3, mul: .6, fx: 'cut' } }) }],
+    s5: [{ n: '삼중 검풍', d: '검기가 한 발 더 나가요', f: m => ({ wave: { ...m.wave, n: (m.wave.n || 1) + 1 } }) },
+         { n: '파쇄 검풍', d: '맞은 적에 표식 — 4초 동안 받는 피해 +20%', f: () => ({ mark: true }) }],
+    s3: [{ n: '하늘 올리기', d: '더 높이 띄우고 더 오래 기절시켜요', f: m => ({ lift: m.lift + 220, stun: m.stun + .3 }) },
+         { n: '연속 올려베기', d: '쿨타임 -40%', f: m => ({ cd: m.cd * .6 }) }],
+    s4: [{ n: '소용돌이', d: '회전이 넓어지고 둘레 적을 끌어당겨요', f: m => ({ range: [m.range[0] * 1.25, m.range[1] * 1.25], depthTol: (m.depthTol || 40) * 1.25, pull: Math.max(m.pull || 0, 180) }) },
+         { n: '폭풍 마무리', d: '끝에 큰 폭풍이 터져 둘레 적을 띄워요', f: () => ({ boom: { rx: 160, ry: 62, dmg: 40, lift: 440, col: '#9fd8ff' } }) }]
+  },
+  mujin: {
+    s5: [{ n: '그림자 걸음', d: '쿨타임 -25% · 마력 -30%', f: m => ({ cd: m.cd * .75, mp: Math.round(m.mp * .7) }) },
+         { n: '잔영 표식', d: '맞은 적에 표식 — 4초 동안 받는 피해 +20%', f: () => ({ mark: true }) }],
+    s2: [{ n: '날카로운 반격', d: '피해 +50%', f: m => ({ dmg: Math.round(m.dmg * 1.5) }) },
+         { n: '반격 잔상', d: '0.25초 뒤 한 번 더 베어요', f: m => ({ echo: m.echo || { delay: .25, mul: .8, fx: 'cut' } }) }],
+    s3: [{ n: '긴 일섬', d: '더 멀리 뛰어들고 더 넓게 베어요', f: m => ({ go: [m.go[0], m.go[1], Math.round(m.go[2] * 1.3)], range: [m.range[0] * 1.3, m.range[1]] }) },
+         { n: '일섬 집중', d: '피해 +35%', f: m => ({ dmg: Math.round(m.dmg * 1.35) }) }],
+    s4: [{ n: '난무 확장', d: '베는 횟수가 늘어요', f: m => ({ hits: [...new Set([...m.hits, 4, 6, 8])].sort((a, b) => a - b), dmg: Math.round(m.dmg * .9) }) },
+         { n: '피의 난무', d: '준 피해의 15%만큼 HP를 회복해요', f: () => ({ leech: .15 }) }]
+  },
+  serin: {
+    s5: [{ n: '넓은 덩굴', d: '덩굴이 넓어지고 1.5초 더 묶어요', f: m => m.vine ? { vine: { ...m.vine, rx: m.vine.rx * 1.4, ry: m.vine.ry * 1.3, dur: m.vine.dur + 1.5 } } : {} },
+         { n: '가시 덩굴', d: '맞은 적에 표식 — 4초 동안 받는 피해 +20%', f: () => ({ mark: true }) }],
+    s2: [{ n: '부채꼴 화살', d: '화살이 두 발 더 나가요', f: m => ({ spread: (m.spread || 1) + 2 }) },
+         { n: '연속 텀블링', d: '쿨타임 -40%', f: m => ({ cd: m.cd * .6 }) }],
+    s3: [{ n: '빠른 장전', d: '힘을 모으는 시간 -30%', f: m => ({ charge: { ...m.charge, max: m.charge.max * .7 } }) },
+         { n: '폭발 화살', d: '맞은 자리에서 폭발해 둘레 적을 띄워요', f: () => ({ boomHit: { rx: 110, ry: 46, dmg: 30, lift: 300, col: '#fff0a0' } }) }],
+    s4: [{ n: '폭우', d: '화살이 50% 더 많이 떨어져요', f: m => ({ rainArea: { ...m.rainArea, count: Math.round(m.rainArea.count * 1.5) } }) },
+         { n: '명사수의 비', d: '피해 +30% · 쿨타임 -20%', f: m => ({ dmg: Math.round(m.dmg * 1.3), cd: m.cd * .8 }) }]
+  }
+};
+const traitsOf = (id, name) => (TRAITS[id] && TRAITS[id][name]) || [];
 // 4단계 · 찍기: 쓰러진 적만 맞는 내려찍기 (↓ + Z). 그림이 오기 전까지는 공중 공격 그림을 쓴다
 for (const id of ORDER) CHARS[id].moves.stomp = { label: '찍기', frames: SHEETS[id].stomp ? all(id, 'stomp') : CHARS[id].moves.air.frames, fps: 12, hits: [3], hop: 300, downOnly: true, dmg: 22, kb: 30, stun: .3, stop: .08, shake: 4, heavy: true, range: [-14, 96], zr: [-260, 40], depthTol: 34 };
 // 4단계 · 각성기 (V): 게이지가 가득 차면 화면 안의 적을 모두 몰아친다
@@ -263,12 +301,13 @@ function prepMove(m) {
   return m;
 }
 // 강화 레벨에 맞춘 기술 한 벌: Lv3 · Lv5 값을 덮어쓴 복사본
-function movesAt(c, lvOf) {
+function movesAt(c, lvOf, plv = 1) {
   const out = {};
   for (const k in c.moves) {
     const key = Object.keys(c.keys).find(K => c.keys[K] === k), lv = key ? lvOf(key) : 1, b = c.moves[k];
     let m = { ...b };
     if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
+    if (key) traitsOf(c.id, k).forEach((t, i) => { if (plv >= TRAIT_LV[key][i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성
     out[k] = prepMove(m);
   }
   return out;
