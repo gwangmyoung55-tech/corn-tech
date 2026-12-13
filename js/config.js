@@ -30,7 +30,21 @@ const ETYPES = {
   archer: { name: '성채 궁수', ai: 'sling', proj: 'arrow', hp: 150, speed: 82, r: .72, wind: .55, rec: .55, keep: 330, dmg: 14, gold: [40, 70], look: { pal: { skin: '#6a9a4a', sh: '#4a7032', hi: '#8cbe62', cloth: '#3a4a3a', clothS: '#28342a' }, hat: 'hood', weapon: 'bow' } },
   mage:   { name: '주술사', ai: 'mage', hp: 160, speed: 70, r: .74, wind: .7, rec: .8, keep: 320, dmg: 22, gold: [45, 80], look: { pal: { skin: '#6a9a5a', sh: '#4a7040', hi: '#8cbe7a', cloth: '#4a2a6a', clothS: '#321c4a' }, hat: 'wizard', weapon: 'staff' } },
   darkknight: { name: '흑철 기사단장', boss: true, ai: 'boss', hp: 2700, speed: 84, r: 1.28, wind: .5, rec: .6, reach: 124, dmg: 30, slam: 34, charge: { speed: 720, dur: .9, prep: .5 }, gold: [1000, 1000],
-            moves: { leap: true, charge: true, shock: 'fwd', summon: 'knight' }, shockRow: 'wave', look: { pal: { skin: '#4a7a3a', sh: '#30562a', hi: '#68a052', cloth: '#22222c', clothS: '#16161e' }, hat: 'knight', armor: '#2e2e3a', weapon: 'greatsword', cape: ['#2a1440', '#4a2470'], pauldron: true } }
+            moves: { leap: true, charge: true, shock: 'fwd', summon: 'knight' }, shockRow: 'wave', look: { pal: { skin: '#4a7a3a', sh: '#30562a', hi: '#68a052', cloth: '#22222c', clothS: '#16161e' }, hat: 'knight', armor: '#2e2e3a', weapon: 'greatsword', cape: ['#2a1440', '#4a2470'], pauldron: true } },
+  // 얼음 동굴 — skin: 새 그림이 오기 전까지 기존 적 그림을 얼음빛으로 물들여 써요 · chill: 맞으면 느려지는 시간(초)
+  frostgob: { name: '서리 고블린', ai: 'gob', hp: 210, speed: 96, r: .76, wind: .42, rec: .45, reach: 64, dmg: 14, chill: 1.4, gold: [35, 65],
+            skin: { base: 'gob', hue: '#5aa8ff', a: .75, lift: 'rgba(210,235,255,.12)' }, look: { pal: { skin: '#7fb4d8', sh: '#58869e', hi: '#a8d8f4', cloth: '#4a5a7a', clothS: '#323e56' }, weapon: 'club' } },
+  wolf:   { name: '서리 늑대', ai: 'boar', draw: 'boar', hp: 200, speed: 96, r: .78, rec: .7, dmg: 15, chill: 1.2, charge: { speed: 700, dur: 1.0, prep: .45 }, gold: [35, 65],
+            skin: { base: 'boar', hue: '#9ab8e0', a: .85, lift: 'rgba(230,240,255,.18)' } },
+  icethrower: { name: '얼음 투척병', ai: 'sling', proj: 'ice', hp: 140, speed: 82, r: .72, wind: .5, rec: .6, keep: 290, dmg: 12, chill: 1.8, gold: [35, 65],
+            skin: { base: 'sling', hue: '#5aa8ff', a: .75, lift: 'rgba(210,235,255,.12)' }, look: { pal: { skin: '#7fb4d8', sh: '#58869e', hi: '#a8d8f4', cloth: '#3a4a6a', clothS: '#28344a' }, hat: 'hood', weapon: 'sling' } },
+  icemage: { name: '빙결 주술사', ai: 'mage', zone: 'ice', hp: 190, speed: 70, r: .74, wind: .7, rec: .8, keep: 320, dmg: 20, chill: 2.2, gold: [50, 85],
+            skin: { base: 'mage', hue: '#4a9cff', a: .7, lift: 'rgba(200,230,255,.1)' }, look: { pal: { skin: '#7fb4d8', sh: '#58869e', hi: '#a8d8f4', cloth: '#2a4a8a', clothS: '#1c3060' }, hat: 'wizard', weapon: 'staff' } },
+  yeti:   { name: '설인', ai: 'gob', draw: 'golem', armor: true, hp: 500, speed: 60, r: 1.0, wind: .7, rec: .7, reach: 86, dmg: 21, chill: 1.5, gold: [60, 95],
+            skin: { base: 'golem', hue: '#cfe6ff', a: .9, lift: 'rgba(255,255,255,.28)' }, look: { rock: '#dfe8f0', rockS: '#a8b8c8', rockH: '#ffffff', glow: '#7fe0ff' } },
+  icelord: { name: '서리 거인 왕', boss: true, ai: 'boss', draw: 'golem', armor: true, hp: 3300, speed: 66, r: 1.4, wind: .65, rec: .75, reach: 132, dmg: 32, slam: 36, chill: 2, gold: [1300, 1300],
+            moves: { leap: true, shock: 'both', rockfall: 3, fallKind: 'icicle', summon: 'frostgob' }, shockRow: 'pound',
+            skin: { base: 'rockking', hue: '#6fb6ff', a: .85, lift: 'rgba(220,240,255,.2)' }, look: { rock: '#a8c8e0', rockS: '#6f8fae', rockH: '#e6f4ff', glow: '#7fe0ff', crown: true } }
 };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
@@ -55,7 +69,15 @@ const DUNGEONS = [
     { id: 'f3', gx: 1, gy: 0, w: 1300, foes: [['mage', 400], ['mage', 1100], ['knight', 750], ['boar', 950]] },
     { id: 'f4', gx: 2, gy: 0, w: 1400, foes: [['archer', 300], ['archer', 1200], ['knight', 700], ['golem', 900]] },
     { id: 'f5', gx: 2, gy: 1, w: 1500, foes: [['knight', 500], ['knight', 900], ['mage', 1200], ['archer', 300], ['mage', 1350]] },
-    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['darkknight', 1050]] }] }
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, foes: [['darkknight', 1050]] }] },
+  // 얼음 동굴: ice = 빙판 [x 시작, x 끝, (y 위, y 아래)] · icicle = 고드름이 떨어지는 간격(초)
+  { id: 'ice', name: '얼음 동굴', boss: 'icelord', gold: 3, rec: 9, need: 'fort', bgFrom: 'mine', bgTint: ['rgba(70,130,230,.62)', 'rgba(190,225,255,.10)'], tint: ['rgba(90,150,230,.55)', 'rgba(10,20,50,.25)'], rooms: [
+    { id: 'i1', gx: 0, gy: 0, w: 1300, ice: [[300, 540], [850, 1060]], foes: [['frostgob', 560], ['frostgob', 820], ['icethrower', 1150]] },
+    { id: 'i2', gx: 1, gy: 0, w: 1500, ice: [[200, 720]], icicle: 5, foes: [['frostgob', 500], ['wolf', 760], ['wolf', 1020], ['icethrower', 1300]] },
+    { id: 'i3', gx: 2, gy: 0, w: 1400, ice: [[480, 920, 312, 392]], icicle: 4.5, foes: [['icethrower', 300], ['yeti', 650], ['frostgob', 900], ['icemage', 1150]] },
+    { id: 'i4', gx: 1, gy: 1, w: 1500, ice: [[100, 420], [900, 1320]], icicle: 4, foes: [['yeti', 500], ['wolf', 800], ['yeti', 1000], ['icemage', 1250]] },
+    { id: 'i5', gx: 2, gy: 1, w: 1500, ice: [[400, 1100, 382, 462]], icicle: 4, foes: [['icemage', 300], ['frostgob', 600], ['frostgob', 900], ['wolf', 1100], ['icemage', 1200], ['icethrower', 1350]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, ice: [[200, 520], [980, 1300]], icicle: 6, foes: [['icelord', 1050]] }] }
 ];
 // 난이도: 적 체력 · 적 공격력 · 적 공격 빈도 · 골드
 const DIFFS = [

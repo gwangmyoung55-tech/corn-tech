@@ -16,7 +16,8 @@ const PX = {
   soul:  { src: 'img/px/soul.png',  w: 96,  h: 140, n: 49, cols: 12, rows: 5, fps: 15, loop: false, px: 48, py: 126, add: true },  // 쓰러진 보스 영혼
   leaves: { src: 'img/px/leaves.png', w: 320, h: 180, n: 100, cols: 8, rows: 13, fps: 10, loop: true, px: 160, py: 170, add: false }, // 숲: 낙엽
   embers: { src: 'img/px/embers.png', w: 320, h: 180, n: 96, cols: 8, rows: 12, fps: 8, loop: true, px: 160, py: 170, add: true },  // 광산: 떠도는 불티
-  fog:   { src: 'img/px/fog.png',   w: 320, h: 90,  n: 72, cols: 8,  rows: 9, fps: 6,  loop: true,  px: 160, py: 80,  add: false }  // 요새: 바닥 안개
+  fog:   { src: 'img/px/fog.png',   w: 320, h: 90,  n: 72, cols: 8,  rows: 9, fps: 6,  loop: true,  px: 160, py: 80,  add: false },  // 요새: 바닥 안개
+  snow:  { src: 'img/px/snow.png',  w: 320, h: 180, n: 96, cols: 8,  rows: 12, fps: 8, loop: true,  px: 160, py: 170, add: false }  // 얼음 동굴: 눈
 };
 for (const k in PX) { const im = new Image(); im.src = PX[k].src; PX[k].img = im; }
 const pxReady = k => PX[k].img.complete && PX[k].img.naturalWidth > 0;
@@ -46,7 +47,7 @@ function pxRootFrame(e) {
 /* ───────── 던전 날씨: 화면에 붙어 천천히 흐르는 반복 효과 ───────── */
 // 그림 1픽셀 = 도트 화면 1픽셀로 바둑판처럼 깔고, 칸마다 시간을 어긋나게 해서 반복이 티 나지 않게 해요.
 // sc: 크기 (없으면 그림 1픽셀 = 도트 1픽셀) · rows: 몇 줄 깔지 · bot: 맨 아래 줄의 바닥 높이 (아래 상태 막대에 가리지 않게) · par: 카메라를 따라 밀리는 정도
-const PX_WEATHER = { forest: { k: 'leaves', a: .85, par: .35, rows: 1, bot: 470, sc: .375 }, mine: { k: 'embers', a: .85, par: .25, rows: 2, bot: 470 }, fort: { k: 'fog', a: 1, par: .5, rows: 1, bot: 478 } };
+const PX_WEATHER = { forest: { k: 'leaves', a: .85, par: .35, rows: 1, bot: 470, sc: .375 }, mine: { k: 'embers', a: .85, par: .25, rows: 2, bot: 470 }, fort: { k: 'fog', a: 1, par: .5, rows: 1, bot: 478 }, ice: { k: 'snow', a: .9, par: .3, rows: 2, bot: 470 } };
 function pxWeather(cam, t) {
   const w = typeof DUNGEON !== 'undefined' && DUNGEON && PX_WEATHER[DUNGEON.id]; if (!w || !pxReady(w.k)) return;
   const S = PX[w.k], sc = w.sc || SC, TW = S.w / sc, TH = S.h / sc, ox = ((-cam * w.par) % TW + TW) % TW;

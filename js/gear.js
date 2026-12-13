@@ -75,8 +75,8 @@ const GCAP = { def: 50, cdr: 30, crit: 60, spd: 30 };
 const TIER_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
 const tierOf = lv => lv >= 7 ? 2 : lv >= 4 ? 1 : 0;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-// 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~9
-const itemLv = () => clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 9);
+// 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~12
+const itemLv = () => clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 12);
 let GUID = Date.now() % 1e6;
 function makeGear(lv, r, ch, s) {
   ch = ch || CH.id; s = s || (r === 4 ? smartSlot(ch) : pick(GSLOTS));
@@ -146,7 +146,7 @@ function bagPut(it) {
 // 저장된 장비가 이상하면 버린다
 function cleanGear(it, ch) {
   if (!it || typeof it !== 'object' || !GSLOTS.includes(it.s)) return null;
-  const r = int(it.r, 0, 4), lv = int(it.lv, 1, 9), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
+  const r = int(it.r, 0, 4), lv = int(it.lv, 1, 12), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
   const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
   if (it.rr) g.rr = int(it.rr, 0, 999);
   if (it.rk !== undefined && it.rk !== null) { const k = int(it.rk, -1, 3); if (k >= 0 && k < o.length) g.rk = k; }

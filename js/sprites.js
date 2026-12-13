@@ -94,17 +94,27 @@ function sprite(key, x, y, alpha, draw, ghosts) {
    단위는 도트 화면 픽셀(640×360), 그림은 모두 오른쪽을 본다. 왼쪽은 좌우 반전. */
 // 적 그림 시트 (img/e_아이디.png) — 주인공과 같은 형식
 for (const k in ESHEETS) SHEETS['e_' + k] = ESHEETS[k];
-const IMGS = {}, WHITES = {};
+// 그림이 아직 없는 새 적: 기존 적 그림(skin.base)을 같은 칸 표로 쓰고, 색만 물들인다
+for (const k in ETYPES) { const sk = ETYPES[k].skin; if (sk && !ESHEETS[k] && ESHEETS[sk.base]) SHEETS['e_' + k] = ESHEETS[sk.base]; }
+const IMGS = {}, WHITES = {}, ICES = {};
+const silhouette = (im, col) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+function tintSheet(im, sk) { // 밝기는 그대로 두고 색만 바꾼다 (color 섞기) → 투명한 곳은 원래대로
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalAlpha = sk.a; g.globalCompositeOperation = 'color'; g.fillStyle = sk.hue; g.fillRect(0, 0, c.width, c.height);
+  g.globalAlpha = 1; if (sk.lift) { g.globalCompositeOperation = 'source-over'; g.fillStyle = sk.lift; g.fillRect(0, 0, c.width, c.height); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); c.ready = true; return c;
+}
 for (const id in SHEETS) {
+  const k = id.startsWith('e_') ? id.slice(2) : null, sk = k && ETYPES[k] && ETYPES[k].skin && !ESHEETS[k] ? ETYPES[k].skin : null;
   const im = new Image();
   im.onload = () => {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    WHITES[id] = c;
+    if (sk) IMGS[id] = tintSheet(im, sk);
+    WHITES[id] = silhouette(im, '#fff');
+    if (!id.startsWith('e_')) ICES[id] = silhouette(im, '#bfe6ff');
   };
-  im.src = `img/${id}.png`; IMGS[id] = im;
+  im.src = `img/${sk ? 'e_' + sk.base : id}.png`; IMGS[id] = im;
 }
-const imgReady = id => IMGS[id].complete && IMGS[id].naturalWidth > 0;
+const imgReady = id => { const im = IMGS[id]; return !!im && (im.tagName === 'CANVAS' ? !!im.ready : im.complete && im.naturalWidth > 0); };
 // 이펙트 시트: FXS[이름][칸] = [x, y, 너비, 높이, 기준점 x, 기준점 y] (도트 픽셀)
 IMGS.fx = new Image(); IMGS.fx.src = 'img/fx.png';
 IMGS.efx = new Image(); IMGS.efx.src = 'img/efx.png';

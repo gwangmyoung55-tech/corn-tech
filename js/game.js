@@ -26,6 +26,7 @@ function enterRoom(r, via) {
   if (G.items) for (const it of G.items) if (it.k === 'gold' && !it.got) G.gold += it.v;
   sweepGear();
   G.room = r; RW = r.w; r.visited = true;
+  G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.enemies = []; G.projs = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
@@ -41,7 +42,10 @@ function enterRoom(r, via) {
     const TIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
       bomber: '폭탄 고블린 — 빨간 원이 터지기 전에 빠져나오세요', golem: '바위 골렘 — 약한 공격엔 안 움찔해요 · 스킬과 띄우기로', knight: '성채 기사 — 방패를 들고 빨리 돌아봐요 · 뒤를 노리세요',
       archer: '성채 궁수 — 화살이 빨라요 · 줄을 바꿔 피하세요', mage: '주술사 — 발밑 마법진이 보이면 바로 움직이세요', rockking: '골렘 왕 — 땅을 치면 충격파가 바닥을 타고 와요 · 점프로 넘으세요',
-      darkknight: '흑철 기사단장 — 검기는 점프로, 돌진은 줄을 바꿔 피하세요' };
+      darkknight: '흑철 기사단장 — 검기는 점프로, 돌진은 줄을 바꿔 피하세요',
+      frostgob: '얼음 동굴 — 빙판 위에선 미끄러져요 · 맞으면 냉기로 느려져요', wolf: '서리 늑대 — 돌진이 빨라요 · 줄을 바꿔 피하세요',
+      icethrower: '얼음 투척병 — 빗나간 얼음은 바닥에 빙판을 만들어요', icemage: '빙결 주술사 — 마법진이 터진 자리는 빙판이 돼요',
+      yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요' };
     G.seen = G.seen || new Set();
     G.tipQ = G.tipQ || [];
     for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (TIPS[t]) G.tipQ.push(TIPS[t]); }
@@ -262,12 +266,14 @@ function updatePlayer(dt) {
   p.st += dt;
   const ix = axisX(), iy = axisY();
   if (p.state !== 'move') p.iframe = false;
+  p.chillT = Math.max(0, (p.chillT || 0) - dt); const chk = p.chillT > 0 ? .6 : 1, slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
       if (runReq) { p.running = runReq; runReq = 0; }
       if (p.running && ix !== p.running) p.running = 0;
-      p.vx = ix * P.speed * (p.running ? P.runMul : 1); p.vy = iy * P.depthSpeed; if (ix) p.face = ix;
+      p.vx = ix * P.speed * (p.running ? P.runMul : 1) * chk; p.vy = iy * P.depthSpeed * chk; if (ix) p.face = ix;
+      if (slip) { const a = 1 - Math.exp(-ICE_FRICTION * dt); p.vx = p.ivx + (p.vx - p.ivx) * a; p.vy = p.ivy + (p.vy - p.ivy) * a; } // 빙판: 바로 서지 못하고 미끄러진다
       p.state = (ix || iy) ? 'walk' : 'idle';
       if (p.bufSk && trySkill(p.bufSk)) { p.running = 0; break; }
       if (p.bufAtk > 0) {
@@ -281,21 +287,21 @@ function updatePlayer(dt) {
       break;
     case 'jump':
       if (p.running && ix !== p.running) p.running = 0;
-      p.vx = ix * P.speed * (p.running ? P.runMul : .9); p.vy = iy * P.depthSpeed * .5; if (ix) p.face = ix;
+      p.vx = ix * P.speed * (p.running ? P.runMul : .9) * chk; p.vy = iy * P.depthSpeed * .5 * chk; if (ix) p.face = ix;
       if (can && p.bufSk) { tryAirSkill(false); break; }
       if (can && p.bufAtk > 0 && !p.airUsed) { p.bufAtk = 0; p.airUsed = true; startMove('air'); }
       break;
     case 'move': updateMove(p, dt); break;
     case 'grab': updateGrab(p, dt); break;
-    case 'dodge': p.vx *= Math.exp(-5 * dt); if (p.st >= .34) p.state = 'idle'; break;
-    case 'hurt': p.vx *= Math.exp(-8 * dt); if (p.st >= p.stunT) p.state = 'idle'; break;
-    case 'down': p.vx *= Math.exp(-5 * dt); if (p.z <= 0 && p.st >= .9) { if (p.hp <= 0) gameOver(); else { p.state = 'getup'; p.st = 0; p.inv = 1; } } break;
+    case 'dodge': p.vx *= Math.exp(-(slip ? 1.5 : 5) * dt); if (p.st >= .34) p.state = 'idle'; break;
+    case 'hurt': p.vx *= Math.exp(-(slip ? 2 : 8) * dt); if (p.st >= p.stunT) p.state = 'idle'; break;
+    case 'down': p.vx *= Math.exp(-(slip ? 1.5 : 5) * dt); if (p.z <= 0 && p.st >= .9) { if (p.hp <= 0) gameOver(); else { p.state = 'getup'; p.st = 0; p.inv = 1; } } break;
     case 'getup': p.vx = 0; if (p.st >= .4) { p.state = G.mode === 'clear' ? 'victory' : 'idle'; p.st = 0; } break;
     case 'dead': p.vx *= Math.exp(-5 * dt); break;
     case 'victory': p.vx = 0; p.vy = 0; break;
     case 'awk': p.vx = 0; p.vy = 0; break;
   }
-  p.x += p.vx * dt; p.y += p.vy * dt;
+  p.x += p.vx * dt; p.y += p.vy * dt; p.ivx = p.vx; p.ivy = p.vy;
   if (p.z > 0 || p.vz > 0) {
     p.vz -= CFG.gravity * dt; p.z += p.vz * dt;
     if (p.z <= 0) { p.z = 0; p.vz = 0; onLand(p); }
@@ -592,6 +598,25 @@ function kill(e, dir) {
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260;
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
 }
+/* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
+const ICE_FRICTION = 2.2;   // 빙판에서 원하는 속도로 붙는 빠르기 (작을수록 더 미끄러움)
+const onIce = (x, y) => G.ice && G.ice.some(q => q.r ? ((x - q.x) / q.r) ** 2 + ((y - q.y) / (q.r * .45)) ** 2 < 1 : x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+function iceSpot(x, y, r, life) { if (G.ice && G.ice.filter(q => q.r).length < 14) G.ice.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, life, t: 0, seed: Math.floor(x) }); }
+function chillP(sec) { const p = G.p; if (!(sec > 0)) return; if (!(p.chillT > 0)) G.nums.push({ wx: p.x, wy: p.y - 110, v: '냉기', t: 0, c: '#9fdcff', small: true }); p.chillT = Math.max(p.chillT || 0, sec); }
+const ICICLE_M = () => GRAB_M(26, { lift: 300, kb: 60, stun: .6, shake: 4 });
+function updateIce(dt) {
+  if (!G.ice) return;
+  for (const q of G.ice) if (q.r) q.t += dt;
+  G.ice = G.ice.filter(q => !q.r || q.t < q.life);
+  const r = G.room; if (!r.icicle || G.mode !== 'play' || r.cleared) return;
+  G.icT -= dt;
+  if (G.icT <= 0) { // 고드름: 플레이어 근처에 하나, 가끔 적 위에도 하나
+    G.icT = r.icicle * rand(.8, 1.2); const p = G.p;
+    castZone(p.x + p.vx * .5 + rand(-50, 50), p.y + rand(-14, 14), 44, 1.05, 14, 'icicle');
+    const al = G.enemies.filter(e => !e.dead && !isBoss(e));
+    if (al.length && Math.random() < .5) { const e = al[Math.floor(Math.random() * al.length)]; castZone(e.x, e.y, 44, 1.05, 14, 'icicle'); }
+  }
+}
 function hurtPlayer(dmg, dir, down) {
   const p = G.p;
   if (G.mode === 'play' && p.state === 'dodge' && p.st < .22 && !p.jdUsed) { justDodge(dir); return false; }
@@ -713,14 +738,14 @@ function updateEnemy(e, dt) {
       if (!e.hitDone) {
         e.hitDone = true;
         if (d.ai === 'sling') throwProj(e, d);
-        else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, 'magic'); sfx('wave'); }
-        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70) hurtPlayer(d.dmg, e.face, boss || d.armor); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
+        else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, d.zone || 'magic', d.chill); sfx('wave'); }
+        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.face, boss || d.armor)) chillP(d.chill); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
       }
       if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
     case 'rec': if (e.blinkLeft > 0 && e.st >= .3) { e.blinkLeft--; blinkOut(e); } else if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
-    case 'hurt': e.vx *= Math.exp(-9 * dt); if (e.st >= e.stunT) toIdle(e); break;
-    case 'down': e.vx *= Math.exp(-8 * dt); if (e.st >= .85 && !(e.brokenT > 0)) { e.state = 'getup'; e.st = 0; e.inv = .4; } break;
+    case 'hurt': e.vx *= Math.exp(-(e.z <= 0 && onIce(e.x, e.y) ? 1.3 : 9) * dt); if (e.st >= e.stunT) toIdle(e); break;
+    case 'down': e.vx *= Math.exp(-(onIce(e.x, e.y) ? 1.1 : 8) * dt); if (e.st >= .85 && !(e.brokenT > 0)) { e.state = 'getup'; e.st = 0; e.inv = .4; } break;
     case 'getup': e.vx = 0; if (e.st >= .35) { toIdle(e); e.atkCd = Math.min(e.atkCd, .3); e.downHits = 0; } break;
     case 'slamPrep': e.vx = 0; if (e.st >= .45 * (enr ? .7 : 1)) { e.state = 'leap'; e.st = 0; e.sx = e.x; e.sy = e.y; e.tx = p.x; e.ty = p.y; } break;
     case 'leap': {
@@ -728,8 +753,9 @@ function updateEnemy(e, dt) {
       e.x = lerp(e.sx, e.tx, k); e.y = lerp(e.sy, e.ty, k); e.z = Math.sin(Math.PI * k) * 220; e.vx = 0; e.vz = 0;
       if (k >= 1) {
         e.z = 0; G.shake = 13; sfx('heavy'); sfx('thud'); dust(e.x, e.y, 18);
-        e.t === 'rockking' ? pxSpawn('quake', 0, e.x, e.y + 4, .8) : pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
-        if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50) hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true);
+        d.draw === 'golem' && boss ? pxSpawn('quake', 0, e.x, e.y + 4, .8) : pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
+        if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50 && hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true)) chillP(d.chill);
+        if (d.moves && d.moves.fallKind === 'icicle') for (const s of [1, -1]) iceSpot(e.x + s * 70, e.y, 60, 7); // 얼음 거인이 내려찍은 자리는 빙판
         if (e.leapLeft > 0) { e.leapLeft--; e.state = 'slamPrep'; e.st = .45 * (enr ? .7 : 1) - .25; e.face = p.x >= e.x ? 1 : -1; } // 연속 찍기
         else { e.state = 'rec'; e.st = 0; e.recRow = 'slam'; }
       }
@@ -738,7 +764,7 @@ function updateEnemy(e, dt) {
     case 'prep': e.vx = 0; if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
     case 'charge': {
       e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1); e.walking = true;
-      if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) e.hitDone = true;
+      if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; chillP(d.chill); }
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
       if (e.x <= 24 || e.x >= RW - 24) { e.chargeLeft = 0; e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
       else if (e.st >= d.charge.dur) {
@@ -757,7 +783,7 @@ function updateEnemy(e, dt) {
       if (e.st >= 1.8) { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; e.face = p.x >= e.x ? 1 : -1; }
       break;
     }
-    case 'rainPrep': e.vx = 0; if (e.st >= .7) { rockRain(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'rainPrep': e.vx = 0; if (e.st >= .7) { if (e.ring) { e.ring = false; iceRing(e, d); } else rockRain(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
     case 'blinkOut': e.vx = 0; if (e.st >= .35) {
       const s = p.face || 1; e.x = clamp(p.x - s * 95, 40, RW - 40); e.y = p.y; e.face = p.x >= e.x ? 1 : -1;
       e.state = 'blinkIn'; e.st = 0; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash');
@@ -773,10 +799,11 @@ function updateEnemy(e, dt) {
 const PHASES = {
   boss:       [{ at: .7, name: '연속 돌진', k: 'multiCharge' }, { at: .3, name: '도끼 회오리', k: 'spin' }],
   rockking:   [{ at: .7, name: '낙석 비', k: 'rockRain' },     { at: .3, name: '연속 찍기', k: 'multiLeap' }],
-  darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }]
+  darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
+  icelord:    [{ at: .7, name: '고드름 비', k: 'rockRain' },     { at: .3, name: '얼음 감옥', k: 'iceRing' }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
-function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.fastWind = false; }
+function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.fastWind = false; }
 function startPattern(e, d, k) {
   const p = G.p, adx = Math.abs(p.x - e.x);
   e.face = p.x >= e.x ? 1 : -1; e.vx = 0; e.st = 0;
@@ -786,15 +813,24 @@ function startPattern(e, d, k) {
   else if (k === 'multiLeap') { e.state = 'slamPrep'; e.leapLeft = 2; e.atkCd = 3; }
   else if (k === 'triWave') { e.state = 'shockPrep'; e.tri = true; e.atkCd = 2.8; sfx('charge'); }
   else if (k === 'blink') { blinkOut(e); e.blinkLeft = 1; e.atkCd = 2.8; }
+  else if (k === 'iceRing') { e.state = 'rainPrep'; e.ring = true; e.atkCd = 3; sfx('charge'); }
   else return false;
   return true;
 }
 // 골렘 왕 낙석 비: 보스 앞에서 플레이어 쪽으로 줄지어 떨어지고, 플레이어 자리에도 세 번 떨어져요
 function rockRain(e, d) {
   G.shake = Math.max(G.shake, 8); sfx('heavy'); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
-  const dir = Math.sign(G.p.x - e.x) || e.face, dm = Math.round(d.dmg * .7);
-  for (let i = 0; i < 8; i++) castZone(e.x + dir * (80 + i * 85), rand(CFG.floorTop + 10, CFG.floorBot - 10), 52, .7 + i * .13, dm, 'rock');
-  for (let i = 0; i < 3; i++) castZone(G.p.x + rand(-30, 30), G.p.y, 50, 1.4 + i * .45, dm, 'rock');
+  const dir = Math.sign(G.p.x - e.x) || e.face, dm = Math.round(d.dmg * .7), kd = d.moves.fallKind || 'rock';
+  for (let i = 0; i < 8; i++) castZone(e.x + dir * (80 + i * 85), rand(CFG.floorTop + 10, CFG.floorBot - 10), 52, .7 + i * .13, dm, kd);
+  for (let i = 0; i < 3; i++) castZone(G.p.x + rand(-30, 30), G.p.y, 50, 1.4 + i * .45, dm, kd);
+}
+// 서리 거인 왕 얼음 감옥: 플레이어를 둘러싼 고드름 고리(빈칸 하나) → 가운데로 큰 고드름. 빈칸으로 빠져나가거나 점프
+function iceRing(e, d) {
+  const p = G.p, dm = Math.round(d.dmg * .7), gap = Math.floor(Math.random() * 8);
+  G.shake = Math.max(G.shake, 8); sfx('heavy'); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
+  for (let i = 0; i < 8; i++) if (i !== gap) { const a = i / 8 * Math.PI * 2; castZone(p.x + Math.cos(a) * 140, p.y + Math.sin(a) * 52, 46, .95, dm, 'icicle', 1.5); }
+  castZone(p.x, p.y, 70, 1.65, Math.round(d.dmg * .9), 'icicle', 2);
+  for (const s of [1, -1]) iceSpot(p.x + s * 230, p.y, 70, 8);
 }
 // 흑철 기사단장 삼연 검기: 줄 세 개 → 사이 줄 네 개 → 다시 세 개. 빈 줄로 옮겨 피해요
 function triWave(e, d) {
@@ -862,21 +898,28 @@ function throwProj(e, d) {
     const vz = 520, T = 2 * vz / CFG.gravity + .05, tx = clamp(p.x + p.vx * .3, x - 520, x + 520);
     G.projs.push({ own: 'e', kind: 'bomb', x, y: e.y, z: 40, vx: (tx - x) / T, vy: (p.y - e.y) / T, vz, life: 3, dmg: d.dmg, rot: 0 });
   } else if (d.proj === 'arrow') G.projs.push({ own: 'e', kind: 'arrow', x, y: e.y, z: 46, vx: e.face * 640, life: 1.4, dmg: d.dmg, rot: 0 });
+  else if (d.proj === 'ice') G.projs.push({ own: 'e', kind: 'ice', x, y: e.y, z: 40, vx: e.face * 430, life: 1.3, dmg: d.dmg, rot: 0, chill: d.chill });
   else G.projs.push({ own: 'e', x, y: e.y, z: 40, vx: e.face * 380, life: 1.6, dmg: d.dmg, rot: 0 });
 }
 // 바닥 위험 지역: 빨간 원이 delay 동안 보인 뒤 터진다 (폭탄 · 마법진 · 낙석)
-function castZone(x, y, r, delay, dmg, kind) {
-  G.zones.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, delay, t: 0, dmg, kind });
+function castZone(x, y, r, delay, dmg, kind, chill) {
+  G.zones.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, delay, t: 0, dmg, kind, chill: chill || (kind === 'icicle' ? .8 : 0) });
 }
+const COLD = k => k === 'ice' || k === 'icicle';
 function updateZones(dt) {
   const p = G.p;
   for (const z of G.zones) {
     z.t += dt;
     if (!z.done && z.t >= z.delay) {
-      z.done = true; G.shake = Math.max(G.shake, z.kind === 'rock' ? 5 : 4); sfx(z.kind === 'magic' ? 'flash' : 'heavy');
-      sparks(z.x, z.y - 10, 1, true, z.kind === 'magic' ? '#c58cff' : '#ffb04a'); dust(z.x, z.y, 8);
+      z.done = true; G.shake = Math.max(G.shake, z.kind === 'rock' || z.kind === 'icicle' ? 5 : 4); sfx(z.kind === 'magic' || z.kind === 'ice' ? 'flash' : 'heavy');
+      sparks(z.x, z.y - 10, 1, true, z.kind === 'magic' ? '#c58cff' : COLD(z.kind) ? '#cfeeff' : '#ffb04a'); dust(z.x, z.y, 8);
       const dx = (p.x - z.x) / z.r, dy = (p.y - z.y) / (z.r * .45);
-      if (dx * dx + dy * dy < 1 && p.z < 60) hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, true);
+      if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle')) chillP(z.chill);
+      if (z.kind === 'ice') iceSpot(z.x, z.y, z.r * 1.05, 6);
+      if (z.kind === 'icicle') for (const e of G.enemies) { // 고드름은 적도 맞힌다 (보스는 빼고)
+        if (e.dead || isBoss(e) || e.z > 60) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
+        if (ex * ex + ey * ey < 1) hitEnemy(e, ICICLE_M(), Math.sign(e.x - z.x) || 1, 1);
+      }
     }
   }
   G.zones = G.zones.filter(z => z.t < z.delay + .35);
@@ -888,7 +931,7 @@ function bossShock(e, d) {
   for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', fx: d.moves.shock === 'both' ? 'e_shock' : 'e_wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
   for (let i = 0; i < (d.moves.rockfall || 0); i++) {
     const x = i ? G.p.x + rand(-240, 240) : G.p.x, y = i ? rand(CFG.floorTop + 10, CFG.floorBot - 10) : G.p.y;
-    castZone(x, y, 50, .9 + i * .18, Math.round(d.dmg * .7), 'rock');
+    castZone(x, y, 50, .9 + i * .18, Math.round(d.dmg * .7), d.moves.fallKind || 'rock');
   }
 }
 function physicsE(e, dt) {
@@ -950,7 +993,8 @@ function updateProjs(dt) {
         continue;
       }
       if (pr.kind === 'wave') { if (Math.random() < .5) dust(pr.x, pr.y, 1); if (Math.abs(p.x - pr.x) < 28 && Math.abs(p.y - pr.y) < CFG.depthTol * 1.6 && p.z < 28 && hurtPlayer(pr.dmg, Math.sign(pr.vx), true)) pr.life = 0; continue; }
-      if (Math.abs(p.x - pr.x) < 22 && Math.abs(p.y - pr.y) < CFG.depthTol && p.z < 55 && hurtPlayer(pr.dmg, Math.sign(pr.vx), false)) pr.life = 0;
+      if (Math.abs(p.x - pr.x) < 22 && Math.abs(p.y - pr.y) < CFG.depthTol && p.z < 55 && hurtPlayer(pr.dmg, Math.sign(pr.vx), false)) { pr.life = 0; pr.hitP = true; chillP(pr.chill); }
+      if (pr.kind === 'ice' && pr.life <= 0 && !pr.hitP) { iceSpot(pr.x, pr.y, 46, 6); sparks(pr.x, pr.y - 6, 1, false, '#bfe6ff'); } // 빗나간 얼음 → 빙판
     }
   }
   for (const q of G.projs) if (q.vine && !q.vined && (q.x <= -60 || q.x >= RW + 60)) q.life = 0;
@@ -1000,7 +1044,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) updateEnemy(e, dt);
   separate(dt);
-  updateProjs(dt); updateZones(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;

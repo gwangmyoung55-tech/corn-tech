@@ -16,7 +16,7 @@ function drawTrees(cam, k, spacing, base, hMin, hVar, col, seed) {
 const bgImg = id => { const im = new Image(); im.src = `img/${id}.png`; return im; };
 const BGL = [['bg_sky', .02], ['bg_moon', 0], ['bg_far', .15], ['bg_mid', .35], ['bg_play', 1]].map(([id, k]) => ({ id, im: bgImg(id), k }));
 // 광산 · 성채: 먼 벽(천천히) → 중간 기둥 → 바닥, 모두 가로로 이어 붙인다
-for (const D of DUNGEONS) if (D.id !== 'forest') D.bg = { far: bgImg(`bg_${D.id}_far`), mid: bgImg(`bg_${D.id}_mid`), floor: bgImg(`bg_${D.id}_floor`) };
+for (const D of DUNGEONS) if (D.id !== 'forest') { const b = D.bgFrom || D.id; D.bg = { far: bgImg(`bg_${b}_far`), mid: bgImg(`bg_${b}_mid`), floor: bgImg(`bg_${b}_floor`) }; } // bgFrom: 그림이 오기 전엔 다른 던전 배경에 색을 입혀 쓴다
 const bgReady = D => D.bg && ['far', 'mid', 'floor'].every(k => D.bg[k].complete && D.bg[k].naturalWidth);
 const TOWN_BG = bgImg('town_bg');
 function tileX(im, k, cam, y) {
@@ -31,6 +31,34 @@ function drawDungeonBG(D, cam, t) {
   tileX(D.bg.floor, 1, cam, CFG.floorTop - 4);
   const g = ctx.createLinearGradient(0, CFG.floorTop - 6, 0, CFG.floorTop + 26); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, CFG.floorTop - 6, W, 32);
+  if (D.bgTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.bgTint[0]; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = D.bgTint[1]; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+// 빙판: 반투명 얼음판 + 지나가는 빛줄기
+function drawIce(cam, t) {
+  if (!G.ice || !G.ice.length) return;
+  ctx.save();
+  for (const q of G.ice) {
+    const a = q.r ? Math.min(1, q.t / .25, (q.life - q.t) / .8) : 1; if (a <= 0) continue;
+    ctx.globalAlpha = a; ctx.beginPath();
+    if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
+    else { const x0 = q.x0 - cam, w = q.x1 - q.x0, y0 = q.y0 + 4, h = q.y1 - q.y0 - 8; if (x0 > W || x0 + w < 0) continue; if (ctx.roundRect) ctx.roundRect(x0, y0, w, h, 18); else ctx.rect(x0, y0, w, h); }
+    ctx.fillStyle = 'rgba(175,225,255,.30)'; ctx.fill(); ctx.strokeStyle = 'rgba(235,250,255,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+    const bx = q.r ? q.x - q.r : q.x0, bw = q.r ? q.r * 2 : q.x1 - q.x0, by = q.r ? q.y - q.r * .45 : q.y0, bh = q.r ? q.r * .9 : q.y1 - q.y0;
+    for (let i = 0; i < 3; i++) { // 빛줄기: 천천히 가로질러 지나간다
+      const s = ((t * 60 + q.seed * 13 + i * 170) % (bw + 160)) - 80, x = bx - cam + s;
+      ctx.fillStyle = `rgba(255,255,255,${.10 + i * .04})`; ctx.beginPath(); ctx.moveTo(x, by); ctx.lineTo(x + 16 + i * 6, by); ctx.lineTo(x - 30 + i * 6, by + bh); ctx.lineTo(x - 46, by + bh); ctx.fill();
+    }
+    for (let i = 0; i < 4; i++) { const h = hash(q.seed + i), sx = bx - cam + h * bw, sy = by + hash(q.seed * 3 + i) * bh, tw = .5 + .5 * Math.sin(t * 4 + i * 2 + q.seed); ctx.fillStyle = `rgba(255,255,255,${.5 * tw})`; ctx.fillRect(sx - 1, sy - 1, 2, 2); }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// 고드름 (떨어지는 중 · 부서짐)
+function drawIcicle(x, y, s, a) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha *= a;
+  poly('#5f9fd6', [[-9, -46], [9, -46], [0, 0]]); poly('#bfe6ff', [[-6, -46], [3, -46], [-1, -8]]); poly('#ffffff', [[-4, -44], [-1, -44], [-2, -24]]);
   ctx.restore();
 }
 function drawBG(cam, t) {
@@ -219,7 +247,7 @@ function drawPlayer(p, cam, t) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 * k + .1 * Math.sin(t * 20);
     const g = ctx.createRadialGradient(x, y - 40, 4, x, y - 40, 60); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 60, y - 100, 120, 120); ctx.restore();
   }
-  if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts);
+  if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts, p.chillT > 0 ? Math.min(1, p.chillT * 2) * (.38 + .1 * Math.sin(t * 9)) : 0);
   if (m) drawSwingFx(p, m, x, y);
 }
 function drawGoblin(e, t) {
@@ -598,6 +626,7 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'wave' && q.fx && imgReady('efx')) drawFx(q.fx, Math.floor(t * 14) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : { face: f });
     else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
+    else if (q.kind === 'ice') { ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot); poly('#6fb6ff', [[0, -11], [7, 0], [0, 11], [-7, 0]]); poly('#e6f6ff', [[0, -7], [3, 0], [0, 4], [-3, 0]]); ctx.restore(); }
     else if (q.kind === 'wave') {
       ctx.save(); ctx.translate(x, q.y); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
       const c = DUNGEON.id === 'fort' ? '176,106,255' : '255,170,80';
@@ -624,8 +653,9 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115, 45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
+  drawIce(cam, t);
   for (const z of G.zones) {
-    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'magic' ? '190,110,255' : '255,70,40';
+    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : '255,70,40';
     if (!z.done) {
       ctx.save(); ctx.fillStyle = `rgba(${col},.18)`; ctx.strokeStyle = `rgba(${col},${.5 + .4 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, z.y, z.r, z.r * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -634,6 +664,13 @@ function drawWorld(cam, t) {
       if (z.kind === 'rock') { const h = (1 - k) * 420; if (im) drawFx('e_rock', 0, x, z.y - h, { ay: 40 }); else { ctx.save(); ctx.translate(x, z.y - h); ctx.rotate(t * 5); ell(0, -10, 16, 13, '#7d7a72'); ell(-4, -6, 10, 7, '#56534d'); ctx.restore(); } }
       if (z.kind === 'magic' && im) drawFx('e_magic', Math.min(2, Math.floor(k * 3)), x, z.y, { ay: EFXS.e_magic[0][3] - 17, add: true });
       if (z.kind === 'bomb' && im) drawFx('e_bomb', Math.floor(t * 16) % 2, x, z.y - 6);
+      if (z.kind === 'icicle') drawIcicle(x, z.y - (1 - k * k) * 420, z.r / 44, Math.min(1, k * 3));
+      if (z.kind === 'ice') { ctx.save(); ctx.translate(x, z.y); ctx.scale(1, .45); ctx.rotate(t * 2); ctx.strokeStyle = `rgba(220,245,255,${.4 + .5 * k})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-z.r * .8 * k, 0); ctx.lineTo(z.r * .8 * k, 0); ctx.stroke(); } ctx.restore(); }
+    } else if (COLD(z.kind)) { // 얼음이 부서지며 튄다
+      const k2 = (z.t - z.delay) / .35; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k2);
+      ctx.strokeStyle = 'rgba(230,248,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, z.y, z.r * (.6 + k2 * .7), z.r * .45 * (.6 + k2 * .7), 0, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + z.x, d = 10 + k2 * 46; poly(i % 2 ? '#bfe6ff' : '#ffffff', [[x + Math.cos(a) * d, z.y - 14 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d + 5, z.y - 10 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d, z.y - 4 - Math.sin(a) * d * .7 + k2 * k2 * 30]]); }
+      ctx.restore();
     } else if (imgReady('efx')) {
       const k2 = (z.t - z.delay) / .35;
       if (z.kind === 'magic') drawFx('e_magic', 3, x, z.y, { ay: EFXS.e_magic[3][3] - 17, add: true, alpha: 1 - k2 });
