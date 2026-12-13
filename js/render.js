@@ -583,6 +583,18 @@ function drawArrow(len, big) {
   ctx.fillStyle = '#b8323f'; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(-len - 8, -6); ctx.lineTo(-len + 6, -1); ctx.lineTo(-len + 6, 1); ctx.lineTo(-len - 8, 6); ctx.fill();
   if (big) { ctx.fillStyle = 'rgba(255,240,170,.9)'; ctx.fillRect(-len - 30, -1, 30, 2); }
 }
+// 풍검사 회오리: 하늘빛 바람 줄기가 돌며 솟는다
+function drawTwister(q, cam, t) {
+  const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, H = 170 * k;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, q.y - 60, 6, x, q.y - 60, q.rx * 1.6); g.addColorStop(0, `rgba(160,225,255,${.35 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - q.rx * 2, q.y - H - 20, q.rx * 4, H + 40);
+  for (let i = 0; i < 7; i++) {
+    const yy = q.y - i * H / 7, w = q.rx * (.45 + i * .1), ph = t * 14 + i * 1.3;
+    ctx.strokeStyle = `rgba(${i % 2 ? '200,240,255' : '127,216,255'},${.75 * k})`; ctx.lineWidth = 3 - i * .2;
+    ctx.beginPath(); ctx.ellipse(x + Math.sin(ph) * 6, yy, w, w * .28, 0, ph % 6.28, ph % 6.28 + 4.2); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawProj(q, cam, t) {
   if (q.delay > 0) return;
   const x = q.x - cam, y = q.y - q.z;
@@ -590,6 +602,12 @@ function drawProj(q, cam, t) {
     const f = Math.sign(q.vx) || 1;
     ctx.save(); ctx.translate(x, y);
     ctx.restore();
+    if (q.kind === 'gshock') { // 굉검사 충격파: 땅을 가르며 기어가는 주황빛 파동
+      const sc = q.sc || 1; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, q.y - 10, 4, x, q.y - 10, 56 * sc); g.addColorStop(0, 'rgba(255,170,80,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 60 * sc, q.y - 70 * sc, 120 * sc, 90 * sc); ctx.restore();
+      if (imgReady('efx')) drawFx('e_shock', Math.floor(t * 14) % 4, x, q.y + 4, { face: f, sx: 1.6 * sc, sy: 1.6 * sc });
+      return;
+    }
     if (q.kind === 'swave' || q.kind === 'xwave') {
       const sc = q.sc || 1, sp = Math.abs(q.vx) || 1;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -698,6 +716,7 @@ function drawWorld(cam, t) {
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
+  for (const q of G.tw || []) drawTwister(q, cam, t);
   pxDrawAll(cam);
   pxWeather(cam, t);
   for (const q of G.parts) {

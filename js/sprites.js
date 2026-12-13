@@ -297,6 +297,73 @@ const JOBS = {
       basic: 'Z를 누르고 있으면 연발 · 탄창 8발 · 다 쏘면 자동 장전',
       skills: [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발'], ['S', '구르기 연사', '뒤로 구르며 부채꼴 5발'], ['D', '급속 장전', '바로 장전 + 다음 탄창은 강화 볼트'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']] }]
 };
+/* ── 아렌 갈래 스킬 ── (동작 그림은 8-4 요청서로 받기 전까지 기존 그림을 이어 붙여 써요) */
+const NO = { up: undefined, upTxt: undefined, pull: undefined, echo: undefined, final: undefined, boom: undefined, ghost: undefined, ring: undefined, finWave: undefined, wave: undefined, shoot: undefined, go: undefined, hop: undefined, charge: undefined, twister: undefined, gshock: undefined, finShock: undefined };
+Object.assign(JOBS.aren[0], {   // 풍검사
+  moves: {
+    atk3: m => ({ finWave: { speed: 700, life: .3, scale: .7, dmg: 12, lift: 0, kb: 140, kind: 'swave' } }),   // 평타 마지막 타에 작은 검기
+    s1: m => ({ ...NO, name: '질풍참', icon: 'dash', cd: 5, mp: 14, frames: all('aren', 's1'), fps: 14, hits: [5], go: [2, 5, 150], ghost: true, dmg: 28, kb: 200, lift: 0, stun: .5, stop: .07, shake: 4, range: [-80, 96],
+      finWave: { speed: 820, life: .45, scale: 1.25, dmg: 34, kb: 260, lift: 320, kind: 'swave' },
+      up: { 3: { finWave: { speed: 820, life: .45, scale: 1.25, dmg: 30, kb: 260, lift: 320, kind: 'swave', n: 2 } }, 5: { finWave: { speed: 880, life: .55, scale: 1.7, dmg: 44, kb: 300, lift: 380, kind: 'swave', n: 2 } } },
+      upTxt: { 3: '끝의 검기가 두 발 나간다', 5: '끝의 검기가 커지고 더 멀리 간다' } }),
+    s5: m => ({ ...NO, name: '연속 검풍', icon: 'wave', cd: 4.5, mp: 14, frames: m.frames, fps: 14, shoot: [4], dmg: 20, kb: 150, stun: .4, stop: .04, shake: 2,
+      wave: { speed: 760, life: .5, n: 3, vys: [0, -70, 70], scale: .9 },
+      up: { 3: { wave: { speed: 760, life: .5, n: 4, vys: [0, -70, 70, 0], scale: .9 } }, 5: { wave: { speed: 800, life: .55, n: 4, vys: [0, -70, 70, 0], scale: 1.3 }, lift: 280, kb: 200 } },
+      upTxt: { 3: '검기가 네 발 나간다', 5: '검기가 커지고 적을 띄운다' } }),
+    s3: m => ({ ...NO, name: '회오리 검기', icon: 'rise', cd: 4.5, mp: 14, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 26, kb: 40, lift: 700, stun: .6, stop: .08, shake: 4, range: [-5, 92],
+      twister: { dur: 1.0, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 },
+      up: { 3: { twister: { dur: 1.5, rx: 62, ry: 34, dmg: 7, lift: 240, off: 70 } }, 5: { twister: { dur: 1.5, rx: 84, ry: 40, dmg: 8, lift: 260, off: 70, pull: 160 } } },
+      upTxt: { 3: '회오리가 더 오래 남는다', 5: '회오리가 커지고 둘레 적을 빨아들인다' } }),
+    s4: m => ({ ...NO, name: '검기 폭풍', icon: 'spin', cd: 8, mp: 24, frames: all('aren', 's4'), fps: 14, hits: [3, 7], shoot: [4, 6], dmg: 16, kb: 120, stun: .4, stop: .04, shake: 3, range: [-90, 90], depthTol: 46, ring: true,
+      wave: { speed: 620, life: .45, both: true, vys: [-130, 130], scale: .8 },
+      up: { 3: { shoot: [3, 5, 7] }, 5: { wave: { speed: 660, life: .5, both: true, vys: [-130, 130], scale: 1.1 }, final: { dmg: 26, lift: 420, kb: 240, shake: 6, stop: .1 } } },
+      upTxt: { 3: '검기를 세 번 뿌린다', 5: '검기가 커지고 마지막에 적을 띄운다' } })
+  },
+  traits: {
+    s1: [{ n: '질풍 가속', d: '더 멀리 돌진하고, 돌진하는 동안 맞지 않아요', f: m => ({ go: [2, 5, 200], inv: [2, 5] }) },
+         { n: '파쇄 질풍', d: '끝의 검기에 맞은 적에게 표식', f: m => ({ finWave: { ...m.finWave, mark: true } }) }],
+    s5: [{ n: '검풍 확산', d: '검기가 위아래로 더 넓게 퍼져요', f: m => ({ wave: { ...m.wave, vys: m.wave.vys.map(v => v * 1.8) } }) },
+         { n: '파쇄 검풍', d: '맞은 적에게 표식 (4초 동안 받는 피해 +20%)', f: m => ({ mark: true }) }],
+    s3: [{ n: '거대 회오리', d: '회오리가 커지고 0.4초 더 남아요', f: m => ({ twister: { ...m.twister, rx: m.twister.rx * 1.35, dur: m.twister.dur + .4 } }) },
+         { n: '회오리 표식', d: '회오리 안의 적에게 표식', f: m => ({ twMark: true }) }],
+    s4: [{ n: '폭풍 가속', d: '쿨타임 -30%', f: m => ({ cd: m.cd * .7 }) },
+         { n: '폭풍의 눈', d: '시작할 때 둘레 적을 끌어모아요', f: m => ({ pull: 200 }) }]
+  },
+  awk: { name: '천공검풍', col: '#7fd8ff', col2: '#e6f8ff', hits: [1.0, 1.08, 1.16, 1.24, 1.32, 1.4, 1.48, 1.56, 1.64], hitK: .95, fin: 1.9, finK: 1.1 }
+});
+Object.assign(JOBS.aren[1], {   // 굉검사
+  moves: {
+    s1: m => ({ ...NO, name: '대지 가르기', icon: 'rise', cd: 5.5, mp: 16, frames: [...fr('jumpatk', 0, 1, 2, 3), ...fr('stomp', 3, 4, 5)], fps: 12, hop: 560, go: [1, 5, 150], hits: [6], dmg: 30, kb: 240, lift: 420, stun: .6, stop: .12, shake: 8, heavy: true, range: [-60, 110], arc: { r: 100, a0: -.3, a1: .9 },
+      boom: { rx: 120, ry: 48, dmg: 20, lift: 340, col: '#ffb05a' },
+      up: { 3: { finShock: { speed: 520, life: .55, scale: 1, dmg: 22, lift: 300, kb: 120 } }, 5: { finShock: { speed: 540, life: .7, scale: 1.3, dmg: 30, lift: 360, kb: 140 }, boom: { rx: 150, ry: 56, dmg: 26, lift: 380, col: '#ffb05a' } } },
+      upTxt: { 3: '내려찍은 자리에서 충격파가 나간다', 5: '충격파와 폭발이 커진다' } }),
+    s5: m => ({ ...NO, name: '굉파', icon: 'wave', cd: 4.5, mp: 14, frames: all('aren', 'stomp'), fps: 12, shoot: [4], dmg: 30, kb: 160, lift: 360, stun: .5, stop: .08, shake: 6, heavy: true,
+      gshock: { speed: 520, life: .8, scale: 1.1 },
+      up: { 3: { gshock: { speed: 540, life: .9, scale: 1.1, n: 2 } }, 5: { gshock: { speed: 560, life: 1.0, scale: 1.5, n: 2 }, dmg: 36 } },
+      upTxt: { 3: '충격파가 두 줄로 나간다', 5: '충격파가 커지고 더 멀리 간다' } }),
+    s3: m => ({ ...NO, name: '들어치기', icon: 'rise', cd: 4, mp: 12, frames: all('aren', 's3'), fps: 14, hits: [3], dmg: 24, kb: 40, lift: 640, stun: .6, stop: .09, shake: 4, heavy: true, range: [-5, 96],
+      echo: { delay: .42, mul: 1.1, fx: 'pillar', lift: 0, kb: 120, m: { spike: true, shake: 9, stop: .1 } },
+      up: { 3: { echo: { delay: .42, mul: 1.4, fx: 'pillar', lift: 0, kb: 120, m: { spike: true, shake: 9, stop: .1 } } }, 5: { pull: 170 } },
+      upTxt: { 3: '내리찍기가 더 세진다', 5: '앞쪽 적을 끌어와서 띄운다' } }),
+    s4: m => ({ ...NO, name: '차지 회전', icon: 'spin', cd: 8, mp: 24, frames: all('aren', 's4'), fps: 14, charge: { loop: [2, 3], max: 1.2, k: 1.0 }, hits: [4, 6, 8], dmg: 20, kb: 80, stun: .45, stop: .06, shake: 3, heavy: true, range: [-100, 100], depthTol: 50, ring: true,
+      boomFull: { rx: 150, ry: 60, dmg: 36, lift: 420, col: '#ffb05a' },
+      up: { 3: { charge: { loop: [2, 3], max: .9, k: 1.0 } }, 5: { hits: [4, 5, 6, 7, 8], dmg: 16 } },
+      upTxt: { 3: '더 빨리 모인다', 5: '다섯 바퀴 돈다' } })
+  },
+  traits: {
+    s1: [{ n: '굉음 착지', d: '착지 폭발이 30% 커지고 30% 더 아파요', f: m => ({ boom: { ...m.boom, rx: m.boom.rx * 1.3, dmg: Math.round(m.boom.dmg * 1.3) } }) },
+         { n: '연속 가르기', d: '쿨타임 -25%', f: m => ({ cd: m.cd * .75 }) }],
+    s5: [{ n: '무거운 굉파', d: '충격파 피해 +30%', f: m => ({ dmg: Math.round(m.dmg * 1.3) }) },
+         { n: '파쇄 굉파', d: '맞은 적에게 표식 (4초 동안 받는 피해 +20%)', f: m => ({ mark: true }) }],
+    s3: [{ n: '대지 강타', d: '내리찍기 피해 +40%', f: m => ({ echo: { ...m.echo, mul: m.echo.mul * 1.4 } }) },
+         { n: '빠른 들어치기', d: '쿨타임 -25%', f: m => ({ cd: m.cd * .75 }) }],
+    s4: [{ n: '순간 집중', d: '모으는 시간 -40%', f: m => ({ charge: { ...m.charge, max: m.charge.max * .6 } }) },
+         { n: '진동 회전', d: '덜 모아도 마지막에 둘레가 터져요', f: m => ({ boomAny: { ...m.boomFull, dmg: Math.round(m.boomFull.dmg * .7) } }) }]
+  },
+  awk: { name: '굉천일격', col: '#ffb05a', col2: '#fff0d0', hits: [1.1, 1.45], hitK: 2.2, fin: 1.85, finK: 1.7 }
+});
+JOBS.aren[0].skills = [['A', '질풍참', '짧게 돌진하고 끝에 큰 검기'], ['S', '연속 검풍', '검기 3연발 · 위아래로 퍼짐'], ['D', '회오리 검기', '솟는 회오리가 적을 공중에 묶음'], ['F', '검기 폭풍', '돌면서 앞뒤로 검기를 뿌림']];
+JOBS.aren[0].passive = { n: '바람의 칼날', d: '검기 피해 +15% · 더 멀리 · 평타 3타에 작은 검기' };
 let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
 const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
 const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || (SAVE.chars[CH.id] || {}).job)) || '';

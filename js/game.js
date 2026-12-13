@@ -9,7 +9,7 @@ function newGame(dg) {
   scene = 'game'; paused = false; useChar(ORDER[sel]); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
-  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
         rooms: DUNGEON.rooms.map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
@@ -61,7 +61,7 @@ function enterRoom(r, via) {
   sweepGear();
   G.room = r; RW = r.w; r.visited = true;
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
-  G.enemies = []; G.projs = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
+  G.enemies = []; G.projs = []; G.tw = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
   else if (via === 'U') { p.x = RW / 2; p.y = CFG.floorBot - 8; }
@@ -391,7 +391,10 @@ function updateMove(p, dt) {
         if (i === 0 && m.echo && m.echo.fx === 'line') { const w = m.range[1] - m.range[0]; G.efx.push({ k: 'line', wx: p.x + p.face * (m.range[0] + m.range[1]) / 2, wy: p.y, w, face: p.face, t: -m.echo.delay, dur: .25 }); }
         if (i === m.acts.length - 1) {
           if (m.boom) aoe(p.x + p.face * 40, p.y, m.boom, p.dmgMul, m);
-          if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, 'xwave');
+          if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
+          if (m.twister) spawnTwister(p, m);
+          if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
+          if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
         }
       }
       meleeCheck(p, m, i === m.acts.length - 1);
@@ -399,7 +402,7 @@ function updateMove(p, dt) {
   }
   // 화살 · 화살비
   const shots = m.shoot || m.rain;
-  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; }
+  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; }
   if (p.bufAtk > 0 && m.next) { p.nextQ = true; p.bufAtk = 0; }
   // 스킬로 끊기: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
   if (p.bufSk && SK[p.bufSk] !== p.move && p.mt >= cancelAt(m) && trySkill(p.bufSk, true)) return;
@@ -420,6 +423,7 @@ function updateMove(p, dt) {
 const cancelAt = m => m.skill ? m.lastAct : m.act[0];
 function meleeCheck(p, m, last) {
   let hm = last && m.final ? { ...m, ...m.final } : m, rg = m.range;
+  if (m.charge && !m.shoot) { const ch = Math.min(1, p.chargeT / m.charge.max); if (ch > 0) hm = { ...hm, dmg: hm.dmg * (1 + ch * (m.charge.k || 1)), shake: (hm.shake || 0) + ch * 4, kb: hm.kb * (1 + ch * .5) }; }
   if (m.parry && p.parried) { hm = { ...hm, dmg: hm.dmg * 2, shake: 7, stop: .14 }; if (m.parryWide) { hm.lift = 560; hm.kb = 200; rg = [-110, 115]; } }
   const tol = m.depthTol || CFG.depthTol, zr = m.zr || [-40, 130];
   for (const e of G.enemies) {
@@ -433,7 +437,7 @@ function meleeCheck(p, m, last) {
     p.hitSet.add(e); p.hitAny = true;
     const dir = Math.sign(e.x - p.x) || p.face;
     hitEnemy(e, hm, dir, p.dmgMul);
-    if (m.echo) G.echo.push({ t: m.echo.delay, e, dir, mul: p.dmgMul * m.echo.mul, m: { ...hm, lift: m.echo.lift ?? hm.lift, kb: m.echo.kb ?? hm.kb, stop: .06, shake: 4 }, fx: m.echo.fx });
+    if (m.echo) G.echo.push({ t: m.echo.delay, e, dir, mul: p.dmgMul * m.echo.mul, m: { ...hm, lift: m.echo.lift ?? hm.lift, kb: m.echo.kb ?? hm.kb, stop: .06, shake: 4, ...(m.echo.m || {}) }, fx: m.echo.fx });
     if (m.blade && !m.skill) { // 도객 평타: 맞은 자리에 칼이 지나간 방향으로 짧은 베인 선
       const A = m.sw ? m.sw[Math.min(p.actIdx, m.sw.length - 1)] : { cut: 0 };
       G.efx.push({ k: 'nick', wx: e.x, wy: e.y - e.z - 46 * ETYPES[e.t].r, a: p.face > 0 ? A.cut : -A.cut, t: 0, dur: m.heavy ? .26 : .18, L: m.heavy ? 96 : 66 });
@@ -515,11 +519,43 @@ function updatePz(dt) {
   G.pz = G.pz.filter(z => z.t < z.dur);
 }
 // 검기: 앞으로 날아가며 꿰뚫는다 (n발이면 0.14초 간격)
+// o.both: 앞뒤로 · o.vys: 줄마다 위아래로 퍼지는 빠르기 (여러 발이면 차례로)
 function shootWave(p, m, o, kind) {
+  const sc = o.scale || 1, wind = jobIs('wind'), life = o.life * (wind ? 1.3 : 1), mul = p.dmgMul * (wind ? 1.15 : 1);   // 풍검사 「바람의 칼날」
+  const dirs = o.both ? [p.face, -p.face] : [p.face];
+  for (const f of dirs) for (let i = 0; i < (o.n || 1); i++) {
+    const vy = o.vys ? o.vys[i % o.vys.length] : 0;
+    G.projs.push({ own: 'p', kind: kind || o.kind || 'swave', x: p.x + f * 40, y: p.y, z: p.z + 44, vx: f * o.speed, vy, life, delay: (o.vys ? Math.floor(i / o.vys.length) : i) * .14, m, mul, hit: new Set(), pierce: true, sc, hw: 30 * sc, hd: 34 * (sc > 1.2 ? 1.4 : 1) });
+  }
+  sfx('wave'); G.shake = Math.max(G.shake, 2 + sc);
+}
+// 굉검사: 땅을 타고 기어가는 충격파 (땅 가까이 있는 적만 맞는다)
+function shootShock(p, m, o) {
   const sc = o.scale || 1;
   for (let i = 0; i < (o.n || 1); i++)
-    G.projs.push({ own: 'p', kind: kind || 'swave', x: p.x + p.face * 40, y: p.y, z: p.z + 44, vx: p.face * o.speed, life: o.life, delay: i * .14, m, mul: p.dmgMul, hit: new Set(), pierce: true, sc, hw: 30 * sc, hd: 34 * (sc > 1.2 ? 1.4 : 1) });
-  sfx('wave'); G.shake = Math.max(G.shake, 2 + sc);
+    G.projs.push({ own: 'p', kind: 'gshock', ground: true, x: p.x + p.face * 46, y: p.y + (o.n > 1 ? (i - (o.n - 1) / 2) * 50 : 0), z: 0, vx: p.face * o.speed, life: o.life, delay: 0, m, mul: p.dmgMul, hit: new Set(), pierce: true, sc, hw: 34 * sc, hd: 30 * sc });
+  sfx('heavy'); G.shake = Math.max(G.shake, 5 + sc * 2); dust(p.x + p.face * 50, p.y, 10);
+}
+// 풍검사: 그 자리에 잠깐 남아 안의 적을 계속 띄우는 회오리
+function spawnTwister(p, m) {
+  const o = m.twister; G.tw = G.tw || [];
+  G.tw.push({ x: p.x + p.face * (o.off || 70), y: p.y, t: 0, dur: o.dur, rx: o.rx, ry: o.ry, tick: 0, m: { dmg: o.dmg, kb: 0, lift: o.lift, stun: .5, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true, mark: m.twMark }, mul: p.dmgMul, pull: o.pull || 0 });
+  sfx('wave');
+}
+function updateTwister(dt) {
+  if (!G.tw) return;
+  for (const q of G.tw) {
+    q.t += dt; q.tick -= dt;
+    for (const e of G.enemies) { if (e.dead || isBoss(e)) continue; const dx = q.x - e.x; if (q.pull && Math.abs(dx) < q.rx * 2.2 && Math.abs(e.y - q.y) < 90) { e.x += Math.sign(dx) * Math.min(Math.abs(dx), q.pull * dt); } }
+    if (q.tick <= 0 && q.t < q.dur) {
+      q.tick = .16;
+      for (const e of G.enemies) {
+        if (e.dead) continue; const big = Math.max(0, ETYPES[e.t].r - 1) * 40, nx = (e.x - q.x) / (q.rx + big), ny = (e.y - q.y) / q.ry;
+        if (nx * nx + ny * ny <= 1 && e.z < 220) hitEnemy(e, q.m, Math.sign(e.x - q.x) || 1, q.mul);
+      }
+    }
+  }
+  G.tw = G.tw.filter(q => q.t < q.dur + .25);
 }
 function shootArrow(p, m) {
   const a = m.arrow || {}, ch = m.charge ? Math.min(1, p.chargeT / m.charge.max) : 0;
@@ -689,11 +725,14 @@ function hurtPlayer(dmg, dir, down) {
       p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
     return false;
   }
-  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1)));
+  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
   p.hp = Math.max(0, p.hp - dmg); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
   G.shake = Math.max(G.shake, down ? 9 : 5); G.hitstop = Math.max(G.hitstop, down ? .08 : .05);
   G.nums.push({ wx: p.x, wy: p.y - p.z - 84, v: dmg, t: 0, c: '#ff5a4a', big: down });
+  if (jobIs('heavy') && p.state === 'move' && p.move && MOVES[p.move].skill && p.hp > 0) { // 철갑: 안 밀린다
+    G.nums.push({ wx: p.x, wy: p.y - p.z - 110, v: '철갑', t: 0, c: '#ffb05a', small: true }); sfx('block'); return true;
+  }
   p.move = null; p.vy = 0; p.chain = 0;
   if (down || p.hp <= 0) { p.state = 'down'; p.st = 0; p.vx = dir * 260; p.vz = Math.max(p.vz, 380); }
   else { p.state = 'hurt'; p.st = 0; p.stunT = .32; p.vx = dir * 200; }
@@ -729,7 +768,7 @@ function updateAwk(dt) {
   const at = x => t0 < x && t >= x;
   if (at(AWK_CUT)) { sfx('flash'); G.shake = 8; }
   if (d.hits) d.hits.forEach((h, i) => { if (at(h)) {
-    awkHit(AWK_HIT, 1); sfx(i % 2 ? 'hit' : 'heavy');
+    awkHit(AWK_HIT, d.hitK || 1); sfx(i % 2 ? 'hit' : 'heavy');
     const y = rand(CFG.floorTop - 120, CFG.floorTop + 60), a = CH.id === 'mujin' ? 0 : rand(-.5, .5);
     G.awkFx.push({ x: G.camX + W / 2, y, a, t: 0, dur: CH.id === 'mujin' ? .35 : .22, w: CH.id === 'mujin' ? 9 : 5 });
   } });
@@ -743,7 +782,7 @@ function updateAwk(dt) {
     }
   }
   if (at(d.fin)) {
-    awkHit(AWK_FIN, 1); sfx('heavy'); sfx('roar'); G.hitstop = .22; G.shake = 16;
+    awkHit(AWK_FIN, d.finK || 1); sfx('heavy'); sfx('roar'); G.hitstop = .22; G.shake = 16;
     G.awkFx.push({ x: G.camX + W / 2, y: CFG.floorTop - 30, a: 0, t: 0, dur: .5, w: 26, fin: true });
   }
   for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur);
@@ -1034,10 +1073,11 @@ function updateProjs(dt) {
     }
     if (pr.own === 'p') {
       if (pr.vy) pr.y = clamp(pr.y + pr.vy * dt, CFG.floorTop - 10, CFG.floorBot + 10);
+      if (pr.ground && Math.random() < .5) { const f = Math.sign(pr.vx) || 1; G.parts.push({ wx: pr.x - f * 20, wy: pr.y - rand(0, 10), vx: -f * rand(40, 120), vy: rand(-220, -80), life: .3, max: .3, c: '#ffb05a', len: 6 }); }
       for (const e of G.enemies) {
         if (e.dead || pr.hit.has(e) || pr.life <= 0) continue;
         const r = ETYPES[e.t].r;
-        if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && (pr.airShot ? Math.abs(e.z - (pr.z - 46)) < 95 : e.z < 130)) {
+        if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && (pr.ground ? e.z < 40 : pr.airShot ? Math.abs(e.z - (pr.z - 46)) < 95 : e.z < 130)) {
           pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul);
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
           if (pr.vine) { pr.x = e.x; pr.y = e.y; spawnVine(pr); pr.life = 0; }
@@ -1105,7 +1145,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) updateEnemy(e, dt);
   separate(dt);
-  updateProjs(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;
