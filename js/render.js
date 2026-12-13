@@ -435,6 +435,11 @@ function drawWorldUI(cam, t) {
     const R = RARITY[it.g.r]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
     const nm = (it.g.ch === CH.id ? '' : CHARS[it.g.ch].name + ' 몫 · ') + it.g.n; ctx.strokeText(nm, it.x - cam, it.y - 34); ctx.fillStyle = R.col; ctx.fillText(nm, it.x - cam, it.y - 34);
   }
+  if (jobIs('xbow') && G.p.state !== 'dead') { // 석궁사 탄창: 머리 위 8칸 · 장전 중엔 차오르는 막대
+    const p = G.p, x0 = p.x - cam - 31, y0 = p.y - p.z - 128;
+    if (p.reloadT > 0) { rr(x0, y0, 62, 6, 3, 'rgba(0,0,0,.55)'); rr(x0, y0, 62 * (1 - p.reloadT / (p.ammo > 0 ? .6 : XB_RELOAD)), 6, 3, '#e0c070'); }
+    else for (let i = 0; i < XB_AMMO; i++) rr(x0 + i * 8, y0, 6, 8, 2, i < p.ammo ? (i < p.powerAmmo ? '#ffd84a' : '#f4e6c0') : 'rgba(0,0,0,.45)');
+  }
   for (const e of G.enemies) {
     if (e.dead) continue;
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z;
@@ -640,6 +645,10 @@ function drawProj(q, cam, t) {
     if (q.kind === 'fall') { const fr = FXS.serin_fall[0]; if (q.big) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y - 40, 4, x, y - 40, 70); g.addColorStop(0, 'rgba(200,255,170,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 70, y - 110, 140, 140); ctx.restore(); } drawFx('serin_fall', 0, x, y, { face: f, ay: fr[3] - 2, sx: q.big ? 2.4 : 1 }); }
     else if (q.kind === 'up') drawFx('serin_charged', Math.floor(t * 14) % 2, x, y, { rot: -Math.PI / 2, sx: .8 });
     else if (q.kind === 'big') drawFx('serin_charged', Math.floor(t * 14) % 2, x, y, { face: f, sx: 1 + q.power * .45 });
+    else if (q.kind === 'bolt') { // 석궁 볼트: 짧고 굵게 · 강화 볼트는 금빛
+      if (q.power) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 2, x, y, 24); g.addColorStop(0, 'rgba(255,220,120,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 26, y - 26, 52, 52); ctx.restore(); }
+      drawFx('serin_arrow', 0, x, y, { face: f, sx: .7, sy: 1.1 });
+    }
     else drawFx('serin_arrow', 0, x, y, { face: f });
   } else {
     const f = Math.sign(q.vx) || 1;
@@ -717,6 +726,13 @@ function drawWorld(cam, t) {
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
   for (const q of G.tw || []) drawTwister(q, cam, t);
+  for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
+    const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
+    ctx.save(); ctx.translate(x, q.y); ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke();
+    ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a');
+    if (on) { ctx.strokeStyle = `rgba(255,120,80,${bl ? .5 : .2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, q.o.rx * .6, q.o.ry, 0, 0, 7); ctx.stroke(); }
+    ctx.restore();
+  }
   pxDrawAll(cam);
   pxWeather(cam, t);
   for (const q of G.parts) {

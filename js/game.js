@@ -16,7 +16,8 @@ function newGame(dg) {
   G.p = { x: 200, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, mt: 0, hitSet: new Set(), nextQ: false, fired: 0, actIdx: -1, chargeT: 0, chargeKey: null, parried: false, iframe: false,
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
-          chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false };
+          chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false, ammo: XB_AMMO, reloadT: 0, powerAmmo: 0, lastShot: 0 };
+  G.traps = [];
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
@@ -259,6 +260,7 @@ function startMove(name) {
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false; p.loops = 0;
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
+  if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: heroFrame(p, 0), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : 'swing');
 }
@@ -305,6 +307,7 @@ function updatePlayer(dt) {
   const ix = axisX(), iy = axisY();
   if (p.state !== 'move') p.iframe = false;
   p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt);
+  if (jobIs('xbow')) updateAmmo(p, dt);
   const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd(), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
@@ -315,10 +318,11 @@ function updatePlayer(dt) {
       if (slip) { const a = 1 - Math.exp(-ICE_FRICTION * dt); p.vx = p.ivx + (p.vx - p.ivx) * a; p.vy = p.ivy + (p.vy - p.ivy) * a; } // 빙판: 바로 서지 못하고 미끄러진다
       p.state = (ix || iy) ? 'walk' : 'idle';
       if (p.bufSk && trySkill(p.bufSk)) { p.running = 0; break; }
-      if (p.bufAtk > 0) {
+      if (p.bufAtk > 0 || (jobIs('xbow') && keys.has('atk') && p.ammo > 0 && !keys.has('down'))) {   // 석궁: 누르고 있으면 장전이 끝나는 대로 다시 쏜다
         p.bufAtk = 0; const r = p.running; p.running = 0;
         const ge = !r && ix && !keys.has('down') && !(p.grabCd > 0) ? grabTarget(p) : null; // 적에게 붙어서 →+Z: 잡기
         if (ge) { startGrab(p, ge); break; }
+        if (jobIs('xbow') && !keys.has('down') && !r && p.ammo <= 0) { ammoDeny(); break; }
         startMove(keys.has('down') ? 'stomp' : r ? 'runatk' : 'atk1'); break;
       }
       if (p.bufJump > 0) { p.bufJump = 0; p.state = 'jump'; p.st = 0; p.vz = P.jumpV; p.airUsed = false; sfx('jump'); break; }
@@ -410,13 +414,14 @@ function updateMove(p, dt) {
   const shots = m.shoot || m.rain;
   if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; }
   if (p.bufAtk > 0 && m.next) { p.nextQ = true; p.bufAtk = 0; }
+  if (m.autoFire && keys.has('atk')) p.nextQ = true;   // 석궁: 누르고 있으면 연발
   // 스킬로 끊기: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
   if (p.bufSk && SK[p.bufSk] !== p.move && p.mt >= cancelAt(m) && trySkill(p.bufSk, true)) return;
   // 회피로 끊기: 타격 순간이 지나면 Space로 언제든 빠진다
   if (p.bufDodge > 0 && p.dodgeCd <= 0 && !m.air && p.z <= 0 && p.mt >= m.act[0] && G.mode === 'play') { p.bufDodge = 0; p.move = null; p.chain = 0; startDodge(); return; }
   // 점프로 끊기: 높이 띄운 기술은 맞힌 뒤 X로 끊고 따라 뛴다
   if (p.bufJump > 0 && m.jc && p.hitAny && p.z <= 0 && p.mt >= m.lastAct && G.mode === 'play') { p.bufJump = 0; p.move = null; p.jcSk = !!m.skill; if (!m.skill) p.chain = 0; p.state = 'jump'; p.st = 0; p.vz = CFG.player.jumpV; p.airUsed = false; sfx('jump'); return; }
-  if (p.nextQ && p.mt >= m.cancel) { startMove(m.next); return; }
+  if (p.nextQ && p.mt >= m.cancel && !(m.autoFire && p.ammo <= 0)) { startMove(m.next); return; }
   if (p.mt >= m.dur) {
     // 잔영참 Lv3: 다음 적이 있으면 한 번 더 파고든다 (MP · 쿨타임 없이)
     if (m.tpChain && p.tpN < m.tpChain && tpTarget(p, m)) { const n = p.tpN + 1; startMove(p.move); p.tpN = n; return; }
@@ -566,12 +571,39 @@ function updateTwister(dt) {
   }
   G.tw = G.tw.filter(q => q.t < q.dur + .25);
 }
+/* ── 석궁사: 탄창 · 장전 · 덫 ── */
+const XB_AMMO = 8, XB_RELOAD = 1.0;
+function updateAmmo(p, dt) {
+  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.ammo = XB_AMMO; sfx('block'); } }
+  else if (p.ammo < XB_AMMO && G.playT - p.lastShot > 1.2 && p.state !== 'move') p.reloadT = .6;   // 쉬면 알아서 채운다
+}
+function ammoDeny() { if (!(G.p.denyAmmo > G.playT)) { G.p.denyAmmo = G.playT + .6; G.nums.push({ wx: G.p.x, wy: G.p.y - 120, v: '장전 중', t: 0, c: '#e0c070', small: true }); sfx('deny'); } }
+function placeTrap(pr) {
+  G.traps = G.traps.filter(q => !q.done).slice(-2);   // 덫은 세 개까지
+  G.traps.push({ x: clamp(pr.x, 40, RW - 40), y: pr.y, t: 0, o: pr.trap, m: pr.m, mul: pr.mul });
+  dust(pr.x, pr.y, 4); sfx('block');
+}
+function updateTraps(dt) {
+  for (const q of G.traps || []) {
+    q.t += dt; if (q.done) continue;
+    const hit = q.t > .3 && G.enemies.some(e => !e.dead && e.z < 40 && Math.abs(e.x - q.x) < q.o.rx * .6 && Math.abs(e.y - q.y) < q.o.ry);
+    if (hit || q.t > 8) { q.done = true; aoe(q.x, q.y, q.o, q.mul, q.m); }
+  }
+  if (G.traps) G.traps = G.traps.filter(q => !q.done);
+}
 function shootArrow(p, m) {
   const a = m.arrow || {}, ch = m.charge ? Math.min(1, p.chargeT / m.charge.max) : 0;
-  const hm = ch ? { ...m, dmg: Math.round(m.dmg * (1 + ch * 1.4)), kb: m.kb * (1 + ch * .5), shake: (m.shake || 0) + ch * 4, stop: m.stop + ch * .05 } : m;
-  const n = m.spread || 1, boom = m.boomFull && ch >= .999 ? m.boomFull : m.boomHit || null;
+  let hm = ch ? { ...m, dmg: Math.round(m.dmg * (1 + ch * (m.charge.k || 1.4))), kb: m.kb * (1 + ch * .5), shake: (m.shake || 0) + ch * 4, stop: m.stop + ch * .05 } : m;
+  if (m.fullCrit && ch >= .999) hm = { ...hm, critSure: true };            // 일격 저격: 다 모으면 치명타 확정
+  let boom = m.boomFull && ch >= .999 ? m.boomFull : m.boomHit || null, pierce = !!a.pierce, life = a.life || .6, kind = a.vine ? 'vine' : a.big ? 'big' : m.bolt ? 'bolt' : 'arrow', power = ch;
+  if (m.fullPierce && ch >= .999) { pierce = true; life = 1.6; }
+  if (m.bolt) {   // 석궁 기본공격: 탄창을 쓴다 · 강화 볼트면 더 세고 꿰뚫고 터진다
+    p.ammo--; p.lastShot = G.playT; if (p.ammo <= 0) { p.reloadT = XB_RELOAD; G.nums.push({ wx: p.x, wy: p.y - 120, v: '장전!', t: 0, c: '#e0c070', small: true }); }
+    if (p.powerAmmo > 0) { p.powerAmmo--; hm = { ...hm, dmg: Math.round(hm.dmg * 1.6), kb: hm.kb * 1.4 }; pierce = true; boom = m.powerBoom || null; power = 1; }
+  }
+  const n = m.spread || 1;
   for (let i = 0; i < n; i++)
-    G.projs.push({ own: 'p', airShot: p.z > 20, kind: a.vine ? 'vine' : a.big ? 'big' : 'arrow', x: p.x + p.face * 34, y: p.y, z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : 0, life: a.life || .6, m: hm, mul: p.dmgMul, hit: new Set(), pierce: !!a.pierce, power: ch, vine: !!a.vine, boom });
+    G.projs.push({ own: 'p', airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null });
   sfx(a.big ? 'wave' : 'shoot');
   if (a.big) G.shake = Math.max(G.shake, 2 + ch * 3);
 }
@@ -625,13 +657,15 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (gs.ux.includes('exec') && e.hp < e.maxHp * .3) dmg *= 1.25;
   const shade = jobIs('shade') && ((e.markT > 0 && dir === e.face) || G.p.shadeCrit);
   if (shade && G.p.shadeCrit) { G.p.shadeCrit = false; G.p.shadeT = 0; }
-  const crit = shade || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
+  if (jobIs('xbow') && m.arrow) { e.xbN = G.playT - (e.xbT || -9) < 1 ? Math.min(5, (e.xbN || 0) + 1) : 0; e.xbT = G.playT; dmg *= 1 + e.xbN * .04; }   // 석궁사 「연발 장치」
+  const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   dmg = Math.max(1, Math.round(dmg));
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
   if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
+  if (m.rootHit && !isBoss(e) && !e.dead) { if (!(e.root > 0)) { e.rootT = 0; e.rootOff = undefined; } e.root = Math.max(e.root || 0, m.rootHit); e.vulnK = Math.max(e.vulnK || 0, m.rootVuln || 0); }
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
   if (jobIs('frenzy') && G.p.hp > 0 && !m.tick) G.p.hp = Math.min(CFG.player.hp, G.p.hp + dmg * .03);
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
@@ -1094,13 +1128,15 @@ function updateProjs(dt) {
         if (e.dead || pr.hit.has(e) || pr.life <= 0) continue;
         const r = ETYPES[e.t].r;
         if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && (pr.ground ? e.z < 40 : pr.airShot ? Math.abs(e.z - (pr.z - 46)) < 95 : e.z < 130)) {
-          pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul);
+          pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul * (jobIs('bow') && pr.x0 !== undefined ? 1 + clamp((Math.abs(e.x - pr.x0) - 100) / 400, 0, 1) * .25 : 1));   // 명궁 「명중」: 멀수록 세다
+          if (pr.trap && !pr.trapped) { pr.trapped = true; aoe(e.x, e.y, pr.trap, pr.mul, pr.m); }
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
           if (pr.vine) { pr.x = e.x; pr.y = e.y; spawnVine(pr); pr.life = 0; }
           else if (!pr.pierce) pr.life = 0;
         }
       }
       if (pr.vine && pr.life <= 0) spawnVine(pr);
+      if (pr.trap && pr.life <= 0 && !pr.trapped) { pr.trapped = true; placeTrap(pr); }
     } else {
       pr.rot += dt * 14;
       const p = G.p;
@@ -1161,7 +1197,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) updateEnemy(e, dt);
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;

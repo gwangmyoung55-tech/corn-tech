@@ -120,7 +120,7 @@ function gearStats(sl) {
 const GS = () => (G && G.gs) || gearStats(slot());
 const hasU = k => GS().ux.includes(k), setN = k => GS().sets[k] || 0;
 const CRIT0 = 5, CRITD0 = 50;                                         // 기본 치명타: 5% · 피해 +50%
-const critRate = () => CRIT0 + GS().crit, critDmg = () => CRITD0 + GS().critD;
+const critRate = () => CRIT0 + GS().crit + (jobIs('bow') ? 10 : 0), critDmg = () => CRITD0 + GS().critD;
 /* ───────── 가방 ───────── */
 const BAG_MAX = 24;
 const fmtOpt = (k, v) => `${GOPT[k].name} +${v}${GOPT[k].unit}`;

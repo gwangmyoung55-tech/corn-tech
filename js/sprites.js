@@ -295,7 +295,7 @@ const JOBS = {
     { id: 'xbow', name: '석궁사', color: '#e0c070', tag: '석궁 · 장전 연발', desc: '탄창을 채워 연발로 쏟아붓는 석궁 궁수',
       passive: { n: '연발 장치', d: '같은 적을 연달아 맞히면 피해 최대 +20%' },
       basic: 'Z를 누르고 있으면 연발 · 탄창 8발 · 다 쏘면 자동 장전',
-      skills: [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발'], ['S', '구르기 연사', '뒤로 구르며 부채꼴 5발'], ['D', '급속 장전', '바로 장전 + 다음 탄창은 강화 볼트'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']] }]
+      skills: [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발'], ['S', '구르기 연사', '뒤로 구르며 볼트 두 번'], ['D', '급속 장전', '바로 장전 + 다음 탄창은 강화 볼트'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']] }]
 };
 /* ── 아렌 갈래 스킬 ── (동작 그림은 8-4 요청서로 받기 전까지 기존 그림을 이어 붙여 써요) */
 const NO = { up: undefined, upTxt: undefined, pull: undefined, echo: undefined, final: undefined, boom: undefined, ghost: undefined, ring: undefined, finWave: undefined, wave: undefined, shoot: undefined, go: undefined, hop: undefined, charge: undefined, twister: undefined, gshock: undefined, finShock: undefined };
@@ -429,6 +429,67 @@ Object.assign(JOBS.mujin[1], {   // 광도객
 JOBS.mujin[0].skills = [['A', '그림자 도약', '가까운 적 뒤로 연달아 순간이동하며 베기'], ['S', '그림자 반격', '흘려내면 둘레에 그림자 폭발'], ['D', '영일섬', '멀리 가로지르는 일섬 · 맞은 적에 표식'], ['F', '분신 난무', '베는 곳마다 분신이 한 번 더 벰']];
 JOBS.mujin[1].skills = [['A', '광풍 돌격', 'A를 다시 누르면 돌진베기 3연속'], ['S', '피의 반격', '흘려내면 HP 회복 + 4초 광폭(+20% 빨라짐)'], ['D', '열도', '앞으로 나아가며 빠른 5연속 베기'], ['F', '끝없는 난무', 'F를 누르고 있는 동안 MP를 쓰며 계속']];
 JOBS.mujin[1].passive = { n: '광기', d: '콤보 1당 1% 빨라짐(최대 +30%) · 피해의 3% 흡혈' };
+/* ── 세린 갈래 스킬 ── */
+const NO_SR = { ...NO_MJ, vine: undefined, spread: undefined, rain: undefined, rainArea: undefined, rainFin: undefined, boomFull: undefined, boomHit: undefined, arrow: undefined };
+Object.assign(JOBS.serin[0], {   // 명궁
+  moves: {
+    s5: m => ({ ...NO_SR, name: '속박 화살', icon: 'vine', cd: 6, mp: 14, frames: m.frames, fps: 14, shoot: [5], dmg: 34, kb: 0, stun: .4, stop: .05, shake: 1, rootHit: 1.8, arrow: { speed: 980, life: .7, pierce: true },
+      up: { 3: { rootHit: 2.6 }, 5: { rootVuln: .2 } },
+      upTxt: { 3: '더 오래 묶는다', 5: '묶인 적은 받는 피해 +20%' } }),
+    s2: m => ({ ...NO_SR, name: '바람 화살', icon: 'flip', cd: 5, mp: 12, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -150], shoot: [5], spread: 3, dmg: 18, kb: 220, lift: 160, stun: .5, stop: .05, shake: 2, arrow: { speed: 1000, life: .65, pierce: true },
+      up: { 3: { spread: 5, dmg: 15 }, 5: { arrow: { speed: 1050, life: .75, pierce: true, big: true }, kb: 280 } },
+      upTxt: { 3: '화살 다섯 발', 5: '꿰뚫는 큰 화살이 된다' } }),
+    s3: m => ({ ...NO_SR, name: '일격 저격', icon: 'charge', cd: 7, mp: 22, frames: all('serin', 's3'), fps: 14, charge: { loop: [3, 5], max: 1.6, k: 2.4 }, shoot: [6], dmg: 30, kb: 380, lift: 260, stun: .7, stop: .1, shake: 4, heavy: true, fullCrit: true, fullPierce: true, arrow: { speed: 1300, life: .7, pierce: false, big: true },
+      up: { 3: { charge: { loop: [3, 5], max: 1.2, k: 2.4 } }, 5: { boomFull: { rx: 130, ry: 50, dmg: 44, lift: 400, col: '#fff0a0' } } },
+      upTxt: { 3: '다 모으는 시간 1.6초 → 1.2초', 5: '다 모아 쏘면 맞은 자리가 터진다' } }),
+    s4: m => ({ ...NO_SR, name: '유성 화살', icon: 'rain', cd: 9, mp: 26, frames: all('serin', 's4'), fps: 12, rain: [5], rainArea: { count: 6, from: 120, to: 340, dur: .4 }, dmg: 14, kb: 40, stun: .35, stop: .02, pierceGuard: true,
+      rainFin: { rx: 170, ry: 64, dmg: 70, lift: 440, col: '#c8ffb0' },
+      up: { 3: { rainFin: { rx: 200, ry: 72, dmg: 84, lift: 460, col: '#c8ffb0' } }, 5: { rainArea: { count: 14, from: 80, to: 400, dur: .6 } } },
+      upTxt: { 3: '유성 폭발이 커진다', 5: '작은 화살도 더 많이 떨어진다' } })
+  },
+  traits: {
+    s5: [{ n: '긴 속박', d: '1초 더 묶어요', f: m => ({ rootHit: m.rootHit + 1 }) },
+         { n: '가시 속박', d: '맞은 적에게 표식 (4초 동안 받는 피해 +20%)', f: m => ({ mark: true }) }],
+    s2: [{ n: '바람 가속', d: '쿨타임 -40%', f: m => ({ cd: m.cd * .6 }) },
+         { n: '폭풍 화살', d: '화살이 두 발 더 나가요', f: m => ({ spread: (m.spread || 1) + 2 }) }],
+    s3: [{ n: '빠른 집중', d: '힘을 모으는 시간 -30%', f: m => ({ charge: { ...m.charge, max: m.charge.max * .7 } }) },
+         { n: '관통 폭발', d: '맞은 자리에서 폭발해 둘레 적을 띄워요', f: m => ({ boomHit: { rx: 110, ry: 46, dmg: 30, lift: 300, col: '#fff0a0' } }) }],
+    s4: [{ n: '유성우', d: '작은 화살이 두 배로 떨어져요', f: m => ({ rainArea: { ...m.rainArea, count: m.rainArea.count * 2 } }) },
+         { n: '거대 유성', d: '유성 폭발이 30% 커지고 30% 더 아파요', f: m => ({ rainFin: { ...m.rainFin, rx: m.rainFin.rx * 1.3, dmg: Math.round(m.rainFin.dmg * 1.3) } }) }]
+  },
+  awk: { name: '천궁관통', col: '#9fe07a', col2: '#f0ffe0', rain: [1.0, 1.7, 30], fin: 1.95, finK: 1.5 }
+});
+Object.assign(JOBS.serin[1], {   // 석궁사
+  moves: {
+    atk1: m => ({ label: '연발', frames: fr('atk1', 2, 3, 4), fps: 16, shoot: [2], cancelF: 2, next: 'atk1', autoFire: true, bolt: true, dmg: 8, kb: 60, stun: .25, stop: .02, arrow: { speed: 1050, life: .55 }, powerBoom: { rx: 70, ry: 32, dmg: 12, lift: 0, kb: 160, col: '#ffd84a' } }),
+    s5: m => ({ ...NO_SR, name: '덫 볼트', icon: 'vine', cd: 6, mp: 12, frames: m.frames, fps: 14, shoot: [5], dmg: 10, kb: 100, stun: .4, stop: .05, shake: 1, arrow: { speed: 700, life: .32 },
+      trap: { rx: 110, ry: 44, dmg: 12, lift: 380, col: '#ff8a5a' },
+      up: { 3: { trap: { rx: 130, ry: 50, dmg: 15, lift: 400, col: '#ff8a5a' } }, 5: { spread: 2 } },
+      upTxt: { 3: '덫 폭발이 커진다', 5: '덫 볼트 두 발' } }),
+    s2: m => ({ ...NO_SR, name: '구르기 연사', icon: 'flip', cd: 5, mp: 10, frames: all('serin', 's2'), fps: 14, inv: [2, 6], go: [2, 6, -170], shoot: [4, 6], spread: 2, dmg: 9, kb: 120, stun: .4, stop: .03, shake: 1, arrow: { speed: 1050, life: .55 },
+      up: { 3: { spread: 3 }, 5: { dmg: 11, lift: 200 } },
+      upTxt: { 3: '한 번에 세 발씩', 5: '볼트가 세지고 적을 띄운다' } }),
+    s3: m => ({ ...NO_SR, name: '급속 장전', icon: 'charge', cd: 8, mp: 14, frames: fr('s3', 0, 1, 2, 3), fps: 12, reloadNow: 8, dmg: 0, hits: [],
+      up: { 3: { cd: 7 }, 5: { reloadNow: 12 } },
+      upTxt: { 3: '쿨타임 -1초', 5: '강화 볼트 12발' } }),
+    s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 4, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
+      up: { 3: { dmg: 5 }, 5: { arrow: { speed: 1100, life: .6, pierce: true } } },
+      upTxt: { 3: '볼트 피해 +15%', 5: '볼트가 꿰뚫는다' } })
+  },
+  traits: {
+    s5: [{ n: '큰 덫', d: '덫 폭발이 30% 커지고 30% 더 아파요', f: m => ({ trap: { ...m.trap, rx: m.trap.rx * 1.3, dmg: Math.round(m.trap.dmg * 1.3) } }) },
+         { n: '가시 덫', d: '덫에 맞은 적에게 표식', f: m => ({ mark: true }) }],
+    s2: [{ n: '구르기 가속', d: '쿨타임 -40%', f: m => ({ cd: m.cd * .6 }) },
+         { n: '산탄', d: '한 번에 두 발 더', f: m => ({ spread: (m.spread || 1) + 2 }) }],
+    s3: [{ n: '확장 탄창', d: '강화 볼트 +4발', f: m => ({ reloadNow: m.reloadNow + 4 }) },
+         { n: '빠른 손', d: '쿨타임 -30%', f: m => ({ cd: m.cd * .7 }) }],
+    s4: [{ n: '폭풍 강화', d: '볼트 피해 +30%', f: m => ({ dmg: Math.round(m.dmg * 1.3) }) },
+         { n: '연사 가속', d: '쿨타임 -25%', f: m => ({ cd: m.cd * .75 }) }]
+  },
+  awk: { name: '연노난사', col: '#e0c070', col2: '#fff4d8', rain: [1.0, 1.9, 56], fin: 2.0, finK: 1.2 }
+});
+JOBS.serin[0].skills = [['A', '속박 화살', '꿰뚫으며 맞은 적을 모두 묶음'], ['S', '바람 화살', '뒤로 빠지며 3갈래 관통 화살'], ['D', '일격 저격', '최대로 모으면 화면 끝까지 관통 + 치명 확정'], ['F', '유성 화살', '큰 화살이 떨어져 크게 폭발']];
+JOBS.serin[1].skills = [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발 (최대 3개)'], ['S', '구르기 연사', '뒤로 구르며 볼트 두 번 · 한 번에 2발'], ['D', '급속 장전', '바로 장전 + 강화 볼트 8발 (꿰뚫고 터짐)'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']];
 let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
 const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
 const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || (SAVE.chars[CH.id] || {}).job)) || '';
