@@ -205,7 +205,7 @@ function drawSwingFx(p, m, x, y) {
 }
 function drawPlayer(p, cam, t) {
   const x = p.x - cam + (p.jit > 0 ? (Math.random() - .5) * 3 : 0), y = p.y - p.z;
-  let alpha = 1; if (p.inv > 0 && p.state !== 'dodge' && Math.floor(t * 20) % 2) alpha = .45; if (p.state === 'dodge' || p.iframe) alpha = .72;
+  let alpha = 1; if (p.inv > 0 && p.state !== 'dodge' && p.state !== 'grab' && Math.floor(t * 20) % 2) alpha = .45; if (p.state === 'dodge' || p.iframe) alpha = .72;
   const m = p.state === 'move' ? MOVES[p.move] : null;
   const f = heroFrame(p, t);
   const ghosts = m && m.ghost && m.goT && p.mt >= m.goT[0] && p.mt <= m.goT[1] + .05 ? [1, 2, 3].map(i => ({ dx: -Math.sign(m.goV) * p.face * i * 26, a: .3 / i })) : null;
@@ -372,6 +372,7 @@ function enemyFrame(e, t) {
     case 'spinPrep': return S('attack', 0, 2, st / .6);
     case 'spin': return ['attack', 3 + Math.floor(t * 16) % 3];
     case 'rainPrep': return Rw.pound ? S('pound', 0, 1, st / .7) : ['slam', 0];
+    case 'held': return ['hurt', 1];
     case 'blinkOut': return ['idle', 0];
     case 'blinkIn': return ['attack', 0];
   }

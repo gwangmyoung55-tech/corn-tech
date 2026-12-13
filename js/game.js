@@ -139,6 +139,76 @@ function bufferInput(dt) {
   p.bufJump = pressed.has('jump') ? .12 : m && m.jc && p.mt < m.lastAct ? p.bufJump : Math.max(0, p.bufJump - dt);
   p.bufDodge = pressed.has('dodge') ? .15 : m && !m.air && p.mt < m.act[0] ? p.bufDodge : Math.max(0, p.bufDodge - dt);
 }
+/* ───────── 잡기: 적에게 바짝 붙어 앞(→ 또는 ←)을 누른 채 Z ───────── */
+// hold: 붙잡고 있는 시간 · end: 동작 전체 · row: 던질 때 쓰는 그림 줄
+const GRAB = {
+  aren:  { name: '잡아 던지기', hold: .3,  end: .72, row: 's3',       dmg: 34, aoe: 22 },  // 들어 올려 등 뒤로 내던짐 → 떨어진 자리 둘레까지 띄움
+  mujin: { name: '업어치기',   hold: .26, end: .66, row: 'atk3',     dmg: 30, cut: 16 },  // 어깨 너머로 메쳐 띄움 → 늦게 베인 자국
+  serin: { name: '걷어차기',   hold: .14, end: .62, row: 'backstep', dmg: 16, arrow: 12 } // 걷어차 띄워 보내고 뒤로 뛰며 두 발
+};
+const GRAB_CD = 1.2;
+const GRAB_M = (dmg, o) => ({ dmg, kb: 200, stun: .5, stop: .08, shake: 6, heavy: true, pierceGuard: true, ...o });
+// 잡을 수 있는 적: 바로 앞, 같은 줄, 서 있는 적 (보스는 무력화된 동안만)
+function grabTarget(p) {
+  let best = null, bd = 1e9;
+  for (const e of G.enemies) {
+    if (e.dead || e.z > 2 || e.inv > 0) continue;
+    const d = ETYPES[e.t], dx = (e.x - p.x) * p.face, dy = Math.abs(e.y - p.y);
+    if (dx < 8 || dx > 54 + Math.max(0, d.r - .8) * 45 || dy > 20) continue;
+    if (d.boss ? !(e.brokenT > 0) : ['down', 'getup', 'air', 'held', 'charge', 'leap', 'prep'].includes(e.state)) continue;
+    if (dx < bd) { bd = dx; best = e; }
+  }
+  return best;
+}
+function startGrab(p, e) {
+  const g = GRAB[CH.id];
+  p.state = 'grab'; p.st = 0; p.vx = 0; p.vy = 0; p.grabE = e; p.grabDone = false; p.grabShots = null; p.grabCd = GRAB_CD; p.move = null;
+  p.inv = Math.max(p.inv, g.end + .05); p.dmgMul = atkMul() * (1 + GS().basic / 100);   // 잡는 동안은 맞지 않는다
+  e.state = 'held'; e.st = 0; e.vx = 0; e.vz = 0; e.root = 0;
+  G.hitstop = Math.max(G.hitstop, .06); sfx('block');
+  G.nums.push({ wx: p.x, wy: p.y - 112, v: g.name, t: 0, c: '#ffe9a8', small: true });
+}
+function updateGrab(p, dt) {
+  const g = GRAB[CH.id], e = p.grabE, f = p.face;
+  if (e && !e.dead && e.state === 'held') { // 붙잡은 적: 앞에서 살짝 들려 있다
+    const k = Math.min(1, p.st / g.hold); e.x = clamp(p.x + f * (CH.id === 'serin' ? 46 : 40 - 14 * k), 20, RW - 20); e.y = p.y + .1; e.z = CH.id === 'serin' ? 0 : 26 * k; e.face = -f;
+  }
+  if (!p.grabDone && p.st >= g.hold) { p.grabDone = true; grabRelease(p, g, e); }
+  if (p.grabShots) { // 세린: 뒤로 뛰며 쏘기
+    p.vx *= Math.exp(-2.5 * dt);
+    while (p.grabShots.length && p.st - g.hold >= p.grabShots[0]) {
+      p.grabShots.shift();
+      G.projs.push({ own: 'p', kind: 'arrow', x: p.x + f * 34, y: p.y, z: p.z + 46, vx: f * 900, vy: 0, life: .6, m: GRAB_M(g.arrow, { kb: 120, heavy: false, shake: 1, stop: .04, stun: .35 }), mul: p.dmgMul, hit: new Set(), pierce: false });
+      sfx('shoot');
+    }
+  }
+  if (p.st >= g.end && p.z <= 0) { p.state = 'idle'; p.st = 0; p.grabE = null; p.grabShots = null; }
+}
+function grabRelease(p, g, e) {
+  if (!e || e.dead || e.state !== 'held') return;
+  const f = p.face;
+  if (CH.id === 'aren') {
+    e.state = 'air'; e.st = 0; e.x = clamp(p.x + f * 8, 20, RW - 20); e.z = 70; e.vz = 520; e.vx = -f * 240; e.bounced = false; e.jug = 0;
+    e.thrown = { m: GRAB_M(g.dmg, { lift: 300 }), aoe: GRAB_M(g.aoe, { lift: 380, kb: 160 }), mul: p.dmgMul };
+    p.face = -f; sfx('swing'); G.shake = Math.max(G.shake, 3);
+  } else if (CH.id === 'mujin') {
+    e.x = clamp(p.x - f * 62, 20, RW - 20); e.z = 0; e.state = 'hurt'; e.st = 0; e.stunT = .3;
+    hitEnemy(e, GRAB_M(g.dmg, { lift: 600, kb: 60, shake: 8, stop: .12 }), -f, p.dmgMul);
+    if (!e.dead) G.echo.push({ t: .25, e, dir: -f, mul: p.dmgMul, m: GRAB_M(g.cut, { lift: 0, kb: 40, stop: .06, shake: 4 }), fx: 'cut' });
+    dust(e.x, e.y, 12); pxSpawn('land', 0, e.x, e.y + 2, SC * .7); p.face = -f;
+  } else {
+    e.z = 0; e.state = 'hurt'; e.st = 0; e.stunT = .3;
+    hitEnemy(e, GRAB_M(g.dmg, { lift: 380, kb: 380 }), f, p.dmgMul);
+    p.vx = -f * 380; p.vz = 420; p.z = .1; p.grabShots = [.12, .26]; sfx('jump');
+  }
+}
+// 내던진 적이 땅에 닿으면: 그 적과 둘레 적이 함께 튀어 오른다
+function thrownLand(e) {
+  const T = e.thrown; e.thrown = null;
+  G.shake = Math.max(G.shake, 9); sfx('thud'); dust(e.x, e.y, 14); pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
+  for (const o of G.enemies) if (o !== e && !o.dead && Math.abs(o.x - e.x) < 90 && Math.abs(o.y - e.y) < 40 && o.z < 40) hitEnemy(o, T.aoe, Math.sign(o.x - e.x) || 1, T.mul);
+  hitEnemy(e, T.m, Math.sign(e.vx) || 1, T.mul);
+}
 function startMove(name) {
   const p = G.p, m = MOVES[name], ix = axisX();
   if (ix && !m.air) p.face = ix;
@@ -173,7 +243,7 @@ function startDodge() {
 }
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
-  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
+  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
   if (pressed.has('awk') && can) tryAwk();
   for (const t of ['hp', 'mp']) if (pressed.has(POT[t].key) && can) usePotion(t);
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
@@ -189,7 +259,12 @@ function updatePlayer(dt) {
       p.vx = ix * P.speed * (p.running ? P.runMul : 1); p.vy = iy * P.depthSpeed; if (ix) p.face = ix;
       p.state = (ix || iy) ? 'walk' : 'idle';
       if (p.bufSk && trySkill(p.bufSk)) { p.running = 0; break; }
-      if (p.bufAtk > 0) { p.bufAtk = 0; const r = p.running; p.running = 0; startMove(keys.has('down') ? 'stomp' : r ? 'runatk' : 'atk1'); break; }
+      if (p.bufAtk > 0) {
+        p.bufAtk = 0; const r = p.running; p.running = 0;
+        const ge = !r && ix && !keys.has('down') && !(p.grabCd > 0) ? grabTarget(p) : null; // 적에게 붙어서 →+Z: 잡기
+        if (ge) { startGrab(p, ge); break; }
+        startMove(keys.has('down') ? 'stomp' : r ? 'runatk' : 'atk1'); break;
+      }
       if (p.bufJump > 0) { p.bufJump = 0; p.state = 'jump'; p.st = 0; p.vz = P.jumpV; p.airUsed = false; sfx('jump'); break; }
       if (p.bufDodge > 0 && p.dodgeCd <= 0) { p.bufDodge = 0; startDodge(); }
       break;
@@ -199,6 +274,7 @@ function updatePlayer(dt) {
       if (can && p.bufAtk > 0 && !p.airUsed) { p.bufAtk = 0; p.airUsed = true; startMove('air'); }
       break;
     case 'move': updateMove(p, dt); break;
+    case 'grab': updateGrab(p, dt); break;
     case 'dodge': p.vx *= Math.exp(-5 * dt); if (p.st >= .34) p.state = 'idle'; break;
     case 'hurt': p.vx *= Math.exp(-8 * dt); if (p.st >= p.stunT) p.state = 'idle'; break;
     case 'down': p.vx *= Math.exp(-5 * dt); if (p.z <= 0 && p.st >= .9) { if (p.hp <= 0) gameOver(); else { p.state = 'getup'; p.st = 0; p.inv = 1; } } break;
@@ -657,6 +733,7 @@ function updateEnemy(e, dt) {
       break;
     }
     case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { if (e.tri) { e.tri = false; triWave(e, d); } else bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'held': e.vx = 0; if (G.p.state !== 'grab' || G.p.grabE !== e) { e.state = 'hurt'; e.st = 0; e.stunT = .3; e.z = Math.max(e.z, .1); } break; // 놓치면 풀려남
     case 'spinPrep': e.vx = 0; if (e.st >= .6) { e.state = 'spin'; e.st = 0; e.spinHit = 0; sfx('charge'); } break;
     case 'spin': { // 도끼 회오리: 빙글빙글 돌며 쫓아온다 (0.4초마다 한 번 맞음)
       walkTo(e, p.x, p.y, d.speed * 1.7, dt); e.face = Math.floor(e.st * 14) % 2 ? 1 : -1; e.spinHit -= dt;
@@ -674,7 +751,7 @@ function updateEnemy(e, dt) {
     case 'roar': e.vx = 0; if (e.st >= 1 && e.phaseRoar) { e.phaseRoar = false; toIdle(e); e.atkCd = 0; break; }
       if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
   }
-  if (e.state !== 'leap') physicsE(e, dt);
+  if (e.state !== 'leap' && e.state !== 'held') physicsE(e, dt);
 }
 /* ───────── 보스 단계 패턴 ───────── */
 // 체력이 at 아래로 내려가면 포효하고 새 패턴이 열려요 (2단계 70% · 3단계 30%)
@@ -805,7 +882,8 @@ function physicsE(e, dt) {
     e.vz -= CFG.gravity * (e.state === 'air' ? 1 + Math.max(0, e.jug - 5) * .12 : 1) * dt; e.z += e.vz * dt;
     if (e.z <= 0) {
       e.z = 0;
-      if (e.dead) { e.vz = 0; e.vx *= .3; dust(e.x, e.y, 6); }
+      if (e.thrown && !e.dead) { e.vz = 0; e.state = 'air'; e.z = .1; e.bounced = true; thrownLand(e); }
+      else if (e.dead) { e.vz = 0; e.vx *= .3; dust(e.x, e.y, 6); }
       else if (e.state === 'air') {
         if (!e.bounced && e.vz < -400) { e.vz = -e.vz * .35; e.z = .1; e.bounced = true; e.vx *= .6; sfx('thud'); G.shake = Math.max(G.shake, 2); dust(e.x, e.y, 6); }
         else { e.vz = 0; e.state = 'down'; e.st = 0; e.jug = 0; e.jugMsg = false; e.downHits = 0; e.vx *= .4; }
