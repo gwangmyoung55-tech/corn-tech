@@ -267,6 +267,47 @@ const TRAITS = {
   }
 };
 const traitsOf = (id, name) => (TRAITS[id] && TRAITS[id][name]) || [];
+
+/* ───────── 전직 (Lv20 · 캐릭터마다 두 갈래 · 한 번 고르면 끝) ─────────
+   moves: 스킬 이름 → (기본 스킬) => 바뀐 스킬. 4개 모두 바뀐다.
+   traits: 바뀐 스킬에 맞춘 특성 (없으면 기본 특성). awk: 각성기 변형.
+   스킬 내용은 8-3b~d에서 채워요. 지금은 이름·설명·패시브 자리만. */
+const JOB_LV = 20;
+const JOBS = {
+  aren: [
+    { id: 'wind', name: '풍검사', color: '#7fd8ff', tag: '검기 중거리', desc: '검기를 날려 멀리서 베는 검사',
+      passive: { n: '바람의 칼날', d: '검기가 적을 꿰뚫고, 검기 피해 +15%' },
+      skills: [['A', '질풍참', '짧게 돌진하며 X자 검기'], ['S', '연속 검풍', '검기 3연발'], ['D', '회오리 검기', '솟는 회오리로 적을 공중에 묶음'], ['F', '검기 폭풍', '사방으로 검기 8발']] },
+    { id: 'heavy', name: '굉검사', color: '#ffb05a', tag: '대검 한 방', desc: '무거운 대검으로 밀리지 않고 내려찍는 검사',
+      passive: { n: '철갑', d: '스킬 중 안 밀림 · 받는 피해 -10% · 조금 느림' },
+      skills: [['A', '대지 가르기', '뛰어올라 내려찍고 충격파'], ['S', '굉파', '땅을 타고 기어가는 충격파'], ['D', '들어치기', '올려베고 잡아서 내리찍기'], ['F', '차지 회전', '누르고 있으면 3단계로 모아 회전']] }],
+  mujin: [
+    { id: 'shade', name: '영검객', color: '#b48cff', tag: '그림자 · 뒤잡기', desc: '그림자로 파고들어 등 뒤를 베는 도객',
+      passive: { n: '그림자 사냥', d: '표식 적을 뒤에서 치면 치명타 확정 · 저스트 회피 때 잠깐 은신' },
+      skills: [['A', '그림자 도약', '가까운 적 뒤로 순간이동하며 베기'], ['S', '그림자 반격', '막으면 분신이 대신 반격'], ['D', '영일섬', '화면을 가로지르는 일섬 · 표식'], ['F', '분신 난무', '분신 2명과 함께 난무']] },
+    { id: 'frenzy', name: '광도객', color: '#ff6a6a', tag: '연속기 · 광기', desc: '멈추지 않고 베어 나갈수록 빨라지는 도객',
+      passive: { n: '광기', d: '콤보가 쌓일수록 공격·이동 최대 +30% · 흡혈' },
+      skills: [['A', '광풍 돌격', '연타하면 돌진베기 3연속'], ['S', '피의 반격', '막으면 HP 회복 + 공격 속도 상승'], ['D', '열도', '앞으로 나아가며 빠른 5연속 베기'], ['F', '끝없는 난무', '연타하는 만큼 계속 (MP 소모)']] }],
+  serin: [
+    { id: 'bow', name: '명궁', color: '#9fe07a', tag: '활 · 모아 쏘기', desc: '멀리서 한 발 한 발 꿰뚫는 활 궁수',
+      passive: { n: '명중', d: '멀리 있는 적일수록 피해 최대 +25% · 치명타 +10%' },
+      skills: [['A', '속박 화살', '묶으면서 뒤의 적까지 관통'], ['S', '바람 화살', '뒤로 빠지며 3갈래 관통 화살'], ['D', '일격 저격', '최대로 모으면 화면 끝까지 관통 + 치명'], ['F', '유성 화살', '하늘에서 떨어지는 큰 화살 · 큰 폭발']] },
+    { id: 'xbow', name: '석궁사', color: '#e0c070', tag: '석궁 · 장전 연발', desc: '탄창을 채워 연발로 쏟아붓는 석궁 궁수',
+      passive: { n: '연발 장치', d: '같은 적을 연달아 맞히면 피해 최대 +20%' },
+      basic: 'Z를 누르고 있으면 연발 · 탄창 8발 · 다 쏘면 자동 장전',
+      skills: [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발'], ['S', '구르기 연사', '뒤로 구르며 부채꼴 5발'], ['D', '급속 장전', '바로 장전 + 다음 탄창은 강화 볼트'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']] }]
+};
+let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
+const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
+const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || (SAVE.chars[CH.id] || {}).job)) || '';
+const myJob = () => CH ? jobOf(CH.id, curJob()) : null;
+const jobName = () => { const b = myJob(); return b ? b.name : CH.job; };
+const jobColor = () => { const b = myJob(); return b ? b.color : CH.color; };
+const awkOf = () => { const b = myJob(); return b && b.awk ? { ...AWK[CH.id], ...b.awk } : AWK[CH.id]; };
+const jobIs = id => curJob() === id;
+const traitsFor = (id, k, job) => { const b = jobOf(id, job); return (b && b.traits && b.traits[k]) || traitsOf(id, k); };
+// 갈래가 바꾼 기본 스킬 (강화·특성 전)
+const jobBase = (c, k, job) => { const b = jobOf(c.id, job), f = b && b.moves && b.moves[k]; return f ? { ...c.moves[k], ...f(c.moves[k]) } : c.moves[k]; };
 // 4단계 · 찍기: 쓰러진 적만 맞는 내려찍기 (↓ + Z). 그림이 오기 전까지는 공중 공격 그림을 쓴다
 for (const id of ORDER) CHARS[id].moves.stomp = { label: '찍기', frames: SHEETS[id].stomp ? all(id, 'stomp') : CHARS[id].moves.air.frames, fps: 12, hits: [3], hop: 300, downOnly: true, dmg: 22, kb: 30, stun: .3, stop: .08, shake: 4, heavy: true, range: [-14, 96], zr: [-260, 40], depthTol: 34 };
 // 4단계 · 각성기 (V): 게이지가 가득 차면 화면 안의 적을 모두 몰아친다
@@ -301,13 +342,14 @@ function prepMove(m) {
   return m;
 }
 // 강화 레벨에 맞춘 기술 한 벌: Lv3 · Lv5 값을 덮어쓴 복사본
-function movesAt(c, lvOf, plv = 1) {
-  const out = {};
+function movesAt(c, lvOf, plv = 1, job = '') {
+  const out = {}, br = jobOf(c.id, job);
   for (const k in c.moves) {
-    const key = Object.keys(c.keys).find(K => c.keys[K] === k), lv = key ? lvOf(key) : 1, b = c.moves[k];
+    const key = Object.keys(c.keys).find(K => c.keys[K] === k), lv = key ? lvOf(key) : 1, b = jobBase(c, k, job);
     let m = { ...b };
     if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
-    if (key) traitsOf(c.id, k).forEach((t, i) => { if (plv >= TRAIT_LV[key][i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성
+    const tr = (br && br.traits && br.traits[k]) || traitsOf(c.id, k);
+    if (key) tr.forEach((t, i) => { if (plv >= TRAIT_LV[key][i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성
     out[k] = prepMove(m);
   }
   return out;

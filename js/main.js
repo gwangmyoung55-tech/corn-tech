@@ -18,7 +18,7 @@ function frame(now) {
     if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); scene = 'title'; paused = false; pressed.clear(); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }
     if (hasFocus && !paused && G && scene === 'game') { if (pressed.has('slow')) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game') { step(STEP); acc -= STEP; n++; pressed.clear(); } }
-    else { acc = 0; if (pressed.has('restart')) { paused = false; newGame(); } pressed.clear(); }
+    else { acc = 0; if (pressed.has('restart')) { paused = false; replay(); } pressed.clear(); }
   }
   // 1) 게임 세계: 640×360 도트 화면
   ctx = wctx; wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.fillStyle = '#061a19'; wctx.fillRect(0, 0, LW, LH);

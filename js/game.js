@@ -2,9 +2,10 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 게임 상태 ───────── */
 let scene = 'title', G = null;
-function newGame() {
+// dg: 전직 체험 방 · 전직 시험 (JOB_DG). 없으면 마을에서 고른 던전
+function newGame(dg) {
   if (G && scene === 'game') bank();
-  DUNGEON = DUNGEONS[TOWN.dg]; DIFF = DIFFS[TOWN.diff];
+  DUNGEON = dg || DUNGEONS[TOWN.dg]; DIFF = dg ? DIFFS[0] : DIFFS[TOWN.diff]; if (!dg) JOB_TRY = '';
   scene = 'game'; paused = false; useChar(ORDER[sel]); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
@@ -18,6 +19,39 @@ function newGame() {
           chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false };
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
+  if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
+  if (DUNGEON.special === 'dojo') G.tipQ = ['C 키로 두 갈래를 바꿔 써 볼 수 있어요 · P → Enter로 마을'];
+}
+// 같은 곳에서 다시 (R)
+const replay = () => newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
+/* ───────── 전직: 체험 방 · 시험 ───────── */
+function dojoSwap() {
+  const bs = JOBS[CH.id], i = bs.findIndex(b => b.id === JOB_TRY), nb = bs[(i + 1) % bs.length], p = G.p;
+  JOB_TRY = nb.id; refreshMoves(); for (const k in p.cds) p.cds[k] = 0; p.mp = CFG.player.mp; p.awk = 100; G.dmgLog = [];
+  if (['move'].includes(p.state)) { p.state = 'idle'; p.move = null; }
+  G.bannerText = `${DUNGEON.name} · ${nb.name}`; G.waveBanner = 1.4; sfx('charge');
+}
+const DOJO_FOES = ['gob', 'shield', 'sling', 'knight', 'boar', 'frostgob'];
+function updateDojo(dt) {
+  const p = G.p; p.hp = CFG.player.hp; if (p.mp < CFG.player.mp * .3) p.mp = CFG.player.mp * .3;   // 체험 방에선 안 죽고 MP도 바닥나지 않아요
+  if (pressed.has('char')) dojoSwap();
+  if (!G.enemies.some(e => !e.dead && !ETYPES[e.t].dummy)) {
+    G.dojoT += dt;
+    if (G.dojoT > 2) { G.dojoT = 0; for (let i = 0; i < 3; i++) { const t = DOJO_FOES[Math.floor(Math.random() * DOJO_FOES.length)], e = makeEnemy(t, p.x < RW / 2 ? RW - 120 - i * 90 : 120 + i * 90, rand(CFG.floorTop + 20, CFG.floorBot - 10)); e.atkCd = 2.5 + i; G.enemies.push(e); } }
+  }
+  for (const e of G.enemies) if (ETYPES[e.t].dummy) {
+    if (e.hx === undefined) e.hx = e.x;
+    if (G.playT - (e.lastHit || 0) > 3) { e.hp = e.maxHp; if (e.state === 'idle') e.x += (e.hx - e.x) * Math.min(1, dt * 2); }
+  }
+  const now = G.playT; G.dmgLog = G.dmgLog.filter(([t]) => now - t < 5);
+}
+const dojoDps = () => { const L = G.dmgLog || []; if (!L.length) return 0; return Math.round(L.reduce((a, [, d]) => a + d, 0) / Math.max(1, Math.min(5, G.playT - L[0][0] + .5))); };
+function finishExam() {
+  G.mode = 'clear'; G.endT = 0; const sl = slot(), b = jobOf(CH.id, JOB_TRY || sl.job) || JOBS[CH.id][0];
+  sl.job = b.id; JOB_TRY = ''; refreshMoves(); writeSave();
+  G.result = { job: b }; sfx('clear'); sfx('roar'); bank();
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; G.parts.push({ wx: G.p.x, wy: G.p.y - 50, vx: Math.cos(a) * 520, vy: Math.sin(a) * 380, life: .8, max: .8, c: b.color, len: 18 }); }
+  const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
 const roomAt = (gx, gy) => G.rooms.find(r => r.gx === gx && r.gy === gy);
 function doorsOf(r) { return { L: roomAt(r.gx - 1, r.gy), R: roomAt(r.gx + 1, r.gy), U: roomAt(r.gx, r.gy - 1), D: roomAt(r.gx, r.gy + 1) }; }
@@ -48,7 +82,7 @@ function enterRoom(r, via) {
       yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요' };
     G.seen = G.seen || new Set();
     G.tipQ = G.tipQ || [];
-    for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (TIPS[t]) G.tipQ.push(TIPS[t]); }
+    if (!DUNGEON.special) for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (TIPS[t]) G.tipQ.push(TIPS[t]); }
   }
   G.doorLock = .5; G.gap = -1; G.msgT = 0;
   G.camX = clamp(p.x - W / 2, 0, RW - W);
@@ -64,6 +98,7 @@ function tryDoors() {
   if (via && p.z <= 0 && ['idle', 'walk'].includes(p.state)) { G.trans = { t: 0, to: d[via], via, done: false }; sfx('door'); }
 }
 function dropLoot(e) {
+  if (DUNGEON.special) return;
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
@@ -109,6 +144,7 @@ function sweepGear() {
 const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9, 0, 1], A: [30, 48, 17, 2, 3], S: [10, 46, 33, 5, 6], SS: [0, 40, 40, 9, 11], SSS: [0, 25, 47, 13, 15] };
 function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
+  if (DUNGEON.special === 'exam') return finishExam();
   G.mode = 'clear'; G.endT = 0;
   const t = G.playT, mc = G.maxCombo, h = G.hitsTaken;
   const s = (t < 180 ? 40 : t < 300 ? 30 : t < 420 ? 20 : 10) + (mc >= 40 ? 35 : mc >= 25 ? 28 : mc >= 15 ? 20 : mc >= 8 ? 12 : 5) + (h === 0 ? 25 : h <= 4 ? 20 : h <= 10 ? 12 : h <= 18 ? 6 : 0);
@@ -315,7 +351,7 @@ function usePotion(t) {
   const p = G.p, P = POT[t], sl = slot(), max = t === 'hp' ? CFG.player.hp : CFG.player.mp;
   if (p.state === 'dead' || p.potCd > 0) return;
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
-  sl.pot[t]--; writeSave(); p.potCd = 1;
+  if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1;
   const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v);
   if (hasU('brew')) { p.brewT = 5; G.nums.push({ wx: p.x, wy: p.y - 116, v: '독한 물약! 피해 +20%', t: 0, c: '#ffa53a', small: true }); } sfx('potion');
   G.nums.push({ wx: p.x, wy: p.y - 90, v: '+' + v, t: 0, c: t === 'hp' ? '#7dff8a' : '#8fd0ff' });
@@ -547,6 +583,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   dmg = Math.max(1, Math.round(dmg));
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
+  if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
+  if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
   uniqOnHit(m, crit);
@@ -603,6 +641,7 @@ const XP_DG = [1, 1.5, 2.1, 2.8], XP_DF = [1, 1.6, 2.4];
 const xpMul = () => (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
 const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul()));
 function gainXp(n) {
+  if (DUNGEON.special) return;
   const sl = slot(); G.xp = (G.xp || 0) + n; if (sl.lv >= LV_MAX) return;
   sl.xp += n;
   while (sl.lv < LV_MAX && sl.xp >= xpNeed(sl.lv)) { sl.xp -= xpNeed(sl.lv); sl.lv++; levelUp(sl.lv); }
@@ -674,7 +713,7 @@ function tryAwk() {
   const p = G.p;
   if (G.awk || p.awk < 100 || p.z > 0 || !['idle', 'walk', 'move', 'hurt'].includes(p.state)) { if (p.awk < 100) { G.denyK = 'V'; G.denyT = .4; sfx('deny'); } return; }
   p.awk = 0; p.state = 'awk'; p.st = 0; p.move = null; p.vx = 0; p.iframe = false;
-  G.awk = { t: 0, d: AWK[CH.id], done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
+  G.awk = { t: 0, d: awkOf(), done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
   sfx('roar'); sfx('charge'); G.shake = 6;
 }
 function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 40 && e.x < G.camX + W + 40); }
@@ -821,7 +860,8 @@ const PHASES = {
   boss:       [{ at: .7, name: '연속 돌진', k: 'multiCharge' }, { at: .3, name: '도끼 회오리', k: 'spin' }],
   rockking:   [{ at: .7, name: '낙석 비', k: 'rockRain' },     { at: .3, name: '연속 찍기', k: 'multiLeap' }],
   darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
-  icelord:    [{ at: .7, name: '고드름 비', k: 'rockRain' },     { at: .3, name: '얼음 감옥', k: 'iceRing' }]
+  icelord:    [{ at: .7, name: '고드름 비', k: 'rockRain' },     { at: .3, name: '얼음 감옥', k: 'iceRing' }],
+  examiner:   [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
 function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.fastWind = false; }
@@ -866,7 +906,7 @@ function blinkOut(e) { e.state = 'blinkOut'; e.st = 0; e.vx = 0; e.inv = .4; pxS
 function think(e, d, dx, dy, adx, dt, alive, enr) {
   if (d.ai === 'shield') { const want = dx >= 0 ? 1 : -1; if (want !== e.face) { e.turnT = (e.turnT || 0) + dt; if (e.turnT >= d.turn) { e.face = want; e.turnT = 0; } } else e.turnT = 0; }
   else e.face = dx >= 0 ? 1 : -1;
-  if (!alive) { e.vx = 0; return; }
+  if (!alive || d.ai === 'dummy') { e.vx = 0; if (d.ai === 'dummy') e.face = -1; return; }
   if (d.ai === 'gob') {
     if (adx < d.reach && Math.abs(dy) < 18) {
       e.vx = 0;
@@ -1046,7 +1086,7 @@ function updateFx(dt) {
 
 /* ───────── 한 프레임 진행 ───────── */
 function step(dt) {
-  if (pressed.has('restart')) { newGame(); return; }
+  if (pressed.has('restart')) { replay(); return; }
   if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk'))) { goTown(); return; }
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
   G.comboPop = Math.max(0, G.comboPop - dt * 5); G.denyT = Math.max(0, G.denyT - dt);
@@ -1084,6 +1124,7 @@ function step(dt) {
     }
   }
   if (G.mode === 'play') tryDoors();
+  if (DUNGEON.special === 'dojo' && G.mode === 'play') updateDojo(dt);
   const target = clamp(G.p.x - W / 2, 0, RW - W);
   G.camX += (target - G.camX) * Math.min(1, dt * 7);
 }

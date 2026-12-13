@@ -2,11 +2,14 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 마을: 대장간 · 수련장 · 잡화점 · 던전 입구 ───────── */
 const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#9fffe0', cheer: 0, hammer: 0 };
-const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a']];
-const GEAR_TAB = 4, NT = TABS.length;
+const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0']];
+const GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
+const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
   bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null;
-  if (G && G.result && G.mode === 'clear') townSay(`클리어 보상 ${(G.gold + G.result.bonus).toLocaleString()} G를 받았어요`, '#ffd84a');
+  if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
+  if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
+  else if (G && G.result && G.mode === 'clear') townSay(`클리어 보상 ${(G.gold + G.result.bonus).toLocaleString()} G를 받았어요`, '#ffd84a');
   else if (G && G.gold) townSay(`주운 골드 ${G.gold.toLocaleString()} G를 챙겼어요`, '#ffd84a');
   G = null;
 }
@@ -21,12 +24,22 @@ function townItems() {
       buy() { s[k]++; TOWN.hammer = .5; return `${w ? '무기' : '갑옷'} +${s[k]} 강화 성공!`; } };
   });
   if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
-    const m = CH.moves[SK[k]], lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
+    const m = jobBase(CH, SK[k], curJob()), lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
     const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
     return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0, up: m.upTxt || {}, upLv: lv, key: k,
       desc: dm + (lv >= 5 ? `쿨타임 ${cd(lv)}초 (최대)` : `쿨타임 ${cd(lv)} → ${cd(lv + 1)}초`),
       buy() { s.sk[k]++; refreshMoves(); const u = m.upTxt && m.upTxt[s.sk[k]]; if (u) TOWN.newUp = 1.6; return u ? `${m.name} Lv${s.sk[k]} — ${u}!` : `${m.name} Lv${s.sk[k]}!`; } };
   });
+  if (TOWN.tab === JOB_TAB) {
+    const bs = JOBS[CH.id], done = jobOf(CH.id, s.job), pick = TOWN.jobSel || 0;
+    const rows = bs.map((b, i) => ({ name: b.name, lv: b.tag, lvCol: b.color, jobRow: i, desc: `패시브 「${b.passive.n}」 ${b.passive.d}`,
+      right: done ? (done.id === b.id ? ['나의 길', b.color] : ['—', '#6f8580']) : pick === i ? ['✔ 선택', b.color] : ['', ''] }));
+    rows.push({ name: '미리 체험', jobAct: 'dojo', right: ['Enter ▶', '#ffb05a'], desc: done ? '체험 방에서 두 갈래를 써 봐요 (보상 없음 · 안에서 C로 바꾸기)' : `${bs[pick].name}부터 체험 방에서 써 봐요 · 안에서 C로 바꾸기 · 보상 없음` });
+    rows.push(done ? { name: '전직 완료', jobAct: 'done', right: ['', ''], desc: `${done.name} — ${done.desc}` }
+      : s.lv < JOB_LV ? { name: '전직 시험', jobAct: 'exam', locked: true, right: ['잠김', '#7f8f88'], desc: `Lv${JOB_LV}에 열려요 (지금 Lv${s.lv}) · 체험은 지금도 할 수 있어요` }
+      : { name: '전직 시험', jobAct: 'exam', right: [TOWN.jobConfirm > 0 ? '한 번 더!' : 'Enter ▶', TOWN.jobConfirm > 0 ? '#ff6a8a' : '#ffb05a'], desc: `${bs[pick].name}(으)로 시험을 쳐요 · 이기면 확정 · 되돌릴 수 없어요` });
+    return rows;
+  }
   if (TOWN.tab === 2) return ['hp', 'mp'].map(t => {
     const P = POT[t];
     return { name: `${P.key}  ${P.name}`, pot: t, lv: `${s.pot[t]} / ${P.max}`, max: s.pot[t] >= P.max, cost: P.price,
@@ -42,6 +55,7 @@ function townItems() {
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
+  if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
   if (it.go) {
     const lk = lockReason(slot(), DUNGEONS[it.dg], TOWN.diff);
     if (lk) { townSay(lk, '#ff8a7a'); sfx('deny'); return; }
@@ -53,9 +67,23 @@ function townBuy() {
   s.gold -= it.cost; const m = it.buy(); writeSave();
   townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
 }
+// 전직 탭: 갈래 고르기 → 체험 → 시험(두 번 눌러 확인) → 이기면 확정
+function jobBuy(it) {
+  const s = slot(), bs = JOBS[CH.id];
+  if (it.jobRow !== undefined) {
+    if (s.job) { townSay('이미 전직했어요 — 갈래는 바꿀 수 없어요', '#ffb05a'); sfx('deny'); return; }
+    TOWN.jobSel = it.jobRow; TOWN.jobConfirm = 0; sfx('coin'); townSay(`${bs[it.jobRow].name} 선택 — 체험해 보고 시험을 치세요`, bs[it.jobRow].color); return;
+  }
+  if (it.jobAct === 'dojo') { JOB_TRY = s.job || bs[TOWN.jobSel || 0].id; sfx('door'); newGame(JOB_DG.dojo); return; }
+  if (it.jobAct !== 'exam') return;
+  if (it.locked) { townSay(`Lv${JOB_LV}이 되어야 시험을 칠 수 있어요`, '#ff8a7a'); sfx('deny'); return; }
+  const b = bs[TOWN.jobSel || 0];
+  if (!(TOWN.jobConfirm > 0)) { TOWN.jobConfirm = 4; townSay('되돌릴 수 없어요! 한 번 더 누르면 시험 시작', '#ff6a8a'); sfx('deny'); return; }
+  TOWN.jobConfirm = 0; JOB_TRY = b.id; sfx('door'); newGame(JOB_DG.exam);
+}
 const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sfx('coin'); };
 function townInput(dt) {
-  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.newUp = Math.max(0, (TOWN.newUp || 0) - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt);
+  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.newUp = Math.max(0, (TOWN.newUp || 0) - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
   const n = townItems().length;
@@ -78,7 +106,7 @@ const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(b
 const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
 const townRect = i => { const im = TOWN_IMG[i], w = im.width / SC, h = im.height / SC; return { x: 240 - w / 2, y: 414 - h, w, h }; };
 function drawTownWorld(t) {
-  const bx = 240, by = 318, tab = TOWN.tab, im = TOWN_IMG[tab];
+  const bx = 240, by = 318, tab = bIdx(TOWN.tab), im = TOWN_IMG[tab];
   if (tab === GEAR_TAB) { ctx.fillStyle = 'rgba(6,16,20,.6)'; ctx.fillRect(0, 0, W, H); return; }
   if (im.complete && im.naturalWidth) {
     ctx.fillStyle = 'rgba(6,16,20,.42)'; ctx.fillRect(0, 0, W, H);
@@ -144,8 +172,8 @@ function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
   ctx.textAlign = 'left'; bigText(`${CH.name}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(CH.name).width;
-  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = CH.color; ctx.fillText(CH.job, 36 + nw, 46);
-  { const jw = ctx.measureText(CH.job).width, x = 48 + nw + jw, full = s.lv >= LV_MAX, need = xpNeed(s.lv);
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), 36 + nw, 46);
+  { const jw = ctx.measureText(jobName()).width, x = 48 + nw + jw, full = s.lv >= LV_MAX, need = xpNeed(s.lv);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`Lv${s.lv}`, x, 46);
     const bx = x + ctx.measureText(`Lv${s.lv}`).width + 8; rr(bx, 37, 90, 8, 4, 'rgba(0,0,0,.55)'); rr(bx, 37, 90 * (full ? 1 : clamp(s.xp / need, 0, 1)), 8, 4, full ? '#ffd84a' : '#8fd8ff');
     ctx.font = `11px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(full ? 'MAX' : `${s.xp}/${need}`, bx + 96, 46); }
@@ -153,13 +181,13 @@ function drawTown(t) {
   const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   강화 무기 +${s.wpn} 갑옷 +${s.arm}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
-  const sign = TOWN.tab === GEAR_TAB ? '' : TOWN.tab < 3 ? TABS[TOWN.tab][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[TOWN.tab];
+  const sign = TOWN.tab === GEAR_TAB ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[bIdx(TOWN.tab)];
   ctx.textAlign = 'center';
   if (!sign) {}
   else if (tim.complete && tim.naturalWidth) {
-    const r = townRect(TOWN.tab), [sx, sy, sw] = TOWN_SIGN[TOWN.tab], fs = Math.min(18, sw / SC / (sign.length * 1.08));
+    const r = townRect(bIdx(TOWN.tab)), [sx, sy, sw] = TOWN_SIGN[bIdx(TOWN.tab)], fs = Math.min(18, sw / SC / (sign.length * 1.08));
     ctx.font = `bold ${fs}px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a0e'; ctx.strokeText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36); ctx.fillStyle = '#ffe9c4'; ctx.fillText(sign, r.x + sx / SC, r.y + sy / SC + fs * .36);
-  } else if (TOWN.tab < 3) bigText(sign, 240, 318 - 173, 20, '#ffe9c4', '#2a1f18');
+  } else if (bIdx(TOWN.tab) < 3) bigText(sign, 240, 318 - 173, 20, '#ffe9c4', '#2a1f18');
   else bigText(sign, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18');
   // 오른쪽: 메뉴
   ctx.textAlign = 'right'; bigText(`${s.gold.toLocaleString()} G`, TP.x + TP.w, 52, 24, '#ffd84a');
@@ -183,7 +211,8 @@ function drawTown(t) {
     if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + 27); }
     ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + 50);
     ctx.textAlign = 'right'; ctx.font = `bold 16px ${FONT}`;
-    if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + 27); }
+    if (it.right) { ctx.fillStyle = it.right[1]; if (on && it.right[0].includes('▶')) ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); ctx.fillText(it.right[0], TP.x + TP.w - 14, y + 27); ctx.globalAlpha = 1; }
+    else if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + 27); }
     else if (it.go) { ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .5; ctx.fillStyle = '#ffb05a'; ctx.fillText('Enter ▶', TP.x + TP.w - 14, y + 27); ctx.globalAlpha = 1; }
     else if (it.diffRow) { ctx.fillStyle = it.lvCol; ctx.fillText('◀ ▶', TP.x + TP.w - 14, y + 27); }
     else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + 27); }
@@ -201,16 +230,26 @@ function drawTown(t) {
       ctx.font = `13px ${FONT}`; ctx.fillStyle = pop ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a') : got ? '#f4fbf6' : '#8fa39a';
       ctx.fillText(cur.up[L], TP.x + 74, y);
     });
-    traitsOf(CH.id, SK[cur.key]).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
+    traitsFor(CH.id, SK[cur.key], curJob()).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
       const L = TRAIT_LV[cur.key][i], got = s.lv >= L, y = y0 + 54 + i * 18;
       ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580';
       ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${L}`, TP.x + 14, y);
       ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(`${tr.n} — ${tr.d}`, TP.x + 104, y);
     });
   }
+  if (TOWN.tab === JOB_TAB) { // 고른(또는 가리킨) 갈래의 바뀌는 스킬
+    const bs = JOBS[CH.id], b = cur && cur.jobRow !== undefined ? bs[cur.jobRow] : (jobOf(CH.id, s.job) || bs[TOWN.jobSel || 0]);
+    const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2, L = (b.basic ? [['Z', '기본공격', b.basic]] : []).concat(b.skills), gap = L.length > 4 ? 16 : 18;
+    rr(TP.x, y0, TP.w, 86, 9, 'rgba(12,24,20,.9)');
+    L.forEach(([k, n, d], i) => {
+      const y = y0 + 17 + i * gap; ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = b.color; ctx.fillText(k, TP.x + 14, y);
+      ctx.fillStyle = '#fff1dc'; ctx.fillText(n, TP.x + 34, y); const nw = ctx.measureText(n).width;
+      ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(d, TP.x + 44 + nw, y);
+    });
+  }
   if (TOWN.msgT > 0) {
     ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
-    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 ? 470 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기';

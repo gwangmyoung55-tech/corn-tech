@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 저장 · 성장 (캐릭터마다 따로) ───────── */
 const SAVE_KEY = 'db_save_v1';
-const newSlot = () => ({ lv: 1, xp: 0, gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
+const newSlot = () => ({ lv: 1, xp: 0, job: '', gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
 let SAVE = { v: 1, chars: {} };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 function loadSave() {
@@ -10,7 +10,7 @@ function loadSave() {
   for (const id of ORDER) {
     const d = newSlot(), c = Object.assign(d, SAVE.chars[id] || {});
     c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
-    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9);
+    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9); if (!jobOf(id, c.job)) c.job = '';
     for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
     for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
     if (!RANKS.includes(c.best)) c.best = '';
@@ -51,7 +51,7 @@ let sel = 0;
 try { sel = Math.max(0, ORDER.indexOf(localStorage.getItem('db_char'))); } catch (e) {}
 const BASE_P = { ...CFG.player };
 // 지금 캐릭터의 스킬 레벨에 맞춰 기술 표를 다시 만든다 (마을에서 강화한 뒤에도 부른다)
-function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k], slot().lv); }
+function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k], slot().lv, curJob()); }
 function useChar(id) {
   CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves();
   Object.assign(CFG.player, BASE_P, CH.stats);
@@ -73,8 +73,8 @@ function heroFrame(p, t) {
     case 'grab': { const g = GRAB[CH.id]; if (CH.rows.grab && g.seq) { let f = 0; for (const [tt, ff] of g.seq) if (p.st >= tt) f = ff; return ['grab', Math.min(f, CH.rows.grab.length - 1)]; } if (p.st < g.hold) return seqF('atk1', .3 + .3 * p.st / g.hold); return seqF(CH.rows[g.row] ? g.row : 'atk3', (p.st - g.hold) / (g.end - g.hold)); }
     case 'move': { const m = MOVES[p.move]; return m.frames[clamp(Math.floor(p.mt * m.fps), 0, m.frames.length - 1)]; }
     case 'awk': {
-      const m = MOVES[AWK[CH.id].move], at = G.awk ? G.awk.t : 0, A = CH.rows.awk;
-      if (A) { const n = A.length, sq = AWK[CH.id].seq; if (sq) { let f = 0; for (const [tt, ff] of sq) if (at >= tt) f = ff; return ['awk', Math.min(f, n - 1)]; } if (at < AWK_CUT) return ['awk', 0]; if (at >= AWK[CH.id].fin) return ['awk', n - 1]; return ['awk', 1 + Math.floor((at - AWK_CUT) * 14) % (n - 2)]; }
+      const m = MOVES[awkOf().move], at = G.awk ? G.awk.t : 0, A = CH.rows.awk;
+      if (A) { const n = A.length, sq = awkOf().seq; if (sq) { let f = 0; for (const [tt, ff] of sq) if (at >= tt) f = ff; return ['awk', Math.min(f, n - 1)]; } if (at < AWK_CUT) return ['awk', 0]; if (at >= AWK[CH.id].fin) return ['awk', n - 1]; return ['awk', 1 + Math.floor((at - AWK_CUT) * 14) % (n - 2)]; }
       if (at < AWK_CUT) return m.frames[0];
       return m.frames[Math.floor((at - AWK_CUT) * m.fps) % m.frames.length];
     }

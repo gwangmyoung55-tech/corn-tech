@@ -88,3 +88,17 @@ const DIFFS = [
 let DUNGEON = DUNGEONS[0], DIFF = DIFFS[0];
 const DOOR_Y = (CFG.floorTop + CFG.floorBot) / 2;
 
+
+/* ───────── 전직 전용 장소 (마을 던전 목록엔 안 나와요) ───────── */
+// 수련 인형: 공격 안 하고, 쓰러지지 않는 과녁 · 시험관 그림자: 흑철 기사단장 그림을 보랏빛 그림자로
+ETYPES.dummy = { name: '수련 인형', ai: 'dummy', dummy: true, hp: 3000, speed: 0, r: .9, wind: 1, rec: .5, reach: 0, dmg: 0, gold: [0, 0],
+  skin: { base: 'golem', hue: '#c8945a', a: .8, lift: 'rgba(255,225,180,.1)' }, look: { rock: '#b08a5a', rockS: '#7a5a38', rockH: '#e0c090', glow: '#ffd27a' } };
+ETYPES.examiner = { ...ETYPES.darkknight, name: '시험관 그림자', hp: 2600, gold: [0, 0],
+  skin: { base: 'darkknight', hue: '#8a5ad8', a: .7, lift: 'rgba(210,170,255,.12)' } };
+const JOB_DG = {
+  dojo: { id: 'dojo', special: 'dojo', name: '전직 체험', boss: 'dummy', gold: 0, rec: 0, tint: null, rooms: [
+    { id: 'd1', gx: 0, gy: 0, w: 1500, foes: [['dummy', 760], ['dummy', 1080]] }] },
+  exam: { id: 'exam', special: 'exam', name: '전직 시험', boss: 'examiner', gold: 0, rec: 0, bgFrom: 'fort', bgTint: ['rgba(120,70,190,.5)', 'rgba(30,0,50,.18)'], tint: ['rgba(110,70,170,.55)', 'rgba(20,0,40,.3)'], rooms: [
+    { id: 'e1', gx: 0, gy: 0, w: 1400, foes: [['knight', 600], ['frostgob', 820], ['wolf', 1000], ['archer', 1250], ['icemage', 1150]] },
+    { id: 'boss', gx: 1, gy: 0, w: 1500, boss: true, foes: [['examiner', 1050]] }] }
+};
