@@ -22,7 +22,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/game.js` | 전투 · 판정 · 상태 |
 | `js/render.js` | 그리기 (주인공은 `jobFrame(heroFrame(...))`) |
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
-| `js/town.js` | 마을 · 상점 · 수련장 |
+| `js/town.js` | 마을 · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/opt.js` · `js/music.js` | 설정 메뉴(`OPT`, `db_opt`) · 배경음악(`SONGS`, `sceneSong()`) |
 | `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
@@ -48,6 +48,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 
 ## 테스트 (`tools/test/`, 출력은 /tmp/db-test/)
 `node tools/test/<이름>.js` — 모두 마지막 줄이 `ERRORS []` / `ERR []`면 통과.
+- `forge` 대장간 강화
 - `rmap` 무작위 지도 · 안개 · 정예
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
@@ -73,5 +74,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 9-2 그림 요청서: `docs/던전브레이커_9-2_용암심연_그림_요청서.pdf` (13장: 배경 3 · 적 5 · 보스 1 · 효과 4 — fx_enemy_magma · erupt · firemagic · lavawave). 만든 스크립트 `tools/art/req92.py`, 배경 참고 `art/ref/참고_용암심연_화면.png`.
 - 9-4: **캐릭터 칸(6칸) · 만들기 · 지우기**(`js/select.js`, 저장 `db_save_v2`, 예전 v1은 자동으로 옮김), **설정 메뉴**(`js/opt.js`, O 키 · "설정" 버튼), **배경음악**(`js/music.js`, 곡 8개: select · town · forest · mine · fort · ice · lava · boss, 씨앗으로 만드는 16마디 칩튠). 효과음은 `SFXG`, 음악은 `MUSG` 볼륨을 거쳐요.
 - 9-5: **무작위 던전**(`genRooms` · `genCells` in game.js: `MAP_W`×`MAP_H` 격자, 첫 방은 늘 `rooms[0]`, 보스방은 가장 먼 막다른 방, 모자란 방은 `flipRoom`으로 뒤집어 `id+'b'`), **안개 미니맵**(`drawMinimap`), **어두운 방**(`drawDark`), **난이도**(`DIFFS`의 rooms · extra · elite · bossGuard), **정예**(`AFFIX` in config, `makeElite` · `updateElite` · `eSpd` · `hasAf`, 정예 피해는 `CUR_E`로 근접만). 시험 `node tools/test/rmap.js`. 시험에서 방은 `G.rooms.find(r => r.id === 'l3')`처럼 id로 찾아요 (자리는 판마다 바뀜).
+- 9-6: **대장간 = 낀 장비 강화** (`gear.js`: `EN_MAX` 15 · `EN_RATE` · `enCost` · `EN_BONUS` · `enSum`/`ENS()` · `gnm(it)` 강화 붙은 이름, 장비의 `it.en`). 예전 `slot.wpn/arm`은 `cleanSlot`에서 골드로 환불(`refund`). 시험 `node tools/test/forge.js`.
 - 다음 할 일 후보: **10단계(새 콘텐츠)**, 캐릭터 칸 그림 꾸미기. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

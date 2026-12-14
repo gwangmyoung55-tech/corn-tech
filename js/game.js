@@ -9,10 +9,10 @@ function newGame(dg) {
   scene = 'game'; paused = false; useSlot(SAVE.cur); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
-  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
-        rooms: (DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
+        rooms: (DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [], ens: enSum(slot()) };
   G.p = { x: 200, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, mt: 0, hitSet: new Set(), nextQ: false, fired: 0, actIdx: -1, chargeT: 0, chargeKey: null, parried: false, iframe: false,
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,

@@ -121,16 +121,27 @@ function gearStats(sl) {
 const GS = () => (G && G.gs) || gearStats(slot());
 const hasU = k => GS().ux.includes(k), setN = k => GS().sets[k] || 0;
 const CRIT0 = 5, CRITD0 = 50;                                         // 기본 치명타: 5% · 피해 +50%
-const critRate = () => CRIT0 + GS().crit + (jobIs('bow') ? 10 : 0), critDmg = () => CRITD0 + GS().critD;
+const critRate = () => CRIT0 + GS().crit + ENS().crit + (jobIs('bow') ? 10 : 0), critDmg = () => CRITD0 + GS().critD + ENS().critD;
+/* ───────── 대장간 강화: 낀 장비 하나하나를 +15까지. 강화 수치는 그 장비에 붙어 다녀요 ───────── */
+const EN_MAX = 15;
+const EN_RATE = [100, 100, 100, 100, 100, 90, 80, 70, 60, 50, 40, 35, 30, 25, 20];   // +n → +n+1 성공률(%) · 실패해도 장비는 그대로
+const enCost = n => ({ gold: Math.round(60 * Math.pow(1.32, n) / 10) * 10, ess: n >= 5 ? (n - 3) * 3 : 0 });
+// 강화 1단계마다 붙는 힘 (그 장비를 끼고 있을 때만)
+const EN_BONUS = { wpn: { atk: 7 }, head: { hp: 4 }, body: { hp: 1, red: 2.5 }, feet: { hp: 2, spd: 1 }, acc: { crit: 1, critD: 2 } };
+const EN_NAME = { atk: '공격력', hp: '최대 HP', spd: '이동 속도', crit: '치명타', critD: '치명 피해' };
+const enTxt = (s, n) => Object.entries(EN_BONUS[s]).map(([k, v]) => k === 'red' ? `받는 피해 -${+(v * n).toFixed(1)}%` : `${EN_NAME[k]} +${+(v * n).toFixed(1)}%`).join(' · ');
+function enSum(sl) { const o = { atk: 0, hp: 0, red: 0, spd: 0, crit: 0, critD: 0 }; for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (it && it.en) for (const [b, v] of Object.entries(EN_BONUS[k])) o[b] += v * it.en; } return o; }
+const ENS = () => (G && G.ens) || enSum(slot());
+const gnm = it => (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙인 장비 이름
 /* ───────── 가방 ───────── */
 const BAG_MAX = 24;
 const fmtOpt = (k, v) => `${GOPT[k].name} +${v}${GOPT[k].unit}`;
-const gearLines = it => [fmtOpt(GSLOT[it.s].base, it.b), ...it.o.map(([k, v]) => fmtOpt(k, v))];
+const gearLines = it => [fmtOpt(GSLOT[it.s].base, it.b), ...it.o.map(([k, v]) => fmtOpt(k, v)), ...(it.en ? [`강화 +${it.en}: ${enTxt(it.s, it.en)}`] : [])];
 const gearPrice = it => Math.round(RARITY[it.r].price * (1 + .25 * (it.lv - 1)));
 /* ───────── 분해 · 재련 ───────── */
 // 분해: 골드(예전 판매값의 절반) + 정수
 const ESS_R = [1, 3, 8, 14, 12];
-const dismantleOf = it => ({ gold: Math.round(gearPrice(it) / 2), ess: Math.round(ESS_R[it.r] * (1 + .2 * (it.lv - 1))) });
+const dismantleOf = it => ({ gold: Math.round(gearPrice(it) / 2), ess: Math.round(ESS_R[it.r] * (1 + .2 * (it.lv - 1))) + 2 * (it.en || 0) });   // 강화한 장비는 정수를 더 줘요
 // 재련: 옵션 하나를 골라 새 후보 2개 중 하나로 바꾸거나 그대로 둔다. 한 번 고친 줄만 계속 고칠 수 있어요
 const rerollCost = it => { const ti = tierOf(it.lv), n = 1 + (it.rr || 0); return { ess: (4 + 3 * ti) * n, gold: 60 * (1 + ti) * n }; };
 function rerollCands(it, idx) {
@@ -150,6 +161,7 @@ function cleanGear(it, ch) {
   const r = int(it.r, 0, 4), lv = int(it.lv, 1, 15), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
   const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
   if (it.rr) g.rr = int(it.rr, 0, 999);
+  if (it.en) g.en = int(it.en, 0, EN_MAX);
   if (it.rk !== undefined && it.rk !== null) { const k = int(it.rk, -1, 3); if (k >= 0 && k < o.length) g.rk = k; }
   if (r === 3) g.u = UNIQ[it.u] ? it.u : pick(UNIQ_KEYS);
   if (r === 4) g.set = SETS[it.set] ? it.set : pick(SET_KEYS);

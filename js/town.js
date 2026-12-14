@@ -9,6 +9,7 @@ function goTown() {
   bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
   if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
+  else if (slot() && slot().refund) { townSay(`대장간이 바뀌었어요! 예전 강화 비용 ${slot().refund.toLocaleString()} G를 돌려받았어요`, '#ffd84a'); delete slot().refund; writeSave(); }
   else if (G && G.result && G.mode === 'clear') townSay(`클리어 보상 ${(G.gold + G.result.bonus).toLocaleString()} G를 받았어요`, '#ffd84a');
   else if (G && G.gold) townSay(`주운 골드 ${G.gold.toLocaleString()} G를 챙겼어요`, '#ffd84a');
   G = null;
@@ -16,12 +17,18 @@ function goTown() {
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
   const s = slot();
-  if (TOWN.tab === 0) return ['wpn', 'arm'].map(k => {
-    const n = s[k], w = k === 'wpn';
-    return { name: w ? '무기 강화' : '갑옷 강화', lv: '+' + n, max: n >= 10, cost: gearCost(n, k),
-      desc: n >= 10 ? (w ? `공격력 +${8 * n}% (최대)` : `최대 HP +${5 * n}% · 받는 피해 -${3 * n}% (최대)`)
-        : w ? `공격력 +${8 * n}% → +${8 * (n + 1)}%` : `최대 HP +${5 * n}% → +${5 * (n + 1)}% · 받는 피해 -${3 * n}% → -${3 * (n + 1)}%`,
-      buy() { s[k]++; TOWN.hammer = .5; return `${w ? '무기' : '갑옷'} +${s[k]} 강화 성공!`; } };
+  // 대장간: 지금 낀 장비 5칸을 하나씩 강화해요
+  if (TOWN.tab === 0) return GSLOTS.map(k => {
+    const it = s.eq[k], nm = GSLOT[k].name;
+    if (!it) return { name: nm, empty: true, right: ['비어 있음', '#7f8f88'], desc: `낀 ${nm}이(가) 없어요 — 장비 탭에서 껴요` };
+    const n = it.en || 0, c = enCost(n);
+    return { name: gnm(it), nameCol: RARITY[it.r].col, gear: it, max: n >= EN_MAX, cost: c.gold, ess: c.ess,
+      desc: n >= EN_MAX ? `${enTxt(k, n)} (최대)` : `+${n + 1} → ${enTxt(k, n + 1)}  ·  성공 ${EN_RATE[n]}%${c.ess ? `  ·  정수 ${c.ess}` : ''}`,
+      buy() {
+        TOWN.hammer = .5;
+        if (Math.random() * 100 < EN_RATE[n]) { it.en = n + 1; return `${gnm(it)} 강화 성공!`; }
+        return ['강화 실패… 장비는 그대로예요', '#ff8a7a'];
+      } };
   });
   if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
     const m = jobBase(CH, SK[k], curJob()), lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
@@ -49,7 +56,7 @@ function townItems() {
   const f = DIFFS[TOWN.diff];
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
-    return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 강화 +${D.rec + TOWN.diff * 2}   ·   ${rec}` };
+    return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 무기 강화 +${Math.min(EN_MAX, D.rec + TOWN.diff * 2)}   ·   ${rec}` };
   }), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 function townBuy() {
@@ -62,9 +69,12 @@ function townBuy() {
     TOWN.dg = it.dg; sfx('door'); newGame(); return;
   }
   const s = slot();
+  if (it.empty) { townSay(it.desc, '#ffb05a'); sfx('deny'); return; }
   if (it.max) { townSay('이미 최대예요', '#ffb05a'); sfx('deny'); return; }
   if (s.gold < it.cost) { townSay(`골드가 ${(it.cost - s.gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
-  s.gold -= it.cost; const m = it.buy(); writeSave();
+  if (it.ess && s.ess < it.ess) { townSay(`정수가 ${it.ess - s.ess}개 모자라요 (장비 탭에서 분해하면 얻어요)`, '#ff8a7a'); sfx('deny'); return; }
+  s.gold -= it.cost; if (it.ess) s.ess -= it.ess; const m = it.buy(); writeSave();
+  if (Array.isArray(m)) { townSay(m[0], m[1]); sfx('heavy'); sfx('deny'); return; }   // 강화 실패
   townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
 }
 // 전직 탭: 갈래 고르기 → 체험 → 시험(두 번 눌러 확인) → 이기면 확정
@@ -94,7 +104,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 5 && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
@@ -180,7 +190,7 @@ function drawTown(t) {
     const bx = x + ctx.measureText(`Lv${s.lv}`).width + 8; rr(bx, 37, 90, 8, 4, 'rgba(0,0,0,.55)'); rr(bx, 37, 90 * (full ? 1 : clamp(s.xp / need, 0, 1)), 8, 4, full ? '#ffd84a' : '#8fd8ff');
     ctx.font = `11px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(full ? 'MAX' : `${s.xp}/${need}`, bx + 96, 46); }
   ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
-  const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   강화 무기 +${s.wpn} 갑옷 +${s.arm}`];
+  const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   정수 ${s.ess}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
   const sign = TOWN.tab === GEAR_TAB ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[bIdx(TOWN.tab)];
@@ -204,13 +214,14 @@ function drawTown(t) {
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
   const R = tpRow(items.length);
   items.forEach((it, i) => {
-    const y = TP.itemY + i * (R.h + R.g), on = i === TOWN.idx, poor = !it.go && !it.max && s.gold < it.cost;
+    const y = TP.itemY + i * (R.h + R.g), on = i === TOWN.idx, poor = !it.go && !it.max && (s.gold < it.cost || (it.ess && s.ess < it.ess));
     rr(TP.x, y, TP.w, R.h, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
     if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, R.h - 2); }
     let tx = TP.x + 16;
     if (it.icon) { rr(TP.x + 10, y + 9, 46, 46, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 33, y + 32); ctx.scale(.8, .8); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + 68; }
     if (it.pot) { rr(TP.x + 10, y + 9, 46, 46, 7, '#2a2318'); potionIcon(TP.x + 33, y + 34, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); tx = TP.x + 68; }
-    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
+    if (it.gear) { rr(TP.x + 8, y + 5, R.h - 10, R.h - 10, 6, 'rgba(20,34,30,.95)'); gearIcon(it.gear.s, TP.x + 8 + (R.h - 10) / 2, y + R.h / 2, .6, RARITY[it.gear.r].col, it.gear.ch, it.gear.lv); tx = TP.x + R.h + 6; }
+    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = it.nameCol || '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
     if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + R.a); }
     ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + R.b);
     ctx.textAlign = 'right'; ctx.font = `bold 16px ${FONT}`;
@@ -221,6 +232,7 @@ function drawTown(t) {
     else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + R.a); }
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
+  if (TOWN.tab === 0) { ctx.textAlign = 'left'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa39a'; ctx.fillText('강화는 그 장비에 붙어 다녀요 · +5부터는 실패할 수 있어요', TP.x + 6, 414); }
   const cur = items[TOWN.idx];
   if (TOWN.tab === 1 && cur && cur.up) {
     const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2;
@@ -274,12 +286,12 @@ function gearUse() {
   if (!it) { sfx('deny'); return; }
   if (i < 5) {
     if (sl.bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요', '#ff8a7a'); sfx('deny'); return; }
-    delete sl.eq[it.s]; sl.bag.push(it); TOWN.gc = 5 + sl.bag.length - 1; townSay(`${it.n}을(를) 벗었어요`); sfx('coin');
+    delete sl.eq[it.s]; sl.bag.push(it); TOWN.gc = 5 + sl.bag.length - 1; townSay(`${gnm(it)}을(를) 벗었어요`); sfx('coin');
   } else {
     const old = sl.eq[it.s]; sl.eq[it.s] = it; sl.bag.splice(i - 5, 1);
     if (old) sl.bag.splice(i - 5, 0, old);
     else TOWN.gc = Math.min(TOWN.gc, 5 + Math.max(0, sl.bag.length - 1));
-    townSay(`${RARITY[it.r].name} ${it.n} 장착!`, RARITY[it.r].col); TOWN.cheer = .9; sfx('heavy');
+    townSay(`${RARITY[it.r].name} ${gnm(it)} 장착!`, RARITY[it.r].col); TOWN.cheer = .9; sfx('heavy');
   }
   writeSave();
 }
@@ -290,7 +302,7 @@ function gearSell() {
   if (!it || i < 5) { townSay(it ? '낀 장비는 분해할 수 없어요' : '고른 장비가 없어요', '#ff8a7a'); sfx('deny'); return; }
   if (it.lk) { townSay('잠긴 장비예요', '#ff8a7a'); sfx('deny'); return; }
   const v = dismantleOf(it); sl.gold += v.gold; sl.ess += v.ess; sl.bag.splice(i - 5, 1); TOWN.gc = sl.bag.length ? Math.min(i, 5 + sl.bag.length - 1) : 0;
-  writeSave(); townSay(`${it.n} 분해 — ${v.gold} G · 정수 ${v.ess}`, '#9fe8ff'); sfx('heavy');
+  writeSave(); townSay(`${gnm(it)} 분해 — ${v.gold} G · 정수 ${v.ess}`, '#9fe8ff'); sfx('heavy');
 }
 // 일괄 분해: 잠기지 않은 일반 · 희귀 전부. 실수하지 않게 2초 안에 한 번 더 눌러야 해요
 function gearBulk() {
@@ -341,7 +353,7 @@ function drawRefine(t) {
   const R = TOWN.rf, it = gAt(R.c), sl = slot(), c = rerollCost(it), Rc = RARITY[it.r];
   rr(RFL.x, RFL.y, RFL.w, 300, 10, '#0a0614'); ctx.strokeStyle = '#c9a0ff'; ctx.lineWidth = 2; ctx.strokeRect(RFL.x + 1, RFL.y + 1, RFL.w - 2, 298);
   ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e6d4ff'; ctx.fillText('재련', RFL.x + 16, RFL.y + 30);
-  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = Rc.col; ctx.fillText(it.n, RFL.x + 70, RFL.y + 30);
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = Rc.col; ctx.fillText(gnm(it), RFL.x + 70, RFL.y + 30);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3';
   ctx.fillText(R.st === 'pick' ? (it.rk !== undefined ? '이 장비는 이미 고친 줄만 다시 고칠 수 있어요' : '바꿀 옵션 한 줄을 고르세요 (한 번 고르면 그 줄만 계속 고칠 수 있어요)') : '새 옵션 둘 중 하나를 고르거나, 원래 것을 그대로 둬요', RFL.x + 16, RFL.y + 54);
   const poor = sl.ess < c.ess || sl.gold < c.gold;
@@ -401,14 +413,14 @@ function gearCard(g, x, y, w, h, title, cmp) {
   ctx.strokeStyle = R.col; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   if (h < 80) {   // 짧은 카드: 이름 한 줄 + 능력치 한 줄
     rr(x + 10, y + 24, 28, 28, 6, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 24, y + 38, .55, R.col, g.ch, g.lv);
-    ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 46, y + 36);
-    const nw = ctx.measureText(g.n).width; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3';
+    ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(gnm(g), x + 46, y + 36);
+    const nw = ctx.measureText(gnm(g)).width; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3';
     ctx.fillText(`${R.name} · Lv${g.lv}${g.u ? ' · ★' + UNIQ[g.u].name : ''}${g.set ? ' · ◆' + SETS[g.set].name : ''}`, x + 54 + nw, y + 36);
     const tx = gearLines(g).join('  ·  '); let fs = 12; do { ctx.font = `${fs}px ${FONT}`; } while (ctx.measureText(tx).width > w - 56 && --fs > 9);
     ctx.fillStyle = '#e8efe9'; ctx.fillText(tx, x + 46, y + 52); return;
   }
   rr(x + 10, y + 26, 42, 42, 8, 'rgba(20,34,30,.95)'); gearIcon(g.s, x + 31, y + 47, .8, R.col, g.ch, g.lv);
-  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(g.n, x + 62, y + 44);
+  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.col; ctx.fillText(gnm(g), x + 62, y + 44);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(`${R.name} · ${GSLOT[g.s].name} · Lv${g.lv} (${TIER_NAME[tierOf(g.lv)]})${g.lk ? ' · 잠김' : ''}`, x + 62, y + 62);
   const L = gearLines(g), nL = L.length;
   L.forEach((ln, i) => {

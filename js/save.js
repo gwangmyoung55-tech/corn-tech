@@ -21,6 +21,8 @@ function cleanSlot(o, cls) {
   for (const D of DUNGEONS) { dg[D.id] = {}; for (const f of DIFFS) { const q = (c.dg && c.dg[D.id] && c.dg[D.id][f.id]) || {}; dg[D.id][f.id] = { c: int(q.c, 0, 1e6), best: RANKS.includes(q.best) ? q.best : '' }; } }
   if (!o || !o.dg) { if (c.clears || c.best) dg.forest.n = { c: c.clears, best: c.best }; }
   c.dg = dg;
+  // 예전 대장간(무기 · 갑옷 전체 강화)에 쓴 골드는 돌려줘요 — 이제는 낀 장비 하나하나를 강화해요
+  if (c.wpn > 0 || c.arm > 0) { let g = 0; for (const k of ['wpn', 'arm']) for (let i = 0; i < c[k]; i++) g += gearCost(i, k); c.gold += g; c.refund = (c.refund || 0) + g; c.wpn = c.arm = 0; }
   // 장비: 낀 것 5칸 + 가방 24칸
   const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
   c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
@@ -57,8 +59,9 @@ const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .4
 // 캐릭터 레벨: 오를 때마다 공격력 +1% · 최대 HP +1.5%
 const xpNeed = lv => Math.round(100 * Math.pow(lv, 1.25) / 10) * 10;   // Lv → Lv+1
 const lvAtk = (lv = slot().lv) => 1 + .01 * (lv - 1), lvHp = (lv = slot().lv) => 1 + .015 * (lv - 1);
-const atkMul = () => (1 + .08 * slot().wpn) * (1 + GS().atk / 100) * lvAtk();
-const hpMul = () => (1 + .05 * slot().arm) * (1 + GS().hp / 100) * lvHp(), defMul = () => (1 - .03 * slot().arm) * (1 - GS().def / 100);
+// 대장간 강화(낀 장비마다 · ENS) × 장비 능력치 × 레벨
+const atkMul = () => (1 + ENS().atk / 100) * (1 + GS().atk / 100) * lvAtk();
+const hpMul = () => (1 + ENS().hp / 100) * (1 + GS().hp / 100) * lvHp(), defMul = () => (1 - ENS().red / 100) * (1 - GS().def / 100);
 const skDmg = k => 1 + .15 * (slot().sk[k] - 1), skCd = k => 1 - .06 * (slot().sk[k] - 1);
 const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다
