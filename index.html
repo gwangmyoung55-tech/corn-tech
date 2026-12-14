@@ -26,6 +26,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .ui button{min-height:34px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.28);background:rgba(3,10,8,.6);color:#f0e6d2;font:700 13px Galmuri11,sans-serif;cursor:pointer}
 .ui button:hover{background:rgba(30,58,48,.85)}
 .ui button:focus-visible{outline:2px solid #ff9a3c;outline-offset:2px}
+/* 새 캐릭터 이름 칸: 캔버스 위 (x 330~630, y 404~448 / 960×540) */
+#nameIn{display:none;position:absolute;left:34.375%;top:74.8%;width:31.25%;height:8.15%;padding:0 .6em;border:2px solid #ff9a3c;border-radius:8px;background:rgba(3,10,8,.9);color:#fff1dc;font:700 2.2vh Galmuri11,sans-serif;outline:none}
+#nameIn:focus{border-color:#fff3b0;box-shadow:0 0 0 3px rgba(255,154,60,.35)}
 @media (max-width:700px){.ui{right:auto;left:1.4%;top:auto;bottom:16%}}
 
 /* 모바일 터치 조작 (js/touch.js) */
@@ -63,7 +66,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
   <div class="ui">
     <button id="fs" type="button">전체 화면</button>
     <button id="snd" type="button" aria-pressed="true">소리 켜짐</button>
+    <button id="optb" type="button">설정</button>
   </div>
+  <input id="nameIn" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름 (8글자까지)" aria-label="새 캐릭터 이름">
 </div></div>
 
 <script src="js/config.js"></script>
@@ -72,10 +77,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/gear.js"></script>
 <script src="js/save.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/opt.js"></script>
+<script src="js/music.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/pxfx.js"></script>
 <script src="js/town.js"></script>
+<script src="js/select.js"></script>
 <script src="js/main.js"></script>
 <script src="js/touch.js"></script>
 </body>

@@ -90,7 +90,7 @@ function townInput(dt) {
   if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
   if (pressed.has('down')) TOWN.idx = (TOWN.idx + 1) % n;
   if (pressed.has('atk') || pressed.has('start')) townBuy();
-  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) scene = 'title';
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) goSelect();
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
@@ -100,7 +100,7 @@ function townClick(lx, ly) {
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   const items = townItems();
   const R = tpRow(items.length); for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (R.h + R.g); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + R.h) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
-  if (ly > 500 && lx < 220) scene = 'title';
+  if (ly > 500 && lx < 220) goSelect();
 }
 // 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
 const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(bgImg);
@@ -173,7 +173,7 @@ function drawTownHero(t, tab) {
 function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
-  ctx.textAlign = 'left'; bigText(`${CH.name}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(CH.name).width;
+  ctx.textAlign = 'left'; bigText(`${heroName()}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(heroName()).width;
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), 36 + nw, 46);
   { const jw = ctx.measureText(jobName()).width, x = 48 + nw + jw, full = s.lv >= LV_MAX, need = xpNeed(s.lv);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`Lv${s.lv}`, x, 46);
@@ -255,7 +255,7 @@ function drawTown(t) {
     bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
-  const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기';
+  const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기   ·   O 설정';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2, 514); ctx.fillText(help, W / 2, 514);
 }
 
@@ -372,7 +372,7 @@ function gearInput() {
   else if (pressed.has('S')) gearSell();
   else if (pressed.has('D')) rfOpen();
   else if (pressed.has('F')) gearBulk();
-  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) scene = 'title';
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) goSelect();
 }
 function gearClick(lx, ly) {
   if (TOWN.rf) { rfClick(lx, ly); return true; }

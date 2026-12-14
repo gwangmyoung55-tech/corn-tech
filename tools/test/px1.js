@@ -5,7 +5,7 @@ const OUT = '/tmp/db-test/shots/';
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(800); await pg.focus('#game');
+  await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await pg.waitForTimeout(800); await pg.focus('#game');
   const k = pg.keyboard, W = ms => pg.waitForTimeout(ms), ev = f => pg.evaluate(f);
   await k.press('Enter'); await W(300); await ev(() => { TOWN.tab = 3; TOWN.idx = 0; }); await k.press('Enter'); await W(800);
   await ev(() => { const G = __d.G; G.waveBanner = 0; G.enemies.forEach(e => { e.hp = 1e5; e.atkCd = 99; e.x += 300; }); for (let r = 0; r < 5; r++) G.items.push({ k: 'gear', g: makeGear(2 + r, r, 'aren'), x: G.p.x + 120 + r * 85, y: G.p.y + (r % 2) * 24, z: 0, vx: 0, vz: 0, t: 1 }); });

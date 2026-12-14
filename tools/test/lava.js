@@ -6,7 +6,7 @@ const OUT = '/tmp/db-test/lava/'; fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
-  await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(800); await pg.focus('#game');
+  await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await pg.waitForTimeout(800); await pg.focus('#game');
   const k = pg.keyboard, W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
   await k.press('Enter'); await W(300);
   const dg = await ev(() => DUNGEONS.findIndex(D => D.id === 'lava'));

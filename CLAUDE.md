@@ -23,6 +23,8 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/render.js` | 그리기 (주인공은 `jobFrame(heroFrame(...))`) |
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
 | `js/town.js` | 마을 · 상점 · 수련장 |
+| `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
+| `js/opt.js` · `js/music.js` | 설정 메뉴(`OPT`, `db_opt`) · 배경음악(`SONGS`, `sceneSong()`) |
 | `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
 | `docs/` | Gemini 그림 요청서 PDF |
 | `art/ref/` | 그림 요청 때 첨부하는 참고 시트 |
@@ -46,6 +48,8 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 
 ## 테스트 (`tools/test/`, 출력은 /tmp/db-test/)
 `node tools/test/<이름>.js` — 모두 마지막 줄이 `ERRORS []` / `ERR []`면 통과.
+- `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
+- 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
 - `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
 - `jobar.js <캐릭터> ,<갈래>,<갈래>` → 스킬별 피해 · 순환 측정 (밸런스 확인)
@@ -66,5 +70,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 9-1 용암 심연: 용암 웅덩이(`lava`) · 화상(`burn`, `burnP`) · 용암 분출(`vent`, 영역 `erupt`) · 적 5종 + 화염 군주(`PHASES.flamelord`: 불기둥 행진 · 용암 해일). 테스트 `node tools/test/lava.js`.
   9-3에서 그림을 넣었어요: `img/e_<적>.png` · `img/bg_lava_*.png` · `efx.png` 아래 줄(`e_magma` · `e_erupt` · `e_firemagic` · `e_lavawave`). 스크립트 `tools/art/build93.py <그림 폴더> <저장소>` (scipy 필요: `pip install scipy`). 다시 돌릴 땐 efx.png · sheets.js를 커밋된 9-2 상태에서 시작해도 되고, 스크립트가 예전 효과 줄을 지우고 다시 붙여요.
 - 9-2 그림 요청서: `docs/던전브레이커_9-2_용암심연_그림_요청서.pdf` (13장: 배경 3 · 적 5 · 보스 1 · 효과 4 — fx_enemy_magma · erupt · firemagic · lavawave). 만든 스크립트 `tools/art/req92.py`, 배경 참고 `art/ref/참고_용암심연_화면.png`.
-- 다음 할 일 후보: **배경음악**, **설정 메뉴**, **10단계(새 콘텐츠)**. 사용자에게 고르게 해요.
+- 9-4: **캐릭터 칸(6칸) · 만들기 · 지우기**(`js/select.js`, 저장 `db_save_v2`, 예전 v1은 자동으로 옮김), **설정 메뉴**(`js/opt.js`, O 키 · "설정" 버튼), **배경음악**(`js/music.js`, 곡 8개: select · town · forest · mine · fort · ice · lava · boss, 씨앗으로 만드는 16마디 칩튠). 효과음은 `SFXG`, 음악은 `MUSG` 볼륨을 거쳐요.
+- 다음 할 일 후보: **10단계(새 콘텐츠)**, 캐릭터 칸 그림 꾸미기. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

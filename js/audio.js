@@ -1,13 +1,13 @@
 // 던전 브레이커 — 소리 (Web Audio 합성) · 입력
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 소리 (Web Audio로 직접 합성) ───────── */
-let AC = null, soundOn = true, NB = null;
+let AC = null, soundOn = true, NB = null, SFXG = null, MUSG = null;   // SFXG 효과음 · MUSG 배경음악 볼륨 (설정 메뉴)
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { AC = null; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SFXG = AC.createGain(); MUSG = AC.createGain(); SFXG.connect(AC.destination); MUSG.connect(AC.destination); applyVol(); } catch (e) { AC = null; }
 }
-function noise(dur, f, type, g) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(), t = AC.currentTime; s.buffer = NB; fl.type = type; fl.frequency.value = f; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(AC.destination); s.start(t); s.stop(t + dur); }
-function tone(f0, f1, dur, type, g, delay) { const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (delay || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + dur); }
+function noise(dur, f, type, g) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(), t = AC.currentTime; s.buffer = NB; fl.type = type; fl.frequency.value = f; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(SFXG); s.start(t); s.stop(t + dur); }
+function tone(f0, f1, dur, type, g, delay) { const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (delay || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gn); gn.connect(SFXG); o.start(t); o.stop(t + dur); }
 function sfx(k) {
   if (!AC || !soundOn) return;
   try {
@@ -36,10 +36,12 @@ function sfx(k) {
 
 /* ───────── 입력 ───────── */
 const keys = new Set(), pressed = new Set();
-const MAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'atk', KeyX: 'jump', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', Space: 'dodge', KeyR: 'restart', Enter: 'start', KeyT: 'slow', KeyP: 'pause', Escape: 'pause', KeyC: 'char', KeyQ: 'Q', KeyW: 'W', KeyV: 'awk' };
+const MAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'atk', KeyX: 'jump', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', Space: 'dodge', KeyR: 'restart', Enter: 'start', KeyT: 'slow', KeyO: 'opt', Delete: 'del', Backspace: 'del', KeyP: 'pause', Escape: 'pause', KeyC: 'char', KeyQ: 'Q', KeyW: 'W', KeyV: 'awk' };
 let slowMo = false;
 let lastTap = { k: '', t: 0 }, runReq = 0;
 addEventListener('keydown', e => {
+  // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업)만 게임에 넘겨요
+  if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
   const k = MAP[e.code]; if (!k) return; e.preventDefault();
   if (!keys.has(k)) {
     pressed.add(k);
@@ -47,7 +49,7 @@ addEventListener('keydown', e => {
   }
   keys.add(k); audioInit();
 });
-addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { keys.delete(k); e.preventDefault(); } });
+addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { keys.delete(k); if (!(e.target && e.target.tagName === 'INPUT')) e.preventDefault(); } });
 let hasFocus = document.hasFocus();
 addEventListener('blur', () => { keys.clear(); hasFocus = false; });
 addEventListener('focus', () => { hasFocus = true; });

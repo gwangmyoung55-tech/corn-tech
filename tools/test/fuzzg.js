@@ -13,7 +13,7 @@ const SECS = +process.argv[2] || 60, DG = +process.argv[3] || 0;
   const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyZ', 'KeyX', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'Space', 'KeyV', 'KeyV'];
   const issues = new Map(); const note = (s) => issues.set(s, (issues.get(s) || 0) + 1);
   for (let c = 0; c < 3; c++) {
-    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.evaluate(() => { try { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); } catch (e) {} });
     if (c > 0) { await k.press('KeyP'); await pg.waitForTimeout(80); await k.press('KeyC'); await pg.waitForTimeout(200); }
     for (let i = 0; i < c; i++) { await k.press('ArrowRight'); await pg.waitForTimeout(60); }
     await k.press('Enter'); await pg.waitForTimeout(300); await pg.evaluate(c => { const sl = slot(); const st = SET_KEYS[c]; GSLOTS.forEach((s, i) => { const g = makeGear(8, i < 4 ? 4 : 3, CH.id, s); if (i < 4) g.set = st; sl.eq[s] = g; }); for (const u of UNIQ_KEYS) if (!sl.eq.acc.u2) {} }, c); await pg.mouse.click(752, 95); await pg.waitForTimeout(100); await k.press('Enter'); await pg.waitForTimeout(400);

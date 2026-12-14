@@ -493,7 +493,7 @@ JOBS.serin[0].skills = [['A', '속박 화살', '꿰뚫으며 맞은 적을 모�
 JOBS.serin[1].skills = [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발 (최대 3개)'], ['S', '구르기 연사', '뒤로 구르며 볼트 두 번 · 한 번에 2발'], ['D', '급속 장전', '바로 장전 + 강화 볼트 8발 (꿰뚫고 터짐)'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']];
 let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
 const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
-const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || (SAVE.chars[CH.id] || {}).job)) || '';
+const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || ((SAVE.slots && SAVE.slots[SAVE.cur]) || {}).job)) || '';
 const myJob = () => CH ? jobOf(CH.id, curJob()) : null;
 const jobName = () => { const b = myJob(); return b ? b.name : CH.job; };
 const jobColor = () => { const b = myJob(); return b ? b.color : CH.color; };

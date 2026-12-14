@@ -956,7 +956,7 @@ function drawHUD(t) {
   orb(W - 52, 503, 26, clamp(p.mp / CFG.player.mp, 0, 1), ['#62b6ff', '#1d4f9a'], 'MP', p.mp);
   const sl = slot(), lvT = `Lv${sl.lv}`;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = G.lvPop > 0 && Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a'; ctx.fillText(lvT, 92, 498); const lw = ctx.measureText(lvT).width + 6;
-  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(CH.name, 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; const jx = 92 + lw + ctx.measureText(CH.name).width * 1.4 + 6; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), jx, 498); const goldX = Math.max(196, jx + ctx.measureText(jobName()).width + 10);
+  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(heroName(), 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; const jx = 92 + lw + ctx.measureText(heroName()).width * 1.4 + 6; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), jx, 498); const goldX = Math.max(196, jx + ctx.measureText(jobName()).width + 10);
   { // 경험치 줄 (각성 게이지 아래)
     const k = sl.lv >= LV_MAX ? 1 : clamp(sl.xp / xpNeed(sl.lv), 0, 1);
     rr(92, 523, 170, 4, 2, '#0e1614'); if (k > 0) rr(92, 523, 170 * k, 4, 2, sl.lv >= LV_MAX ? '#ffd84a' : '#8fd8ff');
@@ -1083,42 +1083,13 @@ function drawKeys(y0) {
     ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(v, x + kw + 8, y);
   });
 }
-/* 캐릭터 고르기 화면 */
-const CARD = { w: 210, h: 236, y: 142, gap: 24 };
-const cardX = i => W / 2 + (i - 1) * (CARD.w + CARD.gap) - CARD.w / 2;
-function drawTitle(t) {
-  panel(.55); ctx.textAlign = 'center';
-  bigText('던전 브레이커', W / 2, 86, 58, '#fff1dc', '#7a2e10');
-  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('고블린 숲 · 방 5개 + 보스방 · 캐릭터를 고르세요', W / 2, 120);
-  ORDER.forEach((id, i) => {
-    const c = CHARS[id], on = i === sel, x = cardX(i), y = CARD.y;
-    rr(x, y, CARD.w, CARD.h, 12, on ? 'rgba(20,44,38,.92)' : 'rgba(6,16,13,.78)');
-    ctx.strokeStyle = on ? c.color : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 3 : 1.5;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 1, y + 1, CARD.w - 2, CARD.h - 2, 12) : ctx.rect(x + 1, y + 1, CARD.w - 2, CARD.h - 2); ctx.stroke();
-    ell(x + CARD.w / 2, y + 168, 46, 9, 'rgba(0,0,0,.4)');
-    if (imgReady(id)) {
-      const rows = SHEETS[id], fi = on ? Math.floor(t * 8) % rows.idle.length : 0, [sx, sy, w, h, ax, ay] = rows.idle[fi], s = 2.1;
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = on ? 1 : .55;
-      ctx.drawImage(IMGS[id], sx, sy, w, h, x + CARD.w / 2 - ax * s, y + 168 - ay * s, w * s, h * s); ctx.restore();
-    }
-    ctx.textAlign = 'center'; ctx.font = `bold 22px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#9fb3aa'; ctx.fillText(c.name, x + CARD.w / 2, y + 202);
-    ctx.font = `bold 14px ${FONT}`; { const sv = SAVE.chars[c.id] || {}, jb = jobOf(c.id, sv.job); ctx.fillStyle = on ? (jb ? jb.color : c.color) : '#6f8580'; ctx.fillText(`Lv${sv.lv || 1} ${jb ? jb.name : c.job}`, x + CARD.w / 2, y + 224); }
-  });
-  const c = CHARS[ORDER[sel]];
-  ctx.textAlign = 'center'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(c.desc, W / 2, 408);
-  ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffd98a';
-  { const jv = (SAVE.chars[c.id] || {}).job, jb = jobOf(c.id, jv); ctx.fillText(['A', 'S', 'D', 'F'].map(k => `${k} ${jb && jb.moves ? jobBase(c, c.keys[k], jv).name : c.moves[c.keys[k]].name}`).join('   ·   '), W / 2, 432); }
-  ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText('← → 로 고르고 Enter 또는 클릭으로 시작', W / 2, 474, 20, '#ffb05a'); ctx.globalAlpha = 1;
-  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
-  ctx.fillText('방향키 이동 · Z 공격 · X 점프 · Space 백스텝 · A S D F 스킬 · P 일시정지', W / 2, 506);
-}
 function drawEnd(t) {
   const a = clamp(G.endT / .6, 0, 1); ctx.save(); ctx.globalAlpha = a; panel(.62); ctx.textAlign = 'center';
   if (G.mode === 'clear' && G.result.job) {
     const b = G.result.job, s = 1 + Math.max(0, .7 - G.endT) * 1.2;
     bigText('전직 완료!', W / 2, 120, 46, '#fff1dc');
     ctx.save(); ctx.translate(W / 2, 214); ctx.scale(s, s); bigText(b.name, 0, 0, 76, b.color, '#1a0a2a'); ctx.restore();
-    ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${CH.name} — ${b.desc}`, W / 2, 272);
+    ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${heroName()} — ${b.desc}`, W / 2, 272);
     ctx.fillStyle = b.color; ctx.fillText(`패시브 「${b.passive.n}」 ${b.passive.d}`, W / 2, 304);
     ctx.font = `15px ${FONT}`; ctx.fillStyle = '#cfe0d8';
     b.skills.forEach(([k, n, d], i) => ctx.fillText(`${k}  ${n} — ${d}`, W / 2, 338 + i * 22));
@@ -1128,7 +1099,7 @@ function drawEnd(t) {
     const s = 1 + Math.max(0, .6 - G.endT) * 1.5; ctx.save(); ctx.translate(W / 2, 236); ctx.scale(s, s); bigText(r.rank, 0, 0, 110, rc, '#2a0e04'); ctx.restore();
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9';
     const tm = `${Math.floor(r.t / 60)}분 ${Math.floor(r.t % 60)}초`;
-    ctx.fillText(`${CH.name} · ${jobName()}`, W / 2, 282);
+    ctx.fillText(`${heroName()} · ${jobName()}`, W / 2, 282);
     ctx.fillText(`클리어 시간  ${tm}`, W / 2, 310); ctx.fillText(`최대 콤보  ${r.mc}`, W / 2, 338); ctx.fillText(`맞은 횟수  ${r.h}`, W / 2, 366); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 394);
     ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 422);
     const news = [r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);

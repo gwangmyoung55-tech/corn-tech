@@ -1,0 +1,157 @@
+// 던전 브레이커 — 캐릭터 고르기 · 새 캐릭터 만들기 · 지우기
+// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
+/* SEL.mode: 'list' 칸 고르기 · 'create' 만들기 · 'del' 지우기 확인 */
+const SEL = { mode: 'list', cls: 0, msg: '', msgT: 0, msgC: '#ffb0a0', delYes: false };
+const nameIn = document.getElementById('nameIn');
+const SCARD = { w: 136, h: 244, y: 118, gap: 12 };
+const scardX = i => (W - (SLOT_MAX * SCARD.w + (SLOT_MAX - 1) * SCARD.gap)) / 2 + i * (SCARD.w + SCARD.gap);
+const CCARD = { w: 260, h: 244, y: 112, gap: 18 };
+const ccardX = i => W / 2 + (i - 1) * (CCARD.w + CCARD.gap) - CCARD.w / 2;
+// 버튼: [x, y, w, h, 글자, 할 일]
+const listBtns = () => {
+  const s = SAVE.slots[sel], b = [];
+  if (s) { b.push([W / 2 - 230, 462, 140, 40, '시작하기', () => enterSlot(sel)]); b.push([W / 2 - 70, 462, 140, 40, '지우기', () => askDel()]); }
+  else b.push([W / 2 - 150, 462, 220, 40, '새 캐릭터 만들기', () => openCreate()]);
+  b.push([W / 2 + 90, 462, 140, 40, '설정', () => openOpt()]);
+  return b;
+};
+const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()]];
+const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
+function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
+function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); hideName(); }
+function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); goTown(); }
+function openCreate() {
+  if (SAVE.slots.length >= SLOT_MAX) { selSay(`캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요. 하나를 지우고 만들어요`); sfx('deny'); return; }
+  SEL.mode = 'create'; SEL.cls = 0; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');
+}
+function closeCreate() { SEL.mode = 'list'; hideName(); sfx('coin'); }
+function doCreate() {
+  const err = makeSlot(nameIn.value, ORDER[SEL.cls]);
+  if (err) { selSay(err); sfx('deny'); showName(); return; }
+  hideName(); sel = SAVE.cur; SEL.mode = 'list'; selSay(`${slot().name} 캐릭터를 만들었어요!`, '#9fffe0'); sfx('open');
+}
+function askDel() { if (!SAVE.slots[sel]) return; SEL.mode = 'del'; SEL.delYes = false; sfx('deny'); }
+function doDel() { const n = SAVE.slots[sel] && SAVE.slots[sel].name; deleteSlot(sel); SEL.mode = 'list'; selSay(`${n} 캐릭터를 지웠어요`, '#ffd8a0'); sfx('thud'); }
+function showName() { nameIn.style.fontSize = Math.max(12, cv.clientHeight * .034) + 'px'; nameIn.style.display = 'block'; setTimeout(() => { try { nameIn.focus(); } catch (e) {} }, 0); }
+function hideName() { nameIn.style.display = 'none'; nameIn.blur(); }
+nameIn.addEventListener('input', () => { const v = nameIn.value; if ([...v].length > NAME_MAX) nameIn.value = [...v].slice(0, NAME_MAX).join(''); });
+/* ───────── 키보드 ───────── */
+function selectInput(dt) {
+  SEL.msgT = Math.max(0, SEL.msgT - dt);
+  if (OPT_OPEN) return;
+  const n = SLOT_MAX;
+  if (SEL.mode === 'list') {
+    if (pressed.has('left')) { sel = (sel + n - 1) % n; sfx('coin'); }
+    if (pressed.has('right')) { sel = (sel + 1) % n; sfx('coin'); }
+    if (pressed.has('start') || pressed.has('atk')) SAVE.slots[sel] ? enterSlot(sel) : openCreate();
+    else if (pressed.has('del')) askDel();
+    else if (pressed.has('opt')) openOpt();
+  } else if (SEL.mode === 'create') {
+    if (pressed.has('left') || pressed.has('up')) { SEL.cls = (SEL.cls + 2) % 3; sfx('coin'); }
+    if (pressed.has('right') || pressed.has('down')) { SEL.cls = (SEL.cls + 1) % 3; sfx('coin'); }
+    if (pressed.has('start')) doCreate();
+    else if (pressed.has('pause') || pressed.has('jump')) closeCreate();
+  } else if (SEL.mode === 'del') {
+    if (pressed.has('left') || pressed.has('right')) { SEL.delYes = !SEL.delYes; sfx('coin'); }
+    if (pressed.has('start') || pressed.has('atk')) SEL.delYes ? doDel() : (SEL.mode = 'list');
+    else if (pressed.has('pause') || pressed.has('jump')) SEL.mode = 'list';
+  }
+}
+/* ───────── 마우스 · 터치 ───────── */
+const inBox = (lx, ly, x, y, w, h) => lx >= x && lx <= x + w && ly >= y && ly <= y + h;
+function selectClick(lx, ly) {
+  const hitBtn = L => { for (const b of L) if (inBox(lx, ly, b[0], b[1], b[2], b[3])) { b[5](); return true; } return false; };
+  if (SEL.mode === 'del') { hitBtn(delBtns()); return; }
+  if (SEL.mode === 'create') {
+    if (hitBtn(createBtns())) return;
+    for (let i = 0; i < 3; i++) if (inBox(lx, ly, ccardX(i), CCARD.y, CCARD.w, CCARD.h)) { if (SEL.cls !== i) sfx('coin'); SEL.cls = i; }
+    showName(); return;
+  }
+  if (hitBtn(listBtns())) return;
+  for (let i = 0; i < SLOT_MAX; i++) if (inBox(lx, ly, scardX(i), SCARD.y, SCARD.w, SCARD.h)) {
+    if (i !== sel) { sel = i; sfx('coin'); } else SAVE.slots[i] ? enterSlot(i) : openCreate();
+  }
+}
+/* ───────── 그리기 ───────── */
+function drawBtns(L, focus) {
+  L.forEach((b, i) => {
+    const on = focus === i; rr(b[0], b[1], b[2], b[3], 9, on ? 'rgba(255,154,60,.92)' : 'rgba(20,44,38,.92)');
+    ctx.strokeStyle = on ? '#fff3b0' : 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5; ctx.strokeRect(b[0] + .5, b[1] + .5, b[2] - 1, b[3] - 1);
+    ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : '#fff1dc'; ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 + 6);
+  });
+}
+function drawHeroIdle(id, cx, by, s, on, t) {
+  if (!imgReady(id)) return;
+  const rows = SHEETS[id], fi = on ? Math.floor(t * 8) % rows.idle.length : 0, [sx, sy, w, h, ax, ay] = rows.idle[fi];
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = on ? 1 : .6;
+  ctx.drawImage(IMGS[id], sx, sy, w, h, cx - ax * s, by - ay * s, w * s, h * s); ctx.restore();
+}
+const clsJob = s => { const jb = jobOf(s.cls, s.job); return jb ? jb : { name: CHARS[s.cls].job, color: CHARS[s.cls].color }; };
+function bestDungeon(s) { let b = ''; for (const D of DUNGEONS) if (DIFFS.some(f => s.dg[D.id][f.id].c > 0)) b = D.name; return b; }
+function drawTitle(t) {
+  panel(.58); ctx.textAlign = 'center';
+  bigText('던전 브레이커', W / 2, 80, 42, '#fff1dc', '#7a2e10');
+  if (SEL.mode === 'create') drawCreate(t); else drawList(t);
+  if (SEL.msgT > 0) { ctx.globalAlpha = Math.min(1, SEL.msgT * 2); ctx.textAlign = 'center'; bigText(SEL.msg, W / 2, SEL.mode === 'create' ? 486 : 448, 17, SEL.msgC); ctx.globalAlpha = 1; }
+  if (SEL.mode === 'del') drawDel();
+}
+function drawList(t) {
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(SAVE.slots.length ? '키울 캐릭터를 고르세요' : '처음이네요! 빈 칸을 골라 첫 캐릭터를 만들어요', W / 2, 105);
+  for (let i = 0; i < SLOT_MAX; i++) {
+    const s = SAVE.slots[i], on = i === sel, x = scardX(i), y = SCARD.y, cx = x + SCARD.w / 2;
+    rr(x, y, SCARD.w, SCARD.h, 12, on ? 'rgba(20,44,38,.94)' : 'rgba(6,16,13,.8)');
+    const jb = s ? clsJob(s) : null;
+    ctx.strokeStyle = on ? (jb ? jb.color : '#ffb05a') : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 3 : 1.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 1, y + 1, SCARD.w - 2, SCARD.h - 2, 12) : ctx.rect(x + 1, y + 1, SCARD.w - 2, SCARD.h - 2); ctx.stroke();
+    ctx.textAlign = 'center';
+    if (!s) {
+      ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .45; bigText('+', cx, y + 120, 54, '#ffb05a'); ctx.globalAlpha = 1;
+      ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#ffe9c4' : '#6f8580'; ctx.fillText('새 캐릭터', cx, y + 160); continue;
+    }
+    ell(cx, y + 158, 38, 8, 'rgba(0,0,0,.4)'); drawHeroIdle(s.cls, cx, y + 158, 1.75, on, t);
+    ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#9fb3aa'; ctx.fillText(s.name, cx, y + 190);
+    ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = on ? jb.color : '#6f8580'; ctx.fillText(`Lv${s.lv} ${jb.name}`, cx, y + 212);
+    ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#ffd84a' : '#5f7570'; ctx.fillText(`${s.gold.toLocaleString()} G`, cx, y + 233);
+  }
+  const s = SAVE.slots[sel]; ctx.textAlign = 'center';
+  if (s) {
+    const c = CHARS[s.cls], bd = bestDungeon(s);
+    ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${c.job} · ${c.desc}`, W / 2, 394);
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffd98a';
+    ctx.fillText(`무기 +${s.wpn} · 갑옷 +${s.arm} · 가장 깊이 간 던전: ${bd || '아직 없음'}`, W / 2, 416);
+  } else { ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText('빈 칸이에요 — Enter를 누르면 새 캐릭터를 만들어요', W / 2, 400); }
+  drawBtns(listBtns(), -1);
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
+  ctx.fillText('← → 고르기 · Enter 시작/만들기 · Delete 지우기 · O 설정', W / 2, 526);
+}
+function drawCreate(t) {
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('새 캐릭터 만들기 — 직업을 고르고 이름을 지어 주세요', W / 2, 100);
+  ORDER.forEach((id, i) => {
+    const c = CHARS[id], on = i === SEL.cls, x = ccardX(i), y = CCARD.y, cx = x + CCARD.w / 2;
+    rr(x, y, CCARD.w, CCARD.h, 12, on ? 'rgba(20,44,38,.94)' : 'rgba(6,16,13,.8)');
+    ctx.strokeStyle = on ? c.color : 'rgba(255,255,255,.16)'; ctx.lineWidth = on ? 3 : 1.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 1, y + 1, CCARD.w - 2, CCARD.h - 2, 12) : ctx.rect(x + 1, y + 1, CCARD.w - 2, CCARD.h - 2); ctx.stroke();
+    ell(cx, y + 156, 44, 9, 'rgba(0,0,0,.4)'); drawHeroIdle(id, cx, y + 156, 2, on, t);
+    ctx.textAlign = 'center'; bigText(c.job, cx, y + 192, 24, on ? '#fff1dc' : '#9fb3aa');
+    ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#cfe0d8' : '#6f8580';
+    const dl = c.desc.split(' · '); ctx.fillText(dl[0], cx, y + 214); if (dl[1]) ctx.fillText(dl.slice(1).join(' · '), cx, y + 230);
+  });
+  const c = CHARS[ORDER[SEL.cls]], jobs = JOBS[c.id] || [];
+  ctx.textAlign = 'center'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffd98a';
+  ctx.fillText(['A', 'S', 'D', 'F'].map(k => `${k} ${c.moves[c.keys[k]].name}`).join('  ·  ') + (jobs.length ? `   |   Lv20 전직: ${jobs.map(j => j.name).join(' · ')}` : ''), W / 2, 380);
+  ctx.textAlign = 'right'; bigText('이름', W / 2 - 170, 434, 20, '#fff1dc');
+  rr(W / 2 - 150, 404, 300, 44, 8, 'rgba(255,255,255,.08)');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
+  drawBtns(createBtns(), -1);
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
+  ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Enter 만들기 · Esc 돌아가기`, W / 2, 516);
+}
+function drawDel() {
+  const s = SAVE.slots[sel]; if (!s) return;
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  rr(W / 2 - 260, 170, 520, 216, 14, 'rgba(30,12,10,.97)'); ctx.strokeStyle = '#ff7a5a'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 259, 171, 518, 214);
+  ctx.textAlign = 'center'; bigText(`${s.name} (Lv${s.lv} ${clsJob(s).name})`, W / 2, 222, 24, '#fff1dc');
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffc8b0'; ctx.fillText('이 캐릭터를 지울까요?', W / 2, 256);
+  ctx.font = `13px ${FONT}`; ctx.fillStyle = '#e0b8a8'; ctx.fillText('레벨 · 골드 · 장비가 모두 사라지고 되돌릴 수 없어요.', W / 2, 282);
+  drawBtns(delBtns(), SEL.delYes ? 0 : 1);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText('← → 고르기 · Enter 정하기 · Esc 그만두기', W / 2, 372);
+}

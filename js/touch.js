@@ -16,7 +16,7 @@
       <button data-k="awk" class="sk awk">각성</button>
     </div>
     <div class="top"><button data-k="Q" class="sm">Q 체력</button><button data-k="W" class="sm">W 마력</button><button data-k="pause" class="sm">일시정지</button></div>
-    <div class="menu"><button data-k="pause">계속하기</button><button data-k="start">마을로</button><button data-k="restart">다시 시작</button><button data-k="char">캐릭터 바꾸기</button></div>
+    <div class="menu"><button data-k="pause">계속하기</button><button data-k="start">마을로</button><button data-k="restart">다시 시작</button><button data-k="char">캐릭터 바꾸기</button><button data-k="opt">설정</button></div>
     <div class="turn">가로로 돌려서 플레이해 주세요</div>`;
   box.appendChild(pad);
   const down = k => {
@@ -63,8 +63,8 @@
   addEventListener('touchstart', () => { shown = true; }, { passive: true, once: true });
   const tick = () => {
     const inGame = shown && scene === 'game' && G;
-    pad.classList.toggle('show', !!inGame);
-    pad.classList.toggle('paused', !!(inGame && (paused || (G.mode !== 'play'))));
+    pad.classList.toggle('show', !!inGame && !OPT_OPEN);
+    pad.classList.toggle('paused', !!(inGame && !OPT_OPEN && (paused || (G.mode !== 'play'))));
     pad.classList.toggle('over', !!(inGame && G.mode !== 'play'));
     pad.classList.toggle('portrait', shown && innerHeight > innerWidth);
     if (inGame) {

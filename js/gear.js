@@ -44,7 +44,7 @@ const SETS = {
 const SET_KEYS = Object.keys(SETS);
 // 세트는 절반 확률로 아직 없는 칸을 고른다 (가방 · 착용 모두 확인)
 function smartSlot(ch) {
-  const st = setOfDungeon(), sl = SAVE.chars[ch]; if (!sl || Math.random() < .5) return pick(GSLOTS);
+  const st = setOfDungeon(), sl = ch === CH.id ? slot() : null; if (!sl || Math.random() < .5) return pick(GSLOTS);
   const have = new Set([...Object.values(sl.eq), ...sl.bag].filter(g => g && g.set === st).map(g => g.s)), miss = GSLOTS.filter(k => !have.has(k));
   return miss.length ? pick(miss) : pick(GSLOTS);
 }
@@ -103,8 +103,8 @@ const GEAR_DROP_D = [.07, .09, .12];                                  // 졸개�
 const diffIdx = () => Math.max(0, typeof DIFF !== 'undefined' && DIFF ? DIFFS.indexOf(DIFF) : 0);
 const dropW = k => DROP_W[k][diffIdx()];
 function rollRarity(w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0; }
-// 85%는 지금 캐릭터 것, 15%는 다른 동료 것 (그 동료 가방으로 간다)
-const dropOwner = () => Math.random() < .85 ? CH.id : pick(ORDER.filter(id => id !== CH.id));
+// 캐릭터를 하나씩 키우니까 떨어지는 장비는 모두 지금 캐릭터 것
+const dropOwner = () => CH.id;
 /* ───────── 능력치 합치기 ───────── */
 function gearStats(sl) {
   const s = {}; for (const k of OPT_KEYS) s[k] = 0;
@@ -140,7 +140,7 @@ function rerollCands(it, idx) {
 }
 // 장비를 주인 캐릭터 가방에 넣는다. 가득 차면 false
 function bagPut(it) {
-  const sl = SAVE.chars[it.ch] || slot(); if (sl.bag.length >= BAG_MAX) return false;
+  const sl = slot(); if (sl.bag.length >= BAG_MAX) return false;
   sl.bag.push(it); return true;
 }
 // 저장된 장비가 이상하면 버린다

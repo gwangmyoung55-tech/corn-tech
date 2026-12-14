@@ -1,33 +1,55 @@
 // 던전 브레이커 — 저장 · 성장 · 캐릭터 고르기 · 주인공 그림 고르기
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 저장 · 성장 (캐릭터마다 따로) ───────── */
-const SAVE_KEY = 'db_save_v1';
+const SAVE_KEY = 'db_save_v2', OLD_KEY = 'db_save_v1', SLOT_MAX = 6;
 const newSlot = () => ({ lv: 1, xp: 0, job: '', gold: 0, wpn: 0, arm: 0, sk: { A: 1, S: 1, D: 1, F: 1 }, pot: { hp: 2, mp: 1 }, clears: 0, best: '', dg: {}, eq: {}, bag: [], ess: 0 });
-let SAVE = { v: 1, chars: {} };
+// 캐릭터 칸: 직업(cls = 아렌 · 무진 · 세린 모습) 하나를 골라 이름을 붙이고, 칸마다 레벨 · 골드 · 장비를 따로 키워요
+let SAVE = { v: 2, slots: [], cur: -1 };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
+const NAME_MAX = 8;
+const cleanName = n => String(n || '').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+function cleanSlot(o, cls) {
+  const id = cls, c = Object.assign(newSlot(), o || {});
+  c.cls = id; c.name = cleanName(c.name) || CHARS[id].name;
+  c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
+  c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9); if (!jobOf(id, c.job)) c.job = '';
+  for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
+  for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
+  if (!RANKS.includes(c.best)) c.best = '';
+  // 던전 · 난이도마다 { 클리어 횟수, 최고 랭크 } — 예전 저장은 고블린 숲 보통으로 옮긴다
+  const dg = {};
+  for (const D of DUNGEONS) { dg[D.id] = {}; for (const f of DIFFS) { const q = (c.dg && c.dg[D.id] && c.dg[D.id][f.id]) || {}; dg[D.id][f.id] = { c: int(q.c, 0, 1e6), best: RANKS.includes(q.best) ? q.best : '' }; } }
+  if (!o || !o.dg) { if (c.clears || c.best) dg.forest.n = { c: c.clears, best: c.best }; }
+  c.dg = dg;
+  // 장비: 낀 것 5칸 + 가방 24칸
+  const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
+  c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
+  return c;
+}
 function loadSave() {
-  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (o && typeof o.chars === 'object') SAVE = o; } catch (e) {}
-  for (const id of ORDER) {
-    const d = newSlot(), c = Object.assign(d, SAVE.chars[id] || {});
-    c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
-    c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9); if (!jobOf(id, c.job)) c.job = '';
-    for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
-    for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
-    if (!RANKS.includes(c.best)) c.best = '';
-    // 던전 · 난이도마다 { 클리어 횟수, 최고 랭크 } — 예전 저장은 고블린 숲 보통으로 옮긴다
-    const dg = {};
-    for (const D of DUNGEONS) { dg[D.id] = {}; for (const f of DIFFS) { const o = (c.dg && c.dg[D.id] && c.dg[D.id][f.id]) || {}; dg[D.id][f.id] = { c: int(o.c, 0, 1e6), best: RANKS.includes(o.best) ? o.best : '' }; } }
-    if (!c.dg && (c.clears || c.best)) dg.forest.n = { c: c.clears, best: c.best };
-    c.dg = dg;
-    // 장비: 낀 것 5칸 + 가방 24칸
-    const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
-    c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
-    SAVE.chars[id] = c;
+  let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+  if (o && Array.isArray(o.slots)) SAVE = { v: 2, slots: o.slots.filter(x => x && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1) };
+  else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
+    let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
+    SAVE = { v: 2, slots: [], cur: -1 };
+    if (old && typeof old.chars === 'object') for (const id of ORDER) {
+      const q = old.chars[id]; if (!q) continue;
+      const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;
+      if (used) SAVE.slots.push(cleanSlot({ ...q, name: CHARS[id].name }, id));
+    }
+    let last = ''; try { last = localStorage.getItem('db_char') || ''; } catch (e) {}
+    SAVE.cur = Math.max(0, SAVE.slots.findIndex(x => x.cls === last));
   }
+  // 시험용: 빈 저장에 db_test_seed가 있으면 아렌 · 무진 · 세린 칸을 만들어 둬요 (tools/test)
+  let seed = null; try { seed = localStorage.getItem('db_test_seed'); } catch (e) {}
+  if (seed && !SAVE.slots.length) SAVE.slots = ORDER.map(id => cleanSlot({ name: CHARS[id].name }, id));
+  if (SAVE.cur >= SAVE.slots.length) SAVE.cur = SAVE.slots.length - 1;
+  if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
-const slot = () => SAVE.chars[CH.id];
+const slot = () => SAVE.slots[SAVE.cur];
+const heroName = () => (slot() && slot().name) || (CH && CH.name) || '';
 const gearCost = (n, k) => Math.round((k === 'arm' ? 70 : 80) * Math.pow(1.45, n) / 10) * 10;   // +n → +n+1
 const SK_COST = [0, 150, 300, 500, 800];                                                          // Lv n → n+1
 const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .45 }, mp: { name: '마력 물약', price: 50, max: 5, key: 'W', heal: .6 } };
@@ -47,15 +69,29 @@ function lockReason(sl, D, fi) {
 }
 const keyOf = name => ['A', 'S', 'D', 'F'].find(k => SK[k] === name);
 loadSave();
-let sel = 0;
-try { sel = Math.max(0, ORDER.indexOf(localStorage.getItem('db_char'))); } catch (e) {}
+let sel = Math.max(0, SAVE.cur);   // 캐릭터 고르기 화면에서 커서가 있는 칸
 const BASE_P = { ...CFG.player };
 // 지금 캐릭터의 스킬 레벨에 맞춰 기술 표를 다시 만든다 (마을에서 강화한 뒤에도 부른다)
 function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k], slot().lv, curJob()); }
+function applyChar(id) { CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves(); Object.assign(CFG.player, BASE_P, CH.stats); }
+// 칸 하나를 골라 그 캐릭터로 놀아요
+function useSlot(i) { if (!SAVE.slots[i]) return false; SAVE.cur = sel = i; applyChar(SAVE.slots[i].cls); writeSave(); return true; }
+// 직업 이름으로 고르기 (시험 · 예전 코드용): 지금 칸이 그 직업이면 그대로, 아니면 그 직업 칸을 찾고, 없으면 새로 만들어요
 function useChar(id) {
-  CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves();
-  Object.assign(CFG.player, BASE_P, CH.stats);
-  try { localStorage.setItem('db_char', id); } catch (e) {}
+  if (!(slot() && slot().cls === id)) { let i = SAVE.slots.findIndex(x => x.cls === id); if (i < 0 && SAVE.slots.length < SLOT_MAX) { SAVE.slots.push(cleanSlot({ name: CHARS[id].name }, id)); i = SAVE.slots.length - 1; } if (i < 0) return; SAVE.cur = sel = i; }
+  applyChar(id);
+}
+function makeSlot(name, cls) {
+  name = cleanName(name);
+  if (!name) return '이름을 적어 주세요';
+  if (SAVE.slots.length >= SLOT_MAX) return `캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요`;
+  if (SAVE.slots.some(x => x.name === name)) return '같은 이름의 캐릭터가 이미 있어요';
+  SAVE.slots.push(cleanSlot({ name }, cls)); useSlot(SAVE.slots.length - 1); return '';
+}
+function deleteSlot(i) {
+  if (!SAVE.slots[i]) return; SAVE.slots.splice(i, 1);
+  SAVE.cur = Math.min(SAVE.cur >= i ? SAVE.cur - 1 : SAVE.cur, SAVE.slots.length - 1); if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
+  sel = clamp(i, 0, Math.max(0, SAVE.slots.length)); writeSave();
 }
 // 지금 상태에 맞는 그림 한 장 고르기 → [동작, 칸, 뒤집기]
 const loopF = (row, fps, t) => [row, Math.floor(t * fps) % CH.rows[row].length];

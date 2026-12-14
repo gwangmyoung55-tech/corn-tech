@@ -5,17 +5,15 @@ let last = performance.now(), acc = 0, titleCam = 0, paused = false;
 const STEP = 1 / 60;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000), t = now / 1000; last = now;
-  if (scene === 'title') {
-    titleCam += dt * 30;
-    if (pressed.has('left')) { sel = (sel + 2) % 3; sfx('coin'); }
-    if (pressed.has('right')) { sel = (sel + 1) % 3; sfx('coin'); }
-    if (pressed.has('start') || pressed.has('atk')) { useChar(ORDER[sel]); goTown(); }
-    pressed.clear();
-  }
-  else if (scene === 'town') { townInput(dt); pressed.clear(); }
+  if (scene === 'title') titleCam += dt * 30;
+  // 설정 창이 열려 있으면 입력은 설정 창만 받아요 (게임은 멈춰 있어요)
+  if (OPT_OPEN) { optInput(); pressed.clear(); acc = 0; }
+  else if (pressed.has('opt') && !(scene === 'title' && SEL.mode === 'del')) { openOpt(); pressed.clear(); }
+  if (scene === 'title') { selectInput(dt); pressed.clear(); }
+  else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else {
     if (pressed.has('pause')) { paused = !paused; pressed.delete('pause'); }
-    if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); scene = 'title'; paused = false; pressed.clear(); }
+    if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); goSelect(); paused = false; pressed.clear(); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }
     if (hasFocus && !paused && G && scene === 'game') { if (pressed.has('slow')) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game') { step(STEP); acc -= STEP; n++; pressed.clear(); } }
     else { acc = 0; if (pressed.has('restart')) { paused = false; replay(); } pressed.clear(); }
@@ -23,7 +21,7 @@ function frame(now) {
   // 1) 게임 세계: 640×360 도트 화면
   ctx = wctx; wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.fillStyle = '#061a19'; wctx.fillRect(0, 0, LW, LH);
   SHX = 0; SHY = 0;
-  if (G && G.shake > 0 && scene === 'game') { SHX = Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
+  if (G && G.shake > 0 && scene === 'game' && OPT.shake) { SHX = Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
   wctx.setTransform(SC, 0, 0, SC, SHX, SHY);
   const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : G.camX;
   drawBG(cam, t);
@@ -44,22 +42,24 @@ function frame(now) {
     drawWorldUI(cam, t);
     drawHUD(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
-    if (G.mode !== 'play') drawEnd(t); else if (!hasFocus || paused) drawPause();
+    if (G.mode !== 'play') drawEnd(t); else if ((!hasFocus || paused) && !OPT_OPEN) drawPause();
   }
+  if (OPT_OPEN) drawOpt(t);
+  musicWant(soundOn ? sceneSong() : '');
   requestAnimationFrame(frame);
 }
 cv.addEventListener('pointerdown', ev => {
   cv.focus(); hasFocus = true; audioInit();
-  if (scene === 'title') {
-    const r = cv.getBoundingClientRect(), lx = (ev.clientX - r.left) / r.width * W, ly = (ev.clientY - r.top) / r.height * H;
-    const i = ORDER.findIndex((_, k) => lx >= cardX(k) && lx <= cardX(k) + CARD.w && ly >= CARD.y && ly <= CARD.y + CARD.h);
-    if (i >= 0 && i !== sel) { sel = i; sfx('coin'); } else { useChar(ORDER[sel]); goTown(); }
-  }
+  const r = cv.getBoundingClientRect(), lx = (ev.clientX - r.left) / r.width * W, ly = (ev.clientY - r.top) / r.height * H;
+  if (OPT_OPEN) optClick(lx, ly);
+  else if (scene === 'title') selectClick(lx, ly);
   else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
   else if (G && G.mode !== 'play' && G.endT > 1) goTown();
 });
 const sb = document.getElementById('snd'), fsb = document.getElementById('fs');
-sb.addEventListener('click', () => { soundOn = !soundOn; sb.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; sb.setAttribute('aria-pressed', String(soundOn)); audioInit(); cv.focus(); hasFocus = true; });
+sb.addEventListener('click', () => { audioInit(); setSound(!soundOn); cv.focus(); hasFocus = true; });
+setSound(soundOn);
+document.getElementById('optb').addEventListener('click', () => { audioInit(); OPT_OPEN ? closeOpt() : openOpt(); if (!(scene === 'title' && SEL.mode === 'create')) cv.focus(); hasFocus = true; });
 fsb.addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();

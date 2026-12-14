@@ -6,7 +6,7 @@ let scene = 'title', G = null;
 function newGame(dg) {
   if (G && scene === 'game') bank();
   DUNGEON = dg || DUNGEONS[TOWN.dg]; DIFF = dg ? DIFFS[0] : DIFFS[TOWN.diff]; if (!dg) JOB_TRY = '';
-  scene = 'game'; paused = false; useChar(ORDER[sel]); G = null;
+  scene = 'game'; paused = false; useSlot(SAVE.cur); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
   P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
