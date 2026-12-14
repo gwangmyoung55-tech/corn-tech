@@ -44,7 +44,21 @@ const ETYPES = {
             skin: { base: 'golem', hue: '#cfe6ff', a: .9, lift: 'rgba(255,255,255,.28)' }, look: { rock: '#dfe8f0', rockS: '#a8b8c8', rockH: '#ffffff', glow: '#7fe0ff' } },
   icelord: { name: '서리 거인 왕', boss: true, ai: 'boss', draw: 'golem', armor: true, hp: 3300, speed: 66, r: 1.4, wind: .65, rec: .75, reach: 132, dmg: 32, slam: 36, chill: 2, gold: [1300, 1300],
             moves: { leap: true, shock: 'both', rockfall: 3, fallKind: 'icicle', summon: 'frostgob' }, shockRow: 'pound',
-            skin: { base: 'rockking', hue: '#6fb6ff', a: .85, lift: 'rgba(220,240,255,.2)' }, look: { rock: '#a8c8e0', rockS: '#6f8fae', rockH: '#e6f4ff', glow: '#7fe0ff', crown: true } }
+            skin: { base: 'rockking', hue: '#6fb6ff', a: .85, lift: 'rgba(220,240,255,.2)' }, look: { rock: '#a8c8e0', rockS: '#6f8fae', rockH: '#e6f4ff', glow: '#7fe0ff', crown: true } },
+  // 용암 심연 — 새 그림이 오기 전까지 기존 적 그림을 불빛으로 물들여 써요 · burn: 맞으면 타는 시간(초) · fire: 용암에 안 데어요
+  flamegob: { name: '불꽃 고블린', ai: 'gob', fire: true, hp: 260, speed: 100, r: .76, wind: .4, rec: .45, reach: 64, dmg: 17, burn: 1.5, gold: [45, 80],
+            skin: { base: 'gob', hue: '#ff6a2a', a: .7, lift: 'rgba(255,200,140,.1)' }, look: { pal: { skin: '#d8784a', sh: '#a04e2a', hi: '#ffa070', cloth: '#5a2a1a', clothS: '#3e1a10' }, weapon: 'club' } },
+  hound:  { name: '화염 사냥개', ai: 'boar', draw: 'boar', fire: true, trail: true, hp: 250, speed: 100, r: .78, rec: .7, dmg: 18, burn: 1.5, charge: { speed: 760, dur: 1.0, prep: .45 }, gold: [45, 80],
+            skin: { base: 'boar', hue: '#ff4a1a', a: .8, lift: 'rgba(255,190,120,.14)' } },
+  magmabomber: { name: '용암 폭탄병', ai: 'sling', proj: 'magma', fire: true, hp: 180, speed: 80, r: .72, wind: .6, rec: .7, keep: 300, dmg: 18, burn: 2, gold: [45, 80],
+            skin: { base: 'bomber', hue: '#ff5a1a', a: .7, lift: 'rgba(255,190,120,.1)' }, look: { pal: { skin: '#d8784a', sh: '#a04e2a', hi: '#ffa070', cloth: '#3a1a12', clothS: '#26100a' }, hat: 'miner', weapon: 'bomb' } },
+  firemage: { name: '화염 주술사', ai: 'mage', zone: 'fire', fire: true, hp: 230, speed: 70, r: .74, wind: .7, rec: .8, keep: 320, dmg: 24, burn: 2, gold: [60, 100],
+            skin: { base: 'mage', hue: '#ff3a1a', a: .7, lift: 'rgba(255,180,110,.1)' }, look: { pal: { skin: '#d8784a', sh: '#a04e2a', hi: '#ffa070', cloth: '#8a2a1a', clothS: '#601c10' }, hat: 'wizard', weapon: 'staff' } },
+  magmagolem: { name: '용암 골렘', ai: 'gob', draw: 'golem', armor: true, fire: true, deathLava: true, hp: 620, speed: 58, r: 1.0, wind: .7, rec: .7, reach: 86, dmg: 25, burn: 1.5, gold: [75, 115],
+            skin: { base: 'golem', hue: '#ff5a1a', a: .8, lift: 'rgba(255,160,80,.16)' }, look: { rock: '#4a3a36', rockS: '#2e2220', rockH: '#7a5a4a', glow: '#ff7a2a' } },
+  flamelord: { name: '화염 군주', boss: true, ai: 'boss', fire: true, hp: 3900, speed: 82, r: 1.3, wind: .5, rec: .6, reach: 124, dmg: 36, slam: 40, burn: 1.8, charge: { speed: 760, dur: .9, prep: .5 }, gold: [1600, 1600],
+            moves: { leap: true, charge: true, shock: 'fwd', summon: 'flamegob' }, shockRow: 'wave',
+            skin: { base: 'darkknight', hue: '#ff4a1a', a: .7, lift: 'rgba(255,170,90,.14)' }, look: { pal: { skin: '#b85a3a', sh: '#7a3a22', hi: '#e07a50', cloth: '#2a1210', clothS: '#1a0a08' }, hat: 'knight', armor: '#3a2220', weapon: 'greatsword', cape: ['#7a1a0a', '#c03a12'], pauldron: true } }
 };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
@@ -77,7 +91,15 @@ const DUNGEONS = [
     { id: 'i3', gx: 2, gy: 0, w: 1400, ice: [[480, 920, 312, 392]], icicle: 4.5, foes: [['icethrower', 300], ['yeti', 650], ['frostgob', 900], ['icemage', 1150]] },
     { id: 'i4', gx: 1, gy: 1, w: 1500, ice: [[100, 420], [900, 1320]], icicle: 4, foes: [['yeti', 500], ['wolf', 800], ['yeti', 1000], ['icemage', 1250]] },
     { id: 'i5', gx: 2, gy: 1, w: 1500, ice: [[400, 1100, 382, 462]], icicle: 4, foes: [['icemage', 300], ['frostgob', 600], ['frostgob', 900], ['wolf', 1100], ['icemage', 1200], ['icethrower', 1350]] },
-    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, ice: [[200, 520], [980, 1300]], icicle: 6, foes: [['icelord', 1050]] }] }
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, ice: [[200, 520], [980, 1300]], icicle: 6, foes: [['icelord', 1050]] }] },
+  // 용암 심연: lava = 용암 웅덩이 [x 시작, x 끝, (y 위, y 아래)] — 서 있으면 화상 (적도 데어요, 불 속성 적은 빼고) · vent = 용암 분출 간격(초)
+  { id: 'lava', name: '용암 심연', boss: 'flamelord', gold: 4, rec: 12, need: 'ice', bgFrom: 'mine', bgTint: ['rgba(255,80,20,.5)', 'rgba(60,8,0,.22)'], tint: ['rgba(240,90,30,.55)', 'rgba(40,5,0,.28)'], rooms: [
+    { id: 'l1', gx: 0, gy: 1, w: 1300, lava: [[380, 560, 392, 470]], foes: [['flamegob', 600], ['flamegob', 840], ['magmabomber', 1150]] },
+    { id: 'l2', gx: 1, gy: 1, w: 1500, lava: [[300, 470], [1000, 1160, 306, 380]], vent: 5, foes: [['flamegob', 520], ['hound', 800], ['hound', 1050], ['magmabomber', 1320]] },
+    { id: 'l3', gx: 1, gy: 0, w: 1400, lava: [[560, 840, 306, 372]], vent: 4.5, foes: [['firemage', 320], ['magmagolem', 700], ['flamegob', 950], ['firemage', 1180]] },
+    { id: 'l4', gx: 2, gy: 0, w: 1500, lava: [[260, 420], [900, 1060]], vent: 4.5, foes: [['magmagolem', 520], ['hound', 820], ['magmagolem', 1050], ['magmabomber', 1300]] },
+    { id: 'l5', gx: 2, gy: 1, w: 1500, lava: [[420, 1080, 400, 470]], vent: 4, foes: [['firemage', 300], ['flamegob', 600], ['hound', 900], ['flamegob', 1000], ['firemage', 1200], ['magmabomber', 1350]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] }
 ];
 // 난이도: 적 체력 · 적 공격력 · 적 공격 빈도 · 골드
 const DIFFS = [

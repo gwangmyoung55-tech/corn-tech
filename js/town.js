@@ -93,11 +93,13 @@ function townInput(dt) {
   else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) scene = 'title';
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
+// 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
+const tpRow = n => n > 5 && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   const items = townItems();
-  for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (TP.itemH + TP.gap); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + TP.itemH) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
+  const R = tpRow(items.length); for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (R.h + R.g); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + R.h) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
   if (ly > 500 && lx < 220) scene = 'title';
 }
 // 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
@@ -200,23 +202,24 @@ function drawTown(t) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#8fa39a'; ctx.fillText(nm, x + tw / 2, TP.y + 27);
   });
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
+  const R = tpRow(items.length);
   items.forEach((it, i) => {
-    const y = TP.itemY + i * (TP.itemH + TP.gap), on = i === TOWN.idx, poor = !it.go && !it.max && s.gold < it.cost;
-    rr(TP.x, y, TP.w, TP.itemH, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
-    if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, TP.itemH - 2); }
+    const y = TP.itemY + i * (R.h + R.g), on = i === TOWN.idx, poor = !it.go && !it.max && s.gold < it.cost;
+    rr(TP.x, y, TP.w, R.h, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
+    if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, R.h - 2); }
     let tx = TP.x + 16;
     if (it.icon) { rr(TP.x + 10, y + 9, 46, 46, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 33, y + 32); ctx.scale(.8, .8); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + 68; }
     if (it.pot) { rr(TP.x + 10, y + 9, 46, 46, 7, '#2a2318'); potionIcon(TP.x + 33, y + 34, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); tx = TP.x + 68; }
-    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#fff1dc'; ctx.fillText(it.name, tx, y + 27);
-    if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + 27); }
-    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + 50);
+    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
+    if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + R.a); }
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + R.b);
     ctx.textAlign = 'right'; ctx.font = `bold 16px ${FONT}`;
-    if (it.right) { ctx.fillStyle = it.right[1]; if (on && it.right[0].includes('▶')) ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); ctx.fillText(it.right[0], TP.x + TP.w - 14, y + 27); ctx.globalAlpha = 1; }
-    else if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + 27); }
-    else if (it.go) { ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .5; ctx.fillStyle = '#ffb05a'; ctx.fillText('Enter ▶', TP.x + TP.w - 14, y + 27); ctx.globalAlpha = 1; }
-    else if (it.diffRow) { ctx.fillStyle = it.lvCol; ctx.fillText('◀ ▶', TP.x + TP.w - 14, y + 27); }
-    else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + 27); }
-    else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + 27); }
+    if (it.right) { ctx.fillStyle = it.right[1]; if (on && it.right[0].includes('▶')) ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); ctx.fillText(it.right[0], TP.x + TP.w - 14, y + R.a); ctx.globalAlpha = 1; }
+    else if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + R.a); }
+    else if (it.go) { ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .5; ctx.fillStyle = '#ffb05a'; ctx.fillText('Enter ▶', TP.x + TP.w - 14, y + R.a); ctx.globalAlpha = 1; }
+    else if (it.diffRow) { ctx.fillStyle = it.lvCol; ctx.fillText('◀ ▶', TP.x + TP.w - 14, y + R.a); }
+    else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + R.a); }
+    else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
   const cur = items[TOWN.idx];
   if (TOWN.tab === 1 && cur && cur.up) {

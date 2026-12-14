@@ -62,6 +62,7 @@ function enterRoom(r, via) {
   sweepGear();
   G.room = r; RW = r.w; r.visited = true;
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
+  G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
   G.enemies = []; G.projs = []; G.tw = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
@@ -719,7 +720,7 @@ function thornBurst(p) {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 40, vx: Math.cos(a) * 300, vy: Math.sin(a) * 200, life: .25, max: .25, c: '#ffa53a', len: 10 }); }
 }
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
-const XP_DG = [1, 1.5, 2.1, 2.8], XP_DF = [1, 1.6, 2.4];
+const XP_DG = [1, 1.5, 2.1, 2.8, 3.6], XP_DF = [1, 1.6, 2.4];
 const xpMul = () => (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
 const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul()));
 function gainXp(n) {
@@ -737,6 +738,7 @@ function levelUp(lv) {
   for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, SK[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${key} ${CH.moves[SK[key]].name}: ${t.n} (${t.d})`); });
 }
 function kill(e, dir) {
+  if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
 }
@@ -757,6 +759,62 @@ function updateIce(dt) {
     castZone(p.x + p.vx * .5 + rand(-50, 50), p.y + rand(-14, 14), 44, 1.05, 14, 'icicle');
     const al = G.enemies.filter(e => !e.dead && !isBoss(e));
     if (al.length && Math.random() < .5) { const e = al[Math.floor(Math.random() * al.length)]; castZone(e.x, e.y, 44, 1.05, 14, 'icicle'); }
+  }
+}
+/* ───────── 용암 심연: 용암 웅덩이 · 화상 · 용암 분출 ───────── */
+const BURN = { tick: .5, dmg: 4, lavaE: .035 };   // 화상: .5초마다 4 (난이도 공격력 배율) · 용암에 선 적: .5초마다 최대 체력의 3.5%
+const onLava = (x, y) => G.lava && G.lava.some(q => q.r ? ((x - q.x) / q.r) ** 2 + ((y - q.y) / (q.r * .45)) ** 2 < 1 : x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+function lavaSpot(x, y, r, life) { if (G.lava && G.lava.filter(q => q.r).length < 18) G.lava.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, life, t: 0, seed: Math.floor(x) }); }
+function burnP(sec) {
+  const p = G.p; if (!(sec > 0) || G.mode !== 'play' || ['dead', 'victory', 'awk'].includes(p.state)) return;
+  if (!(p.burnT > 0)) { G.nums.push({ wx: p.x, wy: p.y - 110, v: '화상', t: 0, c: '#ffb07a', small: true }); p.burnTk = BURN.tick; }
+  p.burnT = Math.max(p.burnT || 0, sec);
+}
+function statP(o) { chillP(o.chill); burnP(o.burn); }
+function updateLava(dt) {
+  if (!G.lava) return;
+  for (const q of G.lava) if (q.r) q.t += dt;
+  G.lava = G.lava.filter(q => !q.r || q.t < q.life);
+  const p = G.p; if (G.mode !== 'play') return;
+  if (p.z <= 0 && onLava(p.x, p.y) && p.state !== 'dead') burnP(1);   // 용암 위에 서 있으면 계속 탄다 (점프하면 괜찮아요)
+  if (p.burnT > 0) {
+    p.burnT -= dt; p.burnTk -= dt;
+    if (Math.random() < dt * 14) G.parts.push({ wx: p.x + rand(-16, 16), wy: p.y - rand(10, 70), vx: rand(-20, 20), vy: rand(-120, -60), life: .45, max: .45, c: Math.random() < .5 ? '#ff8a3a' : '#ffd27a', len: 5 });
+    if (p.burnTk <= 0 && p.hp > 1) { // 화상은 밀려나지 않고 조금씩 깎여요. 화상만으로는 쓰러지지 않아요
+      p.burnTk += BURN.tick; const dm = Math.min(p.hp - 1, Math.max(1, Math.round(BURN.dmg * DIFF.dmg * defMul())));
+      p.hp -= dm; G.nums.push({ wx: p.x + rand(-10, 10), wy: p.y - p.z - 80, v: dm, t: 0, c: '#ff9a4a', small: true });
+    }
+  }
+  for (const e of G.enemies) { // 불 속성이 아닌 적도 용암에 데어요 (보스는 빼고)
+    if (e.dead || e.z > 0 || isBoss(e) || ETYPES[e.t].fire || ETYPES[e.t].dummy || !onLava(e.x, e.y)) continue;
+    e.lavaT = (e.lavaT || 0) - dt; if (e.lavaT > 0) continue; e.lavaT = BURN.tick;
+    const dm = Math.max(4, Math.round(e.maxHp * BURN.lavaE)); e.hp -= dm; e.flash = .08;
+    G.nums.push({ wx: e.x, wy: e.y - 80 * ETYPES[e.t].r, v: dm, t: 0, c: '#ff9a4a', small: true });
+    if (e.hp <= 0) kill(e, e.face * -1);
+  }
+  const r = G.room; if (!r.vent || r.cleared) return;
+  G.vtT -= dt;
+  if (G.vtT <= 0) { // 용암 분출: 플레이어 근처에 하나, 가끔 적 위에도 하나
+    G.vtT = r.vent * rand(.8, 1.2);
+    castZone(p.x + p.vx * .5 + rand(-50, 50), p.y + rand(-14, 14), 48, 1.1, 16, 'erupt');
+    const al = G.enemies.filter(e => !e.dead && !isBoss(e) && !ETYPES[e.t].fire);
+    if (al.length && Math.random() < .5) { const e = al[Math.floor(Math.random() * al.length)]; castZone(e.x, e.y, 48, 1.1, 16, 'erupt'); }
+  }
+}
+// 화염 군주 불기둥 행진: 세 줄 중 두 줄을 따라 불기둥이 보스 앞에서 플레이어 쪽으로 차례로 솟아요. 빈 줄로 옮겨 피해요
+function flameMarch(e, d) {
+  const p = G.p, dm = Math.round(d.dmg * .7), dir = Math.sign(p.x - e.x) || e.face, gap = Math.floor(Math.random() * 3);
+  G.shake = Math.max(G.shake, 8); sfx('heavy'); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
+  const mid = clamp(p.y, CFG.floorTop + 70, CFG.floorBot - 70);
+  [-70, 0, 70].forEach((o, L) => { if (L === gap) return; for (let i = 0; i < 9; i++) castZone(e.x + dir * (70 + i * 80), mid + o, 46, .65 + i * .12, dm, 'erupt'); });
+}
+// 화염 군주 용암 해일: 바닥 네 줄을 따라 용암 파도가 양쪽으로 밀려와요. 한 줄은 비어 있어요 (두 번). 점프로도 넘을 수 있어요
+function lavaTide(e, d) {
+  G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
+  const dm = Math.round(d.dmg * .65), lanes = [0, 1, 2, 3].map(i => CFG.floorTop + 18 + i * 38);
+  for (let v = 0; v < 2; v++) {
+    const gap = Math.floor(Math.random() * 4);
+    lanes.forEach((y, L) => { if (L === gap) return; for (const s of [1, -1]) G.projs.push({ own: 'e', kind: 'wave', lava: true, x: e.x + s * 50, y, z: 0, vx: s * 430, life: 2.6, dmg: dm, rot: 0, delay: v * .9, burn: 1.6 }); });
   }
 }
 function hurtPlayer(dmg, dir, down) {
@@ -888,7 +946,7 @@ function updateEnemy(e, dt) {
         e.hitDone = true;
         if (d.ai === 'sling') throwProj(e, d);
         else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, d.zone || 'magic', d.chill); sfx('wave'); }
-        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.face, boss || d.armor)) chillP(d.chill); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
+        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.face, boss || d.armor)) statP(d); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
       }
       if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
@@ -903,8 +961,9 @@ function updateEnemy(e, dt) {
       if (k >= 1) {
         e.z = 0; G.shake = 13; sfx('heavy'); sfx('thud'); dust(e.x, e.y, 18);
         d.draw === 'golem' && boss ? pxSpawn('quake', 0, e.x, e.y + 4, .8) : pxSpawn('land', 0, e.x, e.y + 2, SC * .75);
-        if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50 && hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true)) chillP(d.chill);
+        if (Math.abs(p.x - e.x) < 115 && Math.abs(p.y - e.y) < 45 && p.z < 50 && hurtPlayer(d.slam, Math.sign(p.x - e.x) || 1, true)) statP(d);
         if (d.moves && d.moves.fallKind === 'icicle') for (const s of [1, -1]) iceSpot(e.x + s * 70, e.y, 60, 7); // 얼음 거인이 내려찍은 자리는 빙판
+        if (boss && d.fire) for (const s of [1, -1]) lavaSpot(e.x + s * 75, e.y, 52, 4.5); // 화염 군주가 내려찍은 자리는 용암
         if (e.leapLeft > 0) { e.leapLeft--; e.state = 'slamPrep'; e.st = .45 * (enr ? .7 : 1) - .25; e.face = p.x >= e.x ? 1 : -1; } // 연속 찍기
         else { e.state = 'rec'; e.st = 0; e.recRow = 'slam'; }
       }
@@ -913,8 +972,9 @@ function updateEnemy(e, dt) {
     case 'prep': e.vx = 0; if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
     case 'charge': {
       e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1); e.walking = true;
-      if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; chillP(d.chill); }
+      if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; statP(d); }
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
+      if (d.trail && (e.trT = (e.trT || 0) - dt) <= 0) { e.trT = .14; lavaSpot(e.x - e.face * 24, e.y, 30, 2.4); } // 화염 사냥개: 달린 자리에 불길
       if (e.x <= 24 || e.x >= RW - 24) { e.chargeLeft = 0; e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
       else if (e.st >= d.charge.dur) {
         if (e.chargeLeft > 0) { e.chargeLeft--; e.state = 'prep'; e.st = d.charge.prep * (enr ? .7 : 1) - .3; e.vx = 0; e.face = p.x >= e.x ? 1 : -1; } // 연속 돌진
@@ -922,7 +982,7 @@ function updateEnemy(e, dt) {
       }
       break;
     }
-    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { if (e.tri) { e.tri = false; triWave(e, d); } else bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'shockPrep': e.vx = 0; if (e.st >= .6 * (enr ? .7 : 1)) { if (e.tri) { e.tri = false; triWave(e, d); } else if (e.tide) { e.tide = false; lavaTide(e, d); } else bossShock(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
     case 'held': e.vx = 0; if (G.p.state !== 'grab' || G.p.grabE !== e) { e.state = 'hurt'; e.st = 0; e.stunT = .3; e.z = Math.max(e.z, .1); } break; // 놓치면 풀려남
     case 'spinPrep': e.vx = 0; if (e.st >= .6) { e.state = 'spin'; e.st = 0; e.spinHit = 0; sfx('charge'); } break;
     case 'spin': { // 도끼 회오리: 빙글빙글 돌며 쫓아온다 (0.4초마다 한 번 맞음)
@@ -932,7 +992,7 @@ function updateEnemy(e, dt) {
       if (e.st >= 1.8) { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; e.face = p.x >= e.x ? 1 : -1; }
       break;
     }
-    case 'rainPrep': e.vx = 0; if (e.st >= .7) { if (e.ring) { e.ring = false; iceRing(e, d); } else rockRain(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
+    case 'rainPrep': e.vx = 0; if (e.st >= .7) { if (e.ring) { e.ring = false; iceRing(e, d); } else if (e.march) { e.march = false; flameMarch(e, d); } else rockRain(e, d); e.state = 'rec'; e.st = 0; e.recRow = d.shockRow || 'attack'; } break;
     case 'blinkOut': e.vx = 0; if (e.st >= .35) {
       const s = p.face || 1; e.x = clamp(p.x - s * 95, 40, RW - 40); e.y = p.y; e.face = p.x >= e.x ? 1 : -1;
       e.state = 'blinkIn'; e.st = 0; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash');
@@ -950,10 +1010,11 @@ const PHASES = {
   rockking:   [{ at: .7, name: '낙석 비', k: 'rockRain' },     { at: .3, name: '연속 찍기', k: 'multiLeap' }],
   darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
   icelord:    [{ at: .7, name: '고드름 비', k: 'rockRain' },     { at: .3, name: '얼음 감옥', k: 'iceRing' }],
+  flamelord:  [{ at: .7, name: '불기둥 행진', k: 'flameMarch' }, { at: .3, name: '용암 해일', k: 'lavaTide' }],
   examiner:   [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
-function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.fastWind = false; }
+function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.march = false; e.tide = false; e.fastWind = false; }
 function startPattern(e, d, k) {
   const p = G.p, adx = Math.abs(p.x - e.x);
   e.face = p.x >= e.x ? 1 : -1; e.vx = 0; e.st = 0;
@@ -964,6 +1025,8 @@ function startPattern(e, d, k) {
   else if (k === 'triWave') { e.state = 'shockPrep'; e.tri = true; e.atkCd = 2.8; sfx('charge'); }
   else if (k === 'blink') { blinkOut(e); e.blinkLeft = 1; e.atkCd = 2.8; }
   else if (k === 'iceRing') { e.state = 'rainPrep'; e.ring = true; e.atkCd = 3; sfx('charge'); }
+  else if (k === 'flameMarch') { e.state = 'rainPrep'; e.march = true; e.atkCd = 2.8; sfx('charge'); }
+  else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;
 }
@@ -1044,18 +1107,19 @@ function separate(dt) {
 // 적이 던지는 것: 돌 · 화살은 곧게, 폭탄은 포물선으로 날아가 떨어진 자리에서 터진다
 function throwProj(e, d) {
   const p = G.p, x = e.x + e.face * 22;
-  if (d.proj === 'bomb') {
+  if (d.proj === 'bomb' || d.proj === 'magma') {
     const vz = 520, T = 2 * vz / CFG.gravity + .05, tx = clamp(p.x + p.vx * .3, x - 520, x + 520);
-    G.projs.push({ own: 'e', kind: 'bomb', x, y: e.y, z: 40, vx: (tx - x) / T, vy: (p.y - e.y) / T, vz, life: 3, dmg: d.dmg, rot: 0 });
+    G.projs.push({ own: 'e', kind: 'bomb', magma: d.proj === 'magma', x, y: e.y, z: 40, vx: (tx - x) / T, vy: (p.y - e.y) / T, vz, life: 3, dmg: d.dmg, rot: 0 });
   } else if (d.proj === 'arrow') G.projs.push({ own: 'e', kind: 'arrow', x, y: e.y, z: 46, vx: e.face * 640, life: 1.4, dmg: d.dmg, rot: 0 });
   else if (d.proj === 'ice') G.projs.push({ own: 'e', kind: 'ice', x, y: e.y, z: 40, vx: e.face * 430, life: 1.3, dmg: d.dmg, rot: 0, chill: d.chill });
   else G.projs.push({ own: 'e', x, y: e.y, z: 40, vx: e.face * 380, life: 1.6, dmg: d.dmg, rot: 0 });
 }
 // 바닥 위험 지역: 빨간 원이 delay 동안 보인 뒤 터진다 (폭탄 · 마법진 · 낙석)
 function castZone(x, y, r, delay, dmg, kind, chill) {
-  G.zones.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, delay, t: 0, dmg, kind, chill: chill || (kind === 'icicle' ? .8 : 0) });
+  G.zones.push({ x: clamp(x, 30, RW - 30), y: clamp(y, CFG.floorTop, CFG.floorBot), r, delay, t: 0, dmg, kind, chill: chill || (kind === 'icicle' ? .8 : 0), burn: FIRE(kind) ? 1.6 : 0 });
 }
 const COLD = k => k === 'ice' || k === 'icicle';
+const FIRE = k => k === 'erupt' || k === 'fire' || k === 'magma';
 function updateZones(dt) {
   const p = G.p;
   for (const z of G.zones) {
@@ -1064,10 +1128,11 @@ function updateZones(dt) {
       z.done = true; G.shake = Math.max(G.shake, z.kind === 'rock' || z.kind === 'icicle' ? 5 : 4); sfx(z.kind === 'magic' || z.kind === 'ice' ? 'flash' : 'heavy');
       sparks(z.x, z.y - 10, 1, true, z.kind === 'magic' ? '#c58cff' : COLD(z.kind) ? '#cfeeff' : '#ffb04a'); dust(z.x, z.y, 8);
       const dx = (p.x - z.x) / z.r, dy = (p.y - z.y) / (z.r * .45);
-      if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle')) chillP(z.chill);
+      if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle' && z.kind !== 'erupt')) statP(z);
       if (z.kind === 'ice') iceSpot(z.x, z.y, z.r * 1.05, 6);
-      if (z.kind === 'icicle') for (const e of G.enemies) { // 고드름은 적도 맞힌다 (보스는 빼고)
-        if (e.dead || isBoss(e) || e.z > 60) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
+      if (FIRE(z.kind)) lavaSpot(z.x, z.y, z.r * (z.kind === 'erupt' ? .8 : .9), z.kind === 'erupt' ? 3.5 : 4.5);
+      if (z.kind === 'icicle' || z.kind === 'erupt') for (const e of G.enemies) { // 고드름 · 용암 분출은 적도 맞힌다 (보스 · 불 속성 적은 빼고)
+        if (e.dead || isBoss(e) || e.z > 60 || (z.kind === 'erupt' && ETYPES[e.t].fire)) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
         if (ex * ex + ey * ey < 1) hitEnemy(e, ICICLE_M(), Math.sign(e.x - z.x) || 1, 1);
       }
     }
@@ -1142,11 +1207,11 @@ function updateProjs(dt) {
       const p = G.p;
       if (pr.kind === 'bomb') {
         pr.y += pr.vy * dt; pr.vz -= CFG.gravity * dt; pr.z += pr.vz * dt;
-        if (pr.z <= 0) { pr.life = 0; castZone(pr.x, pr.y, 70, .45, pr.dmg, 'bomb'); }
+        if (pr.z <= 0) { pr.life = 0; castZone(pr.x, pr.y, 70, .45, pr.dmg, pr.magma ? 'magma' : 'bomb'); }
         continue;
       }
-      if (pr.kind === 'wave') { if (Math.random() < .5) dust(pr.x, pr.y, 1); if (Math.abs(p.x - pr.x) < 28 && Math.abs(p.y - pr.y) < CFG.depthTol * 1.6 && p.z < 28 && hurtPlayer(pr.dmg, Math.sign(pr.vx), true)) pr.life = 0; continue; }
-      if (Math.abs(p.x - pr.x) < 22 && Math.abs(p.y - pr.y) < CFG.depthTol && p.z < 55 && hurtPlayer(pr.dmg, Math.sign(pr.vx), false)) { pr.life = 0; pr.hitP = true; chillP(pr.chill); }
+      if (pr.kind === 'wave') { if (Math.random() < .5) dust(pr.x, pr.y, 1); if (Math.abs(p.x - pr.x) < 28 && Math.abs(p.y - pr.y) < (pr.lava ? 20 : CFG.depthTol * 1.6) && p.z < 28 && hurtPlayer(pr.dmg, Math.sign(pr.vx), true)) { pr.life = 0; burnP(pr.burn); } continue; }
+      if (Math.abs(p.x - pr.x) < 22 && Math.abs(p.y - pr.y) < CFG.depthTol && p.z < 55 && hurtPlayer(pr.dmg, Math.sign(pr.vx), false)) { pr.life = 0; pr.hitP = true; statP(pr); }
       if (pr.kind === 'ice' && pr.life <= 0 && !pr.hitP) { iceSpot(pr.x, pr.y, 46, 6); sparks(pr.x, pr.y - 6, 1, false, '#bfe6ff'); } // 빗나간 얼음 → 빙판
     }
   }
@@ -1197,7 +1262,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) updateEnemy(e, dt);
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;
