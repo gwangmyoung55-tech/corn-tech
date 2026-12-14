@@ -64,7 +64,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 캐릭터 3명(아렌 · 무진 · 세린) × 전직 갈래 2개 = 6갈래. 모든 갈래의 스킬 그림 · 각성 컷인이 들어갔어요.
 - 던전 5곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 · **용암 심연**(9-1, 난이도 보통 · 어려움 · 지옥).
 - 9-1 용암 심연: 용암 웅덩이(`lava`) · 화상(`burn`, `burnP`) · 용암 분출(`vent`, 영역 `erupt`) · 적 5종 + 화염 군주(`PHASES.flamelord`: 불기둥 행진 · 용암 해일). 테스트 `node tools/test/lava.js`.
-  적은 아직 `skin`(기존 그림 물들이기), 배경은 `bgFrom: 'mine'` + `bgTint`예요.
+  9-3에서 그림을 넣었어요: `img/e_<적>.png` · `img/bg_lava_*.png` · `efx.png` 아래 줄(`e_magma` · `e_erupt` · `e_firemagic` · `e_lavawave`). 스크립트 `tools/art/build93.py <그림 폴더> <저장소>` (scipy 필요: `pip install scipy`). 다시 돌릴 땐 efx.png · sheets.js를 커밋된 9-2 상태에서 시작해도 되고, 스크립트가 예전 효과 줄을 지우고 다시 붙여요.
 - 9-2 그림 요청서: `docs/던전브레이커_9-2_용암심연_그림_요청서.pdf` (13장: 배경 3 · 적 5 · 보스 1 · 효과 4 — fx_enemy_magma · erupt · firemagic · lavawave). 만든 스크립트 `tools/art/req92.py`, 배경 참고 `art/ref/참고_용암심연_화면.png`.
-- 다음 할 일 후보: **9-3 받은 그림 넣기**(사용자가 그림 13장을 보내면), **배경음악**, **설정 메뉴**.
+- 다음 할 일 후보: **배경음악**, **설정 메뉴**, **10단계(새 콘텐츠)**. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
