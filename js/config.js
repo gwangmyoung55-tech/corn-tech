@@ -101,11 +101,22 @@ const DUNGEONS = [
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] }
 ];
 // 난이도: 적 체력 · 적 공격력 · 적 공격 빈도 · 골드
+// rooms 싸움 방 수 (지도는 판마다 무작위) · extra 방마다 더 나오는 적 · elite [정예가 나올 확률, 둘째 정예 확률, 정예 특성 수, 정예 체력 배수] · bossGuard 보스방 정예 호위
 const DIFFS = [
-  { id: 'n', name: '보통', hp: 1, dmg: 1, spd: 1, gold: 1, col: '#7fe08a' },
-  { id: 'h', name: '어려움', hp: 1.7, dmg: 1.5, spd: 1.25, gold: 1.7, col: '#ffb05a' },
-  { id: 'x', name: '지옥', hp: 2.6, dmg: 2.2, spd: 1.5, gold: 2.6, col: '#ff5a4a' }
+  { id: 'n', name: '보통', hp: 1, dmg: 1, spd: 1, gold: 1, col: '#7fe08a', rooms: 5, extra: 0, elite: [0, 0, 1, 2.2], bossGuard: 0 },
+  { id: 'h', name: '어려움', hp: 1.7, dmg: 1.5, spd: 1.25, gold: 1.7, col: '#ffb05a', rooms: 6, extra: 1, elite: [.45, 0, 1, 2.6], bossGuard: 0 },
+  { id: 'x', name: '지옥', hp: 2.6, dmg: 2.2, spd: 1.5, gold: 2.6, col: '#ff5a4a', rooms: 7, extra: 2, elite: [1, .4, 2, 3], bossGuard: 1 }
 ];
+// 정예 몬스터 특성 (몸에 그 색 기운이 돌고, 머리 위에 이름이 떠요)
+const AFFIX = {
+  swift: { n: '질풍', c: '#7fe0ff', d: '빠르게 움직이고 자주 공격' },
+  iron: { n: '강철', c: '#c8d2e0', d: '받는 피해 -35%' },
+  rage: { n: '광폭', c: '#ff5a3a', d: '체력 절반 아래면 더 세고 빨라짐' },
+  regen: { n: '재생', c: '#7fe08a', d: '2초 동안 안 맞으면 체력 회복' },
+  split: { n: '분열', c: '#d08aff', d: '쓰러지면 졸개 둘로 갈라짐' },
+  vamp: { n: '흡혈', c: '#ff7ab0', d: '때릴 때마다 체력 회복' },
+};
+const MAP_W = 5, MAP_H = 3;   // 무작위 지도 격자 크기
 let DUNGEON = DUNGEONS[0], DIFF = DIFFS[0];
 const DOOR_Y = (CFG.floorTop + CFG.floorBot) / 2;
 

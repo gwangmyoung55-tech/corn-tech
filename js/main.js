@@ -39,6 +39,7 @@ function frame(now) {
   if (scene === 'title') drawTitle(t);
   else if (scene === 'town') drawTown(t);
   else {
+    drawDark(cam, dt);
     drawWorldUI(cam, t);
     drawHUD(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }

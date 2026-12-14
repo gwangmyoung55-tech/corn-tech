@@ -448,6 +448,14 @@ function drawEnemy(e, cam, t) {
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
   if (e.state === 'blinkOut') alpha *= clamp(1 - e.st / .35, 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
+  if (e.elite && !e.dead) {   // 정예: 발밑 고리 + 특성 색 기운
+    const c = AFFIX[e.elite[0]].c, c2 = AFFIX[e.elite[e.elite.length - 1]].c, pul = .5 + .5 * Math.sin(t * 5 + e.x * .01);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y - 44 * r, 6, x, y - 44 * r, 78 * r); g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00');
+    ctx.fillStyle = g; ctx.fillRect(x - 80 * r, y - 124 * r, 160 * r, 150 * r);
+    ctx.globalAlpha = .55 + .4 * pul; ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y + 2, 34 * r, 9 * r, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha, e.flash > 0);
   else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
@@ -460,13 +468,32 @@ function drawEnemy(e, cam, t) {
     if (dr === 'boar') drawBoar(e, t); else if (dr === 'golem') drawGolem(e, t); else drawGoblin(e, t);
   });
   if (e.state === 'charge' && !e.dead) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const yy = y - (30 - i * 10) * r; ctx.beginPath(); ctx.moveTo(x - e.face * (40 + i * 6) * r, yy); ctx.lineTo(x - e.face * (75 + i * 10) * r, yy); ctx.stroke(); } }
-  if (!e.dead && !isBoss(e) && e.hp < e.maxHp) {
+  if (!e.dead && !isBoss(e) && e.elite) {   // 정예 체력 막대: 늘 보이고 금테
+    rr(x - 34, y - 100 * r, 68, 9, 2, '#ffd84a'); rr(x - 33, y - 99 * r, 66, 7, 1, 'rgba(0,0,0,.8)'); rr(x - 32, y - 98 * r, 64 * clamp(e.hp / e.maxHp, 0, 1), 5, 0, e.raged ? '#ff8a3a' : '#e04848');
+  } else if (!e.dead && !isBoss(e) && e.hp < e.maxHp) {
     rr(x - 22, y - 98 * r, 44, 6, 1, 'rgba(0,0,0,.65)'); rr(x - 21, y - 97 * r, 42 * clamp(e.hp / e.maxHp, 0, 1), 4, 0, '#e04848');
   }
+}
+// 아직 못 깬 방은 어두워요: 주인공 둘레만 밝고, 방을 깨면 서서히 환해져요 (난이도가 높을수록 더 어둡게)
+function drawDark(cam, dt) {
+  if (!G || DUNGEON.special) return;
+  const want = G.room.cleared || G.room.boss ? 0 : [.5, .6, .7][diffIdx()];
+  G.dark = (G.dark ?? want) + (want - (G.dark ?? want)) * Math.min(1, dt * (want > (G.dark ?? 0) ? 6 : 1.5));
+  if (G.dark < .01) return;
+  const p = G.p, x = p.x - cam, y = p.y - p.z - 50, g = ctx.createRadialGradient(x, y, 90, x, y, 520);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, `rgba(0,0,0,${G.dark * .55})`); g.addColorStop(1, `rgba(0,0,0,${G.dark})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
 }
 /* 글자는 도트 화면 위, 선명한 해상도에서 */
 function drawWorldUI(cam, t) {
   const p = G.p;
+  for (const e of G.enemies) if (e.elite && !e.dead) {   // 정예 이름표
+    const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z - 106 * r;
+    ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; const s = `정예 ${ETYPES[e.t].name || ''}`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(s, x, y); ctx.fillStyle = '#ffd84a'; ctx.fillText(s, x, y);
+    ctx.font = `bold 11px ${FONT}`; const a = e.elite.map(k => AFFIX[k].n).join(' · ');
+    ctx.strokeText(a, x, y - 15); ctx.fillStyle = AFFIX[e.elite[0]].c; ctx.fillText(a, x, y - 15);
+  }
   for (const it of G.items) if (it.k === 'gear' && it.z <= 0 && it.t > .3) {
     const R = RARITY[it.g.r]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
     const nm = (it.g.ch === CH.id ? '' : CHARS[it.g.ch].name + ' 몫 · ') + it.g.n; ctx.strokeText(nm, it.x - cam, it.y - 34); ctx.fillStyle = R.col; ctx.fillText(nm, it.x - cam, it.y - 34);
@@ -562,7 +589,9 @@ function arch(x, base, w, h, open, boss, t) {
   if (boss) { circ(x, top - w / 2 - 2, 9, '#e9e2cf'); ctx.fillStyle = '#1a0c05'; ctx.fillRect(x - 5, top - w / 2 - 5, 3, 4); ctx.fillRect(x + 2, top - w / 2 - 5, 3, 4); }
 }
 function drawDoors(cam, t) {
-  const r = G.room, d = doorsOf(r), open = r.cleared, bob = Math.sin(t * 5) * 4;
+  const r = G.room, d0 = doorsOf(r), open = r.cleared, bob = Math.sin(t * 5) * 4;
+  // 보스방 문은 한 번 들어가 본 뒤에야 붉게 보여요 (어느 방이 보스방인지 모르게)
+  const d = {}; for (const k in d0) d[k] = d0[k] && { ...d0[k], boss: d0[k].boss && d0[k].visited };
   const hint = (x, y, dir) => {
     if (!open) return;
     ctx.save(); ctx.translate(x, y); ctx.rotate(dir); ctx.fillStyle = '#ffd98a'; ctx.globalAlpha = .7 + .3 * Math.sin(t * 6);
@@ -604,16 +633,21 @@ function drawItem(it, cam, t) {
   }
 }
 function drawMinimap() {
-  const cw = 20, ch = 14, gp = 6, cols = 1 + Math.max(...G.rooms.map(r => r.gx)), rows = 1 + Math.max(...G.rooms.map(r => r.gy));
+  // 안개: 들어간 방과 그 옆 방(「?」)만 보이고, 보스방은 들어가기 전엔 몰라요
+  const fog = !DUNGEON.special, seen = r => !fog || r.visited, near = r => seen(r) || Object.values(doorsOf(r)).some(o => o && o.visited);
+  const cw = 20, ch = 14, gp = 6, cols = fog ? MAP_W : 1 + Math.max(...G.rooms.map(r => r.gx)), rows = fog ? MAP_H : 1 + Math.max(...G.rooms.map(r => r.gy));
   const w = cols * cw + (cols - 1) * gp, h = rows * ch + (rows - 1) * gp, x0 = W - 18 - w, y0 = 18;
   rr(x0 - 10, y0 - 10, w + 20, h + 20, 8, 'rgba(3,10,8,.72)');
   ctx.strokeStyle = '#4f7d6c'; ctx.lineWidth = 3;
   for (const r of G.rooms) { const d = doorsOf(r), cx = x0 + r.gx * (cw + gp) + cw / 2, cy = y0 + r.gy * (ch + gp) + ch / 2;
+    if (d.R && !(seen(r) || seen(d.R))) d.R = null; if (d.D && !(seen(r) || seen(d.D))) d.D = null;
     if (d.R) { ctx.beginPath(); ctx.moveTo(cx + cw / 2, cy); ctx.lineTo(cx + cw / 2 + gp, cy); ctx.stroke(); }
     if (d.D) { ctx.beginPath(); ctx.moveTo(cx, cy + ch / 2); ctx.lineTo(cx, cy + ch / 2 + gp); ctx.stroke(); } }
   const blink = .55 + .45 * Math.sin(performance.now() / 160);
   for (const r of G.rooms) {
     const x = x0 + r.gx * (cw + gp), y = y0 + r.gy * (ch + gp), cur = r === G.room;
+    if (!near(r)) continue;
+    if (!seen(r)) { rr(x, y, cw, ch, 3, '#0c1613'); ctx.strokeStyle = 'rgba(120,160,140,.35)'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, cw - 1, ch - 1); ctx.textAlign = 'center'; ctx.font = `bold 10px ${FONT}`; ctx.fillStyle = '#5f7d72'; ctx.fillText('?', x + cw / 2, y + ch / 2 + 4); continue; }
     rr(x, y, cw, ch, 3, cur ? `rgba(255,154,60,${blink})` : r.cleared ? '#3f6b5c' : r.visited ? '#2c4a40' : '#182823');
     if (r.boss) { ctx.strokeStyle = '#ff4a32'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2); circ(x + cw / 2, y + ch / 2, 3.5, '#ffdfd6'); }
   }

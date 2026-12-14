@@ -12,7 +12,7 @@ function newGame(dg) {
   P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= 1 + gs.spd / 100; if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
-        rooms: DUNGEON.rooms.map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
+        rooms: (DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [] };
   G.p = { x: 200, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, mt: 0, hitSet: new Set(), nextQ: false, fired: 0, actIdx: -1, chargeT: 0, chargeKey: null, parried: false, iframe: false,
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
@@ -54,6 +54,70 @@ function finishExam() {
   for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; G.parts.push({ wx: G.p.x, wy: G.p.y - 50, vx: Math.cos(a) * 520, vy: Math.sin(a) * 380, life: .8, max: .8, c: b.color, len: 18 }); }
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
+/* ───────── 무작위 지도: 판마다 방 배치 · 순서가 바뀌고, 보스방은 가장 먼 막다른 방 ───────── */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// 방 그림판 좌우 뒤집기: 적 자리 · 빙판 · 용암도 함께
+const flipRange = (L, w) => L && L.map(([x0, x1, ...rest]) => [w - x1, w - x0, ...rest]);
+const flipRoom = r => ({ ...r, foes: r.foes.map(([t, x, el]) => [t, r.w - x, el]), ice: flipRange(r.ice, r.w), lava: flipRange(r.lava, r.w) });
+function genCells(n) {
+  const key = c => c.x + ',' + c.y;
+  for (let tries = 0; tries < 200; tries++) {
+    const cells = [{ x: 0, y: Math.floor(Math.random() * MAP_H) }], at = new Set([key(cells[0])]);
+    for (let g = 0; cells.length < n && g < 500; g++) {
+      const c = cells[Math.floor(Math.random() * cells.length)], [dx, dy] = [[1, 0], [1, 0], [0, 1], [0, -1], [-1, 0]][Math.floor(Math.random() * 5)], q = { x: c.x + dx, y: c.y + dy };
+      if (q.x < 0 || q.y < 0 || q.x >= MAP_W || q.y >= MAP_H || at.has(key(q))) continue;
+      cells.push(q); at.add(key(q));
+    }
+    if (cells.length < n) continue;
+    const nb = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy })).filter(q => at.has(key(q)));
+    const dist = new Map([[key(cells[0]), 0]]), Q = [cells[0]];
+    while (Q.length) { const c = Q.shift(); for (const q of nb(c)) if (!dist.has(key(q))) { dist.set(key(q), dist.get(key(c)) + 1); Q.push(cells.find(o => key(o) === key(q))); } }
+    // 보스방: 문이 하나뿐인 막다른 방 중 가장 먼 곳 (시작에서 3칸 이상)
+    const leaves = cells.slice(1).filter(c => nb(c).length === 1).sort((a, b) => dist.get(key(b)) - dist.get(key(a)));
+    if (!leaves.length || dist.get(key(leaves[0])) < 3) continue;
+    const boss = leaves[0]; return { start: cells[0], boss, rest: cells.filter(c => c !== cells[0] && c !== boss) };
+  }
+  return null;
+}
+function genRooms(D) {
+  const tpl = D.rooms.filter(r => !r.boss), bossT = D.rooms.find(r => r.boss), n = DIFF.rooms;
+  const L = genCells(n + 1); if (!L) return D.rooms.map(r => ({ ...r }));
+  // 첫 방은 늘 1번 방(쉬운 방), 나머지는 섞고, 모자라면 뒤집어서 한 번 더 써요
+  const pool = shuffle(tpl.slice(1)), list = [tpl[0], ...pool];
+  for (let i = 0; list.length < n; i++) list.push({ ...flipRoom(pool[i % pool.length]), id: pool[i % pool.length].id + 'b' });
+  const cells = [L.start, ...shuffle(L.rest)];
+  const rooms = list.slice(0, n).map((t, i) => { let r = i > 0 && Math.random() < .5 ? { ...flipRoom(t), id: t.id } : { ...t }; return { ...r, gx: cells[i].x, gy: cells[i].y }; });
+  rooms.push({ ...bossT, gx: L.boss.x, gy: L.boss.y });
+  // 난이도: 적 더 넣기 · 정예 정하기
+  const pick = a => a[Math.floor(Math.random() * a.length)], [eP, eP2, eN] = DIFF.elite;
+  const affixes = () => shuffle(Object.keys(AFFIX)).slice(0, eN);
+  for (const r of rooms) {
+    if (r.boss) {
+      r.foes = r.foes.slice();
+      for (let i = 0; i < DIFF.bossGuard; i++) r.foes.push([pick(tpl.flatMap(t => t.foes.map(f => f[0]))), 600 + i * 200, affixes()]);
+      continue;
+    }
+    const types = r.foes.map(f => f[0]), foes = r.foes.map(f => [f[0], f[1]]);
+    for (let i = 0; i < DIFF.extra; i++) foes.push([pick(types), Math.round(rand(260, r.w - 160))]);
+    const ne = (Math.random() < eP ? 1 : 0) + (Math.random() < eP2 ? 1 : 0);
+    shuffle(foes.map((f, i) => i)).slice(0, ne).forEach(i => { foes[i] = [foes[i][0], foes[i][1], affixes()]; });
+    r.foes = foes;
+  }
+  return rooms;
+}
+/* ───────── 정예 몬스터 ───────── */
+let CUR_E = null;   // 지금 움직이는 적 (정예가 때린 피해 · 흡혈 계산용)
+const hasAf = (e, k) => !!(e && e.elite && e.elite.includes(k));
+function makeElite(e, affs) {
+  e.elite = affs; e.hp = e.maxHp = Math.round(e.maxHp * DIFF.elite[3]); e.atkCd += .6;
+  return e;
+}
+// 정예 속도 배수: 질풍 · 광폭(체력 절반 아래)
+const eSpd = e => (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1);
+function updateElite(e, dt) {
+  if (hasAf(e, 'regen') && G.playT - (e.lastHit || 0) > 2 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .05 * dt); e.regenT = (e.regenT || 0) + dt; }
+  if (hasAf(e, 'rage') && !e.raged && e.hp < e.maxHp * .5) { e.raged = true; G.nums.push({ wx: e.x, wy: e.y - 120 * ETYPES[e.t].r, v: '광폭!', t: 0, c: '#ff5a3a', small: true }); sfx('roar'); }
+}
 const roomAt = (gx, gy) => G.rooms.find(r => r.gx === gx && r.gy === gy);
 function doorsOf(r) { return { L: roomAt(r.gx - 1, r.gy), R: roomAt(r.gx + 1, r.gy), U: roomAt(r.gx, r.gy - 1), D: roomAt(r.gx, r.gy + 1) }; }
 function enterRoom(r, via) {
@@ -70,10 +134,14 @@ function enterRoom(r, via) {
   else if (via === 'D') { p.x = RW / 2; p.y = CFG.floorTop + 8; }
   p.vx = p.vy = p.vz = 0; p.z = 0; p.running = 0; if (['move', 'jump', 'dodge'].includes(p.state)) { p.state = 'idle'; p.move = null; }
   if (!r.cleared) {
-    for (const [t, x0] of r.foes) {
+    for (const [t, x0, el] of r.foes) {
       let x = x0; if (Math.abs(x - p.x) < 260) x = RW - x0;
-      G.enemies.push(makeEnemy(t, clamp(x, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10)));
+      const e = makeEnemy(t, clamp(x, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10)); if (el) makeElite(e, el);
+      G.enemies.push(e);
     }
+    const ne = G.enemies.filter(e => e.elite).length;
+    if (ne && !r.boss) { G.bannerText = ne > 1 ? `정예 몬스터 ${ne}마리!` : `정예 몬스터 — ${G.enemies.find(e => e.elite).elite.map(k => AFFIX[k].n).join(' · ')}`; G.waveBanner = 1.4; }
+    if (ne && !G.seenElite) { G.seenElite = true; (G.tipQ = G.tipQ || []).push('정예 몬스터 — 체력이 많고 특성이 있어요 · 쓰러뜨리면 장비를 꼭 떨궈요'); }
     if (r.boss) { G.bannerText = 'BOSS · ' + ETYPES[DUNGEON.boss].name; G.waveBanner = 1.8; }
     const TIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
       bomber: '폭탄 고블린 — 빨간 원이 터지기 전에 빠져나오세요', golem: '바위 골렘 — 약한 공격엔 안 움찔해요 · 스킬과 띄우기로', knight: '성채 기사 — 방패를 들고 빨리 돌아봐요 · 뒤를 노리세요',
@@ -101,11 +169,11 @@ function tryDoors() {
 }
 function dropLoot(e) {
   if (DUNGEON.special) return;
-  const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
+  const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : e.elite ? 4 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
-  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;
-  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(dropW(boss ? 'boss' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
+  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : e.elite ? 1 : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;
+  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(dropW(boss ? 'boss' : e.elite ? 'elite' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
   if (Math.random() < (boss ? 1 : .14)) G.items.push({ k: 'hp', v: 70, x: e.x, y: e.y, z: 20, vx: rand(-80, 80), vz: 380, t: 0 });
 }
@@ -661,7 +729,9 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (jobIs('xbow') && m.arrow) { e.xbN = G.playT - (e.xbT || -9) < 1 ? Math.min(5, (e.xbN || 0) + 1) : 0; e.xbT = G.playT; dmg *= 1 + e.xbN * .04; }   // 석궁사 「연발 장치」
   const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
+  if (hasAf(e, 'iron')) dmg *= .65;                                // 정예 강철
   dmg = Math.max(1, Math.round(dmg));
+  if (e.elite) e.lastHit = G.playT;
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
@@ -722,7 +792,7 @@ function thornBurst(p) {
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
 const XP_DG = [1, 1.5, 2.1, 2.8, 3.6], XP_DF = [1, 1.6, 2.4];
 const xpMul = () => (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
-const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul()));
+const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (e.elite ? 3 : e.small ? .3 : 1)));
 function gainXp(n) {
   if (DUNGEON.special) return;
   const sl = slot(); G.xp = (G.xp || 0) + n; if (sl.lv >= LV_MAX) return;
@@ -740,6 +810,10 @@ function levelUp(lv) {
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
+  if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
+    const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.atkCd = 1.2 + Math.random();
+    G.enemies.push(c);
+  }
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
 }
 /* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
@@ -832,8 +906,10 @@ function hurtPlayer(dmg, dir, down) {
       p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
     return false;
   }
+  if (CUR_E && CUR_E.elite) dmg *= CUR_E.raged ? 1.6 : 1.25;   // 정예는 더 아프게
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
+  if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }
   p.hp = Math.max(0, p.hp - dmg); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
   G.shake = Math.max(G.shake, down ? 9 : 5); G.hitstop = Math.max(G.hitstop, down ? .08 : .05);
   G.nums.push({ wx: p.x, wy: p.y - p.z - 84, v: dmg, t: 0, c: '#ff5a4a', big: down });
@@ -900,6 +976,7 @@ function updateAwk(dt) {
 /* ───────── 몬스터 ───────── */
 function walkTo(e, tx, ty, sp, dt) {
   const ddx = tx - e.x, ddy = ty - e.y;
+  if (e.elite) sp *= eSpd(e);
   e.vx = Math.abs(ddx) > 6 ? Math.sign(ddx) * sp : 0;
   if (Math.abs(ddy) > 3) e.y += Math.sign(ddy) * sp * .6 * dt;
   e.walking = e.vx !== 0 || Math.abs(ddy) > 3;
@@ -915,7 +992,7 @@ function updateEnemy(e, dt) {
     if (d.boss) dt *= .55;
     else if (['idle', 'enter', 'wind', 'rec', 'hurt', 'prep', 'charge'].includes(e.state)) { if (e.state !== 'hurt') { e.state = 'hurt'; e.st = 0; } e.stunT = Math.max(e.stunT || 0, e.st + .1); e.vx *= .5; }
   }
-  e.st += dt; e.markT = Math.max(0, (e.markT || 0) - dt); e.flash = Math.max(0, e.flash - dt); e.inv = Math.max(0, e.inv - dt); e.atkCd -= dt * DIFF.spd; e.walking = false; e.dazed = Math.max(0, (e.dazed || 0) - dt);
+  e.st += dt; e.markT = Math.max(0, (e.markT || 0) - dt); e.flash = Math.max(0, e.flash - dt); e.inv = Math.max(0, e.inv - dt); e.atkCd -= dt * DIFF.spd * (e.elite ? eSpd(e) : 1); if (e.elite && !e.dead) updateElite(e, dt); e.walking = false; e.dazed = Math.max(0, (e.dazed || 0) - dt);
   if (e.dead) { // 사라지기 시작할 때 연기 (보스는 영혼이 떠오름)
     const was = e.deadT; e.deadT += dt; physicsE(e, dt);
     if (was < .7 && e.deadT >= .7) { const r = ETYPES[e.t].r; isBoss(e) ? pxSpawn('soul', 0, e.x, e.y, SC * .7 / r) : pxSpawn('poof', 0, e.x, e.y - e.z, SC * 1.1 / r); }
@@ -1260,7 +1337,7 @@ function step(dt) {
   if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt);
-  for (const e of G.enemies.slice()) updateEnemy(e, dt);
+  for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
   updateProjs(dt); updateTwister(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }

@@ -50,7 +50,7 @@ function townItems() {
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
     return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 강화 +${D.rec + TOWN.diff * 2}   ·   ${rec}` };
-  }), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `적 체력 ×${f.hp} · 공격력 ×${f.dmg} · 골드 ×${f.gold}   (Z로 바꾸기)` }];
+  }), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
