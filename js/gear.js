@@ -136,9 +136,9 @@ const gnm = it => (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙�
 /* ───────── 골드 쓰는 곳 (9-10): 장비 상자 · 출정 주문서 · 강화 축복 ───────── */
 // 장비 상자: 등급 무게 [일반, 희귀, 영웅, 전설, 세트] · 값은 내 장비 레벨에 따라 올라가요
 const BOXES = [
-  { id: 'iron', name: '철 상자', price: 500, w: [40, 45, 13, 1.5, .5], col: '#c8d2e0', d: '희귀가 잘 나와요' },
-  { id: 'silver', name: '은 상자', price: 1800, w: [0, 55, 35, 6, 4], col: '#9fe8ff', d: '희귀 이상 확정 · 영웅 35%' },
-  { id: 'gold', name: '금 상자', price: 6000, w: [0, 0, 70, 18, 12], col: '#ffd84a', d: '영웅 이상 확정 · 전설 18% · 세트 12%' },
+  { id: 'iron', name: '철 상자', price: 2000, w: [80, 18, 1.8, .15, .05], col: '#c8d2e0', d: '대부분 일반 · 희귀 18%' },
+  { id: 'silver', name: '은 상자', price: 8000, w: [45, 46, 8, .6, .4], col: '#9fe8ff', d: '희귀 46% · 영웅 8% · 전설·세트 1%' },
+  { id: 'gold', name: '금 상자', price: 30000, w: [0, 72, 23, 3, 2], col: '#ffd84a', d: '희귀 이상 · 영웅 23% · 전설 3% · 세트 2%' },
 ];
 // 상자 · 주문서 레벨: 깬 던전 중 가장 깊은 곳(또는 탑 기록) 기준
 function boxLv(sl) {
@@ -146,7 +146,7 @@ function boxLv(sl) {
   if (sl.tower) lv = Math.max(lv, 1 + Math.floor(sl.tower * .6));
   return clamp(lv, 1, 15);
 }
-const boxPrice = (b, sl) => Math.round(b.price * (1 + .15 * (boxLv(sl) - 1)) / 10) * 10;
+const boxPrice = (b, sl) => Math.round(b.price * (1 + .25 * (boxLv(sl) - 1)) / 10) * 10;
 // 출정 주문서: 다음 한 판(던전 · 도전의 탑)에만. 종류마다 하나씩, 셋 다 같이 쓸 수 있어요
 const SCROLLS = [
   { id: 'atk', name: '힘의 주문서', price: 700, d: '다음 한 판 공격력 +15%', col: '#ff8a5a' },

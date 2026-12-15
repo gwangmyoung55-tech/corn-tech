@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     o.cnt = cnt; s.bag = new Array(BAG_MAX).fill(0).map(() => makeGear(1, 0)); TOWN.idx = 2; const g0 = s.gold; townBuy(); o.fullNoCost = s.gold === g0 && TOWN.msg.includes('가득'); s.bag = [];
     return o; });
   console.log('box', JSON.stringify(bx));
-  ok(bx.n === 8 && bx.lv === 5, 'rows/lv'); ok(bx.cnt[1].every(r => r >= 1) && bx.cnt[2].every(r => r >= 2), 'box rarity'); ok(bx.fullNoCost, 'bag full');
+  ok(bx.n === 8 && bx.lv === 5, 'rows/lv'); ok(bx.cnt[2].every(r => r >= 1), 'box rarity'); ok(bx.fullNoCost, 'bag full');
   // 주문서: 사기 · 두 번 못 삼 · 던전에 들어가면 써짐 · 효과
   const sc = await pg.evaluate(() => {
     const s = slot(), o = {}; TOWN.idx = 5; townBuy(); TOWN.idx = 6; townBuy(); TOWN.idx = 7; townBuy(); const g0 = s.gold; townBuy(); o.twice = s.gold === g0;
