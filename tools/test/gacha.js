@@ -127,10 +127,10 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
   const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4']], mujin: [['n_star', 's5'], ['n_gale', 's3']], serin: [['n_pierce', 's2'], ['n_whirl', 's4']] };
   const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2 };
   // 기술 하나를 적 하나 앞에서 한 번 쓰고 준 피해 (치명타 끔, 적은 제자리)
-  const cast = async (id, wait) => {
-    await ev(id => { const p = G.p; p.x = 300; p.z = 0; p.vx = p.vz = 0; p.face = 1; p.mp = 999; p.cds = {}; p.state = 'idle'; p.move = null; G.enemies.length = 0;
+  const cast = async (id, wait, seed = 7) => {
+    await ev(([id, seed]) => { let z = seed; Math.random = () => .05 + .95 * ((z = z * 16807 % 2147483647) / 2147483647);   /* 매번 같은 씨앗: 화살비 같은 무작위 기술도 같은 모양 */ const p = G.p; p.x = 300; p.z = 0; p.vx = p.vz = 0; p.face = 1; p.mp = 999; p.cds = {}; p.state = 'idle'; p.move = null; G.enemies.length = 0;
       const M = MOVES[id], e = makeEnemy('gob', 300 + (M.rain ? (M.rainArea.from + M.rainArea.to) / 2 : M.shoot ? 260 : 90), p.y); e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e); window.__h0 = e.hp;
-      window.__pin && clearInterval(__pin); const ex = e.x; window.__pin = setInterval(() => { e.x = ex; e.y = G.p.y; }, 16); G.tw.length = 0; G.sum.length = 0; G.projs.length = 0; p.tpN = 1; p.tpHit = new Set(); p.reN = 1; p.chain = 0; startMove(id); }, id);   // trySkill과 같은 준비
+      window.__pin && clearInterval(__pin); const ex = e.x; window.__pin = setInterval(() => { e.x = ex; e.y = G.p.y; }, 16); G.tw.length = 0; G.sum.length = 0; G.projs.length = 0; p.tpN = 1; p.tpHit = new Set(); p.reN = 1; p.chain = 0; startMove(id); }, [id, seed]);   // trySkill과 같은 준비
     await pg.waitForTimeout(wait);
     return ev(() => { clearInterval(__pin); return __h0 - G.enemies[0].hp; });
   };
@@ -149,7 +149,7 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
         const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : 1600; };
         const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
         const reps = await ev(([a, b]) => (MOVES[a].rain || MOVES[a].zone || MOVES[b].rain || MOVES[b].zone) ? 5 : 3, [id, base]);   // 실시간이라 한 번에 흔들려서 평균 (무작위가 큰 기술은 다섯 번)
-        let dn = 0, db = 0; for (let i = 0; i < reps; i++) { dn += await cast(id, w(id)) / reps; db += await cast(base, w(base)) / reps; }
+        let dn = 0, db = 0; for (let i = 0; i < reps; i++) { dn += await cast(id, w(id), 7 + i * 1000) / reps; db += await cast(base, w(base), 7 + i * 1000) / reps; }
         const kn = dn / CH_MOVES[id].mp, kb = db / CH_MOVES[base].mp, ratio = kn / kb, lo = .85, hi = RAR[id] === 3 || reps > 3 ? 1.3 : 1.15;   // 넉백·무작위로 한 번에 ±10% 흔들려서 조금 넓게
         console.log('budget', id, 'vs', base, JSON.stringify({ dn: Math.round(dn), db: Math.round(db), mpN: CH_MOVES[id].mp, mpB: CH_MOVES[base].mp, cdN: CH_MOVES[id].cd, cdB: CH_MOVES[base].cd, ratio: +ratio.toFixed(2) }));
         ok(dn > 0, 'skill hits ' + id);
