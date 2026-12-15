@@ -261,7 +261,7 @@ function sweepGear() {
 // 클리어 상자: 랭크가 높을수록 좋은 장비가 잘 나온다
 // [일반, 희귀, 영웅, 전설, 세트]
 const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9, 0, 1], A: [30, 48, 17, 2, 3], S: [10, 46, 33, 5, 6], SS: [0, 40, 40, 9, 11], SSS: [0, 25, 47, 13, 15] };
-function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
+function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp * (d.dummy ? 1 : MON.hp)); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
   if (DUNGEON.special === 'exam') return finishExam();
   G.mode = 'clear'; G.endT = 0;
@@ -958,7 +958,8 @@ function hurtPlayer(dmg, dir, down) {
     return false;
   }
   if (CUR_E && CUR_E.elite) dmg *= CUR_E.raged ? 1.6 : 1.25;
-  if (towerRule('glass')) dmg *= 1.5;   // 정예는 더 아프게
+  if (towerRule('glass')) dmg *= 1.5;
+  dmg *= MON.dmg;   // 몬스터 전체 세기 (config.js)
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
   if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }
