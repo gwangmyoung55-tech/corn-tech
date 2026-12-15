@@ -684,14 +684,27 @@ function drawSummon(q, cam, t) {
   }
   ctx.restore();
 }
+// 검의 결계 같은 영역: 바닥 고리 위를 칼날이 빙빙 돌아요
+function drawBladeZone(q, cam, t) {
+  const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, col = q.col || '#9fe8ff';
+  ctx.save(); ctx.globalAlpha = .5 * k; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, q.y, q.rx, q.ry, 0, 0, 7); ctx.stroke();
+  ctx.globalAlpha = .18 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, q.y, q.rx, q.ry, 0, 0, 7); ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const a = t * 7 + i * 1.047, bx = x + Math.cos(a) * q.rx * .9, by = q.y + Math.sin(a) * q.ry * .9 - 34;
+    ctx.globalAlpha = k * (Math.sin(a) > 0 ? 1 : .55); ctx.save(); ctx.translate(bx, by); ctx.rotate(a + 1.57);
+    ctx.fillStyle = '#eef8ff'; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(3, 6); ctx.lineTo(-3, 6); ctx.fill(); ctx.fillStyle = col; ctx.fillRect(-4, 6, 8, 3); ctx.restore();
+  }
+  ctx.restore();
+}
 // 풍검사 회오리: 하늘빛 바람 줄기가 돌며 솟는다
 function drawTwister(q, cam, t) {
+  if (q.look === 'blades') return drawBladeZone(q, cam, t);
   const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, H = 170 * k;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, q.y - 60, 6, x, q.y - 60, q.rx * 1.6); g.addColorStop(0, `rgba(160,225,255,${.35 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - q.rx * 2, q.y - H - 20, q.rx * 4, H + 40);
   for (let i = 0; i < 7; i++) {
     const yy = q.y - i * H / 7, w = q.rx * (.45 + i * .1), ph = t * 14 + i * 1.3;
-    ctx.strokeStyle = `rgba(${i % 2 ? '200,240,255' : '127,216,255'},${.75 * k})`; ctx.lineWidth = 3 - i * .2;
+    if (q.col) { ctx.strokeStyle = i % 2 ? '#ffffff' : q.col; ctx.globalAlpha = .75 * k; } else ctx.strokeStyle = `rgba(${i % 2 ? '200,240,255' : '127,216,255'},${.75 * k})`; ctx.lineWidth = 3 - i * .2;
     ctx.beginPath(); ctx.ellipse(x + Math.sin(ph) * 6, yy, w, w * .28, 0, ph % 6.28, ph % 6.28 + 4.2); ctx.stroke();
   }
   ctx.restore();

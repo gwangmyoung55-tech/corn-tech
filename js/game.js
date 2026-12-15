@@ -525,6 +525,7 @@ function updateMove(p, dt) {
           if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
           if (m.twister) spawnTwister(p, m);
           if (m.summon) spawnSummon(p, m);
+          if (m.zone && m.zone.at !== 'hit') spawnZone(p, m);
           if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
           if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
         }
@@ -707,13 +708,23 @@ function updateSummon(dt) {
   }
   G.sum = G.sum.filter(q => q.t < q.dur + .2);
 }
+// 지속 영역 (회오리를 넓힌 것): rx · ry 안의 적을 every초마다 쳐요. follow면 주인공을 따라다니고, at: 'hit'이면 화살이 맞은 자리에 생겨요
+function spawnZone(p, m, x, y, mul) {
+  const o = m.zone; G.tw = G.tw || [];
+  G.tw.push({ x: x !== undefined ? x : p.x + p.face * (o.off || 0), y: y !== undefined ? y : p.y, t: 0, dur: o.dur, rx: o.rx, ry: o.ry, tick: 0, every: o.every || .4, follow: !!o.follow, off: o.off || 0,
+    zone: true, col: o.col || null, look: o.look || 'swirl', fin: o.finale || null, pull: o.pull || 0, mul: mul !== undefined ? mul : p.dmgMul,
+    m: { dmg: o.dmg, kb: o.kb || 0, lift: o.lift || 0, stun: .4, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true, mark: o.mark } });
+  sfx('wave');
+}
 function updateTwister(dt) {
   if (!G.tw) return;
   for (const q of G.tw) {
     q.t += dt; q.tick -= dt;
+    if (q.follow) { q.x = G.p.x + G.p.face * q.off; q.y = G.p.y; }
+    if (q.fin && q.t >= q.dur && !q.done) { q.done = true; aoe(q.x, q.y, q.fin, q.mul, { ...q.m, tick: false }); }
     for (const e of G.enemies) { if (e.dead || isBoss(e)) continue; const dx = q.x - e.x; if (q.pull && Math.abs(dx) < q.rx * 2.2 && Math.abs(e.y - q.y) < 90) { e.x += Math.sign(dx) * Math.min(Math.abs(dx), q.pull * dt); } }
     if (q.tick <= 0 && q.t < q.dur) {
-      q.tick = .16;
+      q.tick = q.every || .16;
       for (const e of G.enemies) {
         if (e.dead) continue; const big = Math.max(0, ETYPES[e.t].r - 1) * 40, nx = (e.x - q.x) / (q.rx + big), ny = (e.y - q.y) / q.ry;
         if (nx * nx + ny * ny <= 1 && e.z < 220) hitEnemy(e, q.m, Math.sign(e.x - q.x) || 1, q.mul);
@@ -754,7 +765,7 @@ function shootArrow(p, m) {
   }
   const n = m.spread || 1;
   for (let i = 0; i < n; i++)
-    G.projs.push({ own: 'p', airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null });
+    G.projs.push({ own: 'p', zone: m.zone && m.zone.at === 'hit' ? m.zone : null, airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null });
   sfx(a.big ? 'wave' : 'shoot');
   if (a.big) G.shake = Math.max(G.shake, 2 + ch * 3);
 }
@@ -1360,12 +1371,14 @@ function updateProjs(dt) {
           pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul * (jobIs('bow') && pr.x0 !== undefined ? 1 + clamp((Math.abs(e.x - pr.x0) - 100) / 400, 0, 1) * .25 : 1));   // 명궁 「명중」: 멀수록 세다
           if (pr.trap && !pr.trapped) { pr.trapped = true; aoe(e.x, e.y, pr.trap, pr.mul, pr.m); }
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
+          if (pr.zone && !pr.zoned) { pr.zoned = true; spawnZone(G.p, pr, e.x, e.y, pr.mul); }
           if (pr.vine) { pr.x = e.x; pr.y = e.y; spawnVine(pr); pr.life = 0; }
           else if (!pr.pierce) pr.life = 0;
         }
       }
       if (pr.vine && pr.life <= 0) spawnVine(pr);
       if (pr.trap && pr.life <= 0 && !pr.trapped) { pr.trapped = true; placeTrap(pr); }
+      if (pr.zone && pr.life <= 0 && !pr.zoned) { pr.zoned = true; spawnZone(G.p, pr, pr.x, pr.y, pr.mul); }
     } else {
       pr.rot += dt * 14;
       const p = G.p;

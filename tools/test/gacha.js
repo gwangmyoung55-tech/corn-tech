@@ -102,5 +102,20 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('summon', JSON.stringify({ mid, ...r, r2 }));
     ok(mid === 3 && r.hits >= 3 && r.left === 0 && r2[0] === 2 && r2[1] === 0, 'summon');
   }
+  if (run('zone')) {   // 지속 영역: 따라다니며 0.4초마다 / 화살이 맞은 자리에 생김
+    await arena(); await foe();
+    await ev(() => { const p = G.p; G.enemies[0].x = p.x + 40; MOVES.tz = prepMove({ ...MOVES[SK.F], dmg: 0, boom: undefined, final: undefined, zone: { rx: 120, ry: 50, dur: 2, every: .4, dmg: 5, follow: true, col: '#9fe8ff', look: 'blades' } }); startMove('tz'); });
+    await pg.waitForTimeout(700);
+    const a = await ev(() => { const q = G.tw.find(z => z.zone), p = G.p; const x0 = q.x; p.x += 150; return { x0, n: G.tw.length }; });
+    await pg.waitForTimeout(100); const a2 = await ev(() => { const q = G.tw.find(z => z.zone); G.p.x -= 150; return q && q.x - G.p.x - 150; });
+    await pg.waitForTimeout(2400); const a3 = await ev(() => ({ hits: __hits, left: G.tw.length }));
+    console.log('zone follow', JSON.stringify({ a, a2, a3 }));
+    ok(a.n === 1 && Math.abs(a2) < 5 && a3.hits >= 5 && a3.hits <= 7 && a3.left === 0, 'zone follow');
+    await arena('serin'); await foe();
+    const b = await ev(() => { const e = G.enemies[0]; MOVES.tza = prepMove({ ...MOVES[SK.D], charge: undefined, zone: { rx: 90, ry: 40, dur: 2, every: .4, dmg: 5, at: 'hit', pull: 120 } }); startMove('tza'); return e.x; });
+    let b2 = null; for (let i = 0; i < 60 && b2 === null; i++) { await pg.waitForTimeout(25); b2 = await ev(() => { const q = G.tw.find(z => z.zone); return q ? q.x - G.enemies[0].x : null; }); }
+    console.log('zone hit', JSON.stringify({ b, b2 }));
+    ok(b2 !== null && Math.abs(b2) < 40, 'zone at hit');
+  }
   console.log('ERRORS', errs); await b.close();
 })();
