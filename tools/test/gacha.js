@@ -30,5 +30,43 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('switch', JSON.stringify(r));
     ok(r.m1 === 's3' && r.cls === 'aren' && ['s1', 's3'].includes(r.a) && r.m2 === 's3', 'switch');
   }
+  if (run('price')) {   // 값: 1회 20000 · 10회 180000, 모자라면 아무것도 안 바뀜
+    const r = await ev(() => { useSlot(0); const s = slot(); s.gold = 20000; const a = drawSkills(1); const o = { n: a && a.length, g: s.gold };
+      s.gold = 179999; const before = JSON.stringify([s.gold, s.pity, s.pityL, s.skl, s.ess]); o.poor = drawSkills(10); o.same = before === JSON.stringify([s.gold, s.pity, s.pityL, s.skl, s.ess]);
+      s.gold = 180000; const b10 = drawSkills(10); o.n10 = b10 && b10.length; o.g10 = s.gold; o.cfg = [GACHA.price, GACHA.price10]; return o; });
+    console.log('price', JSON.stringify(r));
+    ok(r.n === 1 && r.g === 0 && r.n10 === 10 && r.g10 === 0 && r.cfg[0] === 20000 && r.cfg[1] === 180000, 'price');
+    ok(r.poor === null && r.same, 'poor');
+  }
+  if (run('rates')) {   // 등급 비율 70 · 25.5 · 4 · 0.5
+    const r = await ev(() => { const sl = { pity: 0, pityL: 0 }, c = [0, 0, 0, 0], N = 200000; for (let i = 0; i < N; i++) { sl.pity = sl.pityL = 0; c[tierRaw(sl)]++; } return c.map(x => x / N * 100); });
+    console.log('rates', JSON.stringify(r));
+    ok(Math.abs(r[0] - 70) < 1 && Math.abs(r[1] - 25.5) < 1 && Math.abs(r[2] - 4) < .4 && Math.abs(r[3] - .5) < .1, 'rates');
+  }
+  if (run('pity')) {   // 49번 영웅 없음 → 50번째 영웅 이상 · 199번 전설 없음 → 200번째 전설
+    const r = await ev(() => { const MR = Math.random; Math.random = () => .01; const o = {};
+      o.a = tierRaw({ pity: 49, pityL: 0 }); o.b = tierRaw({ pity: 0, pityL: 199 }); o.c = tierRaw({ pity: 48, pityL: 0 });
+      useSlot(0); CHARS.aren.moves.t_hero = { ...CHARS.aren.moves.s4, rar: 2 }; CHARS.aren.moves.t_leg = { ...CHARS.aren.moves.s4, rar: 3 }; const s = slot(); s.gold = 1e7; s.pity = 49; s.pityL = 0; const d = drawSkills(1)[0]; o.d = d.r; o.p1 = s.pity;
+      s.pity = 0; s.pityL = 199; const e = drawSkills(1)[0]; o.e = e.r; o.pl = s.pityL; o.p2 = s.pity;
+      const f = drawSkills(1)[0]; o.f = f.r; o.p3 = s.pity; o.pl3 = s.pityL; Math.random = MR; delete s.skl.t_hero; delete s.skl.t_leg; delete CHARS.aren.moves.t_hero; delete CHARS.aren.moves.t_leg; refreshMoves(); return o; });
+    console.log('pity', JSON.stringify(r));
+    ok(r.a >= 2 && r.b === 3 && r.c === 0, 'pity raw');
+    ok(r.d >= 2 && r.p1 === 0 && r.e === 3 && r.pl === 0 && r.p2 === 0 && r.f === 0 && r.p3 === 1 && r.pl3 === 1, 'pity draw');
+  }
+  if (run('emptyTier')) {   // 그 등급에 스킬이 없으면 아래로 (늘 하나는 나와요)
+    const r = await ev(() => { const MR = Math.random, o = {}; useSlot(1); const s = slot(); const has = new Set(skPool(CH).map(q => q.r));
+      const want = t => { while (t > 0 && !has.has(t)) t--; return t; };
+      for (const [k, v] of [['leg', .9999], ['rare', .8], ['com', .1]]) { Math.random = () => v; s.pity = s.pityL = 0; const t = tierRaw(s); s.pity = s.pityL = 0; o[k] = [rollTier(s), want(t)]; }
+      Math.random = MR; o.pool = skPool(CH); return o; });
+    console.log('emptyTier', JSON.stringify(r));
+    ok(['leg', 'rare', 'com'].every(k => r[k] && r[k][0] === r[k][1]), 'emptyTier');
+  }
+  if (run('pieces')) {   // 영웅 [1,2,2,3] · Lv5 뒤 정수 25
+    const r = await ev(() => { useSlot(0); const s = slot(); CHARS.aren.moves.t_hero = { ...CHARS.aren.moves.s4, rar: 2 };
+      const e0 = s.ess, ks = []; for (let i = 0; i < 10; i++) { const g = gainSkill(s, 't_hero'); ks.push(g.kind + g.lv); }
+      const o = { ks, lv: s.skl.t_hero.lv, ess: s.ess - e0 }; delete s.skl.t_hero; delete CHARS.aren.moves.t_hero; refreshMoves(); return o; });
+    console.log('pieces', JSON.stringify(r));
+    ok(r.ks && r.ks.join(' ') === 'new1 up2 pc2 up3 pc3 up4 pc4 pc4 up5 ess5' && r.ess === 25, 'pieces');
+  }
   console.log('ERRORS', errs); await b.close();
 })();
