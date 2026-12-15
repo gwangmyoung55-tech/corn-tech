@@ -100,6 +100,8 @@ const DUNGEONS = [
     { id: 'l5', gx: 2, gy: 1, w: 1500, lava: [[420, 1080, 400, 470]], vent: 4, foes: [['firemage', 300], ['flamegob', 600], ['hound', 900], ['flamegob', 1000], ['firemage', 1200], ['magmabomber', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] }
 ];
+// 몬스터 전체 세기: 모든 던전 · 난이도 · 보스 · 도전의 탑에 한꺼번에 곱해요 (9-9에서 1.5배로 올림)
+const MON = { hp: 1.5, dmg: 1.5 };
 // 난이도: 적 체력 · 적 공격력 · 적 공격 빈도 · 골드
 // rooms 싸움 방 수 (지도는 판마다 무작위) · extra 방마다 더 나오는 적 · elite [정예가 나올 확률, 둘째 정예 확률, 정예 특성 수, 정예 체력 배수] · bossGuard 보스방 정예 호위
 const DIFFS = [
