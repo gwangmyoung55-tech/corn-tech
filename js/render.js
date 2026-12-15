@@ -476,8 +476,8 @@ function drawEnemy(e, cam, t) {
 }
 // 아직 못 깬 방은 어두워요: 주인공 둘레만 밝고, 방을 깨면 서서히 환해져요 (난이도가 높을수록 더 어둡게)
 function drawDark(cam, dt) {
-  if (!G || DUNGEON.special) return;
-  const want = G.room.cleared || G.room.boss ? 0 : [.5, .6, .7][diffIdx()];
+  if (!G || (DUNGEON.special && !G.tower)) return;
+  const want = G.room.cleared || G.room.boss ? 0 : towerRule('dark') ? .88 : G.tower ? .5 : [.5, .6, .7][diffIdx()];
   G.dark = (G.dark ?? want) + (want - (G.dark ?? want)) * Math.min(1, dt * (want > (G.dark ?? 0) ? 6 : 1.5));
   if (G.dark < .01) return;
   const p = G.p, x = p.x - cam, y = p.y - p.z - 50, g = ctx.createRadialGradient(x, y, 90, x, y, 520);
@@ -633,6 +633,13 @@ function drawItem(it, cam, t) {
   }
 }
 function drawMinimap() {
+  if (G.tower) {   // 탑: 지도 대신 층 · 최고 기록 · 이번에 얻은 정수
+    const T = G.tower, R = TRULES[T.rule], x = W - 196, y = 48;
+    rr(x, y, 184, R ? 66 : 48, 8, 'rgba(3,10,8,.72)'); ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#c89cff'; ctx.fillText(`${T.f}층  ·  최고 ${Math.max(slot().tower || 0, 0)}층`, x + 10, y + 20);
+    ctx.fillStyle = '#9fe8ff'; ctx.fillText(`이번 정수 +${T.ess}`, x + 10, y + 38);
+    if (R) { ctx.fillStyle = R.c; ctx.font = `bold 12px ${FONT}`; ctx.fillText(`${R.n} — ${R.d}`, x + 10, y + 57); }
+    return;
+  }
   // 안개: 들어간 방과 그 옆 방(「?」)만 보이고, 보스방은 들어가기 전엔 몰라요
   const fog = !DUNGEON.special, seen = r => !fog || r.visited, near = r => seen(r) || Object.values(doorsOf(r)).some(o => o && o.visited);
   const cw = 20, ch = 14, gp = 6, cols = fog ? MAP_W : 1 + Math.max(...G.rooms.map(r => r.gx)), rows = fog ? MAP_H : 1 + Math.max(...G.rooms.map(r => r.gy));
@@ -1047,7 +1054,7 @@ function drawHUD(t) {
     ctx.textAlign = 'right'; ctx.font = 'bold 12px "Galmuri11",sans-serif'; ctx.fillStyle = n ? '#fff' : '#ff8a7a'; ctx.fillText('×' + n, x + sz - 4, y + sz - 4);
   });
   ctx.textAlign = 'left'; ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
-  const dojo = DUNGEON.special === 'dojo', wl = dojo ? `전직 체험 · ${jobName()}` : `${DUNGEON.name}${DIFF.id === 'n' ? '' : ' · ' + DIFF.name}  ${G.rooms.filter(r => r.cleared).length} / ${G.rooms.length}`;
+  const dojo = DUNGEON.special === 'dojo', T = G.tower, wl = dojo ? `전직 체험 · ${jobName()}` : T ? `도전의 탑  ${T.f}층${TRULES[T.rule] ? '  · ' + TRULES[T.rule].n : ''}${T.f % 5 === 0 ? '  · 보스' : ''}` : `${DUNGEON.name}${DIFF.id === 'n' ? '' : ' · ' + DIFF.name}  ${G.rooms.filter(r => r.cleared).length} / ${G.rooms.length}`;
   ctx.strokeText(wl, 18, 34); ctx.fillStyle = dojo ? jobColor() : '#ffe9c4'; ctx.fillText(wl, 18, 34);
   const tm = dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}`;
   ctx.font = 'bold 15px "Galmuri11",sans-serif'; ctx.strokeText(tm, 18, 56); ctx.fillStyle = '#cfe0d8'; ctx.fillText(tm, 18, 56);
@@ -1144,6 +1151,7 @@ function drawEnd(t) {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`최대 콤보  ${G.maxCombo}   ·   버틴 시간  ${Math.floor(G.playT)}초`, W / 2, 262);
     if (DUNGEON.special === 'exam') { ctx.fillStyle = '#ffb0d8'; ctx.fillText('전직 시험 실패 — 아직 아무것도 확정되지 않았어요', W / 2, 292); ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('R로 다시 도전하거나, 마을에서 다른 갈래를 골라도 돼요', W / 2, 322); }
+    else if (G.tower) { const T = G.tower; ctx.fillStyle = '#c89cff'; ctx.fillText(`도전의 탑 ${T.f}층에서 쓰러졌어요   ·   최고 기록 ${slot().tower || 0}층`, W / 2, 292); ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`이번에 얻은 정수 ${T.ess} · 골드 ${G.gold.toLocaleString()} G는 그대로 가져가요   ·   R 1층부터 다시`, W / 2, 322); }
     else {
     ctx.fillStyle = '#ffd84a'; ctx.fillText(`주운 골드 ${G.gold.toLocaleString()} G와 경험치 ${(G.xp || 0).toLocaleString()}는 그대로 가져가요`, W / 2, 292);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('마을에서 장비를 강화하면 더 버틸 수 있어요', W / 2, 322); }

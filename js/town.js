@@ -57,12 +57,14 @@ function townItems() {
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
     return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 무기 강화 +${Math.min(EN_MAX, D.rec + TOWN.diff * 2)}   ·   ${rec}` };
-  }), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
+  }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
+    desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요' : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
   if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
+  if (it.tower) { if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; } sfx('door'); startTower(); return; }
   if (it.go) {
     const lk = lockReason(slot(), DUNGEONS[it.dg], TOWN.diff);
     if (lk) { townSay(lk, '#ff8a7a'); sfx('deny'); return; }
@@ -104,7 +106,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
@@ -193,7 +195,7 @@ function drawTown(t) {
   const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   정수 ${s.ess}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
-  const sign = TOWN.tab === GEAR_TAB ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name, tim = TOWN_IMG[bIdx(TOWN.tab)];
+  const sign = TOWN.tab === GEAR_TAB ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : (TOWN.idx === DUNGEONS.length ? '도전의 탑' : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name), tim = TOWN_IMG[bIdx(TOWN.tab)];
   ctx.textAlign = 'center';
   if (!sign) {}
   else if (tim.complete && tim.naturalWidth) {
@@ -264,7 +266,7 @@ function drawTown(t) {
   }
   if (TOWN.msgT > 0) {
     ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
-    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : townItems().length > 6 ? 486 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기   ·   O 설정';

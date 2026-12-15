@@ -76,7 +76,7 @@ const TIER_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
 const tierOf = lv => lv >= 7 ? 2 : lv >= 4 ? 1 : 0;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~12
-const itemLv = () => clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
+const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.floor(G.tower.f * .6), 1, 15) : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
 let GUID = Date.now() % 1e6;
 function makeGear(lv, r, ch, s) {
   ch = ch || CH.id; s = s || (r === 4 ? smartSlot(ch) : pick(GSLOTS));
