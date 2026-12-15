@@ -12,13 +12,13 @@ function newGame(dg) {
   P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
-        rooms: (DUNGEON.special === 'tower' ? [{ id: 't0', gx: 0, gy: 0, w: 1300, foes: [], towerNext: true }] : DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [], ens: enSum(slot()) };
+        rooms: (DUNGEON.special === 'tower' ? [{ id: 't0', gx: TOWER_FROM - 1, gy: 0, w: 1300, foes: [], towerNext: true }] : DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [], ens: enSum(slot()) };
   G.p = { x: 200, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, mt: 0, hitSet: new Set(), nextQ: false, fired: 0, actIdx: -1, chargeT: 0, chargeKey: null, parried: false, iframe: false,
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
           chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false, ammo: XB_AMMO, reloadT: 0, powerAmmo: 0, lastShot: 0 };
   G.traps = [];
-  if (DUNGEON.special === 'tower') G.tower = { f: 0, rule: '', ess: 0, best0: slot().tower || 0 };
+  if (DUNGEON.special === 'tower') G.tower = { f: TOWER_FROM - 1, start: TOWER_FROM, rule: '', ess: 0, best0: slot().tower || 0 };
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
@@ -26,7 +26,7 @@ function newGame(dg) {
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
 }
 // 같은 곳에서 다시 (R)
-const replay = () => G && G.tower ? startTower() : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
+const replay = () => G && G.tower ? startTower(G.tower.start) : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
 /* ───────── 전직: 체험 방 · 시험 ───────── */
 function dojoSwap() {
   const bs = JOBS[CH.id], i = bs.findIndex(b => b.id === JOB_TRY), nb = bs[(i + 1) % bs.length], p = G.p;
@@ -122,22 +122,24 @@ const towerTier = f => Math.floor((f - 1) / 5) % DUNGEONS.length;
 const towerRule = k => !!(G && G.tower && G.tower.rule === k);
 function towerDiff(f) {
   const k = f - 1;
-  return { id: 't', name: f + '층', hp: 1 + .06 * k, dmg: 1 + .035 * k, spd: Math.min(1.6, 1 + .015 * k), gold: 1 + .06 * k, col: '#c89cff', rooms: 1,
-    extra: Math.floor(f / 7), elite: [f < 3 ? 0 : Math.min(1, .2 + .03 * f), f < 10 ? 0 : Math.min(.8, .02 * f), f >= 15 ? 2 : 1, 2.2 + .03 * f], bossGuard: f >= 10 ? 1 : 0 };
+  return { id: 't', name: f + '층', hp: 1.15 + .1 * k, dmg: 1.1 + .06 * k, spd: Math.min(1.8, 1.05 + .025 * k), gold: 1 + .06 * k, col: '#c89cff', rooms: 1,
+    extra: 1 + Math.floor(f / 5), elite: [f < 2 ? 0 : Math.min(1, .35 + .04 * f), f < 7 ? 0 : Math.min(.9, .2 + .03 * f), f >= 12 ? 2 : 1, 2.4 + .04 * f], bossGuard: f >= 15 ? 2 : f >= 5 ? 1 : 0 };
 }
-function startTower() { TOWN.dg = 0; newGame(TOWER); }
+// from: 몇 층부터 오를지 (이어 오르기 = 최고 기록 다음 층)
+let TOWER_FROM = 1;
+function startTower(from = TOWER_FROM) { TOWER_FROM = Math.max(1, from | 0); TOWN.dg = 0; newGame(TOWER); }
 // 다음 층 방을 만든다 (빈 방 r에 채워 넣고, 그 오른쪽에 다음 층 자리를 둔다)
 function towerFloor(r) {
   const T = G.tower, f = ++T.f, D = DUNGEONS[towerTier(f)], boss = f % 5 === 0;
   DUNGEON = { ...D, special: 'tower', name: '도전의 탑' }; DIFF = towerDiff(f);
   const tpl = boss ? D.rooms.find(q => q.boss) : D.rooms.filter(q => !q.boss)[Math.floor(Math.random() * (D.rooms.length - 1))];
   const base = !boss && Math.random() < .5 ? flipRoom(tpl) : { ...tpl };
-  T.rule = !boss && f >= 3 && Math.random() < .6 ? shuffle(Object.keys(TRULES))[0] : '';
+  T.rule = !boss && f >= 3 && Math.random() < .75 ? shuffle(Object.keys(TRULES))[0] : '';
   Object.assign(r, base, { id: 'f' + f, gx: f - 1, gy: 0, towerNext: false, cleared: false, boss });
   if (boss) { r.foes = r.foes.slice(); for (let i = 0; i < DIFF.bossGuard; i++) { const ty = D.rooms.filter(q => !q.boss).flatMap(q => q.foes.map(x => x[0])); r.foes.push([ty[Math.floor(Math.random() * ty.length)], 600 + i * 200, shuffle(Object.keys(AFFIX)).slice(0, DIFF.elite[2])]); } }
   else decorateRoom(r, T.rule === 'horde' ? Math.ceil(r.foes.length * .5) : 0, T.rule === 'elite' ? 1 : 0);
   G.rooms = [r, { id: 't' + f, gx: f, gy: 0, w: 1300, foes: [], towerNext: true, cleared: false, visited: false }];
-  if (f > 1) towerBanner();
+  if (f > T.start) towerBanner();
 }
 function towerBanner() { const T = G.tower, R = TRULES[T.rule]; G.bannerText = `도전의 탑 ${T.f}층${T.f % 5 === 0 ? ' · 보스' : R ? ` · ${R.n}: ${R.d}` : ''}`; G.waveBanner = 2; }
 // 층을 깼다: 정수 · 골드, 체력 조금 회복, 최고 기록
@@ -147,7 +149,7 @@ function towerClear() {
   let rec = '';
   if (f > (sl.tower || 0)) { sl.tower = f; rec = '  최고 기록!'; if (f % 5 === 0 && f > T.best0) { ess += 10 + f; rec = `  최고 기록! 보너스 정수 +${10 + f}`; } }
   sl.ess += ess; T.ess += ess; G.gold += gold; writeSave();
-  p.hp = Math.min(CFG.player.hp, p.hp + Math.round(CFG.player.hp * .25)); p.mp = CFG.player.mp;
+  p.hp = Math.min(CFG.player.hp, p.hp + Math.round(CFG.player.hp * .15)); p.mp = Math.min(CFG.player.mp, p.mp + CFG.player.mp * .5);
   G.bannerText = `${f}층 돌파!  정수 +${ess} · ${gold} G${rec}`; G.waveBanner = 2.2;
   G.msg = '오른쪽 문 → 다음 층   ·   P → Enter 마을로'; G.msgT = 4; sfx('clear');
 }

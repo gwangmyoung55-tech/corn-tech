@@ -52,6 +52,20 @@ fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home
   // 다시 들어가면 1층부터, R로 다시 시작도 1층부터
   await pg.evaluate(() => startTower()); ok(await pg.evaluate(() => G.tower.f === 1), 'restart'); await pg.evaluate(() => { G.tower.f; replay(); });
   ok(await pg.evaluate(() => G.tower && G.tower.f === 1), 'replay');
+  // 이어 오르기: 마을에서 탑 → 고르기 창 → 12층부터
+  await pg.evaluate(() => { goTown(); setTab(3); TOWN.idx = townItems().findIndex(x => x.tower); townBuy(); }); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => !!TOWN.towerAsk && scene === 'town'), 'ask open');
+  await pg.screenshot({ path: S + 'tower_ask.png' });
+  await pg.keyboard.press('Enter'); await pg.waitForTimeout(400);
+  const ct = await pg.evaluate(() => ({ f: G.tower.f, d: DUNGEON.id, hp: G.p.hp === CFG.player.hp, start: G.tower.start }));
+  console.log('continue', JSON.stringify(ct)); ok(ct.f === 12 && ct.d === 'fort' && ct.hp && ct.start === 12, 'continue');
+  await pg.evaluate(() => replay()); ok(await pg.evaluate(() => G.tower.f === 12), 'replay keeps start');
+  // 고르기 창에서 1층부터 (→ 누르고 Enter)
+  await pg.evaluate(() => { goTown(); setTab(3); TOWN.idx = townItems().findIndex(x => x.tower); townBuy(); });
+  await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(80); await pg.keyboard.press('Enter'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => G.tower.f === 1), 'from 1');
+  // 난이도: 10층 적 체력 배수가 2 이상
+  ok(await pg.evaluate(() => towerDiff(10).hp >= 2 && towerDiff(25).dmg >= 2.5), 'harder');
   // 마구 누르기 30초 (무적)
   const K = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyZ', 'KeyZ', 'KeyX', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'Space', 'KeyQ'];
   const t0 = Date.now(); const fl = new Set();

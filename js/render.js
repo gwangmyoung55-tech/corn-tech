@@ -1151,7 +1151,7 @@ function drawEnd(t) {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`최대 콤보  ${G.maxCombo}   ·   버틴 시간  ${Math.floor(G.playT)}초`, W / 2, 262);
     if (DUNGEON.special === 'exam') { ctx.fillStyle = '#ffb0d8'; ctx.fillText('전직 시험 실패 — 아직 아무것도 확정되지 않았어요', W / 2, 292); ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('R로 다시 도전하거나, 마을에서 다른 갈래를 골라도 돼요', W / 2, 322); }
-    else if (G.tower) { const T = G.tower; ctx.fillStyle = '#c89cff'; ctx.fillText(`도전의 탑 ${T.f}층에서 쓰러졌어요   ·   최고 기록 ${slot().tower || 0}층`, W / 2, 292); ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`이번에 얻은 정수 ${T.ess} · 골드 ${G.gold.toLocaleString()} G는 그대로 가져가요   ·   R 1층부터 다시`, W / 2, 322); }
+    else if (G.tower) { const T = G.tower; ctx.fillStyle = '#c89cff'; ctx.fillText(`도전의 탑 ${T.f}층에서 쓰러졌어요   ·   최고 기록 ${slot().tower || 0}층`, W / 2, 292); ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`이번에 얻은 정수 ${T.ess} · 골드 ${G.gold.toLocaleString()} G는 그대로 가져가요   ·   R ${T.start}층부터 다시`, W / 2, 322); }
     else {
     ctx.fillStyle = '#ffd84a'; ctx.fillText(`주운 골드 ${G.gold.toLocaleString()} G와 경험치 ${(G.xp || 0).toLocaleString()}는 그대로 가져가요`, W / 2, 292);
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('마을에서 장비를 강화하면 더 버틸 수 있어요', W / 2, 322); }

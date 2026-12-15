@@ -6,7 +6,7 @@ const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', 
 const GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
-  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null;
+  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
   if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
   else if (slot() && slot().refund) { townSay(`대장간이 바뀌었어요! 예전 강화 비용 ${slot().refund.toLocaleString()} G를 돌려받았어요`, '#ffd84a'); delete slot().refund; writeSave(); }
@@ -58,13 +58,17 @@ function townItems() {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
     return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 무기 강화 +${Math.min(EN_MAX, D.rec + TOWN.diff * 2)}   ·   ${rec}` };
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
-    desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요' : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
+    desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
   if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
-  if (it.tower) { if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; } sfx('door'); startTower(); return; }
+  if (it.tower) {
+    if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; }
+    if (slot().tower > 0) { TOWN.towerAsk = { i: 0 }; sfx('coin'); return; }   // 기록이 있으면: 이어 오르기 / 1층부터
+    sfx('door'); startTower(1); return;
+  }
   if (it.go) {
     const lk = lockReason(slot(), DUNGEONS[it.dg], TOWN.diff);
     if (lk) { townSay(lk, '#ff8a7a'); sfx('deny'); return; }
@@ -96,6 +100,7 @@ function jobBuy(it) {
 const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sfx('coin'); };
 function townInput(dt) {
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.newUp = Math.max(0, (TOWN.newUp || 0) - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
+  if (TOWN.towerAsk) { towerAskInput(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
   const n = townItems().length;
@@ -108,6 +113,7 @@ const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
 const tpRow = n => n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
+  if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   const items = townItems();
@@ -182,6 +188,33 @@ function drawTownHero(t, tab) {
   }
 }
 // 마을 글자·메뉴 (선명한 해상도)
+// 도전의 탑 입구: 이어 오르기 / 1층부터 고르기
+const TA = { x: W / 2 - 210, y: 170, w: 420, h: 200 };
+const towerAskBtns = () => { const b = slot().tower; return [[TA.x + 24, TA.y + 112, 180, 48, `${b + 1}층부터 이어서`, () => b + 1], [TA.x + 216, TA.y + 112, 180, 48, '1층부터', () => 1]]; };
+function towerAskGo(i) { const f = towerAskBtns()[i][5](); TOWN.towerAsk = null; sfx('door'); startTower(f); }
+function towerAskInput() {
+  const A = TOWN.towerAsk;
+  if (pressed.has('left') || pressed.has('right') || pressed.has('up') || pressed.has('down')) { A.i = 1 - A.i; sfx('coin'); }
+  if (pressed.has('atk') || pressed.has('start')) towerAskGo(A.i);
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) TOWN.towerAsk = null;
+}
+function towerAskClick(lx, ly) {
+  const B = towerAskBtns(); for (let i = 0; i < B.length; i++) { const [x, y, w, h] = B[i]; if (lx >= x && lx <= x + w && ly >= y && ly <= y + h) return towerAskGo(i); }
+  if (lx < TA.x || lx > TA.x + TA.w || ly < TA.y || ly > TA.y + TA.h) TOWN.towerAsk = null;
+}
+function drawTowerAsk() {
+  const b = slot().tower; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  rr(TA.x, TA.y, TA.w, TA.h, 14, 'rgba(14,10,26,.97)'); ctx.strokeStyle = '#c89cff'; ctx.lineWidth = 2; ctx.strokeRect(TA.x + 1, TA.y + 1, TA.w - 2, TA.h - 2);
+  ctx.textAlign = 'center'; bigText('도전의 탑', W / 2, TA.y + 44, 26, '#e8d8ff', '#2a1440');
+  ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(`최고 기록 ${b}층 · 어디서부터 오를까요?`, W / 2, TA.y + 78);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText('이어 오르면 아래층 보상은 건너뛰어요 · 체력은 가득 찬 채로 시작', W / 2, TA.y + 98);
+  towerAskBtns().forEach(([x, y, w, h, s], i) => {
+    const on = TOWN.towerAsk.i === i; rr(x, y, w, h, 9, on ? 'rgba(200,156,255,.9)' : 'rgba(30,24,48,.95)');
+    ctx.strokeStyle = on ? '#fff3ff' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+    ctx.font = `bold 17px ${FONT}`; ctx.fillStyle = on ? '#1a0a2a' : '#e8d8ff'; ctx.fillText(s, x + w / 2, y + 30);
+  });
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText('← → 고르기 · Enter 들어가기 · X 그만두기', W / 2, TA.y + 186);
+}
 function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
@@ -281,7 +314,7 @@ const gCell = i => i < 5 ? { x: GL.eqX + i * (GL.eqS + GL.eqG), y: GL.eqY, s: GL
   : { x: GL.bagX + ((i - 5) % GL.cols) * (GL.bS + GL.bG), y: GL.bagY + Math.floor((i - 5) / GL.cols) * (GL.bS + GL.bG), s: GL.bS };
 const gAt = i => { const sl = slot(); return i < 5 ? sl.eq[GSLOTS[i]] : sl.bag[i - 5]; };
 // 아래쪽 버튼 (왼쪽 카드 밑)
-const GBTN = [{ k: 'use', x: 20, w: 80 }, { k: 'lock', x: 104, w: 80 }, { k: 'sell', x: 188, w: 96 }, { k: 'rf', x: 288, w: 84 }, { k: 'bulk', x: 376, w: 88 }].map(b => ({ ...b, y: 430, h: 34 }));
+const GBTN = [{ k: 'use', x: 20, w: 80 }, { k: 'lock', x: 104, w: 80 }, { k: 'sell', x: 188, w: 96 }, { k: 'rf', x: 288, w: 84 }, { k: 'bulk', x: 376, w: 88 }].map(b => ({ ...b, y: 430, h: 34}));
 const gScore = g => g ? R_SCORE[g.r] * 10 + g.lv : -1;
 function gearUse() {
   const sl = slot(), i = TOWN.gc, it = gAt(i);
