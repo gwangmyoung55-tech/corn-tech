@@ -18,18 +18,19 @@ function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2
 function townItems() {
   const s = slot();
   // 대장간: 지금 낀 장비 5칸을 하나씩 강화해요
-  if (TOWN.tab === 0) return GSLOTS.map(k => {
+  if (TOWN.tab === 0) return [...GSLOTS.map(k => {
     const it = s.eq[k], nm = GSLOT[k].name;
     if (!it) return { name: nm, empty: true, right: ['비어 있음', '#7f8f88'], desc: `낀 ${nm}이(가) 없어요 — 장비 탭에서 껴요` };
-    const n = it.en || 0, c = enCost(n);
-    return { name: gnm(it), nameCol: RARITY[it.r].col, gear: it, max: n >= EN_MAX, cost: c.gold, ess: c.ess,
-      desc: n >= EN_MAX ? `${enTxt(k, n)} (최대)` : `+${n + 1} → ${enTxt(k, n + 1)}  ·  성공 ${EN_RATE[n]}%${c.ess ? `  ·  정수 ${c.ess}` : ''}`,
+    const n = it.en || 0, c = enCost(n), bl = TOWN.bless && n < EN_MAX, rate = Math.min(100, EN_RATE[n] + (bl ? BLESS.rate : 0));
+    return { name: gnm(it), nameCol: RARITY[it.r].col, gear: it, max: n >= EN_MAX, cost: c.gold * (bl ? BLESS.gold : 1), ess: c.ess,
+      desc: n >= EN_MAX ? `${enTxt(k, n)} (최대)` : `+${n + 1} → ${enTxt(k, n + 1)}  ·  성공 ${rate}%${bl ? '✦' : ''}${c.ess ? `  ·  정수 ${c.ess}` : ''}`,
       buy() {
         TOWN.hammer = .5;
-        if (Math.random() * 100 < EN_RATE[n]) { it.en = n + 1; return `${gnm(it)} 강화 성공!`; }
+        if (Math.random() * 100 < rate) { it.en = n + 1; return `${gnm(it)} 강화 성공!${bl ? ' (축복)' : ''}`; }
         return ['강화 실패… 장비는 그대로예요', '#ff8a7a'];
       } };
-  });
+  }), { name: '강화 축복', blessRow: true, lv: TOWN.bless ? '켜짐' : '꺼짐', lvCol: TOWN.bless ? '#ffd84a' : '#7f8f88', right: ['◀ ▶', '#ffd84a'],
+    desc: `켜면 성공률 +${BLESS.rate}% · 골드 ${BLESS.gold}배 (정수는 그대로)  (Z로 바꾸기)` }];
   if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
     const m = jobBase(CH, SK[k], curJob()), lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
     const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
@@ -52,7 +53,14 @@ function townItems() {
     return { name: `${P.key}  ${P.name}`, pot: t, lv: `${s.pot[t]} / ${P.max}`, max: s.pot[t] >= P.max, cost: P.price,
       desc: `던전에서 ${P.key} 키 · 최대 ${t === 'hp' ? 'HP' : 'MP'}의 ${Math.round(P.heal * 100)}% 회복`,
       buy() { s.pot[t]++; return `${P.name}을 샀어요`; } };
-  });
+  }).concat(BOXES.map(b => ({ name: b.name, box: b, nameCol: b.col, lv: `Lv${boxLv(s)}`, lvCol: '#b9ccc3', cost: boxPrice(b, s),
+      desc: `무작위 장비 1개 · ${b.d}`,
+      buy() {
+        const g = makeGear(boxLv(s), rollRarity(b.w), CH.id); bagPut(g); TOWN.boxPop = { g, t: 1.6 };
+        return [`${b.name}에서 ${RARITY[g.r].name} ${g.n}!`, RARITY[g.r].col, 'box'];
+      } })), SCROLLS.map(q => ({ name: q.name, scroll: q, nameCol: q.col, cost: scrollPrice(q, s), max: !!s.scr[q.id], right: s.scr[q.id] ? ['준비됨', '#9fffe0'] : null,
+      desc: s.scr[q.id] ? `${q.d} — 다음에 들어갈 때 써요` : q.d,
+      buy() { s.scr[q.id] = true; return `${q.name}을 샀어요 — 다음 판에 효과가 나요`; } })));
   const f = DIFFS[TOWN.diff];
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
@@ -63,6 +71,8 @@ function townItems() {
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
+  if (it.blessRow) { TOWN.bless = !TOWN.bless; townSay(TOWN.bless ? '강화 축복을 켰어요 — 성공률이 오르고 골드가 두 배로 들어요' : '강화 축복을 껐어요', '#ffd84a'); sfx('coin'); return; }
+  if (it.box && slot().bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요 — 장비 탭에서 정리해요', '#ff8a7a'); sfx('deny'); return; }
   if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
   if (it.tower) {
     if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; }
@@ -76,10 +86,11 @@ function townBuy() {
   }
   const s = slot();
   if (it.empty) { townSay(it.desc, '#ffb05a'); sfx('deny'); return; }
-  if (it.max) { townSay('이미 최대예요', '#ffb05a'); sfx('deny'); return; }
+  if (it.max) { townSay(it.scroll ? '이미 사 뒀어요 — 다음 판에 써요' : '이미 최대예요', '#ffb05a'); sfx('deny'); return; }
   if (s.gold < it.cost) { townSay(`골드가 ${(it.cost - s.gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
   if (it.ess && s.ess < it.ess) { townSay(`정수가 ${it.ess - s.ess}개 모자라요 (장비 탭에서 분해하면 얻어요)`, '#ff8a7a'); sfx('deny'); return; }
   s.gold -= it.cost; if (it.ess) s.ess -= it.ess; const m = it.buy(); writeSave();
+  if (Array.isArray(m) && m[2] === 'box') { townSay(m[0], m[1]); TOWN.cheer = .9; sfx('open'); if (m[1] !== RARITY[0].col) sfx('clear'); return; }   // 상자 열기
   if (Array.isArray(m)) { townSay(m[0], m[1]); sfx('heavy'); sfx('deny'); return; }   // 강화 실패
   townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
 }
@@ -111,7 +122,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
@@ -254,7 +265,9 @@ function drawTown(t) {
     if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, R.h - 2); }
     let tx = TP.x + 16;
     if (it.icon) { rr(TP.x + 10, y + 9, 46, 46, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 33, y + 32); ctx.scale(.8, .8); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + 68; }
-    if (it.pot) { rr(TP.x + 10, y + 9, 46, 46, 7, '#2a2318'); potionIcon(TP.x + 33, y + 34, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); tx = TP.x + 68; }
+    if (it.pot) { const z = Math.min(46, R.h - 8), k = z / 46; rr(TP.x + 8, y + (R.h - z) / 2, z, z, 6, '#2a2318'); ctx.save(); ctx.translate(TP.x + 8 + z / 2, y + R.h / 2 + 2 * k); ctx.scale(k, k); potionIcon(0, 0, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); ctx.restore(); tx = TP.x + z + 18; }
+    if (it.box) { const z = R.h - 8, cx = TP.x + 8 + z / 2, cy = y + R.h / 2; rr(TP.x + 8, y + 4, z, z, 6, '#2a2318'); rr(cx - 12, cy - 6, 24, 15, 2, '#6b4626'); rr(cx - 13, cy - 10, 26, 7, 2, it.box.col); rr(cx - 2, cy - 5, 4, 6, 1, '#ffe9a0'); tx = TP.x + z + 18; }
+    if (it.scroll) { const z = R.h - 8, cx = TP.x + 8 + z / 2, cy = y + R.h / 2; rr(TP.x + 8, y + 4, z, z, 6, '#2a2318'); rr(cx - 9, cy - 11, 18, 22, 2, '#f0e2c0'); rr(cx - 11, cy - 13, 22, 4, 2, '#b08a5a'); rr(cx - 11, cy + 9, 22, 4, 2, '#b08a5a'); rr(cx - 5, cy - 4, 10, 2, 1, it.scroll.col); rr(cx - 5, cy + 1, 10, 2, 1, it.scroll.col); tx = TP.x + z + 18; }
     if (it.gear) { rr(TP.x + 8, y + 5, R.h - 10, R.h - 10, 6, 'rgba(20,34,30,.95)'); gearIcon(it.gear.s, TP.x + 8 + (R.h - 10) / 2, y + R.h / 2, .6, RARITY[it.gear.r].col, it.gear.ch, it.gear.lv); tx = TP.x + R.h + 6; }
     ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = it.nameCol || '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
     if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + R.a); }
@@ -267,7 +280,6 @@ function drawTown(t) {
     else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + R.a); }
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
-  if (TOWN.tab === 0) { ctx.textAlign = 'left'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa39a'; ctx.fillText('강화는 그 장비에 붙어 다녀요 · +5부터는 실패할 수 있어요', TP.x + 6, 414); }
   const cur = items[TOWN.idx];
   if (TOWN.tab === 1 && cur && cur.up) {
     const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2;
@@ -299,7 +311,7 @@ function drawTown(t) {
   }
   if (TOWN.msgT > 0) {
     ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center';
-    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : townItems().length > 6 ? 486 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
+    bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : townItems().length > 5 ? 486 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기   ·   O 설정';

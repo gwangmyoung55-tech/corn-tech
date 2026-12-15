@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     writeSave(); return o;
   });
   console.log(JSON.stringify(r));
-  ok(r.rows.length === 5 && r.rows[1].endsWith('empty'), 'rows'); ok(r.wen === 5 && r.atk[1] > r.atk[0] * 1.3, 'wpn en');
+  ok(r.rows.length === 6 && r.rows[1].endsWith('empty'), 'rows'); ok(r.wen === 5 && r.atk[1] > r.atk[0] * 1.3, 'wpn en');
   ok(r.ben === 1 && r.def[1] < r.def[0] && r.hp[1] > r.hp[0], 'body en'); ok(r.emptyNoCost, 'empty');
   ok(r.fail[0] === 5 && r.fail[1] > 0 && r.fail[2] === 6 && r.fail[3].includes('실패'), 'fail'); ok(r.max === 15 && r.maxMsg.includes('최대'), 'max');
   ok(r.name.startsWith('+15 '), 'name'); ok(r.atkOff < r.atk[0] * 1.01, 'unequip');

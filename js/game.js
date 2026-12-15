@@ -18,6 +18,8 @@ function newGame(dg) {
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
           chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false, ammo: XB_AMMO, reloadT: 0, powerAmmo: 0, lastShot: 0 };
   G.traps = [];
+  // 출정 주문서: 던전 · 탑에 들어갈 때 다 써요 (체험 · 시험은 안 씀)
+  { const sl = slot(); G.scr = {}; if (!DUNGEON.special || DUNGEON.special === 'tower') { G.scr = { ...sl.scr }; sl.scr = {}; writeSave(); } }
   if (DUNGEON.special === 'tower') G.tower = { f: TOWER_FROM - 1, start: TOWER_FROM, rule: '', ess: 0, best0: slot().tower || 0 };
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
@@ -145,7 +147,7 @@ function towerBanner() { const T = G.tower, R = TRULES[T.rule]; G.bannerText = `
 // 층을 깼다: 정수 · 골드, 체력 조금 회복, 최고 기록
 function towerClear() {
   const T = G.tower, f = T.f, sl = slot(), p = G.p;
-  let ess = 1 + Math.floor(f / 3) + (f % 5 === 0 ? 5 : 0); const gold = Math.round(30 * f * (1 + GS().gold / 100));
+  let ess = Math.round((1 + Math.floor(f / 3) + (f % 5 === 0 ? 5 : 0)) * (hasScr('gain') ? 1.3 : 1)); const gold = Math.round(30 * f * (1 + GS().gold / 100));
   let rec = '';
   if (f > (sl.tower || 0)) { sl.tower = f; rec = '  최고 기록!'; if (f % 5 === 0 && f > T.best0) { ess += 10 + f; rec = `  최고 기록! 보너스 정수 +${10 + f}`; } }
   sl.ess += ess; T.ess += ess; G.gold += gold; writeSave();
@@ -286,7 +288,7 @@ function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; bank(); }
 // 이번 판에 주운 골드를 캐릭터 지갑에 넣는다 (한 판에 한 번만)
 function bank(bonus = 0) {
   if (!G || G.banked) return; G.banked = true; sweepGear();
-  slot().gold += G.gold + bonus; writeSave();
+  slot().gold += Math.round((G.gold + bonus) * (hasScr('gain') ? 1.3 : 1)); writeSave();   // 풍요의 주문서: 골드 +30%
 }
 
 /* ───────── 플레이어 ───────── */
@@ -780,7 +782,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   if (hasAf(e, 'iron')) dmg *= .65;
-  if (towerRule('glass')) dmg *= 1.5;                                // 정예 강철
+  if (towerRule('glass')) dmg *= 1.5;
+  if (hasScr('atk')) dmg *= 1.15;                                    // 힘의 주문서
   dmg = Math.max(1, Math.round(dmg));
   if (e.elite) e.lastHit = G.playT;
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
@@ -960,6 +963,7 @@ function hurtPlayer(dmg, dir, down) {
   if (CUR_E && CUR_E.elite) dmg *= CUR_E.raged ? 1.6 : 1.25;
   if (towerRule('glass')) dmg *= 1.5;
   dmg *= MON.dmg;   // 몬스터 전체 세기 (config.js)
+  if (hasScr('def')) dmg *= .85;   // 수호의 주문서
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
   if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }

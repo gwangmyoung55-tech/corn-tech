@@ -50,6 +50,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 `node tools/test/<이름>.js` — 모두 마지막 줄이 `ERRORS []` / `ERR []`면 통과.
 - `tower` 도전의 탑
 - `forge` 대장간 강화
+- `shop` 장비 상자 · 주문서 · 강화 축복
 - `rmap` 무작위 지도 · 안개 · 정예
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
@@ -78,5 +79,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 9-6: **대장간 = 낀 장비 강화** (`gear.js`: `EN_MAX` 15 · `EN_RATE` · `enCost` · `EN_BONUS` · `enSum`/`ENS()` · `gnm(it)` 강화 붙은 이름, 장비의 `it.en`). 예전 `slot.wpn/arm`은 `cleanSlot`에서 골드로 환불(`refund`). 시험 `node tools/test/forge.js`.
 - 9-7: **도전의 탑** (game.js: `TOWER` · `TRULES` · `towerTier` · `towerDiff` · `startTower` · `towerFloor`(빈 방 `towerNext`를 그 층 방으로 채움) · `towerClear` · `towerRule`, `G.tower = {f, start, rule, ess, best0}`, 시작 층 `TOWER_FROM` · `startTower(from)`, 마을 고르기 창 `TOWN.towerAsk`(`drawTowerAsk`), 저장 `slot.tower`). 한 층마다 `DUNGEON`(그 던전 복사본, special 'tower') · `DIFF`(towerDiff)를 바꿔요. 시험 `node tools/test/tower.js`.
 - 9-9: 몬스터 전체 세기 `MON = { hp: 1.5, dmg: 1.5 }` (config.js) — `makeEnemy` 체력(허수아비 빼고) · `hurtPlayer` 피해에 곱해요. 밸런스를 바꿀 땐 여기부터.
+- 9-10: **골드 쓰는 곳** — 장비 상자(`BOXES` · `boxLv` · `boxPrice`), 출정 주문서(`SCROLLS` · `scrollPrice` · `hasScr`, 저장 `slot.scr` → `newGame`에서 `G.scr`로 옮기고 비움, 수련장·시험 제외), 강화 축복(`BLESS`, `TOWN.bless`, 대장간 6번째 줄 `blessRow`). 모두 gear.js · town.js. 시험 `node tools/test/shop.js`.
 - 다음 할 일 후보: **10단계(새 콘텐츠)**, 캐릭터 칸 그림 꾸미기. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

@@ -133,6 +133,30 @@ const enTxt = (s, n) => Object.entries(EN_BONUS[s]).map(([k, v]) => k === 'red' 
 function enSum(sl) { const o = { atk: 0, hp: 0, red: 0, spd: 0, crit: 0, critD: 0 }; for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (it && it.en) for (const [b, v] of Object.entries(EN_BONUS[k])) o[b] += v * it.en; } return o; }
 const ENS = () => (G && G.ens) || enSum(slot());
 const gnm = it => (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙인 장비 이름
+/* ───────── 골드 쓰는 곳 (9-10): 장비 상자 · 출정 주문서 · 강화 축복 ───────── */
+// 장비 상자: 등급 무게 [일반, 희귀, 영웅, 전설, 세트] · 값은 내 장비 레벨에 따라 올라가요
+const BOXES = [
+  { id: 'iron', name: '철 상자', price: 500, w: [40, 45, 13, 1.5, .5], col: '#c8d2e0', d: '희귀가 잘 나와요' },
+  { id: 'silver', name: '은 상자', price: 1800, w: [0, 55, 35, 6, 4], col: '#9fe8ff', d: '희귀 이상 확정 · 영웅 35%' },
+  { id: 'gold', name: '금 상자', price: 6000, w: [0, 0, 70, 18, 12], col: '#ffd84a', d: '영웅 이상 확정 · 전설 18% · 세트 12%' },
+];
+// 상자 · 주문서 레벨: 깬 던전 중 가장 깊은 곳(또는 탑 기록) 기준
+function boxLv(sl) {
+  let lv = 1; DUNGEONS.forEach((D, i) => DIFFS.forEach((f, j) => { if (sl.dg[D.id][f.id].c > 0) lv = Math.max(lv, i * 3 + j + 1); }));
+  if (sl.tower) lv = Math.max(lv, 1 + Math.floor(sl.tower * .6));
+  return clamp(lv, 1, 15);
+}
+const boxPrice = (b, sl) => Math.round(b.price * (1 + .15 * (boxLv(sl) - 1)) / 10) * 10;
+// 출정 주문서: 다음 한 판(던전 · 도전의 탑)에만. 종류마다 하나씩, 셋 다 같이 쓸 수 있어요
+const SCROLLS = [
+  { id: 'atk', name: '힘의 주문서', price: 700, d: '다음 한 판 공격력 +15%', col: '#ff8a5a' },
+  { id: 'def', name: '수호의 주문서', price: 700, d: '다음 한 판 받는 피해 -15%', col: '#9fd3ff' },
+  { id: 'gain', name: '풍요의 주문서', price: 500, d: '다음 한 판 골드 · 정수 +30%', col: '#ffd84a' },
+];
+const scrollPrice = (q, sl) => Math.round(q.price * (1 + .12 * (boxLv(sl) - 1)) / 10) * 10;
+const hasScr = k => !!(typeof G !== 'undefined' && G && G.scr && G.scr[k]);
+// 강화 축복: 성공률 +15%p, 골드 비용 2배 (정수는 그대로)
+const BLESS = { rate: 15, gold: 2 };
 /* ───────── 가방 ───────── */
 const BAG_MAX = 24;
 const fmtOpt = (k, v) => `${GOPT[k].name} +${v}${GOPT[k].unit}`;

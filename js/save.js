@@ -21,7 +21,8 @@ function cleanSlot(o, cls) {
   for (const D of DUNGEONS) { dg[D.id] = {}; for (const f of DIFFS) { const q = (c.dg && c.dg[D.id] && c.dg[D.id][f.id]) || {}; dg[D.id][f.id] = { c: int(q.c, 0, 1e6), best: RANKS.includes(q.best) ? q.best : '' }; } }
   if (!o || !o.dg) { if (c.clears || c.best) dg.forest.n = { c: c.clears, best: c.best }; }
   c.dg = dg;
-  c.tower = int(c.tower, 0, 999);   // 도전의 탑 최고 층
+  c.tower = int(c.tower, 0, 999);
+  const sc = {}; for (const k of ['atk', 'def', 'gain']) if (c.scr && c.scr[k]) sc[k] = true; c.scr = sc;   // 사 둔 출정 주문서   // 도전의 탑 최고 층
   // 예전 대장간(무기 · 갑옷 전체 강화)에 쓴 골드는 돌려줘요 — 이제는 낀 장비 하나하나를 강화해요
   if (c.wpn > 0 || c.arm > 0) { let g = 0; for (const k of ['wpn', 'arm']) for (let i = 0; i < c[k]; i++) g += gearCost(i, k); c.gold += g; c.refund = (c.refund || 0) + g; c.wpn = c.arm = 0; }
   // 장비: 낀 것 5칸 + 가방 24칸
