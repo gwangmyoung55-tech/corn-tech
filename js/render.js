@@ -665,6 +665,25 @@ function drawArrow(len, big) {
   ctx.fillStyle = '#b8323f'; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(-len - 8, -6); ctx.lineTo(-len + 6, -1); ctx.lineTo(-len + 6, 1); ctx.lineTo(-len - 8, 6); ctx.fill();
   if (big) { ctx.fillStyle = 'rgba(255,240,170,.9)'; ctx.fillRect(-len - 30, -1, 30, 2); }
 }
+// 소환물: 검(빛나는 작은 칼날) · 분신(반투명 그림자) · 매(작은 새)
+function drawSummon(q, cam, t) {
+  const x = q.x - cam, y = q.y - q.z, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .2) : 1;
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(x, y);
+  ell(0, q.z, 10, 3, 'rgba(0,0,0,.25)');
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); g.addColorStop(0, q.col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.globalAlpha = .45 * k; ctx.fillRect(-22, -22, 44, 44); ctx.globalAlpha = k;
+  ctx.globalCompositeOperation = 'source-over';
+  if (q.kind === 'hawk') {
+    const fl = Math.sin(t * 22 + q.i) * 6; ctx.scale(q.face, 1); ctx.fillStyle = q.col;
+    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-8, -3); ctx.lineTo(-12, 0); ctx.lineTo(-8, 3); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2, -1); ctx.lineTo(-6, -10 - fl); ctx.lineTo(-4, -1); ctx.fill(); ctx.beginPath(); ctx.moveTo(2, 1); ctx.lineTo(-6, 8 + fl * .5); ctx.lineTo(-4, 1); ctx.fill();
+  } else {   // 검 (분신도 2단계 그림 전까지 같은 칼날로)
+    const ang = q.tgt ? Math.atan2(q.tgt.y - q.tgt.z - 40 - y, q.tgt.x - cam - x) : Math.PI / 2 + Math.sin(t * 3 + q.i) * .25;
+    ctx.rotate(ang); ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.fill();
+    ctx.fillStyle = q.col; ctx.fillRect(-8, -5, 4, 10); ctx.fillRect(-14, -1.5, 6, 3);
+  }
+  ctx.restore();
+}
 // 풍검사 회오리: 하늘빛 바람 줄기가 돌며 솟는다
 function drawTwister(q, cam, t) {
   const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, H = 170 * k;
@@ -820,6 +839,7 @@ function drawWorld(cam, t) {
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
   for (const q of G.tw || []) drawTwister(q, cam, t);
+  for (const q of G.sum || []) drawSummon(q, cam, t);
   for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
     const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
     ctx.save(); ctx.translate(x, q.y);

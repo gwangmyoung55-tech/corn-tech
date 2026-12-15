@@ -89,5 +89,18 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     await ev(() => { slot().gold = 20000; TOWN.idx = 4; townBuy(); }); await pg.waitForTimeout(900); await pg.screenshot({ path: S + 'gacha_res1.png' });
     await ev(() => { TOWN.gres = null; TOWN.idx = 0; TOWN.msgT = 0; }); await pg.waitForTimeout(150); await pg.screenshot({ path: S + 'gacha_tab.png' });
   }
+  // 던전 첫 방에서 적 하나만 두고 시험하는 도우미
+  const arena = async (cls = 'aren') => { await fresh(); await ev(c => { useChar(c); TOWN.dg = 0; TOWN.diff = 0; newGame(); G.enemies.length = 0; G.p.mp = 999; }, cls); await pg.waitForTimeout(200); };
+  const foe = () => ev(() => { const p = G.p, e = makeEnemy('gob', p.x + 200, p.y); e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e); window.__hits = 0; let h = e.hp; window.__w = setInterval(() => { if (e.hp < h) { __hits++; h = e.hp; } }, 16); return 1; });
+  if (run('summon')) {   // 소환물: 주인공 둘레를 돌다 가까운 적을 쳐요
+    await arena(); await foe();
+    await ev(() => { MOVES.tsum = prepMove({ ...MOVES[SK.F], summon: { n: 3, dur: 2, every: .5, range: 400, kind: 'sword', dmg: 10 } }); startMove('tsum'); });
+    await pg.waitForTimeout(700); const mid = await ev(() => G.sum.length); await pg.waitForTimeout(2400);
+    const r = await ev(() => ({ hits: __hits, left: G.sum.length }));
+    await ev(() => { MOVES.tsum2 = prepMove({ ...MOVES[SK.F], summon: { n: 2, dur: 5, every: .5, range: 400, kind: 'sword', dmg: 10 } }); startMove('tsum2'); });
+    await pg.waitForTimeout(800); const r2 = await ev(() => { const a = G.sum.length; enterRoom(G.rooms[1] || G.rooms[0], 'test'); return [a, G.sum.length]; });
+    console.log('summon', JSON.stringify({ mid, ...r, r2 }));
+    ok(mid === 3 && r.hits >= 3 && r.left === 0 && r2[0] === 2 && r2[1] === 0, 'summon');
+  }
   console.log('ERRORS', errs); await b.close();
 })();

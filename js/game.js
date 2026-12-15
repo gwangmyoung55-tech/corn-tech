@@ -178,7 +178,7 @@ function enterRoom(r, via) {
   G.room = r; RW = r.w; r.visited = true;
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
-  G.enemies = []; G.projs = []; G.tw = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
+  G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
   else if (via === 'U') { p.x = RW / 2; p.y = CFG.floorBot - 8; }
@@ -524,6 +524,7 @@ function updateMove(p, dt) {
           if (m.boom) aoe(p.x + p.face * 40, p.y, m.boom, p.dmgMul, m);
           if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
           if (m.twister) spawnTwister(p, m);
+          if (m.summon) spawnSummon(p, m);
           if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
           if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
         }
@@ -676,6 +677,35 @@ function spawnTwister(p, m) {
   const o = m.twister; G.tw = G.tw || [];
   G.tw.push({ x: p.x + p.face * (o.off || 70), y: p.y, t: 0, dur: o.dur, rx: o.rx, ry: o.ry, tick: 0, m: { dmg: o.dmg, kb: 0, lift: o.lift, stun: .5, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true, mark: m.twMark }, mul: p.dmgMul, pull: o.pull || 0 });
   sfx('wave');
+}
+// 소환: 소환물 n개가 주인공 둘레를 돌다가 every초마다 가까운 적에게 날아가 한 번 치고 돌아와요 (방을 나가면 사라져요)
+function spawnSummon(p, m) {
+  const o = m.summon; G.sum = G.sum || [];
+  const hm = { dmg: o.dmg, kb: o.kb || 60, lift: o.lift || 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, mark: o.mark };
+  for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face });
+  sfx('wave');
+}
+function updateSummon(dt) {
+  if (!G.sum || !G.sum.length) return;
+  const p = G.p;
+  for (const q of G.sum) {
+    q.t += dt; q.cd -= dt;
+    if (q.tgt) {   // 날아가 치기
+      q.st += dt; const e = q.tgt, k = Math.min(1, q.st / .12);
+      q.x += (e.x - q.x) * k; q.y += (e.y - q.y) * k; q.z += (Math.max(30, e.z + 40) - q.z) * k; q.face = Math.sign(e.x - p.x) || q.face;
+      if (q.st >= .12) { if (!e.dead) hitEnemy(e, q.m, Math.sign(e.x - p.x) || 1, q.mul); q.tgt = null; q.st = 0; }
+    } else {
+      const a = q.t * 2.4 + q.i / q.n * 6.283, k = Math.min(1, dt * 10);
+      q.x += (p.x + Math.cos(a) * 46 - p.face * 10 - q.x) * k; q.y += (p.y + Math.sin(a) * 14 - q.y) * k; q.z += (p.z + 72 + Math.sin(a * 1.7) * 8 - q.z) * k;
+      if (q.cd <= 0 && q.t < q.dur) {
+        let best = null, bd = q.range;
+        for (const e of G.enemies) { if (e.dead || e.z > 220) continue; const d = Math.hypot(e.x - q.x, (e.y - q.y) * 2); if (d < bd) { bd = d; best = e; } }
+        if (best) { q.tgt = best; q.st = 0; q.cd = q.every; } else q.cd = .2;
+      }
+    }
+    if (q.t >= q.dur && !q.done) { q.done = true; if (q.fin && q.i === 0) aoe(p.x + p.face * 60, p.y, q.fin, q.mul, q.m); }
+  }
+  G.sum = G.sum.filter(q => q.t < q.dur + .2);
 }
 function updateTwister(dt) {
   if (!G.tw) return;
@@ -1396,7 +1426,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;
