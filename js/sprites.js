@@ -549,7 +549,7 @@ function prepMove(m) {
 function movesAt(c, lvOf, plv = 1, job = '') {
   const out = {}, br = jobOf(c.id, job);
   for (const k in c.moves) {
-    const key = Object.keys(c.keys).find(K => c.keys[K] === k), lv = key ? lvOf(key) : 1, b = jobBase(c, k, job);
+    const key = SKEYS.find(K => c.keys[K] === k), b = jobBase(c, k, job), lv = b.skill && !b.airSk ? lvOf(k) : 1;   // 레벨은 기술별, 특성은 처음 스킬의 원래 키로
     let m = { ...b };
     if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
     const tr = (br && br.traits && br.traits[k]) || traitsOf(c.id, k);

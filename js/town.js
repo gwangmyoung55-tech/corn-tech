@@ -292,8 +292,9 @@ function drawTown(t) {
       ctx.font = `13px ${FONT}`; ctx.fillStyle = pop ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a') : got ? '#f4fbf6' : '#8fa39a';
       ctx.fillText(cur.up[L], TP.x + 74, y);
     });
-    traitsFor(CH.id, SK[cur.key], curJob()).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
-      const L = TRAIT_LV[cur.key][i], got = s.lv >= L, y = y0 + 54 + i * 18;
+    const ok0 = origKey(CH, SK[cur.key]);   // 특성은 처음 스킬에만, 원래 키의 레벨로 열려요
+    (ok0 ? traitsFor(CH.id, SK[cur.key], curJob()) : []).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
+      const L = TRAIT_LV[ok0][i], got = s.lv >= L, y = y0 + 54 + i * 18;
       ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580';
       ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${L}`, TP.x + 14, y);
       ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(`${tr.n} — ${tr.d}`, TP.x + 104, y);

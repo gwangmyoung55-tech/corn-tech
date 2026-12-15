@@ -859,7 +859,7 @@ function levelUp(lv) {
   P.hp = Math.round(P.hp * k); p.hp = Math.min(P.hp, Math.round(p.hp * k + P.hp * .3)); p.mp = Math.min(P.mp, p.mp + P.mp * .3);
   refreshMoves(); G.lvPop = 2.4; G.lvUps = (G.lvUps || 0) + 1; sfx('open'); sfx('coin');
   for (let i = 0; i < 18; i++) G.parts.push({ wx: p.x + rand(-26, 26), wy: p.y - rand(0, 80), vx: rand(-60, 60), vy: rand(-260, -120), life: .7, max: .7, c: i % 2 ? '#ffe27a' : '#fff6c8', len: 8 });
-  for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, SK[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${key} ${CH.moves[SK[key]].name}: ${t.n} (${t.d})`); });
+  for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, CH.keys[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${CH.moves[CH.keys[key]].name}: ${t.n} (${t.d})`); });
 }
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암

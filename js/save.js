@@ -14,6 +14,14 @@ function cleanSlot(o, cls) {
   c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
   c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9); if (!jobOf(id, c.job)) c.job = '';
   for (const k of ['A', 'S', 'D', 'F']) c.sk[k] = int(c.sk[k], 1, 5);
+  // 스킬은 기술별 레벨 · 조각 (예전 키별 레벨 sk는 처음 스킬 4개로 옮겨요) · 칸마다 끼운 기술 · 뽑기 천장
+  const keys = CHARS[id].keys, mv = CHARS[id].moves, src = o && o.skl, skl = {};
+  for (const k of SKEYS) { const q = src && src[keys[k]]; skl[keys[k]] = { lv: int(q ? q.lv : c.sk[k], 1, 5), pc: int(q && q.pc, 0, 99) }; }
+  if (src) for (const m in src) if (!skl[m] && mv[m] && mv[m].skill && !mv[m].airSk && src[m]) skl[m] = { lv: int(src[m].lv, 1, 5), pc: int(src[m].pc, 0, 99) };
+  c.skl = skl;
+  const L = {}, used = new Set(); for (const k of SKEYS) { const m = c.load && c.load[k]; if (skl[m] && !used.has(m)) { L[k] = m; used.add(m); } }
+  c.load = Object.keys(L).length === 4 ? L : { ...keys };
+  c.pity = int(c.pity, 0, 1e4); c.pityL = int(c.pityL, 0, 1e5);
   for (const k of ['hp', 'mp']) c.pot[k] = int(c.pot[k], 0, 5);
   if (!RANKS.includes(c.best)) c.best = '';
   // 던전 · 난이도마다 { 클리어 횟수, 최고 랭크 } — 예전 저장은 고블린 숲 보통으로 옮긴다
@@ -64,7 +72,10 @@ const lvAtk = (lv = slot().lv) => 1 + .01 * (lv - 1), lvHp = (lv = slot().lv) =>
 // 대장간 강화(낀 장비마다 · ENS) × 장비 능력치 × 레벨
 const atkMul = () => (1 + ENS().atk / 100) * (1 + GS().atk / 100) * lvAtk();
 const hpMul = () => (1 + ENS().hp / 100) * (1 + GS().hp / 100) * lvHp(), defMul = () => (1 - ENS().red / 100) * (1 - GS().def / 100);
-const skDmg = k => 1 + .15 * (slot().sk[k] - 1), skCd = k => 1 - .06 * (slot().sk[k] - 1);
+const SKEYS = ['A', 'S', 'D', 'F'];
+const skLv = id => { const q = slot() && slot().skl && slot().skl[id]; return q ? q.lv : 1; };
+const origKey = (c, id) => SKEYS.find(K => c.keys[K] === id);   // 처음 스킬이면 원래 키 (특성이 열리는 레벨)
+const skDmg = k => 1 + .15 * (skLv(SK[k]) - 1), skCd = k => 1 - .06 * (skLv(SK[k]) - 1);
 const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다
 function lockReason(sl, D, fi) {
@@ -72,13 +83,19 @@ function lockReason(sl, D, fi) {
   if (fi > 0 && !dgRec(sl, D.id, DIFFS[fi - 1].id).c) return `${D.name} ${DIFFS[fi - 1].name}을(를) 먼저 깨야 해요`;
   return '';
 }
-const keyOf = name => ['A', 'S', 'D', 'F'].find(k => SK[k] === name);
+const keyOf = name => SKEYS.find(k => SK[k] === name);
 loadSave();
 let sel = Math.max(0, SAVE.cur);   // 캐릭터 고르기 화면에서 커서가 있는 칸
 const BASE_P = { ...CFG.player };
 // 지금 캐릭터의 스킬 레벨에 맞춰 기술 표를 다시 만든다 (마을에서 강화한 뒤에도 부른다)
-function refreshMoves() { MOVES = movesAt(CH, k => slot().sk[k], slot().lv, curJob()); }
-function applyChar(id) { CH = CHARS[id]; SK = { ...CH.keys }; refreshMoves(); Object.assign(CFG.player, BASE_P, CH.stats); }
+function refreshMoves() { MOVES = movesAt(CH, skLv, slot().lv, curJob()); }
+function applyChar(id) { CH = CHARS[id]; const s = slot(); SK = { ...(s && s.cls === id && s.load ? s.load : CH.keys) }; refreshMoves(); Object.assign(CFG.player, BASE_P, CH.stats); }
+// 스킬 칸 끼우기 (마을 수련장): 가진 기술만, 다른 칸에 있으면 두 칸을 서로 바꿔요
+function setLoad(key, id) {
+  const s = slot(); if (!s || !SKEYS.includes(key) || !s.skl[id]) return false;
+  const other = SKEYS.find(k => s.load[k] === id); if (other) s.load[other] = s.load[key];
+  s.load[key] = id; SK = { ...s.load }; refreshMoves(); writeSave(); return true;
+}
 // 칸 하나를 골라 그 캐릭터로 놀아요
 function useSlot(i) { if (!SAVE.slots[i]) return false; SAVE.cur = sel = i; applyChar(SAVE.slots[i].cls); writeSave(); return true; }
 // 직업 이름으로 고르기 (시험 · 예전 코드용): 지금 칸이 그 직업이면 그대로, 아니면 그 직업 칸을 찾고, 없으면 새로 만들어요
