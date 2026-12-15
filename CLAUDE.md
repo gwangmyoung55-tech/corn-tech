@@ -51,6 +51,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `tower` 도전의 탑
 - `forge` 대장간 강화
 - `shop` 장비 상자 · 주문서 · 강화 축복
+- `gacha` 스킬 뽑기 · 칸 바꾸기 · 새 스킬 (부분만: `node tools/test/gacha.js skills,budget`)
 - `rmap` 무작위 지도 · 안개 · 정예
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
@@ -68,7 +69,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 게시: 아티팩트 slug `93588397-3e69-40ab-b2bb-816ea8bf37c2` (제목 "던전 브레이커", 나만 보기). `get_artifact`로 지금 버전을 확인하고 `publish_files`로 **바뀐 게임 파일만** 올려요 (tools/ · docs/ · art/는 올리지 않아요).
 - 그 다음 사용자에게 한국어로 짧게 보고해요.
 
-## 지금 상태 (2026-12-14)
+## 지금 상태 (2026-12-15)
 - 캐릭터 3명(아렌 · 무진 · 세린) × 전직 갈래 2개 = 6갈래. 모든 갈래의 스킬 그림 · 각성 컷인이 들어갔어요.
 - 던전 5곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 · **용암 심연**(9-1, 난이도 보통 · 어려움 · 지옥).
 - 9-1 용암 심연: 용암 웅덩이(`lava`) · 화상(`burn`, `burnP`) · 용암 분출(`vent`, 영역 `erupt`) · 적 5종 + 화염 군주(`PHASES.flamelord`: 불기둥 행진 · 용암 해일). 테스트 `node tools/test/lava.js`.
@@ -80,5 +81,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 9-7: **도전의 탑** (game.js: `TOWER` · `TRULES` · `towerTier` · `towerDiff` · `startTower` · `towerFloor`(빈 방 `towerNext`를 그 층 방으로 채움) · `towerClear` · `towerRule`, `G.tower = {f, start, rule, ess, best0}`, 시작 층 `TOWER_FROM` · `startTower(from)`, 마을 고르기 창 `TOWN.towerAsk`(`drawTowerAsk`), 저장 `slot.tower`). 한 층마다 `DUNGEON`(그 던전 복사본, special 'tower') · `DIFF`(towerDiff)를 바꿔요. 시험 `node tools/test/tower.js`.
 - 9-9: 몬스터 전체 세기 `MON = { hp: 1.5, dmg: 1.5 }` (config.js) — `makeEnemy` 체력(허수아비 빼고) · `hurtPlayer` 피해에 곱해요. 밸런스를 바꿀 땐 여기부터.
 - 9-10: **골드 쓰는 곳** — 장비 상자(`BOXES` · `boxLv` · `boxPrice`), 출정 주문서(`SCROLLS` · `scrollPrice` · `hasScr`, 저장 `slot.scr` → `newGame`에서 `G.scr`로 옮기고 비움, 수련장·시험 제외), 강화 축복(`BLESS`, `TOWN.bless`, 대장간 6번째 줄 `blessRow`). 모두 gear.js · town.js. 시험 `node tools/test/shop.js`.
+- 10-1: **스킬 뽑기 1단계** (`js/gacha.js`: `GACHA` · `skPool` · `rollTier` · `drawSkills` · `gainSkill` · `skNeed`). 스킬 레벨은 기술 id별 `slot.skl[id] = {lv, pc}`, 칸은 `slot.load[key]`, 천장 `slot.pity`/`pityL`. `skLv(id)` · `origKey` · `setLoad` (save.js). 새 부품 `summon`(G.sum) · `zone`(G.tw 확장). 새 스킬 6개 `n_thrust · n_swords · n_star · n_gale · n_pierce · n_whirl` (그림은 빌려 씀). 설계 `docs/superpowers/specs/2026-12-15-skill-gacha-design.md` — 2단계(독 · 연막 + 12개) · 3단계(그림 요청서) 남음.
 - 다음 할 일 후보: **10단계(새 콘텐츠)**, 캐릭터 칸 그림 꾸미기. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

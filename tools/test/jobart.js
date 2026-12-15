@@ -8,7 +8,7 @@ const [CHR, JT, KEYS] = process.argv.slice(2); const OUT = '/tmp/db-test/jobart/
   const errs = []; pg.on('pageerror', e => errs.push(e.stack.slice(0, 300)));
   const W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
   await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await ev(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await W(600); await pg.focus('#game');
-  const setup = () => ev(([c, jt]) => { useChar(c); __d.sel = ORDER.indexOf(c); const s = slot(); s.lv = 20; for (const q of 'ASDF') s.sk[q] = 5; __d.JT = jt; newGame(JOB_DG.dojo); updateDojo = () => {}; const G = __d.G; G.waveBanner = 0; G.tipQ = []; G.enemies = [];
+  const setup = () => ev(([c, jt]) => { useChar(c); __d.sel = ORDER.indexOf(c); const s = slot(); s.lv = 20; for (const q of 'ASDF') s.skl[SK[q]].lv = 5; __d.JT = jt; newGame(JOB_DG.dojo); updateDojo = () => {}; const G = __d.G; G.waveBanner = 0; G.tipQ = []; G.enemies = [];
       for (let i = 0; i < 3; i++) { const e = __d.makeEnemy(i ? 'gob' : 'dummy', 640 + i * 60, 380 + i * 14); e.state = 'idle'; e.hp = e.maxHp = 1e6; e.atkCd = 99; G.enemies.push(e); }
       const p = G.p; p.x = 440; p.y = 390; p.face = 1; p.mp = 999; G.camX = 160; }, [CHR, JT]);
   const shots = [];

@@ -61,6 +61,13 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('emptyTier', JSON.stringify(r));
     ok(['leg', 'rare', 'com'].every(k => r[k] && r[k][0] === r[k][1]), 'emptyTier');
   }
+  if (run('noLegPity')) {   // 전설이 없는 캐릭터(무진)는 전설 천장이 차도 영웅만 줄줄이 나오면 안 돼요
+    const r = await ev(() => { const MR = Math.random; useSlot(1); const s = slot(); s.gold = 1e9; s.pity = 0; s.pityL = 0; Math.random = () => .1;
+      const out = []; for (let i = 0; i < 260; i++) out.push(drawSkills(1)[0].r); Math.random = MR;
+      return { hero: out.filter(x => x === 2).length, pityL: s.pityL, leg: skPool(CH).some(q => q.r === 3) }; });
+    console.log('noLegPity', JSON.stringify(r));
+    ok(!r.leg && r.hero <= 6 && r.pityL < 199, 'noLegPity');
+  }
   if (run('pieces')) {   // 영웅 [1,2,2,3] · Lv5 뒤 정수 25
     const r = await ev(() => { useSlot(0); const s = slot(); CHARS.aren.moves.t_hero = { ...CHARS.aren.moves.s4, rar: 2 };
       const e0 = s.ess, ks = []; for (let i = 0; i < 10; i++) { const g = gainSkill(s, 't_hero'); ks.push(g.kind + g.lv); }
@@ -141,9 +148,9 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
       for (const [id, base] of NEW[c]) {
         const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : 1600; };
         const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
-        const reps = await ev(([a, b]) => (MOVES[a].rain || MOVES[a].zone || MOVES[b].rain || MOVES[b].zone) ? 5 : 1, [id, base]);   // 무작위가 큰 기술은 다섯 번 평균
+        const reps = await ev(([a, b]) => (MOVES[a].rain || MOVES[a].zone || MOVES[b].rain || MOVES[b].zone) ? 5 : 3, [id, base]);   // 실시간이라 한 번에 흔들려서 평균 (무작위가 큰 기술은 다섯 번)
         let dn = 0, db = 0; for (let i = 0; i < reps; i++) { dn += await cast(id, w(id)) / reps; db += await cast(base, w(base)) / reps; }
-        const kn = dn / CH_MOVES[id].mp, kb = db / CH_MOVES[base].mp, ratio = kn / kb, lo = .85, hi = RAR[id] === 3 || reps > 1 ? 1.3 : 1.15;   // 넉백·무작위로 한 번에 ±10% 흔들려서 조금 넓게
+        const kn = dn / CH_MOVES[id].mp, kb = db / CH_MOVES[base].mp, ratio = kn / kb, lo = .85, hi = RAR[id] === 3 || reps > 3 ? 1.3 : 1.15;   // 넉백·무작위로 한 번에 ±10% 흔들려서 조금 넓게
         console.log('budget', id, 'vs', base, JSON.stringify({ dn: Math.round(dn), db: Math.round(db), mpN: CH_MOVES[id].mp, mpB: CH_MOVES[base].mp, cdN: CH_MOVES[id].cd, cdB: CH_MOVES[base].cd, ratio: +ratio.toFixed(2) }));
         ok(dn > 0, 'skill hits ' + id);
         if (run('budget')) ok(ratio >= lo && ratio <= hi, `budget ${id} ${ratio.toFixed(2)}`);

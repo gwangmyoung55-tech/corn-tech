@@ -41,11 +41,12 @@ function drawSkills(n) {
   const s = slot(), cost = n >= 10 ? GACHA.price10 : GACHA.price * n;
   if (!s || s.gold < cost) return null;
   s.gold -= cost;
-  const pool = skPool(CH), out = [];
+  const pool = skPool(CH), out = [], hasHi = pool.some(q => q.r >= 2), hasL = pool.some(q => q.r === 3);
   for (let i = 0; i < n; i++) {
     const t = rollTier(s, pool), ids = pool.filter(q => q.r === t);
     const g = gainSkill(s, ids[Math.floor(Math.random() * ids.length)].id);
-    s.pity = g.r >= 2 ? 0 : s.pity + 1; s.pityL = g.r === 3 ? 0 : s.pityL + 1;
+    // 천장은 그 등급 스킬이 목록에 있을 때만 쌓여요 (없으면 확정이 아래 등급으로 계속 떨어지니까)
+    s.pity = g.r >= 2 || !hasHi ? 0 : s.pity + 1; s.pityL = g.r === 3 || !hasL ? 0 : s.pityL + 1;
     out.push(g);
   }
   refreshMoves(); writeSave();

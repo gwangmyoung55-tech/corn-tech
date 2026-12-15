@@ -9,7 +9,7 @@ const CHR = process.argv[2] || 'aren', BR = (process.argv[3] || ',wind,heavy').s
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   const k = pg.keyboard, W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
   await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await ev(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await W(600); await pg.focus('#game');
-  await ev(c => { __d.sel = ORDER.indexOf(c); useChar(c); const s = slot(); s.lv = 20; for (const q of 'ASDF') s.sk[q] = 5; s.wpn = 6; writeSave(); }, CHR);
+  await ev(c => { __d.sel = ORDER.indexOf(c); useChar(c); const s = slot(); s.lv = 20; for (const q of 'ASDF') s.skl[SK[q]].lv = 5; s.wpn = 6; writeSave(); }, CHR);
   const setup = async (jt, n = +(process.env.N || 3)) => {
     await ev(([jt, n]) => { __d.JT = jt || ''; newGame(JOB_DG.dojo); updateDojo = () => {}; const G = __d.G; G.waveBanner = 0; G.tipQ = []; G.enemies = []; G.dojoT = -999;
       for (let i = 0; i < n; i++) { const e = __d.makeEnemy('dummy', 560 + i * 50, 390 + (i - 1) * 16); e.state = 'idle'; e.hp = e.maxHp = 1e7; G.enemies.push(e); }

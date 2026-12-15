@@ -36,7 +36,7 @@ function townItems() {
     return { name: `${k}  ${q.name}`, nameCol: q.r ? SK_RAR[q.r].col : null, icon: q.icon, lv: 'Lv' + q.lv, lvCol: '#ffd84a', slotKey: k, right: ['바꾸기 ▶', '#9fd3ff'],
       desc: `${SK_RAR[q.r].n} · 피해 +${15 * (q.lv - 1)}% · 쿨타임 ${q.cd}초 · ${q.lv >= 5 ? '최대 레벨' : `조각 ${q.pc}/${q.need}`}` };
   }).concat([1, 10].map(n => ({ name: `스킬 뽑기 ${n}회`, gacha: n, cost: n >= 10 ? GACHA.price10 : GACHA.price, lv: n >= 10 ? '1회 값 ×9' : '', lvCol: '#9fd3ff',
-    desc: `영웅 이상 확정까지 ${GACHA.pity - s.pity}번 · 전설 확정까지 ${GACHA.pityL - s.pityL}번` })));
+    desc: `영웅 이상 확정까지 ${GACHA.pity - s.pity}번` + (skPool(CH).some(q => q.r === 3) ? ` · 전설 확정까지 ${GACHA.pityL - s.pityL}번` : "") })));
   if (TOWN.tab === JOB_TAB) {
     const bs = JOBS[CH.id], done = jobOf(CH.id, s.job), pick = TOWN.jobSel || 0;
     const rows = bs.map((b, i) => ({ name: b.name, lv: b.tag, lvCol: b.color, jobRow: i, desc: `패시브 「${b.passive.n}」 ${b.passive.d}`,
