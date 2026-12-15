@@ -6,7 +6,7 @@ const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', 
 const GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
-  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null;
+  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
   if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
   else if (slot() && slot().refund) { townSay(`대장간이 바뀌었어요! 예전 강화 비용 ${slot().refund.toLocaleString()} G를 돌려받았어요`, '#ffd84a'); delete slot().refund; writeSave(); }
@@ -31,13 +31,12 @@ function townItems() {
       } };
   }), { name: '강화 축복', blessRow: true, lv: TOWN.bless ? '켜짐' : '꺼짐', lvCol: TOWN.bless ? '#ffd84a' : '#7f8f88', right: ['◀ ▶', '#ffd84a'],
     desc: `켜면 성공률 +${BLESS.rate}% · 골드 ${BLESS.gold}배 (정수는 그대로)  (Z로 바꾸기)` }];
-  if (TOWN.tab === 1) return ['A', 'S', 'D', 'F'].map(k => {
-    const m = jobBase(CH, SK[k], curJob()), lv = s.sk[k], cd = v => (m.cd * (1 - .06 * (v - 1))).toFixed(1);
-    const dm = m.dmg ? (lv >= 5 ? `피해 +${15 * (lv - 1)}% · ` : `피해 +${15 * (lv - 1)}% → +${15 * lv}% · `) : '';
-    return { name: `${k}  ${m.name}`, icon: m.icon, lv: 'Lv' + lv, max: lv >= 5, cost: SK_COST[lv] || 0, up: m.upTxt || {}, upLv: lv, key: k,
-      desc: dm + (lv >= 5 ? `쿨타임 ${cd(lv)}초 (최대)` : `쿨타임 ${cd(lv)} → ${cd(lv + 1)}초`),
-      buy() { s.sk[k]++; refreshMoves(); const u = m.upTxt && m.upTxt[s.sk[k]]; if (u) TOWN.newUp = 1.6; return u ? `${m.name} Lv${s.sk[k]} — ${u}!` : `${m.name} Lv${s.sk[k]}!`; } };
-  });
+  if (TOWN.tab === 1) return SKEYS.map(k => {   // 수련장: 칸 4줄 (Z로 바꾸기) + 뽑기 2줄
+    const q = skInfo(SK[k]);
+    return { name: `${k}  ${q.name}`, nameCol: q.r ? SK_RAR[q.r].col : null, icon: q.icon, lv: 'Lv' + q.lv, lvCol: '#ffd84a', slotKey: k, right: ['바꾸기 ▶', '#9fd3ff'],
+      desc: `${SK_RAR[q.r].n} · 피해 +${15 * (q.lv - 1)}% · 쿨타임 ${q.cd}초 · ${q.lv >= 5 ? '최대 레벨' : `조각 ${q.pc}/${q.need}`}` };
+  }).concat([1, 10].map(n => ({ name: `스킬 뽑기 ${n}회`, gacha: n, cost: n >= 10 ? GACHA.price10 : GACHA.price, lv: n >= 10 ? '1회 값 ×9' : '', lvCol: '#9fd3ff',
+    desc: `영웅 이상 확정까지 ${GACHA.pity - s.pity}번 · 전설 확정까지 ${GACHA.pityL - s.pityL}번` })));
   if (TOWN.tab === JOB_TAB) {
     const bs = JOBS[CH.id], done = jobOf(CH.id, s.job), pick = TOWN.jobSel || 0;
     const rows = bs.map((b, i) => ({ name: b.name, lv: b.tag, lvCol: b.color, jobRow: i, desc: `패시브 「${b.passive.n}」 ${b.passive.d}`,
@@ -74,6 +73,12 @@ function townBuy() {
   if (it.blessRow) { TOWN.bless = !TOWN.bless; townSay(TOWN.bless ? '강화 축복을 켰어요 — 성공률이 오르고 골드가 두 배로 들어요' : '강화 축복을 껐어요', '#ffd84a'); sfx('coin'); return; }
   if (it.box && slot().bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요 — 장비 탭에서 정리해요', '#ff8a7a'); sfx('deny'); return; }
   if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
+  if (it.slotKey) { const L = skAskList(); TOWN.skAsk = { key: it.slotKey, i: Math.max(0, L.findIndex(q => q.id === SK[it.slotKey])) }; sfx('coin'); return; }
+  if (it.gacha) {
+    const r = drawSkills(it.gacha);
+    if (!r) { townSay(`골드가 ${(it.cost - slot().gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
+    TOWN.gres = { list: r, t: 0 }; sfx('open'); if (r.some(g => g.r >= 2)) sfx('clear'); return;
+  }
   if (it.tower) {
     if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; }
     if (slot().tower > 0) { TOWN.towerAsk = { i: 0 }; sfx('coin'); return; }   // 기록이 있으면: 이어 오르기 / 1층부터
@@ -110,8 +115,10 @@ function jobBuy(it) {
 }
 const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sfx('coin'); };
 function townInput(dt) {
-  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.newUp = Math.max(0, (TOWN.newUp || 0) - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
+  TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.towerAsk) { towerAskInput(); return; }
+  if (TOWN.gres) { TOWN.gres.t += dt; if (TOWN.gres.t > .3 && (pressed.has('atk') || pressed.has('start') || pressed.has('jump') || pressed.has('pause'))) TOWN.gres = null; return; }
+  if (TOWN.skAsk) { skAskInput(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
   const n = townItems().length;
@@ -125,6 +132,8 @@ const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 const tpRow = n => n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
+  if (TOWN.gres) { if (TOWN.gres.t > .3) TOWN.gres = null; return; }
+  if (TOWN.skAsk) { skAskClick(lx, ly); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   const items = townItems();
@@ -226,6 +235,78 @@ function drawTowerAsk() {
   });
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText('← → 고르기 · Enter 들어가기 · X 그만두기', W / 2, TA.y + 186);
 }
+// 스킬 한 개 정보 (지금 갈래 · 레벨 기준)
+function skInfo(id) {
+  const s = slot(), m = jobBase(CH, id, curJob()), q = s.skl[id] || { lv: 1, pc: 0 }, r = skRar(CH, id), ok0 = origKey(CH, id);
+  return { id, name: m.name, icon: m.icon, r, lv: q.lv, pc: q.pc, need: skNeed(CH, id, q.lv), cd: (m.cd * (1 - .06 * (q.lv - 1))).toFixed(1), mp: m.mp, up: m.upTxt || {},
+    traits: ok0 ? traitsFor(CH.id, id, curJob()).map((t, i) => ({ ...t, L: TRAIT_LV[ok0][i] })) : [], at: SKEYS.find(k => SK[k] === id) };
+}
+// 수련장 칸 바꾸기 창: 가진 스킬 목록 (등급 높은 것부터)
+const skAskList = () => Object.keys(slot().skl).filter(id => CH.moves[id]).map(skInfo).sort((a, b) => b.r - a.r || (a.at ? SKEYS.indexOf(a.at) : 9) - (b.at ? SKEYS.indexOf(b.at) : 9));
+const SA = { x: W / 2 - 330, y: 56, w: 660, h: 430, rh: 38 };
+function skAskPick(i) {
+  const A = TOWN.skAsk, q = skAskList()[i]; if (!q) return;
+  const was = SK[A.key]; setLoad(A.key, q.id); TOWN.skAsk = null; sfx('coin');
+  townSay(q.id === was ? `${A.key} 칸은 그대로 ${q.name}` : `${A.key} 칸에 ${q.name}을(를) 끼웠어요`, '#9fd3ff');
+}
+function skAskInput() {
+  const A = TOWN.skAsk, n = skAskList().length;
+  if (pressed.has('up')) { A.i = (A.i + n - 1) % n; sfx('coin'); }
+  if (pressed.has('down')) { A.i = (A.i + 1) % n; sfx('coin'); }
+  if (pressed.has('atk') || pressed.has('start')) skAskPick(A.i);
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) TOWN.skAsk = null;
+}
+function skAskClick(lx, ly) {
+  const L = skAskList(); for (let i = 0; i < L.length; i++) { const y = SA.y + 64 + i * SA.rh; if (lx >= SA.x + 16 && lx <= SA.x + 300 && ly >= y && ly < y + SA.rh - 4) { if (TOWN.skAsk.i === i) skAskPick(i); else TOWN.skAsk.i = i; return; } }
+  if (lx < SA.x || lx > SA.x + SA.w || ly < SA.y || ly > SA.y + SA.h) TOWN.skAsk = null;
+}
+function drawSkAsk() {
+  const A = TOWN.skAsk, L = skAskList(), cur = L[A.i] || L[0], s = slot();
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  rr(SA.x, SA.y, SA.w, SA.h, 14, 'rgba(8,16,26,.97)'); ctx.strokeStyle = '#9fd3ff'; ctx.lineWidth = 2; ctx.strokeRect(SA.x + 1, SA.y + 1, SA.w - 2, SA.h - 2);
+  ctx.textAlign = 'left'; bigText(`${A.key} 칸에 끼울 스킬`, SA.x + 20, SA.y + 38, 22, '#e6f4ff', '#10243a');
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.textAlign = 'right'; ctx.fillText('↑↓ 고르기 · Z 끼우기 · X 닫기', SA.x + SA.w - 18, SA.y + 34);
+  L.forEach((q, i) => {
+    const y = SA.y + 64 + i * SA.rh, on = i === A.i, col = SK_RAR[q.r].col;
+    rr(SA.x + 16, y, 284, SA.rh - 4, 7, on ? 'rgba(40,64,90,.95)' : 'rgba(16,26,38,.9)'); ctx.strokeStyle = on ? '#e6f4ff' : col; ctx.globalAlpha = on ? 1 : .55; ctx.lineWidth = 1.5; ctx.strokeRect(SA.x + 16.5, y + .5, 283, SA.rh - 5); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(SA.x + 34, y + (SA.rh - 4) / 2); ctx.scale(.5, .5); skillIcon(q.icon, 0, 0); ctx.restore();
+    ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = col; ctx.fillText(q.name, SA.x + 56, y + 22);
+    ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText('Lv' + q.lv, SA.x + 60 + ctx.measureText(q.name).width * 1.15, y + 22);
+    if (q.at) { ctx.textAlign = 'right'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = q.at === A.key ? '#9fffe0' : '#8fa39a'; ctx.fillText(`${q.at} 칸`, SA.x + 290, y + 22); }
+  });
+  if (!cur) return;
+  const x = SA.x + 318, w = SA.w - 334, col = SK_RAR[cur.r].col; let y = SA.y + 64;
+  rr(x, y, w, SA.h - 80, 10, 'rgba(16,26,38,.9)');
+  ctx.save(); ctx.translate(x + 34, y + 36); ctx.scale(.8, .8); skillIcon(cur.icon, 0, 0); ctx.restore();
+  ctx.textAlign = 'left'; ctx.font = `bold 19px ${FONT}`; ctx.fillStyle = col; ctx.fillText(cur.name, x + 66, y + 30);
+  ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(`${SK_RAR[cur.r].n} · Lv${cur.lv} · MP ${cur.mp} · 쿨타임 ${cur.cd}초`, x + 66, y + 52);
+  y += 76; ctx.fillStyle = '#9fb3aa'; ctx.font = `12px ${FONT}`; ctx.fillText(cur.lv >= 5 ? '최대 레벨 — 또 나오면 정수로 바꿔 줘요' : `조각 ${cur.pc} / ${cur.need} — 같은 스킬을 뽑으면 쌓여요`, x + 14, y);
+  rr(x + 14, y + 8, w - 28, 8, 4, 'rgba(0,0,0,.5)'); rr(x + 14, y + 8, (w - 28) * (cur.lv >= 5 ? 1 : clamp(cur.pc / cur.need, 0, 1)), 8, 4, col);
+  y += 42; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(`피해 +${15 * (cur.lv - 1)}% (레벨마다 +15% · 쿨타임 -6%)`, x + 14, y);
+  [3, 5].forEach(Lv => { if (!cur.up[Lv]) return; y += 24; const got = cur.lv >= Lv; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ffd84a' : '#6f8580'; ctx.fillText(`${got ? '★' : '☆'} Lv${Lv}`, x + 14, y); ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(cur.up[Lv], x + 70, y); });
+  cur.traits.forEach(tr => { y += 24; const got = s.lv >= tr.L; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580'; ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${tr.L}`, x + 14, y); ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(tr.n, x + 104, y); ctx.font = `11px ${FONT}`; ctx.fillStyle = '#8fa39a'; y += 16; ctx.fillText(tr.d, x + 104, y); });
+}
+// 뽑기 결과: 카드 1장 또는 10장(5×2)
+function drawGres() {
+  const G2 = TOWN.gres, L = G2.list, one = L.length === 1, cw = one ? 170 : 116, ch = one ? 210 : 150, gap = 12;
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center'; bigText(`스킬 뽑기 ${L.length}회`, W / 2, 74, 26, '#e6f4ff', '#10243a');
+  const cols = one ? 1 : 5, x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = one ? 130 : 104;
+  L.forEach((g, i) => {
+    const k = clamp((G2.t - i * .07) / .25, 0, 1); if (k <= 0) return;
+    const x = x0 + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap) + (1 - k) * 20, q = skInfo(g.id), col = SK_RAR[g.r].col;
+    ctx.globalAlpha = k;
+    if (g.r >= 2) { const gl = ctx.createRadialGradient(x + cw / 2, y + ch / 2, 10, x + cw / 2, y + ch / 2, cw); gl.addColorStop(0, g.r === 3 ? 'rgba(255,190,90,.55)' : 'rgba(200,130,255,.45)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(x - cw / 2, y - ch / 3, cw * 2, ch * 1.6); }
+    rr(x, y, cw, ch, 10, 'rgba(14,22,34,.97)'); ctx.strokeStyle = col; ctx.lineWidth = g.r >= 2 ? 3 : 2; ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2);
+    ctx.save(); ctx.translate(x + cw / 2, y + (one ? 66 : 46)); ctx.scale(one ? .95 : .65, one ? .95 : .65); skillIcon(q.icon, 0, 0); ctx.restore();
+    ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = col; ctx.fillText(SK_RAR[g.r].n, x + cw / 2, y + (one ? 124 : 88));
+    ctx.font = `bold ${one ? 17 : 13}px ${FONT}`; ctx.fillStyle = '#f4fbf6'; ctx.fillText(q.name, x + cw / 2, y + (one ? 148 : 108));
+    const tag = g.kind === 'new' ? ['NEW!', '#ffd84a'] : g.kind === 'up' ? [`Lv${g.lv}!`, '#9fffe0'] : g.kind === 'ess' ? [`정수 +${g.ess}`, '#c8b0ff'] : ['조각 +1', '#9fb3aa'];
+    ctx.font = `bold ${one ? 16 : 13}px ${FONT}`; ctx.fillStyle = tag[1]; ctx.fillText(tag[0], x + cw / 2, y + (one ? 180 : 132));
+    ctx.globalAlpha = 1;
+  });
+  if (G2.t > .6) { ctx.font = `13px ${FONT}`; ctx.fillStyle = `rgba(207,224,216,${.6 + .4 * Math.sin(G2.t * 4)})`; ctx.fillText('Z · 클릭으로 닫기', W / 2, 456); }
+}
 function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
@@ -264,7 +345,8 @@ function drawTown(t) {
     rr(TP.x, y, TP.w, R.h, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
     if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, R.h - 2); }
     let tx = TP.x + 16;
-    if (it.icon) { rr(TP.x + 10, y + 9, 46, 46, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 33, y + 32); ctx.scale(.8, .8); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + 68; }
+    if (it.icon) { const z = Math.min(46, R.h - 8), k = z / 46; rr(TP.x + 8, y + (R.h - z) / 2, z, z, 7, '#1e3a4f'); ctx.save(); ctx.translate(TP.x + 8 + z / 2, y + R.h / 2); ctx.scale(.8 * k, .8 * k); skillIcon(it.icon, 0, 0); ctx.restore(); tx = TP.x + z + 18; }
+    if (it.gacha) { const z = R.h - 8, cx = TP.x + 8 + z / 2, cy = y + R.h / 2; rr(TP.x + 8, y + 4, z, z, 6, '#1e2a4f'); for (let j = 0; j < (it.gacha > 1 ? 3 : 1); j++) { rr(cx - 8 + j * 4 - (it.gacha > 1 ? 4 : 0), cy - 12 + j * 2, 16, 22, 3, ['#9fd3ff', '#c77dff', '#ffa53a'][j]); rr(cx - 6 + j * 4 - (it.gacha > 1 ? 4 : 0), cy - 10 + j * 2, 12, 18, 2, '#22304f'); } tx = TP.x + z + 18; }
     if (it.pot) { const z = Math.min(46, R.h - 8), k = z / 46; rr(TP.x + 8, y + (R.h - z) / 2, z, z, 6, '#2a2318'); ctx.save(); ctx.translate(TP.x + 8 + z / 2, y + R.h / 2 + 2 * k); ctx.scale(k, k); potionIcon(0, 0, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1); ctx.restore(); tx = TP.x + z + 18; }
     if (it.box) { const z = R.h - 8, cx = TP.x + 8 + z / 2, cy = y + R.h / 2; rr(TP.x + 8, y + 4, z, z, 6, '#2a2318'); rr(cx - 12, cy - 6, 24, 15, 2, '#6b4626'); rr(cx - 13, cy - 10, 26, 7, 2, it.box.col); rr(cx - 2, cy - 5, 4, 6, 1, '#ffe9a0'); tx = TP.x + z + 18; }
     if (it.scroll) { const z = R.h - 8, cx = TP.x + 8 + z / 2, cy = y + R.h / 2; rr(TP.x + 8, y + 4, z, z, 6, '#2a2318'); rr(cx - 9, cy - 11, 18, 22, 2, '#f0e2c0'); rr(cx - 11, cy - 13, 22, 4, 2, '#b08a5a'); rr(cx - 11, cy + 9, 22, 4, 2, '#b08a5a'); rr(cx - 5, cy - 4, 10, 2, 1, it.scroll.col); rr(cx - 5, cy + 1, 10, 2, 1, it.scroll.col); tx = TP.x + z + 18; }
@@ -281,25 +363,6 @@ function drawTown(t) {
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
   const cur = items[TOWN.idx];
-  if (TOWN.tab === 1 && cur && cur.up) {
-    const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2;
-    rr(TP.x, y0, TP.w, 86, 9, 'rgba(12,24,20,.9)');
-    [3, 5].forEach((L, i) => {
-      if (!cur.up[L]) return;
-      const got = cur.upLv >= L, y = y0 + 18 + i * 18, pop = got && TOWN.newUp > 0 && cur.upLv === L;
-      ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ffd84a' : '#6f8580';
-      ctx.fillText(`${got ? '★' : '☆'} Lv${L}`, TP.x + 14, y);
-      ctx.font = `13px ${FONT}`; ctx.fillStyle = pop ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a') : got ? '#f4fbf6' : '#8fa39a';
-      ctx.fillText(cur.up[L], TP.x + 74, y);
-    });
-    const ok0 = origKey(CH, SK[cur.key]);   // 특성은 처음 스킬에만, 원래 키의 레벨로 열려요
-    (ok0 ? traitsFor(CH.id, SK[cur.key], curJob()) : []).forEach((tr, i) => { // 캐릭터 레벨로 열리는 특성
-      const L = TRAIT_LV[ok0][i], got = s.lv >= L, y = y0 + 54 + i * 18;
-      ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580';
-      ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${L}`, TP.x + 14, y);
-      ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(`${tr.n} — ${tr.d}`, TP.x + 104, y);
-    });
-  }
   if (TOWN.tab === JOB_TAB) { // 고른(또는 가리킨) 갈래의 바뀌는 스킬
     const bs = JOBS[CH.id], b = cur && cur.jobRow !== undefined ? bs[cur.jobRow] : (jobOf(CH.id, s.job) || bs[TOWN.jobSel || 0]);
     const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2, L = (b.basic ? [['Z', '기본공격', b.basic]] : []).concat(b.skills), gap = L.length > 4 ? 16 : 18;

@@ -68,5 +68,26 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('pieces', JSON.stringify(r));
     ok(r.ks && r.ks.join(' ') === 'new1 up2 pc2 up3 pc3 up4 pc4 pc4 up5 ess5' && r.ess === 25, 'pieces');
   }
+  if (run('ui')) {   // 수련장: 칸 4줄 + 뽑기 2줄, 고르기 창, 결과 창
+    await fresh();
+    const a = await ev(() => { useSlot(0); goTown(); setTab(1); const rows = townItems(); return { n: rows.length, names: rows.map(r => r.name), costs: rows.slice(4).map(r => r.cost) }; });
+    console.log('ui rows', JSON.stringify(a));
+    ok(a.n === 6 && a.names[0] === 'A  돌진베기' && a.names[4] === '스킬 뽑기 1회' && a.names[5] === '스킬 뽑기 10회' && a.costs[0] === 20000 && a.costs[1] === 180000, 'ui rows');
+    const b = await ev(() => { TOWN.idx = 0; townBuy(); return { ask: TOWN.skAsk && TOWN.skAsk.key, n: skAskList().length }; });
+    ok(b.ask === 'A' && b.n === 4, 'ui ask ' + JSON.stringify(b));
+    await pg.waitForTimeout(150); await pg.screenshot({ path: S + 'gacha_ask.png' });
+    for (const k of ['ArrowDown', 'ArrowDown']) { await pg.keyboard.press(k); await pg.waitForTimeout(80); }
+    const pick = await ev(() => skAskList()[TOWN.skAsk.i].id); await pg.keyboard.press('z'); await pg.waitForTimeout(120);
+    const c = await ev(() => ({ A: SK.A, open: !!TOWN.skAsk }));
+    ok(c.A === pick && !c.open, 'ui pick ' + JSON.stringify([c, pick]));
+    const d = await ev(() => { const s = slot(); s.gold = 180000; TOWN.idx = 5; townBuy(); return { n: TOWN.gres && TOWN.gres.list.length, g: s.gold }; });
+    ok(d.n === 10 && d.g === 0, 'ui draw10 ' + JSON.stringify(d));
+    await pg.waitForTimeout(1200); await pg.screenshot({ path: S + 'gacha_res10.png' });
+    await pg.keyboard.press('z'); await pg.waitForTimeout(120);
+    const e = await ev(() => { const o = { open: !!TOWN.gres }; TOWN.idx = 4; townBuy(); o.msg = TOWN.msg; o.g = !!TOWN.gres; return o; });
+    ok(!e.open && !e.g && e.msg.includes('모자라요'), 'ui poor ' + JSON.stringify(e));
+    await ev(() => { slot().gold = 20000; TOWN.idx = 4; townBuy(); }); await pg.waitForTimeout(900); await pg.screenshot({ path: S + 'gacha_res1.png' });
+    await ev(() => { TOWN.gres = null; TOWN.idx = 0; TOWN.msgT = 0; }); await pg.waitForTimeout(150); await pg.screenshot({ path: S + 'gacha_tab.png' });
+  }
   console.log('ERRORS', errs); await b.close();
 })();

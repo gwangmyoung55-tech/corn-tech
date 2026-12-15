@@ -63,7 +63,6 @@ const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const slot = () => SAVE.slots[SAVE.cur];
 const heroName = () => (slot() && slot().name) || (CH && CH.name) || '';
 const gearCost = (n, k) => Math.round((k === 'arm' ? 70 : 80) * Math.pow(1.45, n) / 10) * 10;   // +n → +n+1
-const SK_COST = [0, 150, 300, 500, 800];                                                          // Lv n → n+1
 const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .45 }, mp: { name: '마력 물약', price: 50, max: 5, key: 'W', heal: .6 } };
 // 대장간 강화 × 장비 능력치
 // 캐릭터 레벨: 오를 때마다 공격력 +1% · 최대 HP +1.5%
