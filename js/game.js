@@ -757,7 +757,7 @@ function shootArrow(p, m) {
   const a = m.arrow || {}, ch = m.charge ? Math.min(1, p.chargeT / m.charge.max) : 0;
   let hm = ch ? { ...m, dmg: Math.round(m.dmg * (1 + ch * (m.charge.k || 1.4))), kb: m.kb * (1 + ch * .5), shake: (m.shake || 0) + ch * 4, stop: m.stop + ch * .05 } : m;
   if (m.fullCrit && ch >= .999) hm = { ...hm, critSure: true };            // 일격 저격: 다 모으면 치명타 확정
-  let boom = m.boomFull && ch >= .999 ? m.boomFull : m.boomHit || null, pierce = !!a.pierce, life = a.life || .6, kind = a.vine ? 'vine' : a.big ? 'big' : m.bolt ? 'bolt' : 'arrow', power = ch;
+  let boom = m.boomFull && ch >= .999 ? m.boomFull : m.boomHit || null, pierce = !!a.pierce, life = a.life || .6, kind = m.star ? 'star' : a.vine ? 'vine' : a.big ? 'big' : m.bolt ? 'bolt' : 'arrow', power = ch;
   if (m.fullPierce && ch >= .999) { pierce = true; life = 1.6; }
   if (m.bolt) {   // 석궁 기본공격: 탄창을 쓴다 · 강화 볼트면 더 세고 꿰뚫고 터진다
     p.ammo--; p.lastShot = G.playT; if (p.ammo <= 0) { p.reloadT = XB_RELOAD; G.nums.push({ wx: p.x, wy: p.y - 120, v: '장전!', t: 0, c: '#e0c070', small: true }); }

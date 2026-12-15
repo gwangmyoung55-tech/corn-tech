@@ -742,6 +742,11 @@ function drawProj(q, cam, t) {
       for (let i = 3; i >= 0; i--) drawFx('aren_slash', 1, x - f * i * sp * .022, y, { face: f, sx: sc * .62, sy: sc * (1.05 - i * .08), add: i > 0, alpha: i ? .45 - i * .1 : 1 });
       return;
     }
+    if (q.kind === 'star') {   // 표창: 빙글빙글 도는 네 갈래 칼날
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 24); ctx.fillStyle = '#d8dee8'; ctx.strokeStyle = '#5a5f6e'; ctx.lineWidth = 1;
+      ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 10, a = i * Math.PI / 4; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(r, 0); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      circ(0, 0, 1.8, '#3a3f4e'); ctx.restore(); return;
+    }
     if (q.kind === 'vine') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 2, x, y, 26); g.addColorStop(0, 'rgba(140,240,110,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 30, y - 30, 60, 60); ctx.restore();
       ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.strokeStyle = '#5fbf4a'; ctx.lineWidth = 2.5; ctx.beginPath();
@@ -962,7 +967,13 @@ function skillIcon(k, cx, cy) {
   ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#e9f6ff'; ctx.fillStyle = '#e9f6ff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const L = (...pts) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); };
   ctx.beginPath();
-  if (k === 'rise') { ctx.arc(-4, 8, 14, Math.PI * .1, -Math.PI * .55, true); ctx.stroke(); L(-14, -6, -10, -14, -3, -9); }
+  if (k === 'thrust') { L(-15, 0, 12, 0); L(5, -6, 14, 0, 5, 6); L(-12, -8, 4, -8); L(-12, 8, 4, 8); }
+  else if (k === 'swords') { for (const dx of [-9, 0, 9]) { L(dx, -14, dx, 8); L(dx - 4, 4, dx + 4, 4); } ctx.beginPath(); ctx.ellipse(0, 12, 15, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
+  else if (k === 'star') { ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 14, a = i * Math.PI / 4 + .3; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.stroke(); }
+  else if (k === 'gale') { L(-14, 10, -4, -2, 4, 8, 14, -6); L(8, -9, 14, -6, 12, 0); L(-14, -10, -6, -10); }
+  else if (k === 'pierce') { L(-15, 0, 15, 0); L(7, -7, 15, 0, 7, 7); for (const dx of [-6, 2]) { ctx.beginPath(); ctx.ellipse(dx, 0, 3, 9, 0, 0, Math.PI * 2); ctx.stroke(); } }
+  else if (k === 'whirl') { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, 8 - i * 9, 13 - i * 3, 4, 0, .3, 5.4); ctx.stroke(); } L(-14, -14, -2, -14); L(-6, -18, -2, -14, -6, -10); }
+  else if (k === 'rise') { ctx.arc(-4, 8, 14, Math.PI * .1, -Math.PI * .55, true); ctx.stroke(); L(-14, -6, -10, -14, -3, -9); }
   else if (k === 'dash') { L(-14, 0, 13, 0); L(5, -8, 14, 0, 5, 8); L(-15, -8, -6, -8); L(-15, 8, -6, 8); }
   else if (k === 'spin') { ctx.arc(0, 0, 12, -Math.PI * .3, Math.PI * 1.45); ctx.stroke(); L(7, -16, 9, -8, 1, -7); }
   else if (k === 'roll') { ctx.arc(-2, 2, 10, Math.PI * .9, Math.PI * 2.3); ctx.stroke(); L(-14, 12, 14, 12); }

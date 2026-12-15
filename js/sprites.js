@@ -167,7 +167,16 @@ const CHARS = {
         upTxt: { 3: '앞쪽 적을 끌어와서 벤다', 5: '벤 자리에 검기 기둥이 한 번 더 솟는다' } },
       s4: { skill: true, name: '회전베기', icon: 'spin', cd: 7.5, mp: 22, frames: all('aren', 's4'), fps: 14, hits: [3, 5, 7], dmg: 18, kb: 60, stun: .4, stop: .05, shake: 2, range: [-95, 95], depthTol: 46, ring: true,
         up: { 3: { hits: [3, 4, 5, 6, 7], dmg: 13 }, 5: { pull: 200, final: { dmg: 34, lift: 500, kb: 300, shake: 7, stop: .12 } } },
-        upTxt: { 3: '다섯 바퀴 돈다', 5: '둘레 적을 끌어모은 뒤 마지막에 날린다' } }
+        upTxt: { 3: '다섯 바퀴 돈다', 5: '둘레 적을 끌어모은 뒤 마지막에 날린다' } },
+      // 10단계 새 스킬 (뽑기로 얻어요) — 그림은 지금 동작을 빌려 써요 (새 그림 줄이 오면 rowOr로 바뀌어요)
+      n_thrust: { skill: true, rar: 0, name: '연속 찌르기', icon: 'thrust', cd: 5, mp: 15, frames: rowOr('aren', 'n_thrust', [...fr('atk3', 0, 1, 2, 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4, 5, 6)]), fps: 18, hits: [4, 6, 8, 10, 12], go: [2, 12, 120],
+        dmg: 9.5, kb: 60, stun: .35, stop: .04, shake: 1, range: [0, 112], arc: { r: 100, a0: -.22, a1: .22 },
+        up: { 3: { hits: [4, 5, 6, 7, 8, 10, 12], dmg: 7.5 }, 5: { finWave: { speed: 760, life: .45, scale: 1, dmg: 22, kb: 200, lift: 260 } } },
+        upTxt: { 3: '일곱 번 찌른다', 5: '마지막 찌르기가 검기로 날아간다' } },
+      n_swords: { skill: true, rar: 3, name: '검 소환진', icon: 'swords', cd: 14, mp: 36, frames: rowOr('aren', 'n_swords', all('aren', 's5')), fps: 14, hits: [4], dmg: 12, kb: 120, stun: .4, stop: .05, shake: 3, range: [0, 100], arc: { r: 90, a0: -1, a1: 1 },
+        summon: { n: 3, dur: 6, every: 1, range: 420, kind: 'sword', dmg: 5, col: '#9fe8ff' },
+        up: { 3: { summon: { n: 5, dur: 6, every: 1, range: 420, kind: 'sword', dmg: 5, col: '#9fe8ff' } }, 5: { summon: { n: 5, dur: 6, every: 1, range: 420, kind: 'sword', dmg: 5, col: '#9fe8ff', finale: { rx: 150, ry: 60, dmg: 40, lift: 420, col: '#bfefff' } } } },
+        upTxt: { 3: '검이 다섯 자루가 된다', 5: '끝날 때 검이 한꺼번에 내리꽂힌다' } }
     }
   },
   mujin: {
@@ -197,7 +206,14 @@ const CHARS = {
         upTxt: { 3: '더 멀리, 더 넓게 벤다', 5: '0.4초 뒤 벤 선이 한 번 더 터진다' } },
       s4: { skill: true, name: '난무', icon: 'flurry', cd: 9, mp: 26, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 17, kb: 40, stun: .45, stop: .05, shake: 2, range: [-20, 112], depthTol: 40, xslash: true, final: { lift: 520, kb: 260, shake: 6, stop: .1 },
         up: { 3: { hits: [3, 4, 5, 6, 7, 9], dmg: 14 }, 5: { finWave: { speed: 680, life: .55, scale: 1.3, dmg: 30, kb: 260, lift: 380 } } },
-        upTxt: { 3: '여섯 번 벤다', 5: '마지막에 X자 검기가 날아간다' } }
+        upTxt: { 3: '여섯 번 벤다', 5: '마지막에 X자 검기가 날아간다' } },
+      n_star: { skill: true, rar: 0, name: '표창 던지기', icon: 'star', cd: 4, mp: 10, frames: rowOr('mujin', 'n_star', all('mujin', 'atk1')), fps: 14, shoot: [3], star: true, spread: 3, dmg: 9.5, kb: 90, stun: .35, stop: .03, shake: 1, arrow: { speed: 1000, life: .5 },
+        up: { 3: { spread: 5 }, 5: { arrow: { speed: 1000, life: .55, pierce: true } } },
+        upTxt: { 3: '표창 다섯 개를 던진다', 5: '표창이 적을 꿰뚫는다' } },
+      n_gale: { skill: true, rar: 2, name: '질풍 연참', icon: 'gale', cd: 7, mp: 20, frames: rowOr('mujin', 'n_gale', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, tpChain: 3, ghost: true,
+        hits: [5], dmg: 56, kb: 160, stun: .55, stop: .08, shake: 4, pierceGuard: true, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
+        up: { 3: { tpChain: 4 }, 5: { echo: { delay: .35, mul: .6, fx: 'cut' } } },
+        upTxt: { 3: '네 번 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } }
     }
   },
   serin: {
@@ -224,7 +240,14 @@ const CHARS = {
         upTxt: { 3: '다 모으는 시간 1.2초 → 0.8초', 5: '다 모아 쏘면 맞은 자리가 터진다' } },
       s4: { skill: true, name: '화살비', icon: 'rain', cd: 9, mp: 28, frames: all('serin', 's4'), fps: 12, rain: [5], rainArea: { count: 18, from: 30, to: 400, dur: 1.0 }, dmg: 12, kb: 40, stun: .35, stop: .02, pierceGuard: true,
         up: { 3: { rainArea: { count: 28, from: 50, to: 470, dur: 1.1 } }, 5: { rainFin: { rx: 150, ry: 60, dmg: 60, lift: 420, col: '#c8ffb0' } } },
-        upTxt: { 3: '화살이 더 많이, 더 넓게 쏟아진다', 5: '마지막에 큰 화살이 떨어져 터진다' } }
+        upTxt: { 3: '화살이 더 많이, 더 넓게 쏟아진다', 5: '마지막에 큰 화살이 떨어져 터진다' } },
+      n_pierce: { skill: true, rar: 0, name: '관통 화살', icon: 'pierce', cd: 5, mp: 12, frames: rowOr('serin', 'n_pierce', fr('s3', 0, 1, 5, 6, 7)), fps: 14, shoot: [3], dmg: 31, kb: 240, stun: .45, stop: .06, shake: 2, heavy: true, arrow: { speed: 1200, life: .8, pierce: true, big: true },
+        up: { 3: { spread: 2, dmg: 22 }, 5: { spread: 2, dmg: 28, arrow: { speed: 1300, life: 1, pierce: true, big: true } } },
+        upTxt: { 3: '꿰뚫는 화살 두 발', 5: '화살이 더 멀리 가고 더 세진다' } },
+      n_whirl: { skill: true, rar: 2, name: '회오리 화살', icon: 'whirl', cd: 8, mp: 26, frames: rowOr('serin', 'n_whirl', fr('s3', 0, 1, 5, 6, 7)), fps: 14, shoot: [3], dmg: 8, kb: 60, stun: .4, stop: .04, shake: 1, arrow: { speed: 900, life: .6 },
+        zone: { at: 'hit', rx: 90, ry: 40, dur: 3, every: .4, dmg: 3, pull: 140, lift: 120, col: '#b8ffb0' },
+        up: { 3: { zone: { at: 'hit', rx: 100, ry: 44, dur: 4, every: .4, dmg: 3, pull: 160, lift: 120, col: '#b8ffb0' } }, 5: { zone: { at: 'hit', rx: 100, ry: 44, dur: 4, every: .4, dmg: 3, pull: 160, lift: 120, col: '#b8ffb0', finale: { rx: 130, ry: 54, dmg: 40, lift: 400, col: '#d8ffd0' } } } },
+        upTxt: { 3: '회오리가 4초 동안 남는다', 5: '회오리가 끝날 때 터진다' } }
     }
   }
 };
