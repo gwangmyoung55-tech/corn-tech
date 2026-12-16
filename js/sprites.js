@@ -570,13 +570,27 @@ const jobName = () => { const b = myJob(); return b ? b.name : CH.job; };
 const jobColor = () => { const b = myJob(); return b ? b.color : CH.color; };
 const awkOf = () => { const b = myJob(); return b && b.awk ? { ...AWK[CH.id], ...b.awk } : AWK[CH.id]; };
 const jobIs = id => curJob() === id;
+// 갈래 모습: 전직하면 <갈래>_<줄> 그림이 있는 줄은 모두 그 그림으로 바꿔 그려요 (석궁사처럼 갈래마다 새 모습)
+const JOB_ROWS_ALL = ['idle', 'walk', 'run', 'jump', 'backstep', 'atk1', 'atk2', 'atk3', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'as', 'stomp', 'awk', 's1', 's2', 's3', 's4', 's5'];
 const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'n_venom', 'n_whirl'] };
-const jobFrame = f => {   // 갈래 전용 기본 동작 그림이 있으면 그 줄로 바꿔 그려요 (석궁사)
-  const j = curJob(), rows = JOB_ROWS[j]; if (!rows || !rows.includes(f[0])) return f;
-  const S = SHEETS[CH.id], alt = S[j + '_' + f[0]]; if (!alt) return f;
-  const n = S[f[0]].length, i = n === alt.length ? f[1] : Math.min(alt.length - 1, Math.floor(f[1] * alt.length / n));
-  return [j + '_' + f[0], i, ...f.slice(2)];
+// 갈래 모습인데 그 갈래 그림이 아직 없는 새 스킬: 옛 모습으로 바뀌지 않게 갈래의 비슷한 기본 동작을 빌려요
+const JOB_NFALL = {
+  aren: { n_thrust: 'atk3', n_swords: 'victory', n_dive: 'jumpatk', n_guard: 'atk2', n_lance: 'dashatk', n_ward: 'victory' },
+  mujin: { n_star: 'atk1', n_gale: 'dashatk', n_trip: 'atk2', n_smoke: 'backstep', n_btrap: 'atk1', n_clone: 'victory' },
+  serin: { n_pierce: 'atk1', n_whirl: 'atk1', n_venom: 'atk1', n_rope: 'atk1', n_bomb: 'backstep', n_hawk: 'victory' },
 };
+const jobLook = (id, j) => !!(j && SHEETS[id] && SHEETS[id][j + '_idle']);   // 이 갈래에 새 모습 그림이 있나
+// 칸 f = [줄, 칸, ...]를 캐릭터 id · 갈래 j의 그림으로 바꿔요 (마을 · 캐릭터 고르기에서도 써요)
+function jobRowFor(id, j, f) {
+  if (!j) return f;
+  const S = SHEETS[id], rows = JOB_ROWS[j] || JOB_ROWS_ALL, n = (S[f[0]] || []).length || 1;
+  let row = rows.includes(f[0]) || f[0].startsWith('n_') ? j + '_' + f[0] : '', alt = row && S[row];
+  if (!alt && f[0].startsWith('n_') && jobLook(id, j)) { const fb = (JOB_NFALL[id] || {})[f[0]]; row = fb && j + '_' + fb; alt = row && S[row]; }
+  if (!alt) return f;
+  const i = n === alt.length ? f[1] : Math.min(alt.length - 1, Math.floor(f[1] * alt.length / n));
+  return [row, i, ...f.slice(2)];
+}
+const jobFrame = f => jobRowFor(CH.id, curJob(), f);
 const traitsFor = (id, k, job) => { const b = jobOf(id, job); return (b && b.traits && b.traits[k]) || traitsOf(id, k); };
 // 갈래가 바꾼 기본 스킬 (강화·특성 전)
 const jobBase = (c, k, job) => { const b = jobOf(c.id, job), f = b && b.moves && b.moves[k]; return f ? { ...c.moves[k], ...f(c.moves[k]) } : c.moves[k]; };

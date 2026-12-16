@@ -80,9 +80,9 @@ function drawBtns(L, focus) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : '#fff1dc'; ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 + 6);
   });
 }
-function drawHeroIdle(id, cx, by, s, on, t) {
+function drawHeroIdle(id, cx, by, s, on, t, job = '') {
   if (!imgReady(id)) return;
-  const rows = SHEETS[id], fi = on ? Math.floor(t * 8) % rows.idle.length : 0, [sx, sy, w, h, ax, ay] = rows.idle[fi];
+  const rows = SHEETS[id], fi = on ? Math.floor(t * 8) % rows.idle.length : 0, jf = jobRowFor(id, job, ['idle', fi]), [sx, sy, w, h, ax, ay] = rows[jf[0]][jf[1]];   // 전직한 칸은 갈래 모습
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = on ? 1 : .6;
   ctx.drawImage(IMGS[id], sx, sy, w, h, cx - ax * s, by - ay * s, w * s, h * s); ctx.restore();
 }
@@ -108,7 +108,7 @@ function drawList(t) {
       ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .45; bigText('+', cx, y + 120, 54, '#ffb05a'); ctx.globalAlpha = 1;
       ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#ffe9c4' : '#6f8580'; ctx.fillText('새 캐릭터', cx, y + 160); continue;
     }
-    ell(cx, y + 158, 38, 8, 'rgba(0,0,0,.4)'); drawHeroIdle(s.cls, cx, y + 158, 1.75, on, t);
+    ell(cx, y + 158, 38, 8, 'rgba(0,0,0,.4)'); drawHeroIdle(s.cls, cx, y + 158, 1.75, on, t, s.job);
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#9fb3aa'; ctx.fillText(s.name, cx, y + 190);
     ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = on ? jb.color : '#6f8580'; ctx.fillText(`Lv${s.lv} ${jb.name}`, cx, y + 212);
     ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#ffd84a' : '#5f7570'; ctx.fillText(`${s.gold.toLocaleString()} G`, cx, y + 233);

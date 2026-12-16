@@ -204,7 +204,7 @@ function drawTownHero(t, tab) {
   ell(hx, hy, 30, 7, 'rgba(0,0,0,.4)');
   if (imgReady(id)) {
     const rows = SHEETS[id], f = TOWN.cheer > 0 && rows.victory ? ['victory', clamp(Math.floor((.9 - TOWN.cheer) / .9 * rows.victory.length * 1.4), 0, rows.victory.length - 1)] : ['idle', Math.floor(t * 8) % rows.idle.length];
-    drawHeroSprite(id, f, hx, hy, tab === 3 ? 1 : -1, 1, false);
+    drawHeroSprite(id, jobFrame(f), hx, hy, tab === 3 ? 1 : -1, 1, false);
   }
 }
 // 마을 글자·메뉴 (선명한 해상도)
