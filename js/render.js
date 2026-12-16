@@ -511,7 +511,8 @@ function drawWorldUI(cam, t) {
       ctx.beginPath(); ctx.moveTo(x, yy - s); ctx.lineTo(x + s, yy); ctx.lineTo(x, yy + s); ctx.lineTo(x - s, yy); ctx.closePath(); ctx.stroke(); circ(x, yy, 2.5, '#ffd0e0'); ctx.restore();
     }
     if (e.poisN > 0) for (let i = 0; i < e.poisN; i++) { // 독: 머리 위 초록 방울 (중첩 수만큼)
-      const bx = x + (i - (e.poisN - 1) / 2) * 11, by = y - 96 * r - Math.abs(Math.sin(t * 5 + i)) * 5; circ(bx, by, 4, '#5fcf4a'); circ(bx - 1, by - 1, 1.5, '#d8ffc0');
+      const bx = x + (i - (e.poisN - 1) / 2) * 11, by = y - 96 * r - Math.abs(Math.sin(t * 5 + i)) * 5;
+      if (EFXS.e_sk_poison && imgReady('efx')) drawFx('e_sk_poison', Math.floor(t * 6 + i * 1.7) % 4, bx, by - 4); else { circ(bx, by, 4, '#5fcf4a'); circ(bx - 1, by - 1, 1.5, '#d8ffc0'); }
     }
     if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
@@ -671,7 +672,14 @@ function drawArrow(len, big) {
 // 소환물: 검(빛나는 작은 칼날) · 분신(반투명 그림자) · 매(작은 새)
 // 연막: 회색 연기 덩어리 (끝날 때 옅어짐)
 function drawSmoke(q, cam, t) {
-  const a = Math.min(1, q.t * 4, (q.dur - q.t) * 2) * .55; ctx.save();
+  const a = Math.min(1, q.t * 4, (q.dur - q.t) * 2) * .55;
+  if (EFXS.e_sk_smoke && imgReady('efx')) {   // 연막 그림: 두 겹으로 천천히 뭉게뭉게
+    const k = 2 * q.rx * SC / 160 * 1.15, x = q.x - cam, f = Math.floor(t * 5 + q.seed);
+    drawFx('e_sk_smoke', (f + 2) % 4, x - q.rx * .25, q.y - q.ry * .3, { sx: k * .8, alpha: Math.min(.8, a * 1.3) });
+    drawFx('e_sk_smoke', f % 4, x, q.y + q.ry * .4, { sx: k, alpha: Math.min(.9, a * 1.6) });
+    return;
+  }
+  ctx.save();
   for (let i = 0; i < 14; i++) {
     const k = (q.seed + i * 2.39) % 6.283, rr = .35 + (i % 5) * .13, x = q.x - cam + Math.cos(k + t * .4) * q.rx * rr, y = q.y + Math.sin(k + t * .3) * q.ry * rr - 30 - (i % 3) * 18;
     ctx.globalAlpha = a * (.6 + (i % 3) * .15); circ(x, y, 26 + (i % 4) * 8, i % 2 ? '#8a8a98' : '#a6a6b4');
@@ -681,6 +689,10 @@ function drawSmoke(q, cam, t) {
 function drawSummon(q, cam, t) {
   const x = q.x - cam, y = q.y - q.z, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .2) : 1;
   if (q.kind === 'clone') {   // 그림자 분신: 지금 주인공 모습을 반투명 보라로
+    if (EFXS.e_sk_shadow && imgReady('efx')) {   // 나타날 때 · 사라질 때 보라 연기
+      const pf = q.t < .36 ? Math.floor(q.t / .12) : q.t > q.dur ? Math.floor((q.t - q.dur) / .07) : -1;
+      if (pf >= 0 && pf < 3) drawFx('e_sk_shadow', pf, x, q.y, { alpha: .9 });
+    }
     if (!imgReady(CH.id)) return; const f = jobFrame(heroFrame(G.p, 0));
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f, x, q.y, q.face * (f[2] || 1), .45 * k, false); ctx.restore(); return;
   }
@@ -689,14 +701,17 @@ function drawSummon(q, cam, t) {
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); g.addColorStop(0, q.col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.globalAlpha = .45 * k; ctx.fillRect(-22, -22, 44, 44); ctx.globalAlpha = k;
   ctx.globalCompositeOperation = 'source-over';
-  if (q.kind === 'hawk') {
+  if (q.kind === 'hawk' && EFXS.e_sk_hawk && imgReady('efx')) drawFx('e_sk_hawk', Math.floor(t * 10 + q.i * 2) % 4, 0, 0, { face: q.face });
+  else if (q.kind === 'hawk') {
     const fl = Math.sin(t * 22 + q.i) * 6; ctx.scale(q.face, 1); ctx.fillStyle = q.col;
     ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-8, -3); ctx.lineTo(-12, 0); ctx.lineTo(-8, 3); ctx.fill();
     ctx.beginPath(); ctx.moveTo(2, -1); ctx.lineTo(-6, -10 - fl); ctx.lineTo(-4, -1); ctx.fill(); ctx.beginPath(); ctx.moveTo(2, 1); ctx.lineTo(-6, 8 + fl * .5); ctx.lineTo(-4, 1); ctx.fill();
   } else {   // 검 (분신도 2단계 그림 전까지 같은 칼날로)
     const ang = q.tgt ? Math.atan2(q.tgt.y - q.tgt.z - 40 - y, q.tgt.x - cam - x) : Math.PI / 2 + Math.sin(t * 3 + q.i) * .25;
-    ctx.rotate(ang); ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.fill();
-    ctx.fillStyle = q.col; ctx.fillRect(-8, -5, 4, 10); ctx.fillRect(-14, -1.5, 6, 3);
+    ctx.rotate(ang);
+    if (EFXS.e_sk_sword && imgReady('efx')) drawFx('e_sk_sword', Math.floor(t * 6 + q.i) % 4, 0, 0);
+    else { ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.fill();
+    ctx.fillStyle = q.col; ctx.fillRect(-8, -5, 4, 10); ctx.fillRect(-14, -1.5, 6, 3); }
   }
   ctx.restore();
 }
@@ -705,6 +720,7 @@ function drawBladeZone(q, cam, t) {
   const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, col = q.col || '#9fe8ff';
   ctx.save(); ctx.globalAlpha = .5 * k; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, q.y, q.rx, q.ry, 0, 0, 7); ctx.stroke();
   ctx.globalAlpha = .18 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, q.y, q.rx, q.ry, 0, 0, 7); ctx.fill();
+  if (EFXS.e_sk_blades && imgReady('efx')) { ctx.restore(); drawFx('e_sk_blades', Math.floor(t * 14) % 4, x, q.y - 30, { sx: 2 * q.rx * SC / 150, sy: 2 * q.ry * SC / 74 * 1.2, alpha: k }); return; }
   for (let i = 0; i < 6; i++) {
     const a = t * 7 + i * 1.047, bx = x + Math.cos(a) * q.rx * .9, by = q.y + Math.sin(a) * q.ry * .9 - 34;
     ctx.globalAlpha = k * (Math.sin(a) > 0 ? 1 : .55); ctx.save(); ctx.translate(bx, by); ctx.rotate(a + 1.57);
@@ -758,6 +774,7 @@ function drawProj(q, cam, t) {
       for (let i = 3; i >= 0; i--) drawFx('aren_slash', 1, x - f * i * sp * .022, y, { face: f, sx: sc * .62, sy: sc * (1.05 - i * .08), add: i > 0, alpha: i ? .45 - i * .1 : 1 });
       return;
     }
+    if (q.kind === 'star' && EFXS.e_sk_star && imgReady('efx')) { drawFx('e_sk_star', Math.floor(t * 20) % 2, x, y, { rot: t * 12 }); return; }
     if (q.kind === 'star') {   // 표창: 빙글빙글 도는 네 갈래 칼날
       ctx.save(); ctx.translate(x, y); ctx.rotate(t * 24); ctx.fillStyle = '#d8dee8'; ctx.strokeStyle = '#5a5f6e'; ctx.lineWidth = 1;
       ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 10, a = i * Math.PI / 4; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(r, 0); } ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -878,7 +895,9 @@ function drawWorld(cam, t) {
   for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
     const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
     ctx.save(); ctx.translate(x, q.y);
-    if (EFXS.e_xtrap && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_xtrap', bl ? 1 : 0, 0, 3, { sx: 1.3 }); if (bl) circ(5, -5, 3, 'rgba(255,110,60,.6)'); }
+    const tk = q.m && q.m.icon;
+    if ((tk === 'btrap' || tk === 'bomb') && EFXS.e_sk_traps && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_sk_traps', tk === 'btrap' ? (q.done ? 1 : 0) : (bl ? 3 : 2), 0, 2, { sx: 1.3 }); }
+    else if (EFXS.e_xtrap && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_xtrap', bl ? 1 : 0, 0, 3, { sx: 1.3 }); if (bl) circ(5, -5, 3, 'rgba(255,110,60,.6)'); }
     else { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke(); ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a'); }
     if (on) { ctx.strokeStyle = `rgba(255,120,80,${bl ? .5 : .2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, q.o.rx * .6, q.o.ry, 0, 0, 7); ctx.stroke(); }
     ctx.restore();

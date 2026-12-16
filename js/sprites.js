@@ -139,6 +139,9 @@ const fr = (row, ...ids) => ids.map(i => Array.isArray(i) ? [row, ...i] : [row, 
    inv [시작, 끝] 무적 · cancelF 다음 타로 넘어갈 수 있는 프레임 · range 앞뒤 판정 거리 · 거리 단위는 게임 좌표(960×540) */
 // 새 그림 줄이 아직 없으면 비슷한 그림으로 대신한다 (그림이 오면 저절로 바뀐다)
 const rowOr = (id, row, alt) => SHEETS[id][row] ? all(id, row) : alt;
+// 석궁사 그림만 있는 새 스킬: 활 줄은 빌린 그림을 같은 이름으로 걸어 두고, jobFrame이 xbow_ 줄로 바꿔 그려요
+for (const [row, src] of [['n_venom', () => SHEETS.serin.s5], ['n_whirl', () => [0, 1, 5, 6, 7].map(i => SHEETS.serin.s3[i])]])
+  if (!SHEETS.serin[row] && SHEETS.serin['xbow_' + row]) SHEETS.serin[row] = src().map(c => c.slice());
 /* 스킬 강화 모양: up[3] · up[5] = 그 레벨부터 덮어쓰는 값, upTxt = 마을 수련장에 보이는 설명
    새 효과 키 — wave 검기 날리기 · tp 적 뒤로 순간이동 · tpChain 연속 이동 횟수 · echo 잔상 타격(늦게 한 번 더) · pull 끌어오기
    boom 마지막 타격 때 둘레 폭발 · finWave 마지막 타격 때 검기 · vine 덩굴 묶기 · spread 화살 여러 발 · boomFull 다 모은 화살 폭발 · rainFin 큰 화살 한 방 */
@@ -169,7 +172,7 @@ const CHARS = {
         up: { 3: { hits: [3, 4, 5, 6, 7], dmg: 13 }, 5: { pull: 200, final: { dmg: 34, lift: 500, kb: 300, shake: 7, stop: .12 } } },
         upTxt: { 3: '다섯 바퀴 돈다', 5: '둘레 적을 끌어모은 뒤 마지막에 날린다' } },
       // 10단계 새 스킬 (뽑기로 얻어요) — 그림은 지금 동작을 빌려 써요 (새 그림 줄이 오면 rowOr로 바뀌어요)
-      n_thrust: { skill: true, rar: 0, name: '연속 찌르기', icon: 'thrust', cd: 5, mp: 15, frames: rowOr('aren', 'n_thrust', [...fr('atk3', 0, 1, 2, 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4, 5, 6)]), fps: 18, hits: [4, 6, 8, 10, 12], go: [2, 12, 120],
+      n_thrust: { skill: true, rar: 0, name: '연속 찌르기', icon: 'thrust', cd: 5, mp: 15, frames: SHEETS.aren.n_thrust ? fr('n_thrust', 0, 1, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5, 6) : [...fr('atk3', 0, 1, 2, 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4, 5, 6)], fps: 18, hits: [4, 6, 8, 10, 12], go: [2, 12, 120],
         dmg: 9.5, kb: 60, stun: .35, stop: .04, shake: 1, range: [0, 112], arc: { r: 100, a0: -.22, a1: .22 },
         up: { 3: { hits: [4, 5, 6, 7, 8, 10, 12], dmg: 7.5 }, 5: { finWave: { speed: 760, life: .45, scale: 1, dmg: 22, kb: 200, lift: 260 } } },
         upTxt: { 3: '일곱 번 찌른다', 5: '마지막 찌르기가 검기로 날아간다' } },
@@ -567,7 +570,7 @@ const jobName = () => { const b = myJob(); return b ? b.name : CH.job; };
 const jobColor = () => { const b = myJob(); return b ? b.color : CH.color; };
 const awkOf = () => { const b = myJob(); return b && b.awk ? { ...AWK[CH.id], ...b.awk } : AWK[CH.id]; };
 const jobIs = id => curJob() === id;
-const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab'] };
+const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'n_venom', 'n_whirl'] };
 const jobFrame = f => {   // 갈래 전용 기본 동작 그림이 있으면 그 줄로 바꿔 그려요 (석궁사)
   const j = curJob(), rows = JOB_ROWS[j]; if (!rows || !rows.includes(f[0])) return f;
   const S = SHEETS[CH.id], alt = S[j + '_' + f[0]]; if (!alt) return f;
