@@ -526,6 +526,7 @@ function updateMove(p, dt) {
           if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
           if (m.twister) spawnTwister(p, m);
           if (m.summon) spawnSummon(p, m);
+          if (m.trapAt) for (let k = 0; k < (m.trapAt.n || 1); k++) placeTrap({ x: p.x + p.face * (m.trapAt.off + Math.sign(m.trapAt.off || 1) * k * 60), y: p.y, trap: m.trap, m, mul: p.dmgMul });
           if (m.zone && m.zone.at !== 'hit') spawnZone(p, m);
           if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
           if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
@@ -623,6 +624,17 @@ function pullIn(p, r) {
   }
   sfx('wave');
 }
+// 밧줄 화살: 맞은 일반 적(wide면 그 둘레도)을 주인공 앞으로 끌어와요 (보스는 안 끌려와요)
+function yankIn(e0, o) {
+  const p = G.p, tx = p.x + p.face * 60;
+  for (const e of G.enemies) {
+    if (e.dead || isBoss(e) || !(e === e0 || (o.wide && Math.abs(e.x - e0.x) < o.wide && Math.abs(e.y - e0.y) < 70))) continue;
+    for (let i = 0; i < 6; i++) G.parts.push({ wx: lerp(e.x, tx, i / 6), wy: e.y - 40, vx: (tx - e.x) * 2, vy: 0, life: .2, max: .2, c: '#d8c08a', len: 16 });
+    e.x = clamp(tx + (e.x - e0.x) * .3, 30, RW - 30); e.y = lerp(e.y, p.y, .6); e.vx = 0;
+    if (o.lift) { e.state = 'air'; e.z = Math.max(e.z, 1); e.vz = o.lift; e.st = 0; e.bounced = false; }
+  }
+  sfx('wave');
+}
 // 잔상 타격: 늦게 한 번 더 친다
 function updateEcho(dt) {
   for (const q of G.echo) {
@@ -684,18 +696,25 @@ function spawnTwister(p, m) {
 function spawnSummon(p, m) {
   const o = m.summon; G.sum = G.sum || [];
   const hm = { dmg: o.dmg, kb: o.kb || 60, lift: o.lift || 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, mark: o.mark };
-  for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face });
+  for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face, boom: o.boom || null, mimic: o.mimic || 0 });
   sfx('wave');
+}
+// 분신: 내 타격(틱 · 분신 타격 빼고)마다 분신 하나가 조금 늦게 한 번 더 쳐요
+function mimicHit(e, m, dir, mul) {
+  if (m.tick || m.clone || !G.sum) return;
+  let i = 0; for (const q of G.sum) if (q.kind === 'clone' && q.t < q.dur) { i++; G.echo.push({ t: .08 * i, e, m: { ...m, clone: true, echo: undefined }, dir, mul: mul * q.mimic, fx: 'cut' }); }
 }
 function updateSummon(dt) {
   if (!G.sum || !G.sum.length) return;
   const p = G.p;
   for (const q of G.sum) {
     q.t += dt; q.cd -= dt;
-    if (q.tgt) {   // 날아가 치기
+    if (q.kind === 'clone') {   // 분신: 주인공 뒤에 줄 서서 따라와요 (치는 건 mimicHit)
+      const k = Math.min(1, dt * 8); q.x += (p.x - p.face * (55 + 45 * q.i) - q.x) * k; q.y += (p.y + (q.i % 2 ? 14 : -14) - q.y) * k; q.z = p.z; q.face = p.face;
+    } else if (q.tgt) {   // 날아가 치기
       q.st += dt; const e = q.tgt, k = Math.min(1, q.st / .12);
       q.x += (e.x - q.x) * k; q.y += (e.y - q.y) * k; q.z += (Math.max(30, e.z + 40) - q.z) * k; q.face = Math.sign(e.x - p.x) || q.face;
-      if (q.st >= .12) { if (!e.dead) hitEnemy(e, q.m, Math.sign(e.x - p.x) || 1, q.mul); q.tgt = null; q.st = 0; }
+      if (q.st >= .12) { if (!e.dead) { hitEnemy(e, q.m, Math.sign(e.x - p.x) || 1, q.mul); if (q.boom) aoe(e.x, e.y, q.boom, q.mul, { ...q.m, boom: undefined }); } q.tgt = null; q.st = 0; }
     } else {
       const a = q.t * 2.4 + q.i / q.n * 6.283, k = Math.min(1, dt * 10);
       q.x += (p.x + Math.cos(a) * 46 - p.face * 10 - q.x) * k; q.y += (p.y + Math.sin(a) * 14 - q.y) * k; q.z += (p.z + 72 + Math.sin(a * 1.7) * 8 - q.z) * k;
@@ -750,7 +769,7 @@ function updateTraps(dt) {
   for (const q of G.traps || []) {
     q.t += dt; if (q.done) continue;
     const hit = q.t > .3 && G.enemies.some(e => !e.dead && e.z < 40 && Math.abs(e.x - q.x) < q.o.rx * .6 && Math.abs(e.y - q.y) < q.o.ry);
-    if (hit || q.t > 8) { q.done = true; aoe(q.x, q.y, q.o, q.mul, q.m); }
+    if (hit || q.t > 8) { q.done = true; aoe(q.x, q.y, q.o, q.mul, q.o.root ? { ...q.m, rootHit: q.o.root } : q.m); }
   }
   if (G.traps) G.traps = G.traps.filter(q => !q.done);
 }
@@ -847,6 +866,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (m.tick) { for (let i = 0; i < 4; i++) G.parts.push({ wx: e.x + rand(-14, 14), wy: e.y - rand(0, 30), vx: rand(-40, 40), vy: rand(-120, -40), life: .3, max: .3, c: '#8fe07a', len: 7 }); }
   else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(strong ? 'heavy' : 'hit'); }
   G.hitstop = Math.max(G.hitstop, m.stop); G.shake = Math.max(G.shake, m.shake || 0);
+  mimicHit(e, m, dir, mul);
   if (e.hp <= 0) { kill(e, dir); return; }
   if (boss && !(e.brokenT > 0)) {
     if (e.brk === undefined) e.brk = brkMax(e);
@@ -1412,6 +1432,7 @@ function updateProjs(dt) {
           if (pr.trap && !pr.trapped) { pr.trapped = true; aoe(e.x, e.y, pr.trap, pr.mul, pr.m); }
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
           if (pr.zone && !pr.zoned) { pr.zoned = true; spawnZone(G.p, pr, e.x, e.y, pr.mul); }
+          if (pr.m.yank && !pr.yanked) { pr.yanked = true; yankIn(e, pr.m.yank); }
           if (pr.vine) { pr.x = e.x; pr.y = e.y; spawnVine(pr); pr.life = 0; }
           else if (!pr.pierce) pr.life = 0;
         }

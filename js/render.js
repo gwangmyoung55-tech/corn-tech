@@ -680,6 +680,10 @@ function drawSmoke(q, cam, t) {
 }
 function drawSummon(q, cam, t) {
   const x = q.x - cam, y = q.y - q.z, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .2) : 1;
+  if (q.kind === 'clone') {   // 그림자 분신: 지금 주인공 모습을 반투명 보라로
+    if (!imgReady(CH.id)) return; const f = jobFrame(heroFrame(G.p, 0));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f, x, q.y, q.face * (f[2] || 1), .45 * k, false); ctx.restore(); return;
+  }
   ctx.save(); ctx.globalAlpha = k; ctx.translate(x, y);
   ell(0, q.z, 10, 3, 'rgba(0,0,0,.25)');
   ctx.globalCompositeOperation = 'lighter';

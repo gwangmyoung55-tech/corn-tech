@@ -158,6 +158,42 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('smoke', JSON.stringify({ r, r2, r3, r5 }));
     ok(r === 1 && r2.hp && !r2.st.includes('wind') && !r2.st.includes('act') && r2.k > 1.35 && r2.k < 1.65 && r3.back && r3.left === 0 && r5.every(n => n > 0), 'smoke');
   }
+  if (run('yank')) {   // 밧줄: 맞은 적을 앞으로 끌어와요 (보스는 안 끌려와요)
+    const pull = async kind => { await arena('serin'); return ev(k => { const p = G.p; p.face = 1; const e = makeEnemy(k === 'boss' ? Object.keys(ETYPES).find(q => ETYPES[q].boss) : 'gob', p.x + 300, p.y); e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e); window.__x0 = e.x;
+      MOVES.ty = prepMove({ ...MOVES[SK.D], charge: undefined, kb: 0, yank: {} }); startMove('ty'); return 1; }, kind); };
+    await pull('gob'); await pg.waitForTimeout(1200); const g = await ev(() => G.enemies[0].x - G.p.x);
+    await pull('boss'); const bo = await ev(() => { const B = G.enemies[0], x = B.x; yankIn(B, { wide: 200 }); return B.x - x; });
+    console.log('yank', JSON.stringify({ g, bo }));
+    ok(Math.abs(g) < 100 && Math.abs(bo) < 40, 'yank');
+  }
+  if (run('trapAt')) {   // 기술이 덫을 앞에 n개 놓아요. 밟으면 터지고 묶여요
+    await arena('mujin');
+    const r = await ev(() => { const p = G.p; p.face = 1; const e = makeEnemy('gob', p.x + 700, p.y); e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e);
+      MOVES.tt = prepMove({ ...MOVES[SK.A], dmg: 0, range: [0, 1], arc: undefined, final: undefined, go: undefined, tp: undefined, trapAt: { off: 90, n: 2 }, trap: { rx: 90, ry: 40, dmg: 10, root: 1.5 } }); startMove('tt'); return 1; });
+    await pg.waitForTimeout(1400); const n = await ev(() => G.traps.length);
+    await ev(() => { const e = G.enemies[0]; e.x = G.traps[0].x; e.y = G.traps[0].y; e.vx = 0; }); await pg.waitForTimeout(300);
+    const r2 = await ev(() => ({ root: G.enemies[0].root || 0, left: G.traps.length }));
+    console.log('trapAt', JSON.stringify({ n, r2 }));
+    ok(n === 2 && r2.root > 0 && r2.left === 1, 'trapAt');
+  }
+  if (run('clone')) {   // 분신: 내 타격마다 분신 수만큼 한 번씩 더 (분신 타격은 따라 하지 않음)
+    await arena('mujin'); await foe();
+    await ev(() => { const H = hitEnemy; window.__hc = 0; hitEnemy = function (e, ...a) { __hc++; return H(e, ...a); };
+      G.enemies[0].x = G.p.x + 60; spawnSummon(G.p, { summon: { kind: 'clone', n: 2, dur: 4, every: 99, mimic: .4, dmg: 0 } });
+      hitEnemy(G.enemies[0], { dmg: 10, kb: 0, lift: 0, stun: 0, stop: 0, skill: true }, 1, 1); });
+    await pg.waitForTimeout(500); const a = await ev(() => __hc); await pg.waitForTimeout(2000); const b = await ev(() => __hc);
+    const c = await ev(() => G.sum.filter(q => q.kind === 'clone').length);
+    console.log('clone', JSON.stringify({ a, b, c }));
+    ok(a === 3 && b === 3 && c === 2, 'clone');
+  }
+  if (run('hawk')) {   // 매: 칠 때마다 작은 폭발(boom)
+    await arena('serin'); await foe();
+    await ev(() => { const A = aoe; window.__ac = 0; aoe = function (...a) { __ac++; return A(...a); }; G.enemies[0].x = G.p.x + 150;
+      spawnSummon(G.p, { summon: { kind: 'hawk', n: 1, dur: 2, every: .3, dmg: 5, boom: { rx: 60, ry: 30, dmg: 3 } } }); });
+    await pg.waitForTimeout(1500); const r = await ev(() => ({ ac: __ac, hits: __hits }));
+    console.log('hawk', JSON.stringify(r));
+    ok(r.ac >= 2 && r.hits >= 2, 'hawk');
+  }
   const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4']], mujin: [['n_star', 's5'], ['n_gale', 's3']], serin: [['n_pierce', 's2'], ['n_whirl', 's4']] };
   const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2 };
   // 기술 하나를 적 하나 앞에서 한 번 쓰고 준 피해 (치명타 끔, 적은 제자리)
