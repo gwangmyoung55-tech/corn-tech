@@ -832,6 +832,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
   if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
   if (m.rootHit && !isBoss(e) && !e.dead) { if (!(e.root > 0)) { e.rootT = 0; e.rootOff = undefined; } e.root = Math.max(e.root || 0, m.rootHit); e.vulnK = Math.max(e.vulnK || 0, m.rootVuln || 0); }
+  if (m.poison && !e.dead) { poisonE(e, m.poison, mul); if (m.poisonSpread) for (const o of G.enemies) if (o !== e && !o.dead && Math.abs(o.x - e.x) < m.poisonSpread.rx && Math.abs(o.y - e.y) < 60) poisonE(o, m.poison, mul); }
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
   if (jobIs('frenzy') && G.p.hp > 0 && !m.tick) G.p.hp = Math.min(CFG.player.hp, G.p.hp + dmg * .03);
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
@@ -870,6 +871,18 @@ function hitEnemy(e, m, dir, mul = 1) {
     e.vx = dir * m.kb * .5; e.state = 'air'; e.st = 0; e.bounced = false;
     if (m.spike && air) { e.vz = -760; e.jug = Math.max(0, e.jug - 2); G.nums.push({ wx: e.x, wy: e.y - e.z - 120, v: '내리꽂기!', t: 0, c: '#ffcf6a', small: true }); }
   } else { e.state = 'hurt'; e.st = 0; e.stunT = m.stun; e.vx = dir * m.kb; e.jug = 0; }
+}
+// 독: 쌓일수록(최대 3) 아파요. 0.5초마다 중첩 × 한 번 피해 (보스 · 정예도 걸려요)
+const POISON_TICK = { kb: 0, lift: 0, stun: 0, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true };
+function poisonE(e, o, mul) {
+  if (!(e.poisN > 0)) { e.poisTk = POISON.tick; G.nums.push({ wx: e.x, wy: e.y - e.z - 100 * ETYPES[e.t].r, v: '독', t: 0, c: '#9ef06a', small: true }); }
+  e.poisN = Math.min(POISON.max, (e.poisN || 0) + (o.n || 1)); e.poisT = Math.max(e.poisT || 0, o.dur); e.poisD = o.dmg; e.poisMul = mul;
+}
+function updatePoison(e, dt) {
+  if (!(e.poisN > 0)) return;
+  e.poisT -= dt; e.poisTk -= dt;
+  if (e.poisTk <= 0) { e.poisTk += POISON.tick; hitEnemy(e, { ...POISON_TICK, dmg: e.poisD * e.poisN }, 1, e.poisMul); }
+  if (e.poisT <= 0 || e.dead) e.poisN = 0;
 }
 // 전설 고유 효과: 맞혔을 때
 function uniqOnHit(m, crit) {
@@ -1096,6 +1109,7 @@ function updateEnemy(e, dt) {
     if (was < .7 && e.deadT >= .7) { const r = ETYPES[e.t].r; isBoss(e) ? pxSpawn('soul', 0, e.x, e.y, SC * .7 / r) : pxSpawn('poof', 0, e.x, e.y - e.z, SC * 1.1 / r); }
     return;
   }
+  updatePoison(e, dt); if (e.dead) return;
   const dx = p.x - e.x, dy = p.y - e.y, adx = Math.abs(dx);
   const alive = G.mode === 'play' && p.state !== 'dead';
   const boss = !!d.boss, enr = boss && e.hp < e.maxHp * .3;

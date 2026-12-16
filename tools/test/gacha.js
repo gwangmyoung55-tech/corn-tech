@@ -124,6 +124,23 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('zone hit', JSON.stringify({ b, b2 }));
     ok(b2 !== null && Math.abs(b2) < 40, 'zone at hit');
   }
+  if (run('poison')) {   // 독: 3중첩까지 · 0.5초마다 · 보스도 · 죽은 적엔 없음 · 둘레로 퍼짐
+    await arena(); await foe();
+    const r = await ev(() => { const e = G.enemies[0], m = { dmg: 1, kb: 0, lift: 0, stun: 0, stop: 0, skill: true, poison: { n: 1, dur: 3, dmg: 4 } };
+      for (let i = 0; i < 4; i++) hitEnemy(e, m, 1, 1); window.__ph = e.hp; window.__pn = 0; const h0 = __hits; window.__pc = () => __hits - h0; return { n: e.poisN }; });
+    await pg.waitForTimeout(2000);
+    const r2 = await ev(() => ({ ticks: __pc(), n: G.enemies[0].poisN }));
+    const r3 = await ev(() => { const bk = Object.keys(ETYPES).find(k => ETYPES[k].boss), p = G.p, B = makeEnemy(bk, p.x + 300, p.y); B.hp = B.maxHp = 1e6; B.atkCd = 1e9; G.enemies.push(B);
+      hitEnemy(B, { dmg: 1, kb: 0, lift: 0, stun: 0, stop: 0, skill: true, poison: { n: 1, dur: 3, dmg: 4 } }, 1, 1);
+      const e = G.enemies[0]; e.hp = 1; hitEnemy(e, { dmg: 50, kb: 0, lift: 0, stun: 0, stop: 0, skill: true }, 1, 1); window.__dh = e.hp; return { boss: B.poisN, dead: e.dead }; });
+    await pg.waitForTimeout(1000);
+    const r4 = await ev(() => ({ deadHp: G.enemies[0].hp === __dh }));
+    const r5 = await ev(() => { G.enemies.length = 0; const p = G.p, a = makeEnemy('gob', p.x + 200, p.y), b = makeEnemy('gob', p.x + 260, p.y), c = makeEnemy('gob', p.x + 600, p.y);
+      for (const e of [a, b, c]) { e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e); }
+      hitEnemy(a, { dmg: 1, kb: 0, lift: 0, stun: 0, stop: 0, skill: true, poison: { n: 1, dur: 3, dmg: 4 }, poisonSpread: { rx: 120 } }, 1, 1); return [a.poisN, b.poisN, c.poisN || 0]; });
+    console.log('poison', JSON.stringify({ r, r2, r3, r4, r5 }));
+    ok(r.n === 3 && r2.ticks >= 3 && r2.ticks <= 5 && r3.boss > 0 && r3.dead && r4.deadHp && r5[0] === 1 && r5[1] === 1 && r5[2] === 0, 'poison');
+  }
   const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4']], mujin: [['n_star', 's5'], ['n_gale', 's3']], serin: [['n_pierce', 's2'], ['n_whirl', 's4']] };
   const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2 };
   // 기술 하나를 적 하나 앞에서 한 번 쓰고 준 피해 (치명타 끔, 적은 제자리)

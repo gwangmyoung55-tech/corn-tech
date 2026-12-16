@@ -510,6 +510,9 @@ function drawWorldUI(cam, t) {
       const a = Math.min(1, e.markT * 2), yy = y - 108 * r, s = 7 + Math.sin(t * 8) * 1.2; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(x, yy - s); ctx.lineTo(x + s, yy); ctx.lineTo(x, yy + s); ctx.lineTo(x - s, yy); ctx.closePath(); ctx.stroke(); circ(x, yy, 2.5, '#ffd0e0'); ctx.restore();
     }
+    if (e.poisN > 0) for (let i = 0; i < e.poisN; i++) { // 독: 머리 위 초록 방울 (중첩 수만큼)
+      const bx = x + (i - (e.poisN - 1) / 2) * 11, by = y - 96 * r - Math.abs(Math.sin(t * 5 + i)) * 5; circ(bx, by, 4, '#5fcf4a'); circ(bx - 1, by - 1, 1.5, '#d8ffc0');
+    }
     if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
       ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);

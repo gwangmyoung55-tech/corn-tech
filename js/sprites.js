@@ -256,7 +256,8 @@ const ORDER = ['aren', 'mujin', 'serin'];
    TRAIT_LV[키] = [특성 I이 열리는 레벨, 특성 II가 열리는 레벨] · f(m) = 그 위에 덮어쓰는 값 (수련장 강화 다음에 적용) */
 const LV_MAX = 30;
 const TRAIT_LV = { A: [3, 12], S: [5, 14], D: [7, 16], F: [10, 18] };
-const MARK = { t: 4, k: .2 };   // 표식: 4초 동안 받는 피해 +20%
+const MARK = { t: 4, k: .2 };
+const POISON = { max: 3, tick: .5 };   // 독: 최대 3중첩, 0.5초마다 (중첩 수 × 한 번 피해)   // 표식: 4초 동안 받는 피해 +20%
 const TRAITS = {
   aren: {
     s1: [{ n: '질풍 돌진', d: '더 멀리 돌진하고, 돌진하는 동안 맞지 않아요', f: m => ({ go: [m.go[0], m.go[1], Math.round(m.go[2] * 1.35)], inv: [m.go[0], m.go[1]] }) },
