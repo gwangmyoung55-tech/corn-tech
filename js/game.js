@@ -178,7 +178,7 @@ function enterRoom(r, via) {
   G.room = r; RW = r.w; r.visited = true;
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
-  G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
+  G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.smoke = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
   else if (via === 'U') { p.x = RW / 2; p.y = CFG.floorBot - 8; }
@@ -379,6 +379,7 @@ function startMove(name) {
   p.manaHit = false;
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false; p.loops = 0;
   if (!m.air) { p.vx = 0; p.vy = 0; }
+  if (m.smoke) spawnSmoke(p, m.smoke);
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
   if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
@@ -820,6 +821,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   const shade = jobIs('shade') && ((e.markT > 0 && dir === e.face) || G.p.shadeCrit);
   if (shade && G.p.shadeCrit) { G.p.shadeCrit = false; G.p.shadeT = 0; }
   if (jobIs('xbow') && m.arrow) { e.xbN = G.playT - (e.xbT || -9) < 1 ? Math.min(5, (e.xbN || 0) + 1) : 0; e.xbT = G.playT; dmg *= 1 + e.xbN * .04; }   // 석궁사 「연발 장치」
+  const sm = !m.tick && !m.clone && G.smoke && G.smoke.find(q => !q.used && inSmoke(q, G.p.x, G.p.y));
+  if (sm) { sm.used = true; dmg *= 1.5; G.nums.push({ wx: e.x, wy: e.y - e.z - 128 * r, v: '기습!', t: 0, c: '#c8c8d8', small: true }); }
   const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   if (hasAf(e, 'iron')) dmg *= .65;
@@ -871,6 +874,25 @@ function hitEnemy(e, m, dir, mul = 1) {
     e.vx = dir * m.kb * .5; e.state = 'air'; e.st = 0; e.bounced = false;
     if (m.spike && air) { e.vz = -760; e.jug = Math.max(0, e.jug - 2); G.nums.push({ wx: e.x, wy: e.y - e.z - 120, v: '내리꽂기!', t: 0, c: '#ffcf6a', small: true }); }
   } else { e.state = 'hurt'; e.st = 0; e.stunT = m.stun; e.vx = dir * m.kb; e.jug = 0; }
+}
+// 연막: 안의 적은 주인공을 놓쳐요 (공격 안 함 · 헤맴). 연기 안에서 주인공의 첫 타격 +50%
+function spawnSmoke(p, o) {
+  G.smoke = G.smoke || [];
+  G.smoke.push({ x: p.x, y: p.y, rx: o.rx, ry: o.ry, t: 0, dur: o.dur, used: false, poison: o.poison || null, tk: 0, mul: p.dmgMul, seed: Math.random() * 9 });
+  dust(p.x, p.y, 14); sfx('wave');
+}
+const inSmoke = (q, x, y) => { const nx = (x - q.x) / q.rx, ny = (y - q.y) / q.ry; return nx * nx + ny * ny <= 1; };
+function updateSmoke(dt) {
+  if (!G.smoke || !G.smoke.length) return;
+  for (const q of G.smoke) {
+    q.t += dt; q.tk -= dt; const tick = q.poison && q.tk <= 0; if (tick) q.tk = .5;
+    for (const e of G.enemies) {
+      if (e.dead || !inSmoke(q, e.x, e.y)) continue;
+      e.lostT = .3; if (e.state === 'wind') toIdle(e);
+      if (tick) poisonE(e, q.poison, q.mul);
+    }
+  }
+  G.smoke = G.smoke.filter(q => q.t < q.dur);
 }
 // 독: 쌓일수록(최대 3) 아파요. 0.5초마다 중첩 × 한 번 피해 (보스 · 정예도 걸려요)
 const POISON_TICK = { kb: 0, lift: 0, stun: 0, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true };
@@ -1103,7 +1125,7 @@ function updateEnemy(e, dt) {
     if (d.boss) dt *= .55;
     else if (['idle', 'enter', 'wind', 'rec', 'hurt', 'prep', 'charge'].includes(e.state)) { if (e.state !== 'hurt') { e.state = 'hurt'; e.st = 0; } e.stunT = Math.max(e.stunT || 0, e.st + .1); e.vx *= .5; }
   }
-  e.st += dt; e.markT = Math.max(0, (e.markT || 0) - dt); e.flash = Math.max(0, e.flash - dt); e.inv = Math.max(0, e.inv - dt); e.atkCd -= dt * DIFF.spd * eSpd(e); if (e.elite && !e.dead) updateElite(e, dt); e.walking = false; e.dazed = Math.max(0, (e.dazed || 0) - dt);
+  e.st += dt; e.markT = Math.max(0, (e.markT || 0) - dt); e.flash = Math.max(0, e.flash - dt); e.inv = Math.max(0, e.inv - dt); e.atkCd -= dt * DIFF.spd * eSpd(e); if (e.elite && !e.dead) updateElite(e, dt); e.walking = false; e.dazed = Math.max(0, (e.dazed || 0) - dt); e.lostT = Math.max(0, (e.lostT || 0) - dt);
   if (e.dead) { // 사라지기 시작할 때 연기 (보스는 영혼이 떠오름)
     const was = e.deadT; e.deadT += dt; physicsE(e, dt);
     if (was < .7 && e.deadT >= .7) { const r = ETYPES[e.t].r; isBoss(e) ? pxSpawn('soul', 0, e.x, e.y, SC * .7 / r) : pxSpawn('poof', 0, e.x, e.y - e.z, SC * 1.1 / r); }
@@ -1248,6 +1270,10 @@ function think(e, d, dx, dy, adx, dt, alive, enr) {
   if (d.ai === 'shield') { const want = dx >= 0 ? 1 : -1; if (want !== e.face) { e.turnT = (e.turnT || 0) + dt; if (e.turnT >= d.turn) { e.face = want; e.turnT = 0; } } else e.turnT = 0; }
   else e.face = dx >= 0 ? 1 : -1;
   if (!alive || d.ai === 'dummy') { e.vx = 0; if (d.ai === 'dummy') e.face = -1; return; }
+  if (e.lostT > 0) { // 연막 속: 주인공을 놓치고 헤매요
+    if (!((e.wanderT -= dt) > 0)) { e.wanderT = 1; e.wanderD = Math.random() < .5 ? -1 : 1; }
+    e.face = e.wanderD; e.vx = e.wanderD * d.speed * .4; e.walking = true; return;
+  }
   if (d.ai === 'gob') {
     if (adx < d.reach && Math.abs(dy) < 18) {
       e.vx = 0;
@@ -1453,7 +1479,7 @@ function step(dt) {
   updatePlayer(dt);
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;

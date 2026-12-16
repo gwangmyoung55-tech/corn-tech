@@ -669,6 +669,15 @@ function drawArrow(len, big) {
   if (big) { ctx.fillStyle = 'rgba(255,240,170,.9)'; ctx.fillRect(-len - 30, -1, 30, 2); }
 }
 // 소환물: 검(빛나는 작은 칼날) · 분신(반투명 그림자) · 매(작은 새)
+// 연막: 회색 연기 덩어리 (끝날 때 옅어짐)
+function drawSmoke(q, cam, t) {
+  const a = Math.min(1, q.t * 4, (q.dur - q.t) * 2) * .55; ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const k = (q.seed + i * 2.39) % 6.283, rr = .35 + (i % 5) * .13, x = q.x - cam + Math.cos(k + t * .4) * q.rx * rr, y = q.y + Math.sin(k + t * .3) * q.ry * rr - 30 - (i % 3) * 18;
+    ctx.globalAlpha = a * (.6 + (i % 3) * .15); circ(x, y, 26 + (i % 4) * 8, i % 2 ? '#8a8a98' : '#a6a6b4');
+  }
+  ctx.restore();
+}
 function drawSummon(q, cam, t) {
   const x = q.x - cam, y = q.y - q.z, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .2) : 1;
   ctx.save(); ctx.globalAlpha = k; ctx.translate(x, y);
@@ -861,6 +870,7 @@ function drawWorld(cam, t) {
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
   for (const q of G.tw || []) drawTwister(q, cam, t);
   for (const q of G.sum || []) drawSummon(q, cam, t);
+  for (const q of G.smoke || []) drawSmoke(q, cam, t);
   for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
     const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
     ctx.save(); ctx.translate(x, q.y);

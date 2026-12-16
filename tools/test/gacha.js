@@ -141,6 +141,23 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('poison', JSON.stringify({ r, r2, r3, r4, r5 }));
     ok(r.n === 3 && r2.ticks >= 3 && r2.ticks <= 5 && r3.boss > 0 && r3.dead && r4.deadHp && r5[0] === 1 && r5[1] === 1 && r5[2] === 0, 'poison');
   }
+  if (run('smoke')) {   // 연막: 안 적은 공격 안 함 · 첫 타격 +50% · 끝나면 돌아옴 · 독 연기
+    await arena();
+    const r = await ev(() => { const p = G.p; G.enemies.length = 0; p.face = 1; for (const dx of [-50, -110]) { const e = makeEnemy('gob', p.x + dx, p.y); e.hp = e.maxHp = 1e6; e.atkCd = 0; G.enemies.push(e); }
+      p.hp = CFG.player.hp; window.__hp0 = p.hp; window.__st = new Set(); window.__sw = setInterval(() => G.enemies.forEach(e => __st.add(e.state)), 16);
+      MOVES.tsm = prepMove({ ...MOVES[SK.A], dmg: 0, go: undefined, range: [0, 1], arc: undefined, zr: undefined, final: undefined, smoke: { rx: 160, ry: 60, dur: 2 } }); startMove('tsm'); return G.smoke.length; });
+    await pg.waitForTimeout(1500);
+    const r2 = await ev(() => { clearInterval(__sw); const o = { hp: G.p.hp === __hp0, st: [...__st] }; const e = G.enemies[0], MR = Math.random; Math.random = () => .5;
+      const m = { dmg: 100, kb: 0, lift: 0, stun: 0, stop: 0, skill: true }; let h = e.hp; hitEnemy(e, m, 1, 1); const d1 = h - e.hp; h = e.hp; hitEnemy(e, m, 1, 1); const d2 = h - e.hp; Math.random = MR; o.k = d1 / d2;
+      window.__back = false; window.__bw = setInterval(() => { if (G.enemies.some(e => e.state === 'wind' || e.state === 'act')) __back = true; }, 16); return o; });
+    await pg.waitForTimeout(3500);
+    const r3 = await ev(() => { clearInterval(__bw); return { back: __back, left: G.smoke.length }; });
+    const r4 = await ev(() => { G.enemies.forEach(e => { e.atkCd = 1e9; e.poisN = 0; }); spawnSmoke(G.p, { rx: 160, ry: 60, dur: 1.5, poison: { n: 1, dur: 2, dmg: 3 } }); return 1; });
+    await pg.waitForTimeout(800);
+    const r5 = await ev(() => G.enemies.map(e => e.poisN || 0));
+    console.log('smoke', JSON.stringify({ r, r2, r3, r5 }));
+    ok(r === 1 && r2.hp && !r2.st.includes('wind') && !r2.st.includes('act') && r2.k > 1.35 && r2.k < 1.65 && r3.back && r3.left === 0 && r5.every(n => n > 0), 'smoke');
+  }
   const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4']], mujin: [['n_star', 's5'], ['n_gale', 's3']], serin: [['n_pierce', 's2'], ['n_whirl', 's4']] };
   const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2 };
   // 기술 하나를 적 하나 앞에서 한 번 쓰고 준 피해 (치명타 끔, 적은 제자리)
