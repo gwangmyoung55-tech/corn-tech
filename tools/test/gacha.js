@@ -208,7 +208,7 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     return ev(() => { clearInterval(__pin); return __h0 - G.enemies[0].hp; });
   };
   if (run('skills') || run('budget')) {
-    for (const c of Object.keys(NEW)) {
+    for (const c of Object.keys(NEW).filter(c => !process.env.ONLYC || c === process.env.ONLYC)) {
       await arena(c); await foe();
       const r = await ev(([c, L, RAR]) => { let z = 7; Math.random = () => .05 + .95 * ((z = z * 16807 % 2147483647) / 2147483647); /* .05부터: 치명타(5%) 끔 */ const s = slot(), o = {};
         for (const [id] of L) { o[id] = { has: !!CHARS[c].moves[id], rar: CHARS[c].moves[id] && CHARS[c].moves[id].rar === RAR[id] }; if (o[id].has) { gainSkill(s, id); } }
