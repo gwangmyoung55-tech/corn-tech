@@ -244,6 +244,8 @@ function skInfo(id) {
 // 수련장 칸 바꾸기 창: 가진 스킬 목록 (등급 높은 것부터)
 const skAskList = () => Object.keys(slot().skl).filter(id => CH.moves[id]).map(skInfo).sort((a, b) => b.r - a.r || (a.at ? SKEYS.indexOf(a.at) : 9) - (b.at ? SKEYS.indexOf(b.at) : 9));
 const SA = { x: W / 2 - 330, y: 56, w: 660, h: 430, rh: 38 };
+// 고르기 창 i번째 줄 자리 (n줄)
+const saRow = (i, n) => { const rh = Math.min(SA.rh, Math.floor((SA.h - 72) / Math.max(1, n))); return { y: SA.y + 64 + i * rh, h: rh - 4, rh }; };   // 줄이 많으면 조금 낮게
 function skAskPick(i) {
   const A = TOWN.skAsk, q = skAskList()[i]; if (!q) return;
   const was = SK[A.key]; setLoad(A.key, q.id); TOWN.skAsk = null; sfx('coin');
@@ -257,7 +259,7 @@ function skAskInput() {
   else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) TOWN.skAsk = null;
 }
 function skAskClick(lx, ly) {
-  const L = skAskList(); for (let i = 0; i < L.length; i++) { const y = SA.y + 64 + i * SA.rh; if (lx >= SA.x + 16 && lx <= SA.x + 300 && ly >= y && ly < y + SA.rh - 4) { if (TOWN.skAsk.i === i) skAskPick(i); else TOWN.skAsk.i = i; return; } }
+  const L = skAskList(); for (let i = 0; i < L.length; i++) { const { y, h } = saRow(i, L.length); if (lx >= SA.x + 16 && lx <= SA.x + 300 && ly >= y && ly < y + h) { if (TOWN.skAsk.i === i) skAskPick(i); else TOWN.skAsk.i = i; return; } }
   if (lx < SA.x || lx > SA.x + SA.w || ly < SA.y || ly > SA.y + SA.h) TOWN.skAsk = null;
 }
 function drawSkAsk() {
@@ -267,12 +269,12 @@ function drawSkAsk() {
   ctx.textAlign = 'left'; bigText(`${A.key} 칸에 끼울 스킬`, SA.x + 20, SA.y + 38, 22, '#e6f4ff', '#10243a');
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.textAlign = 'right'; ctx.fillText('↑↓ 고르기 · Z 끼우기 · X 닫기', SA.x + SA.w - 18, SA.y + 34);
   L.forEach((q, i) => {
-    const y = SA.y + 64 + i * SA.rh, on = i === A.i, col = SK_RAR[q.r].col;
-    rr(SA.x + 16, y, 284, SA.rh - 4, 7, on ? 'rgba(40,64,90,.95)' : 'rgba(16,26,38,.9)'); ctx.strokeStyle = on ? '#e6f4ff' : col; ctx.globalAlpha = on ? 1 : .55; ctx.lineWidth = 1.5; ctx.strokeRect(SA.x + 16.5, y + .5, 283, SA.rh - 5); ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(SA.x + 34, y + (SA.rh - 4) / 2); ctx.scale(.5, .5); skillIcon(q.icon, 0, 0); ctx.restore();
-    ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = col; ctx.fillText(q.name, SA.x + 56, y + 22);
-    ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText('Lv' + q.lv, SA.x + 60 + ctx.measureText(q.name).width * 1.15, y + 22);
-    if (q.at) { ctx.textAlign = 'right'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = q.at === A.key ? '#9fffe0' : '#8fa39a'; ctx.fillText(`${q.at} 칸`, SA.x + 290, y + 22); }
+    const { y, h, rh } = saRow(i, L.length), on = i === A.i, col = SK_RAR[q.r].col;
+    rr(SA.x + 16, y, 284, h, 7, on ? 'rgba(40,64,90,.95)' : 'rgba(16,26,38,.9)'); ctx.strokeStyle = on ? '#e6f4ff' : col; ctx.globalAlpha = on ? 1 : .55; ctx.lineWidth = 1.5; ctx.strokeRect(SA.x + 16.5, y + .5, 283, h - 1); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(SA.x + 34, y + h / 2); ctx.scale(.5, .5); skillIcon(q.icon, 0, 0); ctx.restore();
+    ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = col; ctx.fillText(q.name, SA.x + 56, y + h / 2 + 5);
+    ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText('Lv' + q.lv, SA.x + 60 + ctx.measureText(q.name).width * 1.15, y + h / 2 + 5);
+    if (q.at) { ctx.textAlign = 'right'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = q.at === A.key ? '#9fffe0' : '#8fa39a'; ctx.fillText(`${q.at} 칸`, SA.x + 290, y + h / 2 + 5); }
   });
   if (!cur) return;
   const x = SA.x + 318, w = SA.w - 334, col = SK_RAR[cur.r].col; let y = SA.y + 64;

@@ -124,6 +124,17 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('zone hit', JSON.stringify({ b, b2 }));
     ok(b2 !== null && Math.abs(b2) < 40, 'zone at hit');
   }
+  if (run('askFit')) {   // 스킬을 다 가져도(10개) 고르기 창 줄이 창 안에 들어가고, 마지막 줄을 눌러 고를 수 있어요
+    const r = await ev(() => { useSlot(0); const s = slot(); for (const id in CH.moves) if (CH.moves[id].rar !== undefined) gainSkill(s, id);
+      goTown(); TOWN.skAsk = { key: 'A', i: 0 }; const L = skAskList(), n = L.length, last = saRow(n - 1, n);
+      const lx = SA.x + 100, ly = last.y + last.h / 2, sx = cv.width / W, br = cv.getBoundingClientRect();
+      return { n, bottom: last.y + last.h, panel: SA.y + SA.h, cx: br.left + lx * br.width / W, cy: br.top + ly * br.height / H }; });
+    await pg.waitForTimeout(200); await pg.mouse.click(r.cx, r.cy); await pg.waitForTimeout(100);
+    const sel = await ev(() => TOWN.skAsk && TOWN.skAsk.i); await pg.screenshot({ path: S + 'gacha_ask10.png' });
+    console.log('askFit', JSON.stringify({ ...r, sel }));
+    ok(r.n === 10 && r.bottom <= r.panel - 8 && sel === r.n - 1, 'askFit');
+    await ev(() => { TOWN.skAsk = null; });
+  }
   if (run('poison')) {   // 독: 3중첩까지 · 0.5초마다 · 보스도 · 죽은 적엔 없음 · 둘레로 퍼짐
     await arena(); await foe();
     const r = await ev(() => { const e = G.enemies[0], m = { dmg: 1, kb: 0, lift: 0, stun: 0, stop: 0, skill: true, poison: { n: 1, dur: 3, dmg: 4 } };
