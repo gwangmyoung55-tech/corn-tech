@@ -30,7 +30,8 @@ def main(G, GAME, OUT):
      ('mujin', 'n_star'): (2, 5, 'idle'), ('mujin', 'n_trip'): (3, 6, 'idle'), ('mujin', 'n_clone'): (8, 6, 'idle'),
      ('mujin', 'n_gale'): (9, 8, 'idle'), ('mujin', 'n_smoke'): (10, 5, 'idle'), ('mujin', 'n_btrap'): (11, 5, 'idle'),
      ('serin', 'n_hawk'): (12, 7, 'idle'), ('serin', 'n_pierce'): (13, 5, 'idle'), ('serin', 'n_rope'): (14, 5, 'idle'),
-     ('serin', 'n_bomb'): (15, 8, 'idle'), ('serin', 'xbow_n_venom'): (24, 7, 'xbow_idle'), ('serin', 'xbow_n_whirl'): (25, 5, 'xbow_idle'),
+     ('serin', 'n_bomb'): (15, 8, 'idle'), ('serin', 'n_whirl'): (26, 5, 'idle'), ('serin', 'n_venom'): (27, 7, 'idle'),
+     ('serin', 'xbow_n_venom'): (24, 7, 'xbow_idle'), ('serin', 'xbow_n_whirl'): (25, 5, 'xbow_idle'),
     }
     isnew = lambda r: r.startswith('n_') or r.startswith('xbow_n_')
     src = open(GAME + '/js/sheets.js').read()
