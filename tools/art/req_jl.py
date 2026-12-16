@@ -12,7 +12,19 @@ BR = {
    "long black hair tied high, a dark navy and black wrapped robe with a large black scarf around the neck, a white sash belt, dark arm guards, a katana with a dark scabbard and gold guard; calm and cold expression"),
   ('frenzy', '광도객', 'Frenzy Blade',
    "messy spiky black hair with a torn red headband, a worn black robe with red-brown shading and frayed edges, a white sash belt, brown arm wraps, a katana with a crimson glowing blade; wild grinning expression"),
+ ],
+ 'serin': [
+  ('bow', '명궁', 'Master Archer',
+   "long blonde hair in a high ponytail, pointed elf ears, a green hood and green cloak over a green tunic with a short skirt, brown leather bracers, belts and tall boots, a quiver of arrows on the back, a curved wooden longbow; calm focused expression"),
  ]}[CID]
+MAN, HIS = ('woman', 'her') if CID == 'serin' else ('man', 'his')
+NUM = {'mujin': 1, 'serin': 2, 'aren': 3}[CID]
+NOW = {'mujin': '지금은 스킬 쓸 때만 검은 옷이라 다른 사람처럼 바뀌어 보여요.', 'serin': '지금은 명궁 스킬을 쓸 때만 금발 엘프 모습이라 다른 사람처럼 바뀌어 보여요.',
+       'aren': '지금은 컷인만 달라서 전직한 느낌이 거의 없어요.'}[CID]
+SKIP = {'serin': {'s4'}}.get(CID, set())   # 갈래 스킬 그림이 이미 있는 줄은 빼요 (세린 명궁 F = bow_F)
+EN = {'serin': {'atk1': 'quick bow shot 1', 'atk2': 'quick bow shot 2', 'atk3': 'strong bow shot (finisher)', 'dashatk': 'shooting the bow while dashing',
+                'jumpatk': 'shooting the bow in the air', 'as': 'rapid arrows fired in the air', 'stomp': 'downward attack on a fallen enemy below',
+                'grab': 'grab and kick away'}}.get(CID, {})
 # 줄: (칸 수, 한국어, 영어 설명, 공중 동작인가)
 ROWS = [
  ('idle', 6, '대기', 'idle breathing loop', 0), ('walk', 8, '걷기', 'walk cycle', 0), ('run', 8, '달리기', 'run cycle', 0),
@@ -25,6 +37,7 @@ ROWS = [
 ]
 src = open(os.path.join(REPO, 'js/sheets.js')).read()
 S = json.loads(re.search(r'const SHEETS = (\{.*?\});\n', src, re.S).group(1))[CID]
+ROWS = [(r, len(S[r]), ko, EN.get(r, en), air) for r, n, ko, en, air in ROWS if r in S and r not in SKIP]   # 칸 수는 지금 아틀라스대로
 atl = Image.open(os.path.join(REPO, f'img/{CID}.png')).convert('RGBA')
 RDIR = os.path.join(REPO, 'art/ref', f'{KO}_줄'); os.makedirs(RDIR, exist_ok=True)
 def strip(row):   # 옛 모습 동작 줄: 자홍 바탕에 3배로, 발밑을 맞춰 늘어놓기
@@ -47,14 +60,14 @@ STYLE_END = ("Strict pixel art: hard square pixels, no anti-aliasing, no blur, n
 NOFX = ("Draw the character and the weapon only: no slash trails, no energy, no aura, no afterimages, no dust, no motion blur, no effects.")
 def idle_prompt(ben, desc):
     return ("Image 1 is our pixel art sprite sheet of this character: use it ONLY for the pixel art style, pixel size, body proportions and the idle pose (first row).\n"
-            f"Image 2 is an illustration of the same man after his class change, \"{ben}\". Use image 2 for his new look: {desc}.\n"
-            "Draw the man of image 2 as a pixel art sprite in exactly the style and scale of image 1.\n"
+            f"Image 2 is an illustration of the same {MAN} after {HIS} class change, \"{ben}\". Use image 2 for {HIS} new look: {desc}.\n"
+            f"Draw the {MAN} of image 2 as a pixel art sprite in exactly the style and scale of image 1.\n"
             "Create ONE animation row: idle stance, the same breathing idle loop as the first row of image 1.\n"
             "Exactly 6 frames in a single horizontal row, read left to right, evenly spaced with clear empty gaps between frames,\n"
             "full body from head to feet, always facing right, feet on the same ground line, the same height as the character in image 1.\n"
             + NOFX + '\n' + STYLE_END)
 def row_prompt(ben, desc, n, en, air):
-    return ("Image 1 is an animation row of our character in his OLD outfit. Image 2 is the same character in his NEW look.\n"
+    return (f"Image 1 is an animation row of our character in {HIS} OLD outfit. Image 2 is the same character in {HIS} NEW look.\n"
             f"Redraw the animation of image 1 frame by frame as the character of image 2 ({ben}: {desc}).\n"
             f"Keep exactly the same {n} poses in the same order, the same timing, the same weapon positions and the same facing (right) as image 1: {en}.\n"
             "Copy the face, hair, outfit, colors, weapon and pixel size exactly from image 2.\n"
@@ -67,8 +80,8 @@ css = css.replace('.cb{padding:8px 10px}', '.cb{padding:8px 10px;display:flex;ga
 H = [css]
 f = lambda p: 'file://' + os.path.abspath(p)
 n_all = len(BR) * len(ROWS)
-H.append(f'''<div class="hero"><small>던전 브레이커 · 전직 모습 1 · 2026-12-16</small><h1>{KO} 전직 새 모습</h1>
-<p>전직하면 평소 동작까지 갈래의 새 모습으로 바뀌게 해요. 지금은 스킬 쓸 때만 검은 옷이라 다른 사람처럼 바뀌어 보여요. 갈래마다 <b>① 대기 그림을 먼저 뽑고</b>, <b>② 그 그림을 첨부해서 나머지 동작</b>을 뽑아요.</p>
+H.append(f'''<div class="hero"><small>던전 브레이커 · 전직 모습 {NUM} · 2026-12-16</small><h1>{KO} 전직 새 모습</h1>
+<p>전직하면 평소 동작까지 갈래의 새 모습으로 바뀌게 해요. {NOW} 갈래마다 <b>① 대기 그림을 먼저 뽑고</b>, <b>② 그 그림을 첨부해서 나머지 동작</b>을 뽑아요.</p>
 <div class="pills">{''.join(f'<span class="pill"><b>{len(ROWS)}</b>{bko}</span>' for _, bko, _, _ in BR)}<span class="pill"><b>{n_all}</b>장 합계</span></div></div>
 <h2>뽑는 방법</h2><ol>
 <li><b>갈래 하나에 채팅 하나.</b> 먼저 <b>대기</b> 카드를 뽑아요. 첨부: <code>art/ref/참고_{KO}_시트.png</code> + 그 갈래의 컷인 (<code>art/ref/참고_{KO}_갈래_컷인.png</code>).</li>
@@ -76,7 +89,7 @@ H.append(f'''<div class="hero"><small>던전 브레이커 · 전직 모습 1 · 
 <li>카드의 프롬프트를 붙여 넣고 카드의 <b>저장 이름</b>으로 저장해요. 같은 채팅에서 이어서 뽑으면 모습이 잘 맞아요.</li>
 <li>칸 수가 틀리면 끝에 <code>Exactly N frames, no more, no less.</code> 를, 모습이 달라지면 <code>Keep the exact same look as image 2.</code> 를 붙여서 다시 뽑아요.</li>
 <li><b>한 갈래만 먼저 해도 돼요.</b> 한 갈래의 줄이 다 오면 그 갈래부터 바로 바꿔 넣어요.</li></ol>
-<div class="box"><b>중요:</b> 대기 그림이 그 갈래의 "얼굴"이 돼요. 대기 그림이 마음에 들 때까지 여러 번 뽑아도 괜찮아요. 키는 옛 무진과 같게, 오른쪽을 보게.</div>
+<div class="box"><b>중요:</b> 대기 그림이 그 갈래의 "얼굴"이 돼요. 대기 그림이 마음에 들 때까지 여러 번 뽑아도 괜찮아요. 키는 옛 {KO}와 같게, 오른쪽을 보게.</div>
 <div class="box"><b>저작권:</b> 모두 우리 게임만의 캐릭터예요. 다른 게임의 캐릭터 · 이름 · 그림을 참고 이미지로 넣지 말아 주세요. 첨부하는 그림은 모두 우리가 전에 뽑은 그림이에요.</div>
 <h2>목록 (갈래마다 같은 {len(ROWS)}줄)</h2><table><tr><th>줄</th><th>칸수</th><th>옛 동작 줄 (첨부 ①)</th><th>저장 이름</th></tr>''')
 for r, n, ko, en, air in ROWS:
