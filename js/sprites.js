@@ -275,7 +275,23 @@ const CHARS = {
       n_whirl: { skill: true, rar: 2, name: '회오리 화살', icon: 'whirl', cd: 8, mp: 26, frames: rowOr('serin', 'n_whirl', fr('s3', 0, 1, 5, 6, 7)), fps: 14, shoot: [3], dmg: 8, kb: 60, stun: .4, stop: .04, shake: 1, arrow: { speed: 900, life: .6 },
         zone: { at: 'hit', rx: 90, ry: 40, dur: 3, every: .4, dmg: 3, pull: 140, lift: 120, col: '#b8ffb0' },
         up: { 3: { zone: { at: 'hit', rx: 100, ry: 44, dur: 4, every: .4, dmg: 3, pull: 160, lift: 120, col: '#b8ffb0' } }, 5: { zone: { at: 'hit', rx: 100, ry: 44, dur: 4, every: .4, dmg: 3, pull: 160, lift: 120, col: '#b8ffb0', finale: { rx: 130, ry: 54, dmg: 40, lift: 400, col: '#d8ffd0' } } } },
-        upTxt: { 3: '회오리가 4초 동안 남는다', 5: '회오리가 끝날 때 터진다' } }
+        upTxt: { 3: '회오리가 4초 동안 남는다', 5: '회오리가 끝날 때 터진다' } },
+      n_venom: { skill: true, rar: 0, name: '독 화살', icon: 'venom', cd: 6, mp: 14, frames: rowOr('serin', 'n_venom', all('serin', 's5')), fps: 14, shoot: [5], dmg: 18, kb: 60, stun: .4, stop: .05, shake: 1, arrow: { speed: 900, life: .6 },
+        poison: { n: 1, dur: 3, dmg: 3 },
+        up: { 3: { poison: { n: 2, dur: 3, dmg: 3 } }, 5: { poison: { n: 2, dur: 3, dmg: 3 }, poisonSpread: { rx: 140 } } },
+        upTxt: { 3: '독이 두 겹으로 쌓인다', 5: '맞은 적 둘레로 독이 퍼진다' } },
+      n_rope: { skill: true, rar: 1, name: '밧줄 화살', icon: 'rope', cd: 5, mp: 10, frames: rowOr('serin', 'n_rope', fr('s3', 0, 1, 5, 6, 7)), fps: 14, shoot: [3], dmg: 24, kb: 0, stun: .6, stop: .06, shake: 2, arrow: { speed: 1000, life: .7 },
+        yank: {},
+        up: { 3: { yank: { wide: 120 } }, 5: { yank: { wide: 120, lift: 380 } } },
+        upTxt: { 3: '둘레 적도 같이 끌려온다', 5: '끌어온 적을 띄운다' } },
+      n_bomb: { skill: true, rar: 1, name: '폭발 덫', icon: 'bomb', cd: 5, mp: 10, frames: rowOr('serin', 'n_bomb', all('serin', 's2')), fps: 14, inv: [2, 6], go: [2, 6, -150], hits: [6], dmg: 0, kb: 0, stun: 0, stop: 0, range: [0, 1],
+        trapAt: { off: 150, n: 1 }, trap: { rx: 110, ry: 46, dmg: 27, kb: 160, lift: 0, col: '#ff8a5a' },
+        up: { 3: { trapAt: { off: 150, n: 2 } }, 5: { trapAt: { off: 150, n: 2 }, trap: { rx: 150, ry: 56, dmg: 32, kb: 160, lift: 420, col: '#ff8a5a' } } },
+        upTxt: { 3: '덫을 두 개 놓는다', 5: '폭발이 커지고 적을 띄운다' } },
+      n_hawk: { skill: true, rar: 3, name: '매 정령', icon: 'hawk', cd: 16, mp: 36, frames: rowOr('serin', 'n_hawk', all('serin', 'atk3')), fps: 14, shoot: [5], dmg: 12, kb: 80, stun: .4, stop: .04, shake: 1, arrow: { speed: 950, life: .6 },
+        summon: { kind: 'hawk', n: 1, dur: 8, every: 1, range: 520, dmg: 3, mark: true, col: '#ffd27a' },
+        up: { 3: { summon: { kind: 'hawk', n: 2, dur: 8, every: 1, range: 520, dmg: 3, mark: true, col: '#ffd27a' } }, 5: { summon: { kind: 'hawk', n: 2, dur: 8, every: 1, range: 520, dmg: 3, mark: true, col: '#ffd27a', boom: { rx: 60, ry: 30, dmg: 5 } } } },
+        upTxt: { 3: '매가 두 마리가 된다', 5: '매가 쪼면 작게 터진다' } }
     }
   }
 };

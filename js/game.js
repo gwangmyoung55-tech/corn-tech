@@ -525,8 +525,7 @@ function updateMove(p, dt) {
           if (m.boom) aoe(p.x + p.face * 40, p.y, m.boom, p.dmgMul, m);
           if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
           if (m.twister) spawnTwister(p, m);
-          if (m.summon) spawnSummon(p, m);
-          if (m.trapAt) for (let k = 0; k < (m.trapAt.n || 1); k++) placeTrap({ x: p.x + p.face * (m.trapAt.off + Math.sign(m.trapAt.off || 1) * k * 60), y: p.y, trap: m.trap, m, mul: p.dmgMul });
+          endParts(p, m);
           if (m.zone && m.zone.at !== 'hit') spawnZone(p, m);
           if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
           if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
@@ -537,7 +536,7 @@ function updateMove(p, dt) {
   }
   // 화살 · 화살비
   const shots = m.shoot || m.rain;
-  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; }
+  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; if (p.fired === shots.length && !(m.hits && m.hits.length)) endParts(p, m); }
   if (p.bufAtk > 0 && m.next) { p.nextQ = true; p.bufAtk = 0; }
   if (m.autoFire && keys.has('atk')) p.nextQ = true;   // 석궁: 누르고 있으면 연발
   // 스킬로 끊기: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
@@ -698,6 +697,11 @@ function spawnSummon(p, m) {
   const hm = { dmg: o.dmg, kb: o.kb || 60, lift: o.lift || 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, mark: o.mark };
   for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face, boom: o.boom || null, mimic: o.mimic || 0 });
   sfx('wave');
+}
+// 기술 끝(마지막 타격 · 타격이 없으면 마지막 화살)에 생기는 것: 소환 · 놓는 덫
+function endParts(p, m) {
+  if (m.summon) spawnSummon(p, m);
+  if (m.trapAt) for (let k = 0; k < (m.trapAt.n || 1); k++) placeTrap({ x: p.x + p.face * (m.trapAt.off + Math.sign(m.trapAt.off || 1) * k * 60), y: p.y, trap: m.trap, m, mul: p.dmgMul });
 }
 // 분신: 내 타격(틱 · 분신 타격 빼고)마다 분신 하나가 조금 늦게 한 번 더 쳐요
 function mimicHit(e, m, dir, mul) {

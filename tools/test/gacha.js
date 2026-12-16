@@ -219,10 +219,10 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
       if (!NEW[c].every(([id]) => r[id] && r[id].has)) continue;
       ok(r.load && r.load[0] === NEW[c][0][0] && r.load[1] === NEW[c][1][0], 'skill load ' + c);
       for (const [id, base] of NEW[c].filter(([, b]) => b)) {
-        const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : m && m.trapAt ? 2400 : 1600; };
-        const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, trapAt: MOVES[id].trapAt, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
+        const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : m && m.trapAt ? 2400 : m && m.poison ? (m.poison.dur + 1.2) * 1000 : 1600; };
+        const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, trapAt: MOVES[id].trapAt, poison: MOVES[id].poison, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
         const reps = await ev(([a, b]) => (MOVES[a].rain || MOVES[a].zone || MOVES[b].rain || MOVES[b].zone) ? 5 : 3, [id, base]);   // 실시간이라 한 번에 흔들려서 평균 (무작위가 큰 기술은 다섯 번)
-        let dn = 0, db = 0; for (let i = 0; i < reps; i++) { dn += await cast(id, w(id), 7 + i * 1000) / reps; db += await cast(base, w(base), 7 + i * 1000) / reps; }
+        let dn = 0, db = 0; for (let i = 0; i < reps; i++) { const W = Math.max(w(id), w(base)); dn += await cast(id, W, 7 + i * 1000) / reps; db += await cast(base, W, 7 + i * 1000) / reps;   /* 같은 시간 기다려요 (독 · 덩굴처럼 늦게 들어오는 피해도 똑같이) */ }
         const kn = dn / CH_MOVES[id].mp, kb = db / CH_MOVES[base].mp, ratio = kn / kb, lo = .85, hi = RAR[id] === 3 || reps > 3 ? 1.3 : 1.15;   // 넉백·무작위로 한 번에 ±10% 흔들려서 조금 넓게
         console.log('budget', id, 'vs', base, JSON.stringify({ dn: Math.round(dn), db: Math.round(db), mpN: CH_MOVES[id].mp, mpB: CH_MOVES[base].mp, cdN: CH_MOVES[id].cd, cdB: CH_MOVES[base].cd, ratio: +ratio.toFixed(2) }));
         ok(dn > 0, 'skill hits ' + id);
