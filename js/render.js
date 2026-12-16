@@ -989,6 +989,10 @@ function skillIcon(k, cx, cy) {
   else if (k === 'guard') { L(-10, -12, -10, 4, 0, 13, 10, 4, 10, -12, -10, -12); L(-4, 0, 4, 0); L(0, -6, 0, 6); }
   else if (k === 'lance') { L(-15, 0, 15, 0); L(7, -7, 15, 0, 7, 7); L(-15, -6, -9, -6); L(-15, 6, -9, 6); ctx.beginPath(); ctx.arc(-12, 0, 4, 0, 7); ctx.stroke(); }
   else if (k === 'ward') { ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; L(Math.cos(a) * 6, Math.sin(a) * 6, Math.cos(a) * 16, Math.sin(a) * 16); } }
+  else if (k === 'trip') { L(-14, 12, 14, 12); L(-12, 6, 10, 6); L(4, 0, 10, 6, 4, 12); ctx.beginPath(); ctx.arc(-4, -8, 5, 0, 7); ctx.stroke(); }
+  else if (k === 'smoke') { for (const [x, y, r] of [[-7, 4, 7], [5, 2, 8], [-1, -7, 7], [9, -8, 5]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); } }
+  else if (k === 'btrap') { L(-14, 10, 14, 10); for (const dx of [-9, 0, 9]) L(dx - 4, 10, dx, -2, dx + 4, 10); L(-12, -12, 12, -12); }
+  else if (k === 'clone') { for (const [dx, a] of [[-7, .45], [5, 1]]) { ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(dx, -8, 5, 0, 7); ctx.stroke(); L(dx, -3, dx, 8, dx - 5, 15); L(dx, 8, dx + 5, 15); } ctx.globalAlpha = 1; }
   else if (k === 'swords') { for (const dx of [-9, 0, 9]) { L(dx, -14, dx, 8); L(dx - 4, 4, dx + 4, 4); } ctx.beginPath(); ctx.ellipse(0, 12, 15, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
   else if (k === 'star') { ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 14, a = i * Math.PI / 4 + .3; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.stroke(); }
   else if (k === 'gale') { L(-14, 10, -4, -2, 4, 8, 14, -6); L(8, -9, 14, -6, 12, 0); L(-14, -10, -6, -10); }

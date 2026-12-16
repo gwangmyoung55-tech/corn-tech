@@ -226,7 +226,22 @@ const CHARS = {
       n_gale: { skill: true, rar: 2, name: '질풍 연참', icon: 'gale', cd: 7, mp: 20, frames: rowOr('mujin', 'n_gale', [...fr('s1', 0, 1, 2), ...fr('atk3', 2, 3, 4, 5, 6)]), fps: 14, inv: [2, 5], tp: 340, tpF: 4, tpNone: 200, tpChain: 3, ghost: true,
         hits: [5], dmg: 56, kb: 160, stun: .55, stop: .08, shake: 4, pierceGuard: true, range: [-10, 100], arc: { r: 86, a0: -1.2, a1: 1.0 },
         up: { 3: { tpChain: 4 }, 5: { echo: { delay: .35, mul: .6, fx: 'cut' } } },
-        upTxt: { 3: '네 번 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } }
+        upTxt: { 3: '네 번 파고든다', 5: '지나간 자리에 잔상 베기가 한 번 더' } },
+      n_trip: { skill: true, rar: 0, name: '발 걸기', icon: 'trip', cd: 5, mp: 12, frames: rowOr('mujin', 'n_trip', all('mujin', 's2')), fps: 14, hits: [4], dmg: 32, kb: 80, lift: 160, stun: .5, stop: .07, shake: 3, range: [-10, 120], depthTol: 40, arc: { r: 100, a0: .2, a1: .9 },
+        up: { 3: { range: [-40, 160], depthTol: 56 }, 5: { range: [-40, 160], depthTol: 56, mark: true } },
+        upTxt: { 3: '더 넓게 쓸어 넘어뜨린다', 5: '넘어뜨린 적에게 표식 (받는 피해 +20%)' } },
+      n_smoke: { skill: true, rar: 1, name: '연막', icon: 'smoke', cd: 10, mp: 16, frames: rowOr('mujin', 'n_smoke', all('mujin', 'backstep')), fps: 12, inv: [1, 4], go: [1, 4, -160],
+        smoke: { rx: 150, ry: 60, dur: 4 },
+        up: { 3: { smoke: { rx: 150, ry: 60, dur: 6 } }, 5: { smoke: { rx: 150, ry: 60, dur: 6, poison: { n: 1, dur: 3, dmg: 4 } } } },
+        upTxt: { 3: '연기가 6초 동안 남는다', 5: '연기 안의 적에게 독이 쌓인다' } },
+      n_btrap: { skill: true, rar: 1, name: '칼날 덫', icon: 'btrap', cd: 6, mp: 14, frames: rowOr('mujin', 'n_btrap', all('mujin', 'atk1')), fps: 14, hits: [3], dmg: 8, kb: 60, stun: .3, stop: .03, shake: 1, range: [0, 80], arc: { r: 76, a0: .4, a1: 1.2 },
+        trapAt: { off: 100, n: 1 }, trap: { rx: 100, ry: 44, dmg: 36, kb: 80, lift: 0, root: 1.2, col: '#c0d0ff' },
+        up: { 3: { trapAt: { off: 100, n: 2 } }, 5: { trapAt: { off: 100, n: 2 }, trap: { rx: 140, ry: 56, dmg: 42, kb: 80, lift: 0, root: 1.2, col: '#c0d0ff' } } },
+        upTxt: { 3: '덫을 두 개 놓는다', 5: '덫이 더 크게 터진다' } },
+      n_clone: { skill: true, rar: 3, name: '그림자 분신', icon: 'clone', cd: 16, mp: 36, frames: rowOr('mujin', 'n_clone', all('mujin', 's1')), fps: 12, hits: [4], dmg: 20, kb: 160, stun: .5, stop: .06, shake: 3, range: [-90, 90], depthTol: 46, ring: true,
+        summon: { kind: 'clone', n: 2, dur: 6, every: 99, mimic: .35, dmg: 0, col: '#b89cff' },
+        up: { 3: { summon: { kind: 'clone', n: 3, dur: 6, every: 99, mimic: .35, dmg: 0, col: '#b89cff' } }, 5: { summon: { kind: 'clone', n: 3, dur: 6, every: 99, mimic: .35, dmg: 0, col: '#b89cff', finale: { rx: 160, ry: 60, dmg: 50, lift: 420, col: '#d0b8ff' } } } },
+        upTxt: { 3: '분신이 셋이 된다', 5: '끝날 때 분신이 돌진하며 터진다' } }
     }
   },
   serin: {
