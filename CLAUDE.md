@@ -92,5 +92,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   무진 광도객(frenzy) 18줄 모두 넣음 (배율 0.2025 = 준비 자세 316px → 64px, s4만 0.262; walk · run · atk3 · dashatk · grab 6칸). 그림 번호 기록: atk3=30번, dashatk=41번(앞으로 뛰어드는 첫 칸), stomp=37번. 23 · 24번은 겹쳐서 안 씀.
   S · A · D 같은 스킬 줄(s1~s3 · s5 · as 말고)은 두 갈래 모두 예전 검은 옷 스킬 그림을 그대로 써요. 다음: 아렌(`req_jl.py`에 aren 갈래 BR 추가).
   명궁 세린 요청서 `docs/던전브레이커_전직모습_2_명궁세린_그림_요청서.pdf` (17줄, s4는 bow_F가 있어 뺌, 칸 수는 지금 아틀라스대로, 옛 줄 `art/ref/세린_줄/`). 저장 이름 `serin_bow_<줄>.png` → 줄 `bow_<줄>`. 넣기: `build_jl.py . serin <확인 폴더> 그림:bow_<줄>:칸수[:배율]`.
+  **명궁 17줄 모두 넣음** (기본 배율 0.1365 = 준비 자세 469px → 64px, walk 0.129 · run 0.193 · hit 0.09 · victory 0.1157 · as 자동; walk · atk1~3 · grab 6칸). atk1=50번(화살통에 손), atk2=49번, atk3=48번, dashatk=60번.
 - 다음 할 일 후보: **10단계(새 콘텐츠)**, 캐릭터 칸 그림 꾸미기. 사용자에게 고르게 해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
