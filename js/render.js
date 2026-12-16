@@ -985,6 +985,10 @@ function skillIcon(k, cx, cy) {
   const L = (...pts) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); };
   ctx.beginPath();
   if (k === 'thrust') { L(-15, 0, 12, 0); L(5, -6, 14, 0, 5, 6); L(-12, -8, 4, -8); L(-12, 8, 4, 8); }
+  else if (k === 'dive') { L(-12, -14, 4, 6); L(-4, 6, 4, 6, 4, -2); L(-14, 13, 14, 13); L(-9, 9, -12, 4); L(9, 9, 12, 4); }
+  else if (k === 'guard') { L(-10, -12, -10, 4, 0, 13, 10, 4, 10, -12, -10, -12); L(-4, 0, 4, 0); L(0, -6, 0, 6); }
+  else if (k === 'lance') { L(-15, 0, 15, 0); L(7, -7, 15, 0, 7, 7); L(-15, -6, -9, -6); L(-15, 6, -9, 6); ctx.beginPath(); ctx.arc(-12, 0, 4, 0, 7); ctx.stroke(); }
+  else if (k === 'ward') { ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; L(Math.cos(a) * 6, Math.sin(a) * 6, Math.cos(a) * 16, Math.sin(a) * 16); } }
   else if (k === 'swords') { for (const dx of [-9, 0, 9]) { L(dx, -14, dx, 8); L(dx - 4, 4, dx + 4, 4); } ctx.beginPath(); ctx.ellipse(0, 12, 15, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
   else if (k === 'star') { ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 14, a = i * Math.PI / 4 + .3; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.stroke(); }
   else if (k === 'gale') { L(-14, 10, -4, -2, 4, 8, 14, -6); L(8, -9, 14, -6, 12, 0); L(-14, -10, -6, -10); }

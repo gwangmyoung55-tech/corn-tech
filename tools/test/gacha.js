@@ -194,13 +194,16 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     console.log('hawk', JSON.stringify(r));
     ok(r.ac >= 2 && r.hits >= 2, 'hawk');
   }
-  const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4']], mujin: [['n_star', 's5'], ['n_gale', 's3']], serin: [['n_pierce', 's2'], ['n_whirl', 's4']] };
-  const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2 };
+  // [기술, 비교할 처음 스킬] — 비교가 null이면 피해가 없거나 남의 피해를 키우는 기술 (budget 빼요)
+  const NEW = { aren: [['n_thrust', 's1'], ['n_swords', 's4'], ['n_dive', 's1'], ['n_guard', 's1'], ['n_lance', 's1'], ['n_ward', 's4']],
+    mujin: [['n_star', 's5'], ['n_gale', 's3'], ['n_trip', 's5'], ['n_smoke', null], ['n_btrap', 's5'], ['n_clone', null]],
+    serin: [['n_pierce', 's2'], ['n_whirl', 's4'], ['n_venom', 's5'], ['n_rope', 's2'], ['n_bomb', 's2'], ['n_hawk', 's4']] };
+  const RAR = { n_thrust: 0, n_swords: 3, n_star: 0, n_gale: 2, n_pierce: 0, n_whirl: 2, n_dive: 0, n_guard: 1, n_lance: 1, n_ward: 2, n_trip: 0, n_smoke: 1, n_btrap: 1, n_clone: 3, n_venom: 0, n_rope: 1, n_bomb: 1, n_hawk: 3 };
   // 기술 하나를 적 하나 앞에서 한 번 쓰고 준 피해 (치명타 끔, 적은 제자리)
   const cast = async (id, wait, seed = 7) => {
     await ev(([id, seed]) => { let z = seed; Math.random = () => .05 + .95 * ((z = z * 16807 % 2147483647) / 2147483647);   /* 매번 같은 씨앗: 화살비 같은 무작위 기술도 같은 모양 */ const p = G.p; p.x = 300; p.z = 0; p.vx = p.vz = 0; p.face = 1; p.mp = 999; p.cds = {}; p.state = 'idle'; p.move = null; G.enemies.length = 0;
       const M = MOVES[id], e = makeEnemy('gob', 300 + (M.rain ? (M.rainArea.from + M.rainArea.to) / 2 : M.shoot ? 260 : 90), p.y); e.hp = e.maxHp = 1e6; e.atkCd = 1e9; G.enemies.push(e); window.__h0 = e.hp;
-      window.__pin && clearInterval(__pin); const ex = e.x; window.__pin = setInterval(() => { e.x = ex; e.y = G.p.y; }, 16); G.tw.length = 0; G.sum.length = 0; G.projs.length = 0; p.tpN = 1; p.tpHit = new Set(); p.reN = 1; p.chain = 0; startMove(id); }, [id, seed]);   // trySkill과 같은 준비
+      window.__pin && clearInterval(__pin); let ex = e.x; G.traps.length = 0; window.__pin = setInterval(() => { if (M.trapAt && G.traps[0]) ex = G.traps[0].x; e.x = ex; e.y = G.p.y; }, 16);   /* 덫 기술은 첫 덫 위에 */ G.tw.length = 0; G.sum.length = 0; G.projs.length = 0; p.tpN = 1; p.tpHit = new Set(); p.reN = 1; p.chain = 0; startMove(id); }, [id, seed]);   // trySkill과 같은 준비
     await pg.waitForTimeout(wait);
     return ev(() => { clearInterval(__pin); return __h0 - G.enemies[0].hp; });
   };
@@ -215,9 +218,9 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
       for (const [id] of NEW[c]) ok(r[id] && r[id].has && r[id].rar, 'skill def ' + id);
       if (!NEW[c].every(([id]) => r[id] && r[id].has)) continue;
       ok(r.load && r.load[0] === NEW[c][0][0] && r.load[1] === NEW[c][1][0], 'skill load ' + c);
-      for (const [id, base] of NEW[c]) {
-        const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : 1600; };
-        const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
+      for (const [id, base] of NEW[c].filter(([, b]) => b)) {
+        const w = id => { const m = CH_MOVES[id]; return m && (m.summon || m.zone) ? ((m.summon || m.zone).dur + 1.3) * 1000 : m && m.trapAt ? 2400 : 1600; };
+        const CH_MOVES = await ev(([id, base]) => ({ [id]: { summon: MOVES[id].summon, zone: MOVES[id].zone, trapAt: MOVES[id].trapAt, mp: MOVES[id].mp, cd: MOVES[id].cd }, [base]: { mp: MOVES[base].mp, cd: MOVES[base].cd, summon: MOVES[base].summon, zone: MOVES[base].zone } }), [id, base]);
         const reps = await ev(([a, b]) => (MOVES[a].rain || MOVES[a].zone || MOVES[b].rain || MOVES[b].zone) ? 5 : 3, [id, base]);   // 실시간이라 한 번에 흔들려서 평균 (무작위가 큰 기술은 다섯 번)
         let dn = 0, db = 0; for (let i = 0; i < reps; i++) { dn += await cast(id, w(id), 7 + i * 1000) / reps; db += await cast(base, w(base), 7 + i * 1000) / reps; }
         const kn = dn / CH_MOVES[id].mp, kb = db / CH_MOVES[base].mp, ratio = kn / kb, lo = .85, hi = RAR[id] === 3 || reps > 3 ? 1.3 : 1.15;   // 넉백·무작위로 한 번에 ±10% 흔들려서 조금 넓게
@@ -230,9 +233,10 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
   if (run('modes')) {   // 새 스킬을 끼운 채 체험 방 · 도전의 탑 · 수련장 인형 방
     for (const c of Object.keys(NEW)) {
       await fresh();
-      const r = await ev(([c, L]) => { useChar(c); const s = slot(); if (!L.every(([id]) => CHARS[c].moves[id])) return 'nodef'; for (const [id] of L) gainSkill(s, id); setLoad('A', L[0][0]); setLoad('S', L[1][0]); return 'ok'; }, [c, NEW[c]]);
+      const r = await ev(([c, L]) => { useChar(c); const s = slot(); if (!L.every(([id]) => CHARS[c].moves[id])) return 'nodef'; for (const [id] of L) gainSkill(s, id); return 'ok'; }, [c, NEW[c]]);
       if (r !== 'ok') { ok(false, 'modes def ' + c); continue; }
-      for (const mode of ['try', 'tower', 'dojo']) {
+      for (let j = 0; j < NEW[c].length; j += 2) for (const mode of ['try', 'tower', 'dojo']) {
+        await ev(L => { setLoad('A', L[0]); setLoad('S', L[1]); }, [NEW[c][j][0], NEW[c][j + 1][0]]);
         await ev(([c, mode]) => { const bs = JOBS[c]; if (mode === 'try') { JOB_TRY = bs[0].id; newGame(JOB_DG.dojo); } else if (mode === 'tower') { JOB_TRY = ''; startTower(1); } else { JOB_TRY = ''; newGame(JOB_DG.dojo); } G.p.mp = 999; }, [c, mode]);
         await pg.waitForTimeout(300);
         for (const k of ['A', 'S']) { await ev(k => { G.p.cds = {}; G.p.mp = 999; G.p.state = 'idle'; G.p.move = null; trySkill(k); }, k); await pg.waitForTimeout(900); }
