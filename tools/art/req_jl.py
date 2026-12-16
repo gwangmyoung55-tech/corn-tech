@@ -16,12 +16,24 @@ BR = {
  'serin': [
   ('bow', '명궁', 'Master Archer',
    "long blonde hair in a high ponytail, pointed elf ears, a green hood and green cloak over a green tunic with a short skirt, brown leather bracers, belts and tall boots, a quiver of arrows on the back, a curved wooden longbow; calm focused expression"),
+ ],
+ 'aren': [
+  ('wind', '풍검사', 'Wind Swordsman',
+   "the same face, messy brown hair and long red scarf as before, but a NEW light outfit: a sky-blue and white swordsman long coat with two long tails that flutter, a light brown leather chest guard instead of the big metal shoulder plate, a teal cloth sash, light boots, a slim straight longsword with a small teal wind charm on the hilt; calm confident expression"),
+  ('heavy', '굉검사', 'Heavy Blade',
+   "rugged face with a small scar on the cheek, short messy brown hair, a long red scarf, dark steel plate armor on both shoulders and the chest over a navy tunic, heavy leather belts and big leather gauntlets, a huge wide two-handed greatsword; fierce determined expression"),
  ]}[CID]
+FACE_ONLY = {'wind'}   # 컷인이 옛 모습과 거의 같은 갈래: 컷인은 얼굴 · 머리 · 목도리만, 옷은 설명대로
+SKR = {'aren': {b: [(f'{b}_{k}', ko, en) for k, ko, en in rows] for b, rows in {
+    'wind': [('A', '질풍참 (A 스킬)', 'dashing gale slash'), ('S', '연속 검풍 (S 스킬)', 'rapid sword-wind slashes'),
+             ('D', '회오리 검기 (D 스킬)', 'spinning whirlwind slash'), ('F', '검기 폭풍 (F 스킬)', 'sword storm finisher')],
+    'heavy': [('A', '대지 가르기 (A 스킬)', 'ground-splitting overhead smash'), ('S', '굉파 (S 스킬)', 'heavy shockwave swing'),
+              ('D', '들어치기 (D 스킬)', 'upward launching heavy swing'), ('F', '차지 회전 (F 스킬)', 'charged spinning greatsword attack')]}.items()}}.get(CID, {})
 MAN, HIS = ('woman', 'her') if CID == 'serin' else ('man', 'his')
 NUM = {'mujin': 1, 'serin': 2, 'aren': 3}[CID]
 NOW = {'mujin': '지금은 스킬 쓸 때만 검은 옷이라 다른 사람처럼 바뀌어 보여요.', 'serin': '지금은 명궁 스킬을 쓸 때만 금발 엘프 모습이라 다른 사람처럼 바뀌어 보여요.',
        'aren': '지금은 컷인만 달라서 전직한 느낌이 거의 없어요.'}[CID]
-SKIP = {'serin': {'s4'}}.get(CID, set())   # 갈래 스킬 그림이 이미 있는 줄은 빼요 (세린 명궁 F = bow_F)
+SKIP = {'serin': {'s4'}, 'aren': {'s4'}}.get(CID, set())   # 갈래 스킬 그림이 이미 있는 줄은 빼요 (세린 명궁 F = bow_F)
 EN = {'serin': {'atk1': 'quick bow shot 1', 'atk2': 'quick bow shot 2', 'atk3': 'strong bow shot (finisher)', 'dashatk': 'shooting the bow while dashing',
                 'jumpatk': 'shooting the bow in the air', 'as': 'rapid arrows fired in the air', 'stomp': 'downward attack on a fallen enemy below',
                 'grab': 'grab and kick away'}}.get(CID, {})
@@ -51,6 +63,8 @@ def strip(row):   # 옛 모습 동작 줄: 자홍 바탕에 3배로, 발밑을 �
         o.paste(im, (gap + i * (cw * k + gap) + (max(lefts) - ax) * k, gap + (top - ay) * k), im)
     p = os.path.join(RDIR, f'{row}.png'); o.save(p); return p
 paths = {r[0]: strip(r[0]) for r in ROWS}
+for lst in SKR.values():
+    for r, ko, en in lst: paths[r] = strip(r)
 cuts = {}
 for bid, bko, ben, desc in BR:
     dst = os.path.join(REPO, 'art/ref', f'참고_{KO}_{bko}_컷인.png'); Image.open(os.path.join(REPO, f'img/cut_{CID}_{bid}.png')).save(dst); cuts[bid] = dst
@@ -58,10 +72,10 @@ for bid, bko, ben, desc in BR:
 STYLE_END = ("Strict pixel art: hard square pixels, no anti-aliasing, no blur, no gradients, limited palette.\n"
              "Solid flat magenta background (#FF00FF). No text, no numbers, no labels, no grid lines, no ground shadow.")
 NOFX = ("Draw the character and the weapon only: no slash trails, no energy, no aura, no afterimages, no dust, no motion blur, no effects.")
-def idle_prompt(ben, desc):
+def idle_prompt(ben, desc, face=False):
     return ("Image 1 is our pixel art sprite sheet of this character: use it ONLY for the pixel art style, pixel size, body proportions and the idle pose (first row).\n"
-            f"Image 2 is an illustration of the same {MAN} after {HIS} class change, \"{ben}\". Use image 2 for {HIS} new look: {desc}.\n"
-            f"Draw the {MAN} of image 2 as a pixel art sprite in exactly the style and scale of image 1.\n"
+            f"Image 2 is an illustration of the same {MAN} after {HIS} class change, \"{ben}\". " + (f"Use image 2 ONLY for {HIS} face, hair and red scarf. {HIS.capitalize()} outfit and weapon are NEW: {desc}.\n" if face else f"Use image 2 for {HIS} new look: {desc}.\n")
+            + f"Draw the {MAN} of image 2 as a pixel art sprite in exactly the style and scale of image 1.\n"
             "Create ONE animation row: idle stance, the same breathing idle loop as the first row of image 1.\n"
             "Exactly 6 frames in a single horizontal row, read left to right, evenly spaced with clear empty gaps between frames,\n"
             "full body from head to feet, always facing right, feet on the same ground line, the same height as the character in image 1.\n"
@@ -79,10 +93,10 @@ css = re.search(r"H = \['''(.*?)'''\]", open(os.path.join(REPO, 'tools/art/req10
 css = css.replace('.cb{padding:8px 10px}', '.cb{padding:8px 10px;display:flex;gap:10px}.pw{flex:1}.ref{width:200px;flex:none;text-align:center;font-size:8pt;color:#55607a}.ref img{max-width:200px;max-height:90px;border:1px solid #cdd5e3;border-radius:4px}')
 H = [css]
 f = lambda p: 'file://' + os.path.abspath(p)
-n_all = len(BR) * len(ROWS)
+n_all = len(BR) * len(ROWS) + sum(len(v) for v in SKR.values())
 H.append(f'''<div class="hero"><small>던전 브레이커 · 전직 모습 {NUM} · 2026-12-16</small><h1>{KO} 전직 새 모습</h1>
 <p>전직하면 평소 동작까지 갈래의 새 모습으로 바뀌게 해요. {NOW} 갈래마다 <b>① 대기 그림을 먼저 뽑고</b>, <b>② 그 그림을 첨부해서 나머지 동작</b>을 뽑아요.</p>
-<div class="pills">{''.join(f'<span class="pill"><b>{len(ROWS)}</b>{bko}</span>' for _, bko, _, _ in BR)}<span class="pill"><b>{n_all}</b>장 합계</span></div></div>
+<div class="pills">{''.join(f'<span class="pill"><b>{len(ROWS) + len(SKR.get(bid, []))}</b>{bko}</span>' for bid, bko, _, _ in BR)}<span class="pill"><b>{n_all}</b>장 합계</span></div></div>
 <h2>뽑는 방법</h2><ol>
 <li><b>갈래 하나에 채팅 하나.</b> 먼저 <b>대기</b> 카드를 뽑아요. 첨부: <code>art/ref/참고_{KO}_시트.png</code> + 그 갈래의 컷인 (<code>art/ref/참고_{KO}_갈래_컷인.png</code>).</li>
 <li>대기 그림이 마음에 들면 저장하고, <b>나머지 카드마다 두 장을 첨부</b>해요: ① 카드에 적힌 옛 동작 줄 (<code>art/ref/{KO}_줄/…png</code>) ② 방금 뽑은 그 갈래의 대기 그림.</li>
@@ -94,14 +108,20 @@ H.append(f'''<div class="hero"><small>던전 브레이커 · 전직 모습 {NUM}
 <h2>목록 (갈래마다 같은 {len(ROWS)}줄)</h2><table><tr><th>줄</th><th>칸수</th><th>옛 동작 줄 (첨부 ①)</th><th>저장 이름</th></tr>''')
 for r, n, ko, en, air in ROWS:
     H.append(f'<tr><td><b>{ko}</b></td><td>{n}칸</td><td>{KO}_줄/{r}.png</td><td>{CID}_&lt;갈래&gt;_{r}.png</td></tr>')
+for bid, bko, *_ in BR:
+    for r, ko, en in SKR.get(bid, []): H.append(f'<tr><td><b>{bko} {ko}</b></td><td>{len(S[r])}칸</td><td>{KO}_줄/{r}.png</td><td>{CID}_{r}.png</td></tr>')
 H.append('</table>')
 for bid, bko, ben, desc in BR:
     H.append(f'<h2 class="pb">{bko} ({bid})</h2><div class="fig"><img src="{f(cuts[bid])}" style="max-height:200px"><br>컷인 = 새 모습 기준 · <code>art/ref/참고_{KO}_{bko}_컷인.png</code></div>')
     H.append(f'''<div class="card"><div class="ch"><span class="tag r3">① 먼저</span><b>대기 · 6칸</b> <span class="note">이 갈래의 새 얼굴이 되는 그림</span></div>
-<div class="cb"><div class="pw"><div class="meta">첨부: <code>참고_{KO}_시트.png</code> + <code>참고_{KO}_{bko}_컷인.png</code> · 저장 이름 <code>{CID}_{bid}_idle.png</code></div><pre>{E(idle_prompt(ben, desc))}</pre></div></div></div>''')
+<div class="cb"><div class="pw"><div class="meta">첨부: <code>참고_{KO}_시트.png</code> + <code>참고_{KO}_{bko}_컷인.png</code> · 저장 이름 <code>{CID}_{bid}_idle.png</code></div><pre>{E(idle_prompt(ben, desc, bid in FACE_ONLY))}</pre></div></div></div>''')
     for r, n, ko, en, air in ROWS[1:]:
         H.append(f'''<div class="card"><div class="ch"><span class="tag r1">②</span><b>{ko} · {n}칸</b></div>
 <div class="cb"><div class="ref"><img src="{f(paths[r])}"><br>첨부 ① {KO}_줄/{r}.png</div><div class="pw"><div class="meta">첨부: ① <code>{KO}_줄/{r}.png</code> ② <code>{CID}_{bid}_idle.png</code> · 저장 이름 <code>{CID}_{bid}_{r}.png</code></div><pre>{E(row_prompt(ben, desc, n, en, air))}</pre></div></div></div>''')
+    for r, ko, en in SKR.get(bid, []):
+        n = len(S[r])
+        H.append(f'''<div class="card"><div class="ch"><span class="tag r2">③ 스킬</span><b>{ko} · {n}칸</b> <span class="note">지금 스킬 그림을 새 모습으로</span></div>
+<div class="cb"><div class="ref"><img src="{f(paths[r])}"><br>첨부 ① {KO}_줄/{r}.png</div><div class="pw"><div class="meta">첨부: ① <code>{KO}_줄/{r}.png</code> ② <code>{CID}_{bid}_idle.png</code> · 저장 이름 <code>{CID}_{r}.png</code></div><pre>{E(row_prompt(ben, desc, n, en, 0))}</pre></div></div></div>''')
 H.append('<h2>받은 다음</h2><p>받은 그림을 모아서 보내 주세요. 한 갈래씩 보내도 돼요. 칸 나누기 · 붙이기 · 칸 번호 맞추기는 제가 해요.</p></body></html>')
 hp = os.path.join(WORK, 'req.html'); open(hp, 'w').write('\n'.join(H))
 js = f"""const {{ chromium }} = require('playwright');

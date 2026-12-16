@@ -10,6 +10,7 @@ from build103 import resize, anchor_x, despill
 GAME, CID, OUT, items = sys.argv[1], sys.argv[2], sys.argv[3], [a.split(':') for a in sys.argv[4:]]   # 그림:줄[:칸수]
 src = open(GAME + '/js/sheets.js').read()
 m = re.search(r'const SHEETS = (\{.*?\});\n', src, re.S); sheets = json.loads(m.group(1)); S = sheets[CID]
+S0 = dict(S)   # 지우기 전 (wind_A처럼 같은 줄을 새 모습으로 바꿀 때 옛 칸 크기를 여기서 봐요)
 for it in items: S.pop(it[1], None)
 keepH = max(c[1] + c[3] for r in S.values() for c in r)
 old = Image.open(GAME + f'/img/{CID}.png').convert('RGBA'); AW = old.width; pad = 2
@@ -18,7 +19,7 @@ X, Y, rowh = pad, old.height + pad, 0; places = []
 os.makedirs(OUT, exist_ok=True); L = Image.new('RGB', (12 * 130, 130 * len(items)), (52, 58, 66)); Ld = ImageDraw.Draw(L)
 for ri, (path, row, *nn) in enumerate(items):
     base_row = row.split('_', 1)[1]
-    olds = S[base_row]
+    olds = S0[base_row] if base_row in S0 else S0[row]
     a = load(path); fg = keymask(a); bands = autobands(fg)
     y0 = min(b[0] for b in bands); y1 = max(b[1] for b in bands)
     # 칸 수 = 세로 빈 틈으로 나뉜 덩어리 수 (작은 조각은 붙여요)
