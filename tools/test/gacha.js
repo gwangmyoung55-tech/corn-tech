@@ -62,9 +62,9 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     ok(['leg', 'rare', 'com'].every(k => r[k] && r[k][0] === r[k][1]), 'emptyTier');
   }
   if (run('noLegPity')) {   // 전설이 없는 캐릭터(무진)는 전설 천장이 차도 영웅만 줄줄이 나오면 안 돼요
-    const r = await ev(() => { const MR = Math.random; useSlot(1); const s = slot(); s.gold = 1e9; s.pity = 0; s.pityL = 0; Math.random = () => .1;
-      const out = []; for (let i = 0; i < 260; i++) out.push(drawSkills(1)[0].r); Math.random = MR;
-      return { hero: out.filter(x => x === 2).length, pityL: s.pityL, leg: skPool(CH).some(q => q.r === 3) }; });
+    const r = await ev(() => { const MR = Math.random; useSlot(1); const s = slot(), kept = {}; for (const id in CH.moves) if (CH.moves[id].rar === 3) { kept[id] = CH.moves[id]; delete CH.moves[id]; }   /* 전설 없는 캐릭터 흉내 */ s.gold = 1e9; s.pity = 0; s.pityL = 0; Math.random = () => .1;
+      const out = []; for (let i = 0; i < 260; i++) out.push(drawSkills(1)[0].r); Math.random = MR; const leg = skPool(CH).some(q => q.r === 3); Object.assign(CH.moves, kept);
+      return { hero: out.filter(x => x === 2).length, pityL: s.pityL, leg }; });
     console.log('noLegPity', JSON.stringify(r));
     ok(!r.leg && r.hero <= 6 && r.pityL < 199, 'noLegPity');
   }
