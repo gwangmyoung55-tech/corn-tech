@@ -374,7 +374,7 @@ function thrownLand(e) {
 function startMove(name) {
   const p = G.p, m = MOVES[name], ix = axisX();
   if (ix && !m.air) p.face = ix;
-  const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? (hasU('mirage') ? 1.5 : 1.3) : 1)
+  const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (m.dk || 1) * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? (hasU('mirage') ? 1.5 : 1.3) : 1)
     * (m.skill && p.galeT > 0 ? 1.25 : 1) * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? 1.15 : 1) * (p.brewT > 0 ? 1.2 : 1);
   p.manaHit = false;
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false; p.loops = 0;
@@ -959,6 +959,7 @@ function levelUp(lv) {
   P.hp = Math.round(P.hp * k); p.hp = Math.min(P.hp, Math.round(p.hp * k + P.hp * .3)); p.mp = Math.min(P.mp, p.mp + P.mp * .3);
   refreshMoves(); G.lvPop = 2.4; G.lvUps = (G.lvUps || 0) + 1; sfx('open'); sfx('coin');
   for (let i = 0; i < 18; i++) G.parts.push({ wx: p.x + rand(-26, 26), wy: p.y - rand(0, 80), vx: rand(-60, 60), vy: rand(-260, -120), life: .7, max: .7, c: i % 2 ? '#ffe27a' : '#fff6c8', len: 8 });
+  for (const t of jobLvt(CH.id, curJob(), lv)) if (t.L === lv) (G.tipQ = G.tipQ || []).unshift(`갈래 성장 — ${jobName()} Lv${lv}: ${t.n} (${t.d})`);
   for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, CH.keys[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${CH.moves[CH.keys[key]].name}: ${t.n} (${t.d})`); });
 }
 function kill(e, dir) {
@@ -1100,7 +1101,7 @@ function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 4
 function awkHit(m, k) {
   const p = G.p;
   for (const e of awkTargets()) {
-    hitEnemy(e, m, Math.sign(e.x - p.x) || p.face, atkMul() * k);
+    hitEnemy(e, m, Math.sign(e.x - p.x) || p.face, atkMul() * k * awkK());
     sparks(e.x + rand(-14, 14), e.y - e.z - 44, Math.sign(e.x - p.x) || 1, true, G.awk.d.col2);
   }
 }
@@ -1118,7 +1119,7 @@ function updateAwk(dt) {
     for (let k = Math.max(0, k0 + 1); k <= k1; k++) {
       const tg = awkTargets(), e = tg.length && k % 2 ? tg[k % tg.length] : null;
       const x = e ? e.x + rand(-20, 20) : G.camX + rand(40, W - 40), y = e ? e.y : rand(CFG.floorTop, CFG.floorBot);
-      G.projs.push({ own: 'p', kind: 'fall', x, y, z: 520, vz: -1500, vx: 60, delay: 0, life: 4, m: AWK_HIT, mul: atkMul() * .7, hit: new Set() });
+      G.projs.push({ own: 'p', kind: 'fall', x, y, z: 520, vz: -1500, vx: 60, delay: 0, life: 4, m: AWK_HIT, mul: atkMul() * .7 * awkK(), hit: new Set() });
       if (k % 4 === 0) sfx('shoot');
     }
   }

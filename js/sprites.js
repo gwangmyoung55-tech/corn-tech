@@ -562,7 +562,54 @@ Object.assign(JOBS.serin[1], {   // 석궁사
 });
 JOBS.serin[0].skills = [['A', '속박 화살', '꿰뚫으며 맞은 적을 모두 묶음'], ['S', '바람 화살', '뒤로 빠지며 3갈래 관통 화살'], ['D', '일격 저격', '최대로 모으면 화면 끝까지 관통 + 치명 확정'], ['F', '유성 화살', '큰 화살이 떨어져 크게 폭발']];
 JOBS.serin[1].skills = [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발 (최대 3개)'], ['S', '구르기 연사', '뒤로 구르며 볼트 두 번 · 한 번에 2발'], ['D', '급속 장전', '바로 장전 + 강화 볼트 8발 (꿰뚫고 터짐)'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']];
-let JOB_TRY = '';   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
+let JOB_TRY = '';
+/* ───────── 10-6 전직 3단계: 밸런스 · 갈래 성장 · 뽑기 보너스 ─────────
+   JOB_BAL[갈래][기술] = 피해 배율 dk (startMove가 p.dmgMul에 곱함 → 그 기술의 검기 · 화살 · 폭발까지)
+   lvt: Lv22 · 25 · 28 · 30에 열리는 갈래 성장 (mv: 기술 이름 또는 '*'(모든 스킬) → 덮어쓸 값, awk: 각성기 배율)
+   nb: 뽑기 새 스킬(n_*)에 붙는 갈래 보너스 */
+const JOB_BAL = {
+  wind: { s4: 1.35 },
+  heavy: { atk1: 1.35, atk2: 1.35, atk3: 1.35, s1: 1.3, s3: 1.4, s4: 1.55 },
+  shade: { atk1: 1.1, atk2: 1.1, atk3: 1.1, s5: 1.25, s4: 1.3 },
+  frenzy: { s3: 1.5 },
+  bow: { s5: 1.35, s4: 1.4 },
+  xbow: { atk1: 1.6, s2: 3.3 },
+};
+const JOB_LVT = [22, 25, 28, 30];
+const dkx = k => m => ({ dk: (m.dk || 1) * k });
+const AWK30 = (n) => ({ L: 30, n, d: '각성기 피해 +30%', awk: 1.3 });
+const JOB_LVTS = {
+  wind: [{ L: 22, n: '바람길', d: '모든 스킬 쿨타임 -10%', mv: { '*': m => ({ cd: m.cd * .9 }) } },
+    { L: 25, n: '날 선 검기', d: '평타 3타 검기 피해 +50%', mv: { atk3: m => m.finWave ? { finWave: { ...m.finWave, dmg: Math.round(m.finWave.dmg * 1.5) } } : {} } },
+    { L: 28, n: '폭풍 심화', d: '검기 폭풍 피해 +25%', mv: { s4: dkx(1.25) } }, AWK30('천공 각성')],
+  heavy: [{ L: 22, n: '무쇠 팔', d: '모든 스킬 피해 +10%', mv: { '*': dkx(1.1) } },
+    { L: 25, n: '대지 진동', d: '굉파 충격파가 한 줄 더 나가요', mv: { s5: m => m.gshock ? { gshock: { ...m.gshock, n: (m.gshock.n || 1) + 1 } } : {} } },
+    { L: 28, n: '단단한 손잡이', d: '차지 회전 모으는 시간 -30%', mv: { s4: m => m.charge ? { charge: { ...m.charge, max: m.charge.max * .7 } } : {} } }, AWK30('굉천 각성')],
+  shade: [{ L: 22, n: '그림자 칼날', d: '모든 스킬이 맞은 적에게 표식을 남겨요', mv: { '*': () => ({ mark: true }) } },
+    { L: 25, n: '그림자 걸음', d: '그림자 도약 쿨타임 -25%', mv: { s5: m => ({ cd: m.cd * .75 }) } },
+    { L: 28, n: '영일섬 심화', d: '영일섬 피해 +20%', mv: { s3: dkx(1.2) } }, AWK30('무영 각성')],
+  frenzy: [{ L: 22, n: '광기 절약', d: '모든 스킬 마력 -15%', mv: { '*': m => ({ mp: Math.round(m.mp * .85) }) } },
+    { L: 25, n: '피의 맛', d: '열도 피해의 10%만큼 HP 회복', mv: { s3: m => ({ leech: Math.max(m.leech || 0, .1) }) } },
+    { L: 28, n: '끝없는 광기', d: '끝없는 난무 피해 +20%', mv: { s4: dkx(1.2) } }, AWK30('광란 각성')],
+  bow: [{ L: 22, n: '매의 눈', d: '화살이 25% 더 멀리 날아가요', mv: { '*': m => m.arrow ? { arrow: { ...m.arrow, life: (m.arrow.life || .6) * 1.25 } } : {} } },
+    { L: 25, n: '바람 화살 강화', d: '바람 화살이 두 발 더 나가요', mv: { s2: m => ({ spread: (m.spread || 1) + 2 }) } },
+    { L: 28, n: '빠른 조준', d: '일격 저격 모으는 시간 -30%', mv: { s3: m => m.charge ? { charge: { ...m.charge, max: m.charge.max * .7 } } : {} } }, AWK30('천궁 각성')],
+  xbow: [{ L: 22, n: '강철 볼트', d: '평타 볼트 피해 +15%', mv: { atk1: dkx(1.15) } },
+    { L: 25, n: '덫 장인', d: '덫 볼트 쿨타임 -25%', mv: { s5: m => ({ cd: m.cd * .75 }) } },
+    { L: 28, n: '연사 숙련', d: '구르기 연사 피해 +25%', mv: { s2: dkx(1.25) } }, AWK30('연노 각성')],
+};
+const JOB_NB = {
+  wind: { n: '바람 끝', d: '뽑기 스킬 마지막 타격에 작은 검기가 나가요', f: m => m.finWave ? {} : { finWave: { speed: 760, life: .4, scale: .8, dmg: 16, kb: 160, lift: 0, kind: 'swave' } } },
+  heavy: { n: '무거운 손', d: '뽑기 스킬 피해 +15% · 마지막에 작은 충격 폭발', f: m => ({ dk: (m.dk || 1) * 1.15, ...(m.boom ? {} : { boom: { rx: 90, ry: 40, dmg: 14, lift: 200, col: '#ffb05a' } }) }) },
+  shade: { n: '그림자 낙인', d: '뽑기 스킬에 맞은 적에게 표식', f: () => ({ mark: true }) },
+  frenzy: { n: '광속', d: '뽑기 스킬 동작 15% 빠르게 · 쿨타임 -10%', f: m => ({ fps: m.fps * 1.15, cd: m.cd * .9 }) },
+  bow: { n: '꿰뚫는 활', d: '뽑기 화살이 꿰뚫고 20% 더 멀리 (화살 없으면 피해 +10%)', f: m => m.arrow ? { arrow: { ...m.arrow, pierce: true, life: (m.arrow.life || .6) * 1.2 } } : { dk: (m.dk || 1) * 1.1 } },
+  xbow: { n: '추가 볼트', d: '뽑기 화살이 한 발 더 (화살 없으면 피해 +10%)', f: m => m.arrow ? { spread: (m.spread || 1) + 1 } : { dk: (m.dk || 1) * 1.1 } },
+};
+for (const id of ORDER) for (const b of JOBS[id]) { b.lvt = JOB_LVTS[b.id]; b.nb = JOB_NB[b.id]; }
+const jobLvt = (id, job, plv) => { const b = jobOf(id, job); return b && b.lvt ? b.lvt.filter(t => plv >= t.L) : []; };
+const awkK = () => { const s = (SAVE.slots && SAVE.slots[SAVE.cur]) || {}; return jobLvt(CH.id, curJob(), s.lv || 1).reduce((k, t) => k * (t.awk || 1), 1); };
+   // 체험 방·전직 시험에서 잠깐 쓰는 갈래
 const jobOf = (id, j) => (JOBS[id] || []).find(b => b.id === j) || null;
 const curJob = () => (typeof CH !== 'undefined' && CH && (JOB_TRY || ((SAVE.slots && SAVE.slots[SAVE.cur]) || {}).job)) || '';
 const myJob = () => CH ? jobOf(CH.id, curJob()) : null;
@@ -639,6 +686,11 @@ function movesAt(c, lvOf, plv = 1, job = '') {
     if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
     const tr = (br && br.traits && br.traits[k]) || traitsOf(c.id, k);
     if (key) tr.forEach((t, i) => { if (plv >= TRAIT_LV[key][i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성
+    if (br) {
+      const bk = (JOB_BAL[br.id] || {})[k]; if (bk) m.dk = (m.dk || 1) * bk;                                   // 갈래 피해 맞추기
+      if (k.startsWith('n_') && br.nb) m = { ...m, ...br.nb.f(m) };                                            // 뽑기 스킬 갈래 보너스
+      for (const t of jobLvt(c.id, job, plv)) for (const q in t.mv || {}) if (q === k || (q === '*' && m.skill)) m = { ...m, ...t.mv[q](m) };   // 갈래 성장
+    }
     out[k] = prepMove(m);
   }
   return out;

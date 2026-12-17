@@ -42,9 +42,16 @@ function townItems() {
     const rows = bs.map((b, i) => ({ name: b.name, lv: b.tag, lvCol: b.color, jobRow: i, desc: `패시브 「${b.passive.n}」 ${b.passive.d}`,
       right: done ? (done.id === b.id ? ['나의 길', b.color] : ['—', '#6f8580']) : pick === i ? ['✔ 선택', b.color] : ['', ''] }));
     rows.push({ name: '미리 체험', jobAct: 'dojo', right: ['Enter ▶', '#ffb05a'], desc: done ? '체험 방에서 두 갈래를 써 봐요 (보상 없음 · 안에서 C로 바꾸기)' : `${bs[pick].name}부터 체험 방에서 써 봐요 · 안에서 C로 바꾸기 · 보상 없음` });
-    rows.push(done ? { name: '전직 완료', jobAct: 'done', right: ['', ''], desc: `${done.name} — ${done.desc}` }
+    rows.push(done ? { name: '전직 완료', jobAct: 'done', right: ['', ''], lv: `뽑기 보너스 「${done.nb.n}」`, lvCol: done.color, desc: done.nb.d }
       : s.lv < JOB_LV ? { name: '전직 시험', jobAct: 'exam', locked: true, right: ['잠김', '#7f8f88'], desc: `Lv${JOB_LV}에 열려요 (지금 Lv${s.lv}) · 체험은 지금도 할 수 있어요` }
       : { name: '전직 시험', jobAct: 'exam', right: [TOWN.jobConfirm > 0 ? '한 번 더!' : 'Enter ▶', TOWN.jobConfirm > 0 ? '#ff6a8a' : '#ffb05a'], desc: `${bs[pick].name}(으)로 시험을 쳐요 · 이기면 확정 · 되돌릴 수 없어요` });
+    if (done) {
+      const op = jobLvt(CH.id, done.id, s.lv), nx = done.lvt.find(t => s.lv < t.L), other = bs.find(b => b.id !== done.id), ck = TOWN.chgConfirm > 0;
+      rows.push({ name: '갈래 성장', jobAct: 'grow', right: ['', ''], lv: `${op.length} / ${done.lvt.length}`, lvCol: done.color,
+        desc: nx ? `다음 Lv${nx.L} 「${nx.n}」 ${nx.d}` : `모두 열렸어요 — ${op.map(t => t.n).join(' · ')}` });
+      rows.push({ name: '전직 변경서', jobAct: 'change', lv: `${JOB_CHANGE.toLocaleString()} G`, lvCol: '#ffd84a', right: [ck ? '한 번 더!' : 'Enter ▶', ck ? '#ff6a8a' : '#ffb05a'],
+        desc: `${other.name}(으)로 바로 바꿔요 · 레벨 · 장비 · 스킬은 그대로` });
+    }
     return rows;
   }
   if (TOWN.tab === 2) return ['hp', 'mp'].map(t => {
@@ -100,6 +107,7 @@ function townBuy() {
   townSay(m); TOWN.cheer = .9; sfx(TOWN.tab === 0 ? 'heavy' : TOWN.tab === 2 ? 'potion' : 'coin');
 }
 // 전직 탭: 갈래 고르기 → 체험 → 시험(두 번 눌러 확인) → 이기면 확정
+const JOB_CHANGE = 500000;   // 전직 변경서 값 (레벨 · 장비 · 스킬 그대로, 갈래만 바꿈)
 function jobBuy(it) {
   const s = slot(), bs = JOBS[CH.id];
   if (it.jobRow !== undefined) {
@@ -107,6 +115,13 @@ function jobBuy(it) {
     TOWN.jobSel = it.jobRow; TOWN.jobConfirm = 0; sfx('coin'); townSay(`${bs[it.jobRow].name} 선택 — 체험해 보고 시험을 치세요`, bs[it.jobRow].color); return;
   }
   if (it.jobAct === 'dojo') { JOB_TRY = s.job || bs[TOWN.jobSel || 0].id; sfx('door'); newGame(JOB_DG.dojo); return; }
+  if (it.jobAct === 'change') {
+    const other = bs.find(b => b.id !== s.job); if (!s.job || !other) return;
+    if (s.gold < JOB_CHANGE) { townSay(`골드가 ${(JOB_CHANGE - s.gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
+    if (!(TOWN.chgConfirm > 0)) { TOWN.chgConfirm = 4; townSay(`${other.name}(으)로 바꿀까요? 한 번 더 누르면 바꿔요`, '#ff6a8a'); sfx('deny'); return; }
+    TOWN.chgConfirm = 0; s.gold -= JOB_CHANGE; s.job = other.id; JOB_TRY = ''; refreshMoves(); writeSave();
+    townSay(`${other.name}(으)로 바꿨어요!`, other.color); TOWN.cheer = .9; sfx('clear'); return;
+  }
   if (it.jobAct !== 'exam') return;
   if (it.locked) { townSay(`Lv${JOB_LV}이 되어야 시험을 칠 수 있어요`, '#ff8a7a'); sfx('deny'); return; }
   const b = bs[TOWN.jobSel || 0];
@@ -115,6 +130,7 @@ function jobBuy(it) {
 }
 const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sfx('coin'); };
 function townInput(dt) {
+  TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.towerAsk) { towerAskInput(); return; }
   if (TOWN.gres) { TOWN.gres.t += dt; if (TOWN.gres.t > .3 && (pressed.has('atk') || pressed.has('start') || pressed.has('jump') || pressed.has('pause'))) TOWN.gres = null; return; }
@@ -365,7 +381,7 @@ function drawTown(t) {
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
   const cur = items[TOWN.idx];
-  if (TOWN.tab === JOB_TAB) { // 고른(또는 가리킨) 갈래의 바뀌는 스킬
+  if (TOWN.tab === JOB_TAB && (!s.job || (cur && cur.jobRow !== undefined))) { // 전직한 뒤엔 갈래 줄을 가리킬 때만 · 고른(또는 가리킨) 갈래의 바뀌는 스킬
     const bs = JOBS[CH.id], b = cur && cur.jobRow !== undefined ? bs[cur.jobRow] : (jobOf(CH.id, s.job) || bs[TOWN.jobSel || 0]);
     const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2, L = (b.basic ? [['Z', '기본공격', b.basic]] : []).concat(b.skills), gap = L.length > 4 ? 16 : 18;
     rr(TP.x, y0, TP.w, 86, 9, 'rgba(12,24,20,.9)');
