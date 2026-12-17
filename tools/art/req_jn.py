@@ -14,6 +14,8 @@ BR = {
  'serin': [('bow', '명궁', 'Master Archer', "long blonde hair in a high ponytail, pointed elf ears, a green hood and green cloak over a green tunic with a short skirt, brown leather bracers, belts and tall boots, a quiver on the back, a curved wooden longbow"),
            ('xbow', '석궁사', 'Crossbow Ranger', "long blonde hair in a high ponytail with a green hair tie, a short green hooded tunic with a pleated skirt, brown leather bracers and tall boots, a belt quiver of bolts at the hip, a wooden crossbow with a steel bow held in both hands. She uses the crossbow, not a longbow: wherever image 1 pulls a bowstring, she aims and fires the crossbow instead")],
 }
+GUARD = {'serin': "IMPORTANT: her hair is GOLDEN BLONDE (bright yellow) exactly like image 2 - NOT silver, NOT white, NOT grey. Her clothes are GREEN like image 2 (green hood and cloak or green tunic) - NOT beige, NOT olive armor. Same young face and same height as image 2.\n"}
+ONLY = os.environ.get('ONLY', '')   # ONLY=serin 이면 그 캐릭터 카드만
 HAVE = {('serin', 'xbow', 'n_venom'), ('serin', 'xbow', 'n_whirl')}   # 이미 있는 그림
 MAN = {'serin': ('woman', 'her')}
 src103 = open(os.path.join(REPO, 'tools/art/req103.py'), encoding='utf-8').read()
@@ -41,6 +43,7 @@ def prompt(cid, ben, desc, n, title, frames):
             f"Redraw the animation of image 1 frame by frame as the character of image 2.\n"
             f"Keep exactly the same {n} poses in the same order, the same timing, the same weapon positions and the same facing (right) as image 1.\n"
             + (f"Pose notes: {frames}\n" if frames else '')
+            + GUARD.get(cid, '')
             + f"Copy the face, hair, outfit, colors, weapon and pixel size exactly from image 2 (the {man} must look exactly like image 2, not like image 1).\n"
             f"Exactly {n} frames in a single horizontal row, read left to right, evenly spaced with clear empty gaps between frames, feet on the same ground line except airborne poses.\n"
             + NOFX + '\n' + STYLE_END)
@@ -48,6 +51,7 @@ def prompt(cid, ben, desc, n, title, frames):
 f = lambda p: 'file://' + os.path.abspath(p)
 jobs = []   # (캐릭터, 갈래, 갈래 이름, 영어, 설명, [(줄, 이름, 칸, 영어 제목, 칸 설명, 옛 줄 그림)])
 for cid, brs in BR.items():
+    if ONLY and cid != ONLY: continue
     for bid, bko, ben, desc in brs:
         idle = strip(cid, f'{bid}_idle', os.path.join(REPO, 'art/ref', f'참고_{KO[cid]}_{bko}_대기.png'))
         rows = []
@@ -68,7 +72,7 @@ H = [css, f'''<div class="hero"><small>던전 브레이커 · 전직 2단계 · 
 <li>프롬프트를 붙여 넣고 카드의 <b>저장 이름</b>으로 저장해요.</li>
 <li>칸 수가 틀리면 끝에 <code>Exactly N frames, no more, no less.</code> 를, 모습이 옛 옷으로 돌아가면 <code>Keep the exact same look as image 2.</code> 를 붙여서 다시 뽑아요.</li>
 <li><b>한 갈래씩 보내도 돼요.</b> 갈래 하나의 그림이 오면 그 갈래부터 바로 넣어요.</li></ol>
-<div class="box"><b>효과는 그리지 않아요.</b> 칼날 소환, 연막, 독, 매 같은 효과는 게임이 따로 그려요. 캐릭터와 무기만 그려 주세요.</div>
+''' + ('''<div class="box"><b>다시 뽑기 (세린):</b> 지난번 그림은 <b>은발 · 베이지 옷</b>으로 나와서 못 넣었어요. <b>새 채팅</b>에서 시작하고, 매번 ② 대기 그림을 꼭 붙여 주세요. 머리가 금발이 아니거나 옷이 초록이 아니면 <code>Her hair must be golden blonde and her clothes green, exactly like image 2.</code> 를 붙여 다시 뽑아요.</div>''' if ONLY == 'serin' else '') + f'''<div class="box"><b>효과는 그리지 않아요.</b> 칼날 소환, 연막, 독, 매 같은 효과는 게임이 따로 그려요. 캐릭터와 무기만 그려 주세요.</div>
 <div class="box"><b>저작권:</b> 모두 우리 게임만의 캐릭터예요. 다른 게임의 캐릭터 · 이름 · 그림을 참고 이미지로 넣지 말아 주세요.</div>
 <h2>목록</h2><table><tr><th>갈래</th><th>스킬</th><th>칸수</th><th>저장 이름</th></tr>''']
 for cid, bid, bko, ben, desc, idle, rows in jobs:
