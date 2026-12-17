@@ -14,10 +14,14 @@ function awkImpact(x, y, col, big) {
   afx({ k: 'crack', x, y, dur: big ? .9 : .6, n: big ? 9 : 6, len: big ? 260 : 150, seed: Math.random() * 1000, col });
   awkRocks(x, y, '#c8a070', big ? 26 : 14); G.shake = Math.max(G.shake, big ? 18 : 10);
 }
-function awkFin(A, col, col2) {   // 마무리 공통: 큰 고리 + 번쩍
+// 각성 큰 효과 그림 (efx.png e_awk_<sty>): 크기 sc · 길이 dur · 높이 dy (바닥 기준 그림은 0 근처, 가운데 기준은 위로)
+const AWK_SPR = { slam: { sc: 1.6, dur: .7, dy: 4 }, clones: { sc: 2, dur: .5, dy: -60 }, frenzy: { sc: 1.6, dur: .55, dy: 30 }, barrage: { sc: 2.2, dur: .55, dy: -40 } };
+const awkHasSpr = sty => !!(EFXS['e_awk_' + sty] && imgReady('efx'));
+function awkFin(A, col, col2, x, y) {   // 마무리 공통: 큰 고리 + 번쩍 (+ 그림)
   afx({ k: 'flash', col: col2, a: .4, dur: .3 });
   afx({ k: 'ring', x: awkCx(), y: awkGy(), r0: 40, r1: 720, w: 22, col, dur: .55 });
-  if (EFXS['e_awk_' + A.d.sty]) afx({ k: 'spr', name: 'e_awk_' + A.d.sty, x: awkCx(), y: awkGy() + 40, sc: 3.2, dur: .5 });
+  const sp = AWK_SPR[A.d.sty];
+  if (sp && awkHasSpr(A.d.sty)) afx({ k: 'spr', name: 'e_awk_' + A.d.sty, x: x ?? awkCx(), y: (y ?? awkGy()) + sp.dy, sc: sp.sc, dur: sp.dur });
 }
 const AWK_STY = {
   blades: { line: true, step(A, at, t0, t) {
@@ -38,7 +42,8 @@ const AWK_STY = {
   } },
   storm: { step(A, at) {   // 풍검사: 가운데 큰 회오리 → 검기가 돌며 날아감 → 사방으로 터짐
     const d = A.d;
-    if (at(AWK_CUT)) afx({ k: 'twist', x: awkCx(), y: awkGy() + 30, col: d.col, col2: d.col2, dur: d.fin - AWK_CUT + .2, r: 150 });
+    if (at(AWK_CUT)) { if (awkHasSpr('storm')) { const t1 = AWK_CUT + .05; afx({ k: 'spr', name: 'e_awk_storm', x: awkCx(), y: awkGy() + 40, sc: 1.5, dur: (d.fin - t1) / .8, t: AWK_CUT - t1 }); }
+      else afx({ k: 'twist', x: awkCx(), y: awkGy() + 30, col: d.col, col2: d.col2, dur: d.fin - AWK_CUT + .2, r: 150 }); }
     d.hits.forEach((h, i) => { if (at(h)) { const a = i * 2.4, e = awkPick(i);
       afx({ k: 'cres', x: awkCx() + Math.cos(a) * 60, y: awkGy() - 60 + Math.sin(a) * 30, rot: a, s: 80, col: d.col, vx: Math.cos(a) * 700, vy: Math.sin(a) * 260, dur: .4 });
       if (e) afx({ k: 'ring', x: e.x, y: awkEy(e), r0: 8, r1: 70, w: 5, col: d.col2, dur: .2 }); } });
@@ -52,7 +57,7 @@ const AWK_STY = {
   }, step(A, at, t0, t) {
     const d = A.d, p = G.p; p.z = this.z(t); p.vz = 0;
     for (const h of [d.hits[0], d.hits[1]]) if (at(h)) { awkImpact(p.x + p.face * 40, p.y, d.col, false); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: 70, h: 260, col: d.col, dur: .3 }); }
-    if (at(d.fin)) { awkFin(A, d.col, d.col2); awkImpact(p.x + p.face * 40, p.y, d.col, true); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: 150, h: 700, col: d.col, dur: .6 }); }
+    if (at(d.fin)) { awkFin(A, d.col, d.col2, p.x + p.face * 40, p.y); awkImpact(p.x + p.face * 40, p.y, d.col, true); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: awkHasSpr('slam') ? 60 : 150, h: 700, col: d.col, dur: .6 }); }
   } },
   clones: { step(A, at, t0, t) {   // 영검객: 깜깜한 화면을 보랏빛 잔상이 가로지름 → X자 → 큰 대각선 일섬
     const d = A.d, h0 = d.hits[0];
@@ -61,20 +66,21 @@ const AWK_STY = {
       afx({ k: 'streak', x0: l ? G.camX - 40 : G.camX + W + 40, y0: y, x1: l ? G.camX + W + 40 : G.camX - 40, y1: y + rand(-30, 30), w: 7, col: d.col, dur: .26, grow: .1 });
     }
     d.hits.forEach((h, i) => { if (at(h)) for (const e of awkTargets()) { afx({ k: 'cres', x: e.x, y: awkEy(e), rot: .8, s: 64, col: d.col, dur: .2 }); afx({ k: 'cres', x: e.x, y: awkEy(e), rot: -.8 + Math.PI, s: 64, col: d.col2, dur: .2 }); } });
-    if (at(d.fin)) { awkFin(A, d.col, d.col2); afx({ k: 'streak', x0: G.camX - 40, y0: CFG.floorTop - 200, x1: G.camX + W + 40, y1: CFG.floorBot + 20, w: 30, col: '#ffffff', dur: .45, grow: .06 }); }
+    if (at(d.fin)) { awkFin(A, d.col, d.col2); afx({ k: 'streak', x0: G.camX - 40, y0: CFG.floorTop - 200, x1: G.camX + W + 40, y1: CFG.floorBot + 20, w: awkHasSpr('clones') ? 16 : 30, col: '#ffffff', dur: .45, grow: .06 }); }
   } },
   frenzy: { tint: '#ff2a2a', step(A, at) {   // 광도객: 붉게 고동 · 빠른 난도질 → 거대 붉은 초승달
     const d = A.d;
     d.hits.forEach((h, i) => { if (at(h)) { for (let q = 0; q < 2; q++) { const e = awkPick(i + q); const x = e ? e.x + rand(-20, 20) : awkCx() + rand(-200, 200);
       afx({ k: 'cres', x, y: e ? awkEy(e) + rand(-20, 20) : awkGy() - 40, rot: rand(0, Math.PI * 2), s: rand(55, 85), col: d.col, dur: .2 }); }
       afx({ k: 'flash', col: '#ff2020', a: .08, dur: .1 }); } });
-    if (at(d.fin)) { awkFin(A, d.col, d.col2); afx({ k: 'cres', x: awkCx(), y: awkGy() - 60, rot: -.35, s: 330, col: d.col, dur: .45 }); }
+    if (at(d.fin)) { awkFin(A, d.col, d.col2); if (!awkHasSpr('frenzy')) afx({ k: 'cres', x: awkCx(), y: awkGy() - 60, rot: -.35, s: 330, col: d.col, dur: .45 }); }
   } },
   meteor: { step(A, at) {   // 명궁: 하늘로 빛기둥 → 화살비 → 거대 빛 화살이 내리꽂힘
     const d = A.d, tg = awkTargets(), mx = tg.length ? tg.reduce((s, e) => s + e.x, 0) / tg.length : awkCx();
     if (at(.95)) afx({ k: 'pillar', x: G.p.x + G.p.face * 20, y: G.p.y, w: 46, h: 700, col: d.col, dur: .5 });
-    if (at(d.fin - .4)) afx({ k: 'bigarrow', x: mx, y: awkGy(), col: d.col, col2: d.col2, dur: .42 });
-    if (at(d.fin)) { awkFin(A, d.col, d.col2); awkImpact(mx, awkGy(), d.col, true); afx({ k: 'pillar', x: mx, y: awkGy(), w: 120, h: 700, col: d.col2, dur: .5 }); }
+    if (awkHasSpr('meteor')) { if (at(d.fin - .24)) afx({ k: 'spr', name: 'e_awk_meteor', x: mx, y: awkGy() + 10, sc: 1.7, dur: .6 }); }
+    else if (at(d.fin - .4)) afx({ k: 'bigarrow', x: mx, y: awkGy(), col: d.col, col2: d.col2, dur: .42 });
+    if (at(d.fin)) { awkFin(A, d.col, d.col2); awkImpact(mx, awkGy(), d.col, true); if (!awkHasSpr('meteor')) afx({ k: 'pillar', x: mx, y: awkGy(), w: 120, h: 700, col: d.col2, dur: .5 }); }
   } },
   barrage: { step(A, at, t0, t) {   // 석궁사: 노란 탄 궤적이 쏟아지고 맞은 자리 작은 폭발 → 연쇄 폭발
     const d = A.d, p = G.p, R = d.rain;
@@ -87,9 +93,25 @@ const AWK_STY = {
   } },
 };
 // 각성 중 캐릭터 그림: 갈래인데 갈래 각성 그림(<갈래>_awk)이 없으면 그 갈래 큰 스킬 그림을 돌려요 (옛 옷이 안 나오게)
+// 갈래 각성 그림(<갈래>_awk, 8칸)이 있으면 연출 시간표에 맞춰 칸을 골라요
+const awkLoop = (at, t0, a, b, fps = 13) => a + Math.floor(Math.max(0, at - t0) * fps) % (b - a + 1);
+const AWK_POSE = {
+  storm: (at, d) => at < AWK_CUT + .15 ? 1 : at < d.fin - .15 ? awkLoop(at, AWK_CUT + .15, 2, 5, 11) : at < d.fin + .3 ? 6 : 7,
+  slam: (at, d) => { const z = G.p.z, up = AWK_STY.slam.z(at + .02) > z;
+    if (at >= d.fin) return at < d.fin + .3 ? 4 : at < d.fin + .45 ? 5 : at < d.fin + .6 ? 6 : 7;
+    if (z > 150 && up) return 2; if (z > 4) return up ? 1 : 3;
+    return [d.hits[0], d.hits[1]].some(h => at >= h && at < h + .12) ? 4 : 0; },
+  clones: (at, d) => at < d.fin ? awkLoop(at, AWK_CUT, 1, 4, 10) : at < d.fin + .18 ? 5 : at < d.fin + .36 ? 6 : 7,
+  frenzy: (at, d) => at < d.fin - .1 ? awkLoop(at, AWK_CUT, 1, 5, 15) : at < d.fin + .3 ? 6 : 7,
+  meteor: (at, d) => at < 1.12 ? 1 : at < 1.4 ? 2 : at < 1.5 ? 3 : at < d.fin - .55 ? 4 : at < d.fin - .4 ? 5 : at < d.fin + .3 ? 6 : 7,
+  barrage: (at, d) => { const R = d.rain || [1, 1.9]; return at < R[0] ? 1 : at < R[1] ? awkLoop(at, R[0], 2, 6, 16) : at < d.fin + .3 ? 6 : 7; },
+};
 function awkPoseFrame(at) {
   const d = awkOf(), j = curJob(), S = SHEETS[CH.id];
-  if (!j || !d.pose || S[j + '_awk'] || !S[d.pose]) return null;
+  if (!j) return null;
+  const R = S[j + '_awk'], P = AWK_POSE[d.sty];
+  if (R && P) return [j + '_awk', at < AWK_CUT ? 0 : Math.max(0, Math.min(R.length - 1, P(at, d)))];
+  if (R || !d.pose || !S[d.pose]) return null;
   const n = S[d.pose].length;
   if (at < AWK_CUT) return [d.pose, 0];
   if (d.sty === 'slam') { const z = G.p.z; return [d.pose, Math.min(n - 1, z > 150 ? 2 : z > 40 ? (G.awk && AWK_STY.slam.z(at + .02) > z ? 1 : 3) : 4)]; }
