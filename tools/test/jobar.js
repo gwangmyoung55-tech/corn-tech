@@ -44,7 +44,7 @@ const CHR = process.argv[2] || 'aren', BR = (process.argv[3] || ',wind,heavy').s
     row.dps = await ev(() => Math.round(__d.G.dmgLog.reduce((a, [, d]) => a + d, 0) / __d.G.playT));
     console.log(JSON.stringify(row));
   }
-  // 굉검사 철갑
+  // 광검사 철갑
   await setup('heavy', 1);
   const arm = await ev(() => { const G = __d.G, p = G.p; trySkill('S'); const st0 = p.state; hurtPlayer(20, -1, true); return [st0, p.state, p.move]; });
   console.log('armor', JSON.stringify(arm), await ev(() => CFG.player.speed));

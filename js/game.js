@@ -678,7 +678,7 @@ function shootWave(p, m, o, kind) {
   }
   sfx('wave'); G.shake = Math.max(G.shake, 2 + sc);
 }
-// 굉검사: 땅을 타고 기어가는 충격파 (땅 가까이 있는 적만 맞는다)
+// 광검사: 땅을 타고 기어가는 충격파 (땅 가까이 있는 적만 맞는다)
 function shootShock(p, m, o) {
   const sc = o.scale || 1;
   for (let i = 0; i < (o.n || 1); i++)

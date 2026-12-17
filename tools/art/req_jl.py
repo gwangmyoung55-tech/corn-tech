@@ -20,7 +20,7 @@ BR = {
  'aren': [
   ('wind', '풍검사', 'Wind Swordsman',
    "the same face, messy brown hair and long red scarf as before, but a NEW light outfit: a sky-blue and white swordsman long coat with two long tails that flutter, a light brown leather chest guard instead of the big metal shoulder plate, a teal cloth sash, light boots, a slim straight longsword with a small teal wind charm on the hilt; calm confident expression"),
-  ('heavy', '굉검사', 'Heavy Blade',
+  ('heavy', '광검사', 'Heavy Blade',
    "rugged face with a small scar on the cheek, short messy brown hair, a long red scarf, dark steel plate armor on both shoulders and the chest over a navy tunic, heavy leather belts and big leather gauntlets, a huge wide two-handed greatsword; fierce determined expression"),
  ]}[CID]
 FACE_ONLY = {'wind'}   # 컷인이 옛 모습과 거의 같은 갈래: 컷인은 얼굴 · 머리 · 목도리만, 옷은 설명대로

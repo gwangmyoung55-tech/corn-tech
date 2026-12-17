@@ -349,7 +349,7 @@ const JOBS = {
     { id: 'wind', name: '풍검사', color: '#7fd8ff', tag: '검기 중거리', desc: '검기를 날려 멀리서 베는 검사',
       passive: { n: '바람의 칼날', d: '검기가 적을 꿰뚫고, 검기 피해 +15%' },
       skills: [['A', '질풍참', '짧게 돌진하며 X자 검기'], ['S', '연속 검풍', '검기 3연발'], ['D', '회오리 검기', '솟는 회오리로 적을 공중에 묶음'], ['F', '검기 폭풍', '사방으로 검기 8발']] },
-    { id: 'heavy', name: '굉검사', color: '#ffb05a', tag: '대검 한 방', desc: '무거운 대검으로 밀리지 않고 내려찍는 검사',
+    { id: 'heavy', name: '광검사', color: '#ffb05a', tag: '대검 한 방', desc: '무거운 대검으로 밀리지 않고 내려찍는 검사',
       passive: { n: '철갑', d: '스킬 중 안 밀림 · 받는 피해 -10% · 조금 느림' },
       skills: [['A', '대지 가르기', '뛰어올라 내려찍고 충격파'], ['S', '굉파', '땅을 타고 기어가는 충격파'], ['D', '들어치기', '올려베고 잡아서 내리찍기'], ['F', '차지 회전', '누르고 있으면 3단계로 모아 회전']] }],
   mujin: [
@@ -402,7 +402,7 @@ Object.assign(JOBS.aren[0], {   // 풍검사
   },
   awk: { name: '천공검풍', col: '#7fd8ff', col2: '#e6f8ff', hits: [1.0, 1.08, 1.16, 1.24, 1.32, 1.4, 1.48, 1.56, 1.64], hitK: .95, fin: 1.9, finK: 1.1 }
 });
-Object.assign(JOBS.aren[1], {   // 굉검사
+Object.assign(JOBS.aren[1], {   // 광검사
   moves: {
     s1: m => ({ ...NO, name: '대지 가르기', icon: 'rise', cd: 5.5, mp: 16, ...(SHEETS.aren.heavy_A ? { frames: all('aren', 'heavy_A'), go: [2, 5, 150], hits: [5] } : { frames: [...fr('jumpatk', 0, 1, 2, 3), ...fr('stomp', 3, 4, 5)], go: [1, 5, 150], hits: [6] }), fps: 12, hop: 560, dmg: 30, kb: 240, lift: 420, stun: .6, stop: .12, shake: 8, heavy: true, range: [-60, 110], arc: { r: 100, a0: -.3, a1: .9 },
       boom: { rx: 120, ry: 48, dmg: 20, lift: 340, col: '#ffb05a' },

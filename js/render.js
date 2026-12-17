@@ -748,7 +748,7 @@ function drawProj(q, cam, t) {
     const f = Math.sign(q.vx) || 1;
     ctx.save(); ctx.translate(x, y);
     ctx.restore();
-    if (q.kind === 'gshock') { // 굉검사 충격파: 땅을 가르며 기어가는 주황빛 파동
+    if (q.kind === 'gshock') { // 광검사 충격파: 땅을 가르며 기어가는 주황빛 파동
       const sc = q.sc || 1; ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(x, q.y - 10, 4, x, q.y - 10, 56 * sc); g.addColorStop(0, 'rgba(255,170,80,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 60 * sc, q.y - 70 * sc, 120 * sc, 90 * sc); ctx.restore();
       if (imgReady('efx')) drawFx('e_shock', Math.floor(t * 14) % 4, x, q.y + 4, { face: f, sx: 1.6 * sc, sy: 1.6 * sc });
