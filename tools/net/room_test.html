@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 브레이커 · 실시간 연결 시험</title>
+<meta name="claude:search" content="A small real-time connection test for a co-op action game: two or more people (or two browser tabs) open it at once and each moves a glowing dot around a dark arena with the arrow keys. The page measures round-trip delay, how many updates per second arrive and how many are skipped, with an optional heavy load mode, and gives a copyable result summary. Like a network ping meter or latency checker.">
+<style>
+  :root { --bg:#0d1117; --panel:#161d27; --line:#2a3546; --ink:#e6eef8; --mute:#8fa1b6; --gold:#ffd84a; --ok:#7fe08a; --bad:#ff7a6a; }
+  * { box-sizing:border-box; min-width:0 }
+  body { margin:0; background:radial-gradient(1200px 600px at 50% -10%, #1f2a3d 0%, var(--bg) 60%); color:var(--ink); font:15px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif; min-height:100vh }
+  header { padding:22px 24px 8px; display:flex; flex-wrap:wrap; align-items:baseline; gap:12px }
+  h1 { margin:0; font-size:22px; letter-spacing:-.5px }
+  h1 b { color:var(--gold) }
+  .st { font-size:13px; padding:3px 10px; border-radius:99px; background:#222c3a; color:var(--mute) }
+  .st.on { background:#173322; color:var(--ok) } .st.off { background:#3a1c1c; color:var(--bad) }
+  main { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr); gap:18px; padding:8px 24px 28px }
+  @media (max-width:820px){ main { grid-template-columns:1fr } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px }
+  canvas { width:100%; aspect-ratio:16/9; display:block; border-radius:10px; background:#0a0e14; outline:none }
+  canvas:focus { box-shadow:0 0 0 2px var(--gold) }
+  .hint { color:var(--mute); font-size:13px; margin:8px 2px 0 }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center }
+  button { font:inherit; font-size:14px; color:var(--ink); background:#243045; border:1px solid #34445e; border-radius:9px; padding:7px 13px; cursor:pointer }
+  button:hover { background:#2d3b55 } button.pri { background:#5a4612; border-color:#8a6c1c; color:#fff3c4 }
+  button[aria-pressed="true"] { background:#3d3170; border-color:#6a58c0 }
+  input { font:inherit; font-size:14px; background:#0e141d; color:var(--ink); border:1px solid #34445e; border-radius:9px; padding:7px 10px; width:120px }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:6px }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line) } th { color:var(--mute); font-weight:600; font-size:12px }
+  td.n { font-variant-numeric:tabular-nums; text-align:right } th.n { text-align:right }
+  .big { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px }
+  .big div { background:#0f151e; border:1px solid var(--line); border-radius:10px; padding:10px }
+  .big b { display:block; font-size:24px; font-variant-numeric:tabular-nums } .big span { color:var(--mute); font-size:12px }
+  .verdict { margin-top:12px; padding:10px 12px; border-radius:10px; background:#0f151e; border:1px solid var(--line); font-size:14px }
+  h2 { font-size:15px; margin:0 0 4px }
+  ol { margin:6px 0 0; padding-left:20px; color:var(--mute); font-size:13px }
+</style>
+</head>
+<body>
+<header>
+  <h1>던전 브레이커 · <b>실시간 연결 시험</b></h1>
+  <span class="st" id="st">연결 중…</span>
+  <span class="st" id="where">방: 로비</span>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cv" width="960" height="540" tabindex="0" aria-label="움직이는 점 경기장"></canvas>
+    <p class="hint">방향키나 마우스로 내 점을 움직여요. 다른 사람(또는 다른 탭)의 점이 얼마나 부드럽게 따라오는지 보세요. 흐린 테두리는 마지막으로 받은 진짜 자리예요.</p>
+    <div class="row">
+      <label for="nick" class="hint" style="margin:0">이름</label><input id="nick" maxlength="12" value="">
+      <button id="load" aria-pressed="false">무거운 짐 (적 40마리분)</button>
+      <button id="party" aria-pressed="false">파티 방으로</button>
+      <button id="bot" aria-pressed="false">자동으로 돌기</button>
+    </div>
+    <ol>
+      <li>이 페이지를 <b>탭 두 개</b>로 열거나, 같이 할 사람에게 공유해서 함께 열어요.</li>
+      <li>둘 다 30초쯤 켜 두고, "무거운 짐"도 켰다 껐다 해 봐요.</li>
+      <li>오른쪽 "결과 복사"를 눌러 Claude에게 붙여 주세요.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>지금 재는 값</h2>
+    <div class="big">
+      <div><b id="kRtt">–</b><span>왕복 지연 (ms, 중앙값)</span></div>
+      <div><b id="kHz">–</b><span>받은 상태 / 초</span></div>
+      <div><b id="kSkip">–</b><span>건너뛴 상태</span></div>
+    </div>
+    <div class="verdict" id="verdict">다른 사람(또는 다른 탭)을 기다리는 중이에요.</div>
+    <table>
+      <thead><tr><th>누구</th><th class="n">왕복 ms</th><th class="n">최대</th><th class="n">받음/초</th><th class="n">건너뜀</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="row"><button class="pri" id="copy">결과 복사</button><button id="reset">다시 재기</button><span class="hint" id="copied" style="margin:0"></span></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), cv = $('cv'), cx = cv.getContext('2d');
+  const COLS = ['#ffd84a', '#7fd8ff', '#ff8aa8', '#9fe07a', '#c8a0ff', '#ffb05a'];
+  let nick = ''; try { nick = localStorage.getItem('db_net_nick') || ''; } catch (e) {}
+  if (!nick) nick = '모험가' + Math.floor(Math.random() * 90 + 10);
+  $('nick').value = nick;
+  $('nick').addEventListener('input', () => { nick = $('nick').value.slice(0, 12) || '모험가'; try { localStorage.setItem('db_net_nick', nick); } catch (e) {} });
+  // 내 상태
+  const me = { x: 480, y: 270, c: 0, col: COLS[Math.floor(Math.random() * COLS.length)] };
+  let heavy = false, bot = false, R = null, lobby = null, inParty = false, unsub = null, myPeer = null;
+  const keys = new Set();
+  cv.addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); } });
+  cv.addEventListener('keyup', e => keys.delete(e.key));
+  cv.addEventListener('pointermove', e => { if (e.buttons) { const r = cv.getBoundingClientRect(); me.x = (e.clientX - r.left) / r.width * 960; me.y = (e.clientY - r.top) / r.height * 540; } });
+  cv.addEventListener('pointerdown', e => { cv.focus(); const r = cv.getBoundingClientRect(); me.x = (e.clientX - r.left) / r.width * 960; me.y = (e.clientY - r.top) / r.height * 540; });
+  const tog = (id, f) => $(id).addEventListener('click', () => { const v = f(); $(id).setAttribute('aria-pressed', v ? 'true' : 'false'); });
+  tog('load', () => (heavy = !heavy)); tog('bot', () => (bot = !bot));
+  // 잰 값: 상대 peer마다
+  const S = {};   // peer → { nick, col, x, y, px, py, rtt: [], hz: [], got, skip, lastC, lastSeen, pos: [] }
+  const sent = {}; let seq = 0, pongs = {};
+  const stat = p => S[p] || (S[p] = { nick: '?', col: '#fff', x: 480, y: 270, rx: 480, ry: 270, rtt: [], got: 0, skip: 0, lastC: -1, win: [], lastPing: -1 });
+  const reset = () => { for (const k in S) Object.assign(S[k], { rtt: [], got: 0, skip: 0, win: [] }); };
+  $('reset').addEventListener('click', reset);
+  function onPeers(peers) {
+    const now = performance.now(), live = new Set();
+    for (const p of peers) {
+      if (p.sameTab) { myPeer = p.peer; continue; }
+      live.add(p.peer); const s = stat(p.peer), q = p.presence || {};
+      if (typeof q.n === 'string') s.nick = q.n.slice(0, 12); if (typeof q.k === 'string') s.col = q.k;
+      if (typeof q.c === 'number' && q.c !== s.lastC) {
+        if (s.lastC >= 0 && q.c > s.lastC) { s.got++; s.skip += q.c - s.lastC - 1; s.win.push(now); }
+        s.lastC = q.c; if (typeof q.x === 'number') { s.x = q.x; s.y = q.y; }
+      }
+      // 상대가 보낸 ping에 pong으로 답하기
+      if (q.p && typeof q.p.s === 'number' && q.p.s !== s.lastPing) { s.lastPing = q.p.s; pongs[p.peer] = q.p.s; }
+      // 내 ping에 대한 상대의 pong
+      const pg = q.g && myPeer && q.g[myPeer];
+      if (typeof pg === 'number' && sent[pg] && !sent[pg].done) { sent[pg].done = 1; s.rtt.push(now - sent[pg].t); if (s.rtt.length > 300) s.rtt.shift(); }
+    }
+    for (const k in S) if (!live.has(k)) delete S[k];
+  }
+  async function enter(room, label) {
+    if (unsub) { unsub(); unsub = null; }
+    R = room; reset(); for (const k in S) delete S[k]; pongs = {};
+    unsub = R.onPeers(onPeers, e => { $('st').textContent = '끊김: ' + e.code; $('st').className = 'st off'; });
+    $('where').textContent = '방: ' + label;
+  }
+  $('party').addEventListener('click', async () => {
+    if (!lobby) return;
+    try {
+      if (!inParty) { const p = await lobby.join('party-test'); await enter(p, '파티 (party-test)'); inParty = p; }
+      else { const p = inParty; inParty = false; await enter(lobby, '로비'); p.leave && p.leave(); }
+      $('party').setAttribute('aria-pressed', inParty ? 'true' : 'false');
+    } catch (e) { $('verdict').textContent = '파티 방에 못 들어갔어요: ' + (e && e.code || e); }
+  });
+  // 무거운 짐: 적 40마리분 (게임에서 방장이 보낼 적 목록 크기를 흉내)
+  const heavyLoad = () => { const a = []; for (let i = 0; i < 40; i++) a.push([Math.round(Math.random() * 960), Math.round(Math.random() * 540), Math.round(Math.random() * 999), i % 7]); return a; };
+  // 매 프레임: 움직이고, 상태 보내기, 그리기
+  let last = performance.now(), pingT = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const sp = 360 * dt;
+    if (keys.has('ArrowLeft')) me.x -= sp; if (keys.has('ArrowRight')) me.x += sp; if (keys.has('ArrowUp')) me.y -= sp; if (keys.has('ArrowDown')) me.y += sp;
+    if (bot) { const t = now / 1000; me.x = 480 + Math.cos(t * 1.3) * 320; me.y = 270 + Math.sin(t * 2.1) * 170; }
+    me.x = Math.max(16, Math.min(944, me.x)); me.y = Math.max(16, Math.min(524, me.y)); me.c++;
+    if (R) {
+      const patch = { n: nick, k: me.col, x: Math.round(me.x), y: Math.round(me.y), c: me.c, g: { ...pongs } };
+      if (now - pingT > 250) { pingT = now; seq++; sent[seq] = { t: now }; delete sent[seq - 400]; patch.p = { s: seq }; }
+      patch.e = heavy ? heavyLoad() : null;
+      R.presence(patch).catch(() => {});
+    }
+    // 그리기
+    cx.clearRect(0, 0, 960, 540);
+    cx.strokeStyle = '#18212e'; cx.lineWidth = 1; for (let x = 0; x <= 960; x += 60) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, 540); cx.stroke(); } for (let y = 0; y <= 540; y += 60) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(960, y); cx.stroke(); }
+    const dot = (x, y, col, label, ghost) => {
+      const g = cx.createRadialGradient(x, y, 2, x, y, 34); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, 34, 0, 7); cx.fill();
+      cx.fillStyle = col; cx.beginPath(); cx.arc(x, y, 11, 0, 7); cx.fill();
+      cx.fillStyle = '#e6eef8'; cx.font = 'bold 14px system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(label, x, y - 20);
+    };
+    for (const k in S) { const s = S[k], a = 1 - Math.pow(.0005, dt); s.rx += (s.x - s.rx) * a; s.ry += (s.y - s.ry) * a;
+      cx.strokeStyle = s.col + '66'; cx.lineWidth = 2; cx.beginPath(); cx.arc(s.x, s.y, 14, 0, 7); cx.stroke(); dot(s.rx, s.ry, s.col, s.nick); }
+    dot(me.x, me.y, me.col, nick + ' (나)');
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  // 표 · 판정 (0.5초마다)
+  const med = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const pct = (a, q) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
+  function summary() {
+    const now = performance.now(), rows = [];
+    for (const k in S) { const s = S[k]; s.win = s.win.filter(t => now - t < 3000); rows.push({ nick: s.nick, rtt: med(s.rtt), p95: pct(s.rtt, .95), max: s.rtt.length ? Math.max(...s.rtt) : null, hz: s.win.length / 3, skip: s.got + s.skip ? s.skip / (s.got + s.skip) : 0, n: s.rtt.length }); }
+    return rows;
+  }
+  setInterval(() => {
+    const rows = summary(), tb = $('tb'); tb.textContent = '';
+    for (const r of rows) { const tr = document.createElement('tr');
+      for (const [v, n] of [[r.nick, 0], [r.rtt == null ? '–' : Math.round(r.rtt), 1], [r.max == null ? '–' : Math.round(r.max), 1], [r.hz.toFixed(1), 1], [Math.round(r.skip * 100) + '%', 1]]) { const td = document.createElement('td'); td.textContent = v; if (n) td.className = 'n'; tr.appendChild(td); }
+      tb.appendChild(tr); }
+    const all = rows.filter(r => r.rtt != null), rtt = all.length ? med(all.map(r => r.rtt)) : null, hz = rows.length ? rows.reduce((a, r) => a + r.hz, 0) / rows.length : null, sk = rows.length ? rows.reduce((a, r) => a + r.skip, 0) / rows.length : null;
+    $('kRtt').textContent = rtt == null ? '–' : Math.round(rtt); $('kHz').textContent = hz == null ? '–' : hz.toFixed(1); $('kSkip').textContent = sk == null ? '–' : Math.round(sk * 100) + '%';
+    const v = $('verdict');
+    if (!rows.length) v.textContent = '다른 사람(또는 다른 탭)을 기다리는 중이에요.';
+    else if (rtt == null) v.textContent = '연결됐어요. 지연을 재는 중이에요…';
+    else if (rtt < 150 && hz >= 12) v.textContent = '👍 같이 싸우기 좋은 속도예요. (왕복 ' + Math.round(rtt) + 'ms · 초당 ' + hz.toFixed(1) + '번)';
+    else if (rtt < 300 && hz >= 6) v.textContent = '🙂 할 만해요. 상대 움직임을 부드럽게 이어 그리면 괜찮아요.';
+    else v.textContent = '⚠️ 느려요. 실시간 전투보다는 턴 · 기록 공유 쪽이 나아요.';
+  }, 500);
+  $('copy').addEventListener('click', () => {
+    const rows = summary(), t = ['[실시간 연결 시험 결과]', '방: ' + $('where').textContent.replace('방: ', '') + ' · 무거운 짐 ' + (heavy ? '켬' : '끔') + ' · 자동 돌기 ' + (bot ? '켬' : '끔'),
+      ...rows.map((r, i) => `상대${i + 1}: 왕복 중앙값 ${r.rtt == null ? '-' : Math.round(r.rtt)}ms · 95% ${r.p95 == null ? '-' : Math.round(r.p95)}ms · 최대 ${r.max == null ? '-' : Math.round(r.max)}ms · 받음 ${r.hz.toFixed(1)}/초 · 건너뜀 ${Math.round(r.skip * 100)}% · 표본 ${r.n}`)];
+    if (!rows.length) t.push('상대 없음');
+    navigator.clipboard.writeText(t.join('\n')).then(() => { $('copied').textContent = '복사했어요! Claude에게 붙여 주세요.'; }, () => { $('copied').textContent = '복사가 막혔어요. 표를 그대로 알려 주세요.'; });
+  });
+  // 연결
+  (async () => {
+    let room = null; try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) {}
+    if (!room) { $('st').textContent = '연결 안 됨 (혼자 모드)'; $('st').className = 'st off'; $('verdict').textContent = '이 화면에서는 실시간 연결을 쓸 수 없어요. claude.ai에 로그인한 상태에서 열어 주세요.'; return; }
+    lobby = room; $('st').textContent = '연결됨'; $('st').className = 'st on'; await enter(room, '로비');
+  })();
+})();
+</script>
+</body>
+</html>
