@@ -400,7 +400,7 @@ Object.assign(JOBS.aren[0], {   // 풍검사
     s4: [{ n: '폭풍 가속', d: '쿨타임 -30%', f: m => ({ cd: m.cd * .7 }) },
          { n: '폭풍의 눈', d: '시작할 때 둘레 적을 끌어모아요', f: m => ({ pull: 200 }) }]
   },
-  awk: { name: '천공검풍', col: '#7fd8ff', col2: '#e6f8ff', hits: [1.0, 1.08, 1.16, 1.24, 1.32, 1.4, 1.48, 1.56, 1.64], hitK: .95, fin: 1.9, finK: 1.1 }
+  awk: { sty: 'storm', pose: 'wind_F', name: '천공검풍', col: '#7fd8ff', col2: '#e6f8ff', hits: [1.0, 1.08, 1.16, 1.24, 1.32, 1.4, 1.48, 1.56, 1.64], hitK: .95, fin: 1.9, finK: 1.1 }
 });
 Object.assign(JOBS.aren[1], {   // 광검사
   moves: {
@@ -431,7 +431,7 @@ Object.assign(JOBS.aren[1], {   // 광검사
     s4: [{ n: '순간 집중', d: '모으는 시간 -40%', f: m => ({ charge: { ...m.charge, max: m.charge.max * .6 } }) },
          { n: '진동 회전', d: '덜 모아도 마지막에 둘레가 터져요', f: m => ({ boomAny: { ...m.boomFull, dmg: Math.round(m.boomFull.dmg * .7) } }) }]
   },
-  awk: { name: '굉천일격', col: '#ffb05a', col2: '#fff0d0', hits: [1.1, 1.45], hitK: 2.2, fin: 1.85, finK: 1.7 }
+  awk: { sty: 'slam', pose: 'heavy_A', name: '굉천일격', col: '#ffb05a', col2: '#fff0d0', hits: [1.1, 1.45], hitK: 2.2, fin: 1.85, finK: 1.7 }
 });
 JOBS.aren[0].skills = [['A', '질풍참', '짧게 돌진하고 끝에 큰 검기'], ['S', '연속 검풍', '검기 3연발 · 위아래로 퍼짐'], ['D', '회오리 검기', '솟는 회오리가 적을 공중에 묶음'], ['F', '검기 폭풍', '돌면서 앞뒤로 검기를 뿌림']];
 JOBS.aren[0].passive = { n: '바람의 칼날', d: '검기 피해 +15% · 더 멀리 · 평타 3타에 작은 검기' };
@@ -465,7 +465,7 @@ Object.assign(JOBS.mujin[0], {   // 영검객
     s4: [{ n: '분신 강화', d: '분신의 베기 피해 +50%', f: m => ({ echo: { ...m.echo, mul: m.echo.mul * 1.5 } }) },
          { n: '그림자 흡수', d: '준 피해의 10%만큼 HP를 회복해요', f: m => ({ leech: .1 }) }]
   },
-  awk: { name: '영겁분신참', col: '#9a6aff', col2: '#e6dcff', hits: [1.62, 1.66, 1.7, 1.74, 1.78, 1.82], hitK: .9, fin: 1.95, finK: 1.15 }
+  awk: { sty: 'clones', pose: 'shade_s4', name: '영겁분신참', col: '#9a6aff', col2: '#e6dcff', hits: [1.62, 1.66, 1.7, 1.74, 1.78, 1.82], hitK: .9, fin: 1.95, finK: 1.15 }
 });
 Object.assign(JOBS.mujin[1], {   // 광도객
   moves: {
@@ -495,7 +495,7 @@ Object.assign(JOBS.mujin[1], {   // 광도객
     s4: [{ n: '끝없는 광란', d: '네 번 더 이어갈 수 있어요', f: m => ({ hold: { ...m.hold, max: m.hold.max + 4 } }) },
          { n: '광란 절약', d: '이어갈 때 드는 MP -40%', f: m => ({ hold: { ...m.hold, mp: Math.round(m.hold.mp * .6) } }) }]
   },
-  awk: { name: '광혈난무', col: '#ff6a6a', col2: '#ffe0e0', hits: [1.62, 1.65, 1.68, 1.71, 1.74, 1.77, 1.8, 1.83, 1.86], hitK: .8, fin: 1.95, finK: 1.1 }
+  awk: { sty: 'frenzy', pose: 'frenzy_s4', name: '광혈난무', col: '#ff6a6a', col2: '#ffe0e0', hits: [1.62, 1.65, 1.68, 1.71, 1.74, 1.77, 1.8, 1.83, 1.86], hitK: .8, fin: 1.95, finK: 1.1 }
 });
 JOBS.mujin[0].skills = [['A', '그림자 도약', '가까운 적 뒤로 연달아 순간이동하며 베기'], ['S', '그림자 반격', '흘려내면 둘레에 그림자 폭발'], ['D', '영일섬', '멀리 가로지르는 일섬 · 맞은 적에 표식'], ['F', '분신 난무', '베는 곳마다 분신이 한 번 더 벰']];
 JOBS.mujin[1].skills = [['A', '광풍 돌격', 'A를 다시 누르면 돌진베기 3연속'], ['S', '피의 반격', '흘려내면 HP 회복 + 4초 광폭(+20% 빨라짐)'], ['D', '열도', '앞으로 나아가며 빠른 5연속 베기'], ['F', '끝없는 난무', 'F를 누르고 있는 동안 MP를 쓰며 계속']];
@@ -528,7 +528,7 @@ Object.assign(JOBS.serin[0], {   // 명궁
     s4: [{ n: '유성우', d: '작은 화살이 두 배로 떨어져요', f: m => ({ rainArea: { ...m.rainArea, count: m.rainArea.count * 2 } }) },
          { n: '거대 유성', d: '유성 폭발이 30% 커지고 30% 더 아파요', f: m => ({ rainFin: { ...m.rainFin, rx: m.rainFin.rx * 1.3, dmg: Math.round(m.rainFin.dmg * 1.3) } }) }]
   },
-  awk: { name: '천궁관통', col: '#9fe07a', col2: '#f0ffe0', rain: [1.0, 1.7, 30], fin: 1.95, finK: 1.5 }
+  awk: { sty: 'meteor', pose: 'bow_F', name: '천궁관통', col: '#9fe07a', col2: '#f0ffe0', rain: [1.0, 1.7, 30], fin: 1.95, finK: 1.5 }
 });
 Object.assign(JOBS.serin[1], {   // 석궁사
   moves: {
@@ -558,7 +558,7 @@ Object.assign(JOBS.serin[1], {   // 석궁사
     s4: [{ n: '폭풍 강화', d: '볼트 피해 +30%', f: m => ({ dmg: Math.round(m.dmg * 1.3) }) },
          { n: '연사 가속', d: '쿨타임 -25%', f: m => ({ cd: m.cd * .75 }) }]
   },
-  awk: { name: '연노난사', col: '#e0c070', col2: '#fff4d8', rain: [1.0, 1.9, 56], fin: 2.0, finK: 1.2 }
+  awk: { sty: 'barrage', pose: 'xbow_F', name: '연노난사', col: '#e0c070', col2: '#fff4d8', rain: [1.0, 1.9, 56], fin: 2.0, finK: 1.2 }
 });
 JOBS.serin[0].skills = [['A', '속박 화살', '꿰뚫으며 맞은 적을 모두 묶음'], ['S', '바람 화살', '뒤로 빠지며 3갈래 관통 화살'], ['D', '일격 저격', '최대로 모으면 화면 끝까지 관통 + 치명 확정'], ['F', '유성 화살', '큰 화살이 떨어져 크게 폭발']];
 JOBS.serin[1].skills = [['A', '덫 볼트', '바닥에 박혀 밟으면 폭발 (최대 3개)'], ['S', '구르기 연사', '뒤로 구르며 볼트 두 번 · 한 번에 2발'], ['D', '급속 장전', '바로 장전 + 강화 볼트 8발 (꿰뚫고 터짐)'], ['F', '볼트 폭풍', '제자리에서 2초 동안 20발 난사']];
@@ -645,9 +645,9 @@ const jobBase = (c, k, job) => { const b = jobOf(c.id, job), f = b && b.moves &&
 for (const id of ORDER) CHARS[id].moves.stomp = { label: '찍기', frames: SHEETS[id].stomp ? all(id, 'stomp') : CHARS[id].moves.air.frames, fps: 12, hits: [3], hop: 300, downOnly: true, dmg: 22, kb: 30, stun: .3, stop: .08, shake: 4, heavy: true, range: [-14, 96], zr: [-260, 40], depthTol: 34 };
 // 4단계 · 각성기 (V): 게이지가 가득 차면 화면 안의 적을 모두 몰아친다
 const AWK = {
-  aren:  { name: '천검난무', col: '#ff7a5a', col2: '#ffd2a8', move: 's4', hits: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], fin: 1.9 },
-  mujin: { name: '무영일섬', col: '#c9a0ff', col2: '#f2e6ff', move: 's3', hits: [1.62, 1.68, 1.74, 1.8], fin: 1.95, seq: [[0, 0], [.9, 1], [1.5, 2], [1.6, 3], [1.85, 4], [2.02, 5], [2.15, 6], [2.25, 7]] },
-  serin: { name: '천궁강림', col: '#7fe08a', col2: '#e2ffd8', move: 's4', rain: [1.0, 1.8, 40], fin: 2.0 },
+  aren:  { sty: 'blades', name: '천검난무', col: '#ff7a5a', col2: '#ffd2a8', move: 's4', hits: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], fin: 1.9 },
+  mujin: { sty: 'iaido', name: '무영일섬', col: '#c9a0ff', col2: '#f2e6ff', move: 's3', hits: [1.62, 1.68, 1.74, 1.8], fin: 1.95, seq: [[0, 0], [.9, 1], [1.5, 2], [1.6, 3], [1.85, 4], [2.02, 5], [2.15, 6], [2.25, 7]] },
+  serin: { sty: 'rain', name: '천궁강림', col: '#7fe08a', col2: '#e2ffd8', move: 's4', rain: [1.0, 1.8, 40], fin: 2.0 },
 };
 const AWK_HIT = { dmg: 34, kb: 40, stun: .7, stop: .03, shake: 3, skill: true, pierceGuard: true };
 const AWK_FIN = { dmg: 150, kb: 380, lift: 520, stun: .8, stop: .2, shake: 14, skill: true, heavy: true, pierceGuard: true };

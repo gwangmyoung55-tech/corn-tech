@@ -539,7 +539,9 @@ function drawWorldUI(cam, t) {
 }
 function drawAwk(cam, t) {
   const A = G.awk;
+  if (A && A.d.sty === 'frenzy' && A.t > AWK_CUT && A.t < AWK_END - .2) { ctx.save(); ctx.globalAlpha = .12 + .1 * Math.sin(A.t * 30); ctx.fillStyle = '#ff2020'; ctx.fillRect(0, 0, W, 470); ctx.restore(); }   // 광도객: 붉게 고동
   for (const f of G.awkFx) {
+    if (f.k) { awkFxDraw(f, cam); continue; }
     const k = f.t / f.dur, x = f.x - cam, len = W * (f.fin ? 1.2 : .9);
     ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.a); ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 1 - k; ctx.fillStyle = A ? A.d.col : '#fff'; ctx.fillRect(-len / 2, -f.w * (1 - k) * 1.6, len, f.w * (1 - k) * 3.2);

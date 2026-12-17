@@ -1107,12 +1107,13 @@ function awkHit(m, k) {
 }
 function updateAwk(dt) {
   const A = G.awk, d = A.d, p = G.p, t0 = A.t; A.t += dt; const t = A.t;
-  const at = x => t0 < x && t >= x;
+  const at = x => t0 < x && t >= x, S = AWK_STY[d.sty] || {};
   if (at(AWK_CUT)) { sfx('flash'); G.shake = 8; }
+  if (S.step) S.step(A, at, t0, t);
   if (d.hits) d.hits.forEach((h, i) => { if (at(h)) {
     awkHit(AWK_HIT, d.hitK || 1); sfx(i % 2 ? 'hit' : 'heavy');
     const y = rand(CFG.floorTop - 120, CFG.floorTop + 60), a = CH.id === 'mujin' ? 0 : rand(-.5, .5);
-    G.awkFx.push({ x: G.camX + W / 2, y, a, t: 0, dur: CH.id === 'mujin' ? .35 : .22, w: CH.id === 'mujin' ? 9 : 5 });
+    if (S.line) G.awkFx.push({ x: G.camX + W / 2, y, a, t: 0, dur: CH.id === 'mujin' ? .35 : .22, w: CH.id === 'mujin' ? 9 : 5 });
   } });
   if (d.rain && t >= d.rain[0] && t < d.rain[1]) {
     const n = d.rain[2], k0 = Math.floor((t0 - d.rain[0]) / (d.rain[1] - d.rain[0]) * n), k1 = Math.floor((t - d.rain[0]) / (d.rain[1] - d.rain[0]) * n);
@@ -1125,10 +1126,10 @@ function updateAwk(dt) {
   }
   if (at(d.fin)) {
     awkHit(AWK_FIN, d.finK || 1); sfx('heavy'); sfx('roar'); G.hitstop = .22; G.shake = 16;
-    G.awkFx.push({ x: G.camX + W / 2, y: CFG.floorTop - 30, a: 0, t: 0, dur: .5, w: 26, fin: true });
+    if (S.line) G.awkFx.push({ x: G.camX + W / 2, y: CFG.floorTop - 30, a: 0, t: 0, dur: .5, w: 26, fin: true });
   }
   for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur);
-  if (t >= AWK_END) { G.awk = null; p.state = 'idle'; p.st = 0; p.inv = .6; }
+  if (t >= AWK_END) { G.awk = null; p.state = 'idle'; p.st = 0; p.inv = .6; p.z = 0; p.vz = 0; }
 }
 
 /* ───────── 몬스터 ───────── */

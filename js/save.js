@@ -130,7 +130,8 @@ function heroFrame(p, t) {
     case 'grab': { const g = GRAB[CH.id]; if (CH.rows.grab && g.seq) { let f = 0; for (const [tt, ff] of g.seq) if (p.st >= tt) f = ff; return ['grab', Math.min(f, CH.rows.grab.length - 1)]; } if (p.st < g.hold) return seqF('atk1', .3 + .3 * p.st / g.hold); return seqF(CH.rows[g.row] ? g.row : 'atk3', (p.st - g.hold) / (g.end - g.hold)); }
     case 'move': { const m = MOVES[p.move]; return m.frames[clamp(Math.floor(p.mt * m.fps), 0, m.frames.length - 1)]; }
     case 'awk': {
-      const m = MOVES[awkOf().move], at = G.awk ? G.awk.t : 0, A = CH.rows.awk;
+      const m = MOVES[awkOf().move], at = G.awk ? G.awk.t : 0, A = CH.rows.awk, pz = awkPoseFrame(at);
+      if (pz) return pz;   // 갈래: 갈래 각성 그림이 없으면 갈래 스킬 그림 (awk.js)
       if (A) { const n = A.length, sq = awkOf().seq; if (sq) { let f = 0; for (const [tt, ff] of sq) if (at >= tt) f = ff; return ['awk', Math.min(f, n - 1)]; } if (at < AWK_CUT) return ['awk', 0]; if (at >= AWK[CH.id].fin) return ['awk', n - 1]; return ['awk', 1 + Math.floor((at - AWK_CUT) * 14) % (n - 2)]; }
       if (at < AWK_CUT) return m.frames[0];
       return m.frames[Math.floor((at - AWK_CUT) * m.fps) % m.frames.length];
