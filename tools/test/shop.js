@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     goTown(); const s = slot(); s.gold = 1e7; s.ess = 999; s.eq.wpn = makeGear(5, 2, 'aren', 'wpn'); s.eq.wpn.en = 9; setTab(0);
     const o = {}; const r0 = townItems()[0]; o.off = [r0.cost, r0.desc]; TOWN.idx = 5; townBuy(); const r1 = townItems()[0]; o.on = [r1.cost, r1.desc]; o.row = townItems()[5].lv;
     // 성공률 0%여도 축복이면 15%
-    const R = EN_RATE[9]; EN_RATE[9] = 0; const MR = Math.random; Math.random = () => .1; TOWN.idx = 0; townBuy(); o.blessOk = s.eq.wpn.en === 10; Math.random = MR; EN_RATE[9] = R;
+    const R = EN_RATE[9]; EN_RATE[9] = 0; const MR = Math.random; Math.random = () => .1; TOWN.idx = 0; townBuy(); forgeStrike(true); TOWN.ham = null; o.blessOk = s.eq.wpn.en === 10; Math.random = MR; EN_RATE[9] = R;
     TOWN.idx = 0; return o; });
   console.log('bless', JSON.stringify(bl));
   ok(bl.on[0] === bl.off[0] * 2 && bl.on[1].includes('65%') && bl.off[1].includes('50%') && bl.row === '켜짐' && bl.blessOk, 'bless');

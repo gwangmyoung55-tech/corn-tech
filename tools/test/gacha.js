@@ -90,7 +90,7 @@ const ONLY = process.argv[2] || '';   // 예: node tools/test/gacha.js migrate
     const d = await ev(() => { const s = slot(); s.gold = 180000; TOWN.idx = 5; townBuy(); return { n: TOWN.gres && TOWN.gres.list.length, g: s.gold }; });
     ok(d.n === 10 && d.g === 0, 'ui draw10 ' + JSON.stringify(d));
     await pg.waitForTimeout(1200); await pg.screenshot({ path: S + 'gacha_res10.png' });
-    await pg.keyboard.press('z'); await pg.waitForTimeout(120);
+    await pg.keyboard.press('x'); await pg.waitForTimeout(120); await pg.keyboard.press('z'); await pg.waitForTimeout(120); await pg.keyboard.press('z'); await pg.waitForTimeout(120);   // 10-8: 카드를 모두 뒤집고 닫기
     const e = await ev(() => { const o = { open: !!TOWN.gres }; TOWN.idx = 4; townBuy(); o.msg = TOWN.msg; o.g = !!TOWN.gres; return o; });
     ok(!e.open && !e.g && e.msg.includes('모자라요'), 'ui poor ' + JSON.stringify(e));
     await ev(() => { slot().gold = 20000; TOWN.idx = 4; townBuy(); }); await pg.waitForTimeout(900); await pg.screenshot({ path: S + 'gacha_res1.png' });

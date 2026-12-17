@@ -43,7 +43,9 @@ function drawSkills(n) {
   s.gold -= cost;
   const pool = skPool(CH), out = [], hasHi = pool.some(q => q.r >= 2), hasL = pool.some(q => q.r === 3);
   for (let i = 0; i < n; i++) {
-    const t = rollTier(s, pool), ids = pool.filter(q => q.r === t);
+    let t = rollTier(s, pool);
+    if (n >= 10 && i === n - 1 && t === 0 && !out.some(g => g.r >= 1) && pool.some(q => q.r === 1)) t = 1;   // 10연차: 희귀 이상 1개 보장
+    const ids = pool.filter(q => q.r === t);
     const g = gainSkill(s, ids[Math.floor(Math.random() * ids.length)].id);
     // 천장은 그 등급 스킬이 목록에 있을 때만 쌓여요 (없으면 확정이 아래 등급으로 계속 떨어지니까)
     s.pity = g.r >= 2 || !hasHi ? 0 : s.pity + 1; s.pityL = g.r === 3 || !hasL ? 0 : s.pityL + 1;

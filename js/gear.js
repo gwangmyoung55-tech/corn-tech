@@ -109,10 +109,10 @@ const dropOwner = () => CH.id;
 /* ───────── 능력치 합치기 ───────── */
 function gearStats(sl) {
   const s = {}; for (const k of OPT_KEYS) s[k] = 0;
-  for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it) continue; s[GSLOT[k].base] += it.b; for (const [ok, v] of it.o) s[ok] += v; }
+  for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it || it.brk) continue; s[GSLOT[k].base] += it.b; for (const [ok, v] of it.o) s[ok] += v; }
   // 세트 개수 · 2세트 능력치 · 고유 효과
   s.sets = {}; s.ux = [];
-  for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it) continue; if (it.set) s.sets[it.set] = (s.sets[it.set] || 0) + 1; if (it.u && !s.ux.includes(it.u)) s.ux.push(it.u); }
+  for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (!it || it.brk) continue; if (it.set) s.sets[it.set] = (s.sets[it.set] || 0) + 1; if (it.u && !s.ux.includes(it.u)) s.ux.push(it.u); }
   for (const k in s.sets) if (s.sets[k] >= 2) for (const [ok, v] of Object.entries(SETS[k].st2)) s[ok] += v;
   for (const k in GCAP) s[k] = Math.min(GCAP[k], s[k]);
   return s;
@@ -124,15 +124,36 @@ const CRIT0 = 5, CRITD0 = 50;                                         // 기본 
 const critRate = () => CRIT0 + GS().crit + ENS().crit + (jobIs('bow') ? 10 : 0), critDmg = () => CRITD0 + GS().critD + ENS().critD;
 /* ───────── 대장간 강화: 낀 장비 하나하나를 +15까지. 강화 수치는 그 장비에 붙어 다녀요 ───────── */
 const EN_MAX = 15;
-const EN_RATE = [100, 100, 100, 100, 100, 90, 80, 70, 60, 50, 40, 35, 30, 25, 20];   // +n → +n+1 성공률(%) · 실패해도 장비는 그대로
+const EN_RATE = [100, 100, 100, 100, 100, 90, 80, 70, 60, 50, 40, 35, 30, 25, 20];   // +n → +n+1 성공률(%) · 실패 벌칙은 아래 enTry
 const enCost = n => ({ gold: Math.round(60 * Math.pow(1.32, n) / 10) * 10, ess: n >= 5 ? (n - 3) * 3 : 0 });
+/* 10-8 긴장감: +10~ 실패하면 -1, +13~ 실패의 EN_BRK만큼 파괴 · 실패마다 장인의 기운(다음 성공률 +KI_STEP, 최대 KI_MAX) · 성공 중 EN_GREAT은 +2 */
+const EN_DOWN = 10, EN_BRKLV = 13, KI_STEP = 5, KI_MAX = 25, EN_GREAT = 5;
+let EN_BRK = .2;
+// 보호(대장간에서 켜면 그 번 강화에 값이 붙어요): 하락 방지 = 골드 +200% · 파괴 방지 = 골드 +400% · 정수 10
+const PROT = { down: { name: '하락 방지', gold: 2, ess: 0, from: EN_DOWN }, brk: { name: '파괴 방지', gold: 4, ess: 10, from: EN_BRKLV } };
+const enRate = (it, o = {}) => Math.min(100, EN_RATE[it.en || 0] + (o.bless ? BLESS.rate : 0) + (it.ki || 0) + (o.bonus || 0));
+// 한 번 강화하기: o = { bless, bonus, pDown, pBrk, r: [성공 굴림, 대성공 굴림, 파괴 굴림] (시험용) } → { res: ok · great · fail · down · break, en }
+function enTry(it, o = {}) {
+  const n = it.en || 0, R = o.r || [], rnd = i => R[i] !== undefined ? R[i] : Math.random();
+  if (rnd(0) * 100 < enRate(it, o)) {
+    const g = n + 2 <= EN_MAX && rnd(1) * 100 < EN_GREAT; it.en = n + (g ? 2 : 1); delete it.ki;
+    return { res: g ? 'great' : 'ok', en: it.en };
+  }
+  it.ki = Math.min(KI_MAX, (it.ki || 0) + KI_STEP);
+  if (n >= EN_BRKLV && rnd(2) < EN_BRK && !o.pBrk) { it.brk = true; return { res: 'break', en: n }; }
+  if (n >= EN_DOWN && !o.pDown) { it.en = n - 1; return { res: 'down', en: it.en }; }
+  return { res: 'fail', en: n };
+}
+// 부서진 장비 복구: +10으로 돌아와요
+const enRepCost = () => ({ gold: enCost(EN_BRKLV).gold * 6, ess: 40 });
+function enRepair(it) { delete it.brk; it.en = EN_DOWN; delete it.ki; }
 // 강화 1단계마다 붙는 힘 (그 장비를 끼고 있을 때만)
 const EN_BONUS = { wpn: { atk: 7 }, head: { hp: 4 }, body: { hp: 1, red: 2.5 }, feet: { hp: 2, spd: 1 }, acc: { crit: 1, critD: 2 } };
 const EN_NAME = { atk: '공격력', hp: '최대 HP', spd: '이동 속도', crit: '치명타', critD: '치명 피해' };
 const enTxt = (s, n) => Object.entries(EN_BONUS[s]).map(([k, v]) => k === 'red' ? `받는 피해 -${+(v * n).toFixed(1)}%` : `${EN_NAME[k]} +${+(v * n).toFixed(1)}%`).join(' · ');
-function enSum(sl) { const o = { atk: 0, hp: 0, red: 0, spd: 0, crit: 0, critD: 0 }; for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (it && it.en) for (const [b, v] of Object.entries(EN_BONUS[k])) o[b] += v * it.en; } return o; }
+function enSum(sl) { const o = { atk: 0, hp: 0, red: 0, spd: 0, crit: 0, critD: 0 }; for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (it && it.en && !it.brk) for (const [b, v] of Object.entries(EN_BONUS[k])) o[b] += v * it.en; } return o; }
 const ENS = () => (G && G.ens) || enSum(slot());
-const gnm = it => (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙인 장비 이름
+const gnm = it => (it.brk ? '부서진 ' : '') + (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙인 장비 이름
 /* ───────── 골드 쓰는 곳 (9-10): 장비 상자 · 출정 주문서 · 강화 축복 ───────── */
 // 장비 상자: 등급 무게 [일반, 희귀, 영웅, 전설, 세트] · 값은 내 장비 레벨에 따라 올라가요
 const BOXES = [
@@ -186,6 +207,8 @@ function cleanGear(it, ch) {
   const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
   if (it.rr) g.rr = int(it.rr, 0, 999);
   if (it.en) g.en = int(it.en, 0, EN_MAX);
+  if (it.brk) g.brk = true;
+  if (it.ki) g.ki = int(it.ki, 0, KI_MAX);
   if (it.rk !== undefined && it.rk !== null) { const k = int(it.rk, -1, 3); if (k >= 0 && k < o.length) g.rk = k; }
   if (r === 3) g.u = UNIQ[it.u] ? it.u : pick(UNIQ_KEYS);
   if (r === 4) g.set = SETS[it.set] ? it.set : pick(SET_KEYS);

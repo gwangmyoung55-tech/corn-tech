@@ -18,25 +18,25 @@ function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2
 function townItems() {
   const s = slot();
   // 대장간: 지금 낀 장비 5칸을 하나씩 강화해요
-  if (TOWN.tab === 0) return [...GSLOTS.map(k => {
+  if (TOWN.tab === 0) { TOWN.prot = TOWN.prot || {}; return [...GSLOTS.map(k => {
     const it = s.eq[k], nm = GSLOT[k].name;
     if (!it) return { name: nm, empty: true, right: ['비어 있음', '#7f8f88'], desc: `낀 ${nm}이(가) 없어요 — 장비 탭에서 껴요` };
-    const n = it.en || 0, c = enCost(n), bl = TOWN.bless && n < EN_MAX, rate = Math.min(100, EN_RATE[n] + (bl ? BLESS.rate : 0));
-    return { name: gnm(it), nameCol: RARITY[it.r].col, gear: it, max: n >= EN_MAX, cost: c.gold * (bl ? BLESS.gold : 1), ess: c.ess,
-      desc: n >= EN_MAX ? `${enTxt(k, n)} (최대)` : `+${n + 1} → ${enTxt(k, n + 1)}  ·  성공 ${rate}%${bl ? '✦' : ''}${c.ess ? `  ·  정수 ${c.ess}` : ''}`,
-      buy() {
-        TOWN.hammer = .5;
-        if (Math.random() * 100 < rate) { it.en = n + 1; return `${gnm(it)} 강화 성공!${bl ? ' (축복)' : ''}`; }
-        return ['강화 실패… 장비는 그대로예요', '#ff8a7a'];
-      } };
+    if (it.brk) { const c = enRepCost(); return { name: gnm(it), nameCol: '#ff6a5a', gear: it, repair: true, cost: c.gold, ess: c.ess, right: ['복구 ▶', '#ff8a7a'],
+      desc: `부서져서 힘이 없어요 — 복구하면 +${EN_DOWN}으로 돌아와요 · 정수 ${c.ess}`, buy() { enRepair(it); return `${gnm(it)} 복구 완료!`; } }; }
+    const n = it.en || 0, o = forgeOpts(it), rate = enRate(it, o);
+    const risk = n >= EN_BRKLV ? (o.pBrk ? (o.pDown ? '' : ' · ⚠하락') : ` · ⚠파괴 ${Math.round(EN_BRK * 100)}%`) : n >= EN_DOWN && !o.pDown ? ' · ⚠하락' : '';
+    return { name: gnm(it), nameCol: RARITY[it.r].col, gear: it, forge: k, max: n >= EN_MAX, cost: o.gold, ess: o.ess,
+      desc: n >= EN_MAX ? `${enTxt(k, n)} (최대)` : `+${n + 1} → ${enTxt(k, n + 1)} · 성공 ${rate}%${o.bless ? '✦' : ''}${it.ki ? ` (기운 +${it.ki})` : ''}${o.ess ? ` · 정수 ${o.ess}` : ''}${o.pDown ? ' · 하락 방지' : ''}${o.pBrk ? ' · 파괴 방지' : ''}${risk}` };
   }), { name: '강화 축복', blessRow: true, lv: TOWN.bless ? '켜짐' : '꺼짐', lvCol: TOWN.bless ? '#ffd84a' : '#7f8f88', right: ['◀ ▶', '#ffd84a'],
-    desc: `켜면 성공률 +${BLESS.rate}% · 골드 ${BLESS.gold}배 (정수는 그대로)  (Z로 바꾸기)` }];
+    desc: `켜면 성공률 +${BLESS.rate}% · 골드 ${BLESS.gold}배 (정수는 그대로)  (Z로 바꾸기)` },
+  ...Object.entries(PROT).map(([id, P]) => ({ name: P.name, protRow: id, lv: TOWN.prot[id] ? '켜짐' : '꺼짐', lvCol: TOWN.prot[id] ? '#9fe8ff' : '#7f8f88', right: ['◀ ▶', '#9fe8ff'],
+    desc: `+${P.from}부터 실패해도 ${id === 'down' ? '안 떨어져요' : '안 부서져요'} · 그 번 골드 +${P.gold * 100}%${P.ess ? ` · 정수 +${P.ess}` : ''}` }))]; }
   if (TOWN.tab === 1) return SKEYS.map(k => {   // 수련장: 칸 4줄 (Z로 바꾸기) + 뽑기 2줄
     const q = skInfo(SK[k]);
     return { name: `${k}  ${q.name}`, nameCol: q.r ? SK_RAR[q.r].col : null, icon: q.icon, lv: 'Lv' + q.lv, lvCol: '#ffd84a', slotKey: k, right: ['바꾸기 ▶', '#9fd3ff'],
       desc: `${SK_RAR[q.r].n} · 피해 +${15 * (q.lv - 1)}% · 쿨타임 ${q.cd}초 · ${q.lv >= 5 ? '최대 레벨' : `조각 ${q.pc}/${q.need}`}` };
   }).concat([1, 10].map(n => ({ name: `스킬 뽑기 ${n}회`, gacha: n, cost: n >= 10 ? GACHA.price10 : GACHA.price, lv: n >= 10 ? '1회 값 ×9' : '', lvCol: '#9fd3ff',
-    desc: `영웅 이상 확정까지 ${GACHA.pity - s.pity}번` + (skPool(CH).some(q => q.r === 3) ? ` · 전설 확정까지 ${GACHA.pityL - s.pityL}번` : "") })));
+    desc: `영웅 ${pityBar(s.pity, GACHA.pity)} ${GACHA.pity - s.pity}번` + (skPool(CH).some(q => q.r === 3) ? ` · 전설 ${pityBar(s.pityL, GACHA.pityL)} ${GACHA.pityL - s.pityL}번` : '') + (n >= 10 ? ' · 희귀 이상 1개 보장' : '') })));
   if (TOWN.tab === JOB_TAB) {
     const bs = JOBS[CH.id], done = jobOf(CH.id, s.job), pick = TOWN.jobSel || 0;
     const rows = bs.map((b, i) => ({ name: b.name, lv: b.tag, lvCol: b.color, jobRow: i, desc: `패시브 「${b.passive.n}」 ${b.passive.d}`,
@@ -77,6 +77,7 @@ function townItems() {
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
+  if (it.protRow) { const P = PROT[it.protRow]; TOWN.prot[it.protRow] = !TOWN.prot[it.protRow]; townSay(TOWN.prot[it.protRow] ? `${P.name}를 켰어요 — +${P.from}부터 강화할 때 써요` : `${P.name}를 껐어요`, '#9fe8ff'); sfx('coin'); return; }
   if (it.blessRow) { TOWN.bless = !TOWN.bless; townSay(TOWN.bless ? '강화 축복을 켰어요 — 성공률이 오르고 골드가 두 배로 들어요' : '강화 축복을 껐어요', '#ffd84a'); sfx('coin'); return; }
   if (it.box && slot().bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요 — 장비 탭에서 정리해요', '#ff8a7a'); sfx('deny'); return; }
   if (TOWN.tab === JOB_TAB) { jobBuy(it); return; }
@@ -84,7 +85,7 @@ function townBuy() {
   if (it.gacha) {
     const r = drawSkills(it.gacha);
     if (!r) { townSay(`골드가 ${(it.cost - slot().gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
-    TOWN.gres = { list: r, t: 0 }; sfx('open'); if (r.some(g => g.r >= 2)) sfx('clear'); return;
+    TOWN.gres = gresNew(r); sfx('open'); return;
   }
   if (it.tower) {
     if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; }
@@ -101,6 +102,7 @@ function townBuy() {
   if (it.max) { townSay(it.scroll ? '이미 사 뒀어요 — 다음 판에 써요' : '이미 최대예요', '#ffb05a'); sfx('deny'); return; }
   if (s.gold < it.cost) { townSay(`골드가 ${(it.cost - s.gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
   if (it.ess && s.ess < it.ess) { townSay(`정수가 ${it.ess - s.ess}개 모자라요 (장비 탭에서 분해하면 얻어요)`, '#ff8a7a'); sfx('deny'); return; }
+  if (it.forge) { TOWN.ham = { k: it.forge, ph: 'aim', t: 0 }; sfx('coin'); return; }   // 망치 타이밍 → forgeStrike에서 값을 내요
   s.gold -= it.cost; if (it.ess) s.ess -= it.ess; const m = it.buy(); writeSave();
   if (Array.isArray(m) && m[2] === 'box') { townSay(m[0], m[1]); TOWN.cheer = .9; sfx('open'); if (m[1] !== RARITY[0].col) sfx('clear'); return; }   // 상자 열기
   if (Array.isArray(m)) { townSay(m[0], m[1]); sfx('heavy'); sfx('deny'); return; }   // 강화 실패
@@ -133,7 +135,8 @@ function townInput(dt) {
   TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.towerAsk) { towerAskInput(); return; }
-  if (TOWN.gres) { TOWN.gres.t += dt; if (TOWN.gres.t > .3 && (pressed.has('atk') || pressed.has('start') || pressed.has('jump') || pressed.has('pause'))) TOWN.gres = null; return; }
+  if (TOWN.ham) { forgeInput(dt); return; }
+  if (TOWN.gres) { gresInput(dt); return; }
   if (TOWN.skAsk) { skAskInput(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
@@ -148,7 +151,8 @@ const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 const tpRow = n => n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
-  if (TOWN.gres) { if (TOWN.gres.t > .3) TOWN.gres = null; return; }
+  if (TOWN.ham) { forgeKey('atk'); return; }
+  if (TOWN.gres) { gresKey('atk'); return; }
   if (TOWN.skAsk) { skAskClick(lx, ly); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
@@ -305,26 +309,6 @@ function drawSkAsk() {
   cur.traits.forEach(tr => { y += 24; const got = s.lv >= tr.L; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = got ? '#ff9ad0' : '#6f8580'; ctx.fillText(`${got ? '◆' : '◇'} 특성 Lv${tr.L}`, x + 14, y); ctx.font = `13px ${FONT}`; ctx.fillStyle = got ? '#f4fbf6' : '#8fa39a'; ctx.fillText(tr.n, x + 104, y); ctx.font = `11px ${FONT}`; ctx.fillStyle = '#8fa39a'; y += 16; ctx.fillText(tr.d, x + 104, y); });
 }
 // 뽑기 결과: 카드 1장 또는 10장(5×2)
-function drawGres() {
-  const G2 = TOWN.gres, L = G2.list, one = L.length === 1, cw = one ? 170 : 116, ch = one ? 210 : 150, gap = 12;
-  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center'; bigText(`스킬 뽑기 ${L.length}회`, W / 2, 74, 26, '#e6f4ff', '#10243a');
-  const cols = one ? 1 : 5, x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = one ? 130 : 104;
-  L.forEach((g, i) => {
-    const k = clamp((G2.t - i * .07) / .25, 0, 1); if (k <= 0) return;
-    const x = x0 + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap) + (1 - k) * 20, q = skInfo(g.id), col = SK_RAR[g.r].col;
-    ctx.globalAlpha = k;
-    if (g.r >= 2) { const gl = ctx.createRadialGradient(x + cw / 2, y + ch / 2, 10, x + cw / 2, y + ch / 2, cw); gl.addColorStop(0, g.r === 3 ? 'rgba(255,190,90,.55)' : 'rgba(200,130,255,.45)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(x - cw / 2, y - ch / 3, cw * 2, ch * 1.6); }
-    rr(x, y, cw, ch, 10, 'rgba(14,22,34,.97)'); ctx.strokeStyle = col; ctx.lineWidth = g.r >= 2 ? 3 : 2; ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2);
-    ctx.save(); ctx.translate(x + cw / 2, y + (one ? 66 : 46)); ctx.scale(one ? .95 : .65, one ? .95 : .65); skillIcon(q.icon, 0, 0); ctx.restore();
-    ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = col; ctx.fillText(SK_RAR[g.r].n, x + cw / 2, y + (one ? 124 : 88));
-    ctx.font = `bold ${one ? 17 : 13}px ${FONT}`; ctx.fillStyle = '#f4fbf6'; ctx.fillText(q.name, x + cw / 2, y + (one ? 148 : 108));
-    const tag = g.kind === 'new' ? ['NEW!', '#ffd84a'] : g.kind === 'up' ? [`Lv${g.lv}!`, '#9fffe0'] : g.kind === 'ess' ? [`정수 +${g.ess}`, '#c8b0ff'] : ['조각 +1', '#9fb3aa'];
-    ctx.font = `bold ${one ? 16 : 13}px ${FONT}`; ctx.fillStyle = tag[1]; ctx.fillText(tag[0], x + cw / 2, y + (one ? 180 : 132));
-    ctx.globalAlpha = 1;
-  });
-  if (G2.t > .6) { ctx.font = `13px ${FONT}`; ctx.fillStyle = `rgba(207,224,216,${.6 + .4 * Math.sin(G2.t * 4)})`; ctx.fillText('Z · 클릭으로 닫기', W / 2, 456); }
-}
 function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보

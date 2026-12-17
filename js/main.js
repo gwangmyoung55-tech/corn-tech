@@ -37,7 +37,7 @@ function frame(now) {
   // 3) 글자·HUD는 선명한 해상도로
   mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
-  else if (scene === 'town') { drawTown(t); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); }
+  else if (scene === 'town') { drawTown(t); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
   else {
     drawDark(cam, dt);
     drawWorldUI(cam, t);
