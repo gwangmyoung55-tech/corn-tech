@@ -26,6 +26,7 @@ function newGame(dg) {
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
   if (DUNGEON.special === 'dojo') G.tipQ = ['C 키로 두 갈래를 바꿔 써 볼 수 있어요 · P → Enter로 마을'];
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
+  tutStart();   // 처음 일반 던전이면 조작 안내 (tut.js)
 }
 // 같은 곳에서 다시 (R)
 const replay = () => G && G.tower ? startTower(G.tower.start) : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
@@ -1295,7 +1296,7 @@ function blinkOut(e) { e.state = 'blinkOut'; e.st = 0; e.vx = 0; e.inv = .4; pxS
 function think(e, d, dx, dy, adx, dt, alive, enr) {
   if (d.ai === 'shield') { const want = dx >= 0 ? 1 : -1; if (want !== e.face) { e.turnT = (e.turnT || 0) + dt; if (e.turnT >= d.turn) { e.face = want; e.turnT = 0; } } else e.turnT = 0; }
   else e.face = dx >= 0 ? 1 : -1;
-  if (!alive || d.ai === 'dummy') { e.vx = 0; if (d.ai === 'dummy') e.face = -1; return; }
+  if (!alive || d.ai === 'dummy' || G.tut) { e.vx = 0; if (d.ai === 'dummy') e.face = -1; return; }   // G.tut: 조작 안내 중엔 제자리
   if (e.lostT > 0) { // 연막 속: 주인공을 놓치고 헤매요
     if (!((e.wanderT -= dt) > 0)) { e.wanderT = 1; e.wanderD = Math.random() < .5 ? -1 : 1; }
     e.face = e.wanderD; e.vx = e.wanderD * d.speed * .4; e.walking = true; return;
@@ -1492,6 +1493,7 @@ function step(dt) {
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
   G.comboPop = Math.max(0, G.comboPop - dt * 5); G.denyT = Math.max(0, G.denyT - dt);
   bufferInput(dt);
+  tutUpdate(dt);
   if (G.trans) {
     G.trans.t += dt;
     if (G.trans.t >= .22 && !G.trans.done) { G.trans.done = true; enterRoom(G.trans.to, G.trans.via); }
@@ -1513,7 +1515,7 @@ function step(dt) {
   if (G.lvPop > 0) G.lvPop -= dt;
   if (G.msgT > 0) G.msgT -= dt;
   if (G.tipT > 0) G.tipT -= dt;
-  else if (G.tipQ && G.tipQ.length) { G.tip = G.tipQ.shift(); G.tipT = 3.5; }
+  else if (G.tipQ && G.tipQ.length && !G.tut) { G.tip = G.tipQ.shift(); G.tipT = 3.5; }   // 조작 안내 중엔 기다려요
   G.doorLock = Math.max(0, G.doorLock - dt);
   if (G.mode === 'play' && !G.room.cleared && G.enemies.every(e => e.dead)) {
     if (G.gap < 0) G.gap = G.room.boss ? 1.8 : .5;

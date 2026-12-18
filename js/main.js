@@ -42,6 +42,7 @@ function frame(now) {
     drawDark(cam, dt);
     drawWorldUI(cam, t);
     drawHUD(t);
+    drawTut(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
     if (G.mode !== 'play') drawEnd(t); else if ((!hasFocus || paused) && !OPT_OPEN) drawPause();
   }

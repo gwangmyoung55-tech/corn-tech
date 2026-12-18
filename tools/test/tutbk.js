@@ -60,7 +60,7 @@ const ONLY = process.argv[2] ? process.argv[2].split(',') : null, on = k => !ONL
       // 도중에 마을로 가면 다음에 다시
       fresh(0); goTown(); o.quit = SAVE.tut === 0; __ng(0); o.quit2 = !!G.tut;
       // 적 도움말은 안내 중엔 안 떠요
-      fresh(0); const qn = (G.tipQ || []).length; __run(2); o.tipHeld = !(G.tipT > 0); tutDone(); __run(2); o.tipAfter = qn === 0 || G.tipT > 0; o.qn = qn;
+      fresh(0); G.tipQ = ['시험 도움말']; G.tipT = 0; __run(2); o.tipHeld = !(G.tipT > 0) && G.tipQ.length === 1; tutDone(); __run(.2); o.tipAfter = G.tipT > 0 && G.tip === '시험 도움말'; o.qn = G.tipQ.length;
       // 그리기: 키 글자 / 터치 글자
       fresh(0); G.tut.i = 1; const L1 = __cap(() => drawTut(1));
       const tp = document.getElementById('touch'); tp.classList.add('show'); const L2 = __cap(() => drawTut(1)); tp.classList.remove('show');

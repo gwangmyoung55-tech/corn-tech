@@ -11,6 +11,7 @@ const OPT_ROWS = [
   { n: '효과음', k: 'sfx', d: '때리기 · 맞기 · 스킬 소리' },
   { n: '화면 흔들림', k: 'shake', d: '어지러우면 꺼 두세요' },
   { n: '소리 전체', k: 'on', d: '모든 소리를 한 번에' },
+  { n: '조작 안내 다시 보기', k: 'tut', d: '다음 던전에서 조작 안내를 다시 보여 줘요' },
   { n: '닫기', k: 'close', d: '' },
 ];
 function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) {} }
@@ -31,6 +32,7 @@ function optChange(i, dir) {
   if (r.k === 'bgm' || r.k === 'sfx') { OPT[r.k] = clamp(OPT[r.k] + dir, 0, 10); applyVol(); saveOpt(); sfx('coin'); }
   else if (r.k === 'shake') { OPT.shake = !OPT.shake; saveOpt(); sfx('coin'); }
   else if (r.k === 'on') setSound(!OPT.on);
+  else if (r.k === 'tut') { SAVE.tut = 0; writeSave(); sfx('coin'); }
   else if (r.k === 'close') closeOpt();
 }
 function optInput() {
@@ -43,6 +45,7 @@ function optInput() {
   else if (pressed.has('start') || pressed.has('atk')) { if (r.k === 'bgm' || r.k === 'sfx') optChange(OPT_I, OPT[r.k] >= 10 ? -10 : 1); else optChange(OPT_I, 1); }
   else if (pressed.has('opt') || pressed.has('pause') || pressed.has('jump')) closeOpt();
 }
+const OPT_ACT = { tut: () => SAVE.tut ? '다시 보기' : '다음에 보여요' };
 const OP = { x: W / 2 - 260, y: 104, w: 520, rowH: 56, top: 160 };
 const optRowY = i => OP.top + i * OP.rowH;
 function optClick(lx, ly) {
@@ -75,6 +78,10 @@ function drawOpt(t) {
       ctx.fillText('◀', bx - 14, y + 31); ctx.fillText('▶', bx + bw + 14, y + 31);
       for (let k = 0; k < 10; k++) rr(bx + k * 20 + 2, y + 14, 16, 22, 3, k < v ? (soundOn ? '#ff9a3c' : '#6f6050') : 'rgba(255,255,255,.1)');
       ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff1dc'; ctx.fillText(String(v), OP.x + OP.w - 26, y + 31);
+    } else if (OPT_ACT[r.k]) {   // 누르면 하는 줄 (켜고 끄기 아님)
+      const s = OPT_ACT[r.k](); ctx.textAlign = 'center';
+      rr(bx + 50, y + 10, 120, 30, 15, on ? 'rgba(255,154,60,.85)' : 'rgba(255,255,255,.12)');
+      ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = on ? '#1a0e04' : '#e8efe9'; ctx.fillText(s, bx + 110, y + 31);
     } else {
       const v = OPT[r.k]; ctx.textAlign = 'center';
       rr(bx + 60, y + 10, 100, 30, 15, v ? 'rgba(80,200,140,.85)' : 'rgba(120,120,120,.5)');
