@@ -128,12 +128,12 @@ const ONLY = process.argv[2] ? process.argv[2].split(',') : null, on = k => !ONL
       const bad = await pg.evaluate(() => ({ msg: document.getElementById('bkMsg').textContent, n: SAVE.slots.length, go: document.getElementById('bkGo').textContent }));
       ok(bad.msg.includes('못 읽') && bad.n === 2 && !bad.go.includes('바꾸기'), 'bk ui bad ' + JSON.stringify(bad));
       // 글자 칸에 친 키는 게임으로 안 가요 · Esc로 닫기
-      await pg.evaluate(() => { const a = pressed.add.bind(pressed); window.__pk = []; pressed.add = k => { __pk.push(k); return a(k); }; });
+      await pg.evaluate(() => { const a = pressed.add.bind(pressed), b = keys.add.bind(keys); window.__pk = []; pressed.add = k => { __pk.push(k); return a(k); }; keys.add = k => { __pk.push('keys:' + k); return b(k); }; });
       await pg.fill('#bkText', ''); await pg.focus('#bkText'); await pg.keyboard.type('zx asdf'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('Enter');
       const ks = await pg.evaluate(() => ({ pk: __pk.slice(), v: document.getElementById('bkText').value }));
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
-      const esc = await pg.evaluate(() => { delete pressed.add; return document.getElementById('bk').classList.contains('on'); });
-      ok(ks.pk.length === 0 && ks.v.includes('zx asdf'), 'bk keys: 게임 키로 샘 ' + JSON.stringify(ks)); ok(!esc, 'bk keys: Esc로 닫기');
+      const esc = await pg.evaluate(() => { delete pressed.add; delete keys.add; return document.getElementById('bk').classList.contains('on'); });
+      ok(ks.pk.length === 0 && ks.v === 'zx asd\nf', 'bk keys: 게임 키로 샘 ' + JSON.stringify(ks)); ok(!esc, 'bk keys: Esc로 닫기');
       // 던전 안에서 가져오기: 그 판 골드가 섞이지 않아요
       const mr = await pg.evaluate(async () => {
         const c = await bkEncode({ v: 2, cur: 0, slots: [cleanSlot({ name: '셋', gold: 1000 }, 'mujin')] });
