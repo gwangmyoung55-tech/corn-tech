@@ -384,8 +384,10 @@ function startMove(name) {
   if (m.hop) { p.vz = m.hop; p.z = Math.max(p.z, .1); p.vx = p.face * 90; }
   if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
-  sfx(m.shoot || m.rain ? 'draw' : 'swing');
+  sfx(m.shoot || m.rain ? 'draw' : swingKey(m));
 }
+// 베기 소리: 찌르기 기술 · 무진(빠른 칼) · 나머지(무거운 베기)
+const swingKey = m => m.stab ? 'stab' : CH.id === 'mujin' ? 'swingM' : 'swing';
 // 연계: 스킬을 스킬로 끊어 이으면 한 번마다 피해 +10% (최대 +30%)
 const chainMul = p => 1 + (setN('chain') >= 4 ? .2 : .1) * Math.min(3, p.chain);
 // 공중 스킬: 점프 중 스킬 키. 한 번 뛸 때 한 번 · 따로 쿨타임
@@ -517,7 +519,7 @@ function updateMove(p, dt) {
     if (p.mt >= a[0] && p.mt <= a[1]) {
       if (p.actIdx !== i) {
         p.actIdx = i; p.hitSet.clear();
-        if (i > 0) sfx('swing');
+        if (i > 0) sfx(swingKey(m));
         if (m.snd) sfx(m.snd);
         if (m.parry && p.parried) { G.nums.push({ wx: p.x, wy: p.y - 110, v: '반격!', t: 0, c: '#d9b8ff', small: true }); }
         if (i === 0 && m.pull) pullIn(p, m.pull);
@@ -869,7 +871,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
   G.combo++; G.comboT = CFG.comboReset; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboPop = 1;
   if (m.tick) { for (let i = 0; i < 4; i++) G.parts.push({ wx: e.x + rand(-14, 14), wy: e.y - rand(0, 30), vx: rand(-40, 40), vy: rand(-120, -40), life: .3, max: .3, c: '#8fe07a', len: 7 }); }
-  else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(strong ? 'heavy' : 'hit'); }
+  else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(crit ? 'crit' : m.shoot ? 'arrowhit' : strong ? 'heavy' : 'hit'); }
   G.hitstop = Math.max(G.hitstop, m.stop); G.shake = Math.max(G.shake, m.shake || 0);
   mimicHit(e, m, dir, mul);
   if (e.hp <= 0) { kill(e, dir); return; }
@@ -958,14 +960,14 @@ function gainXp(n) {
 function levelUp(lv) {
   const p = G.p, P = CFG.player, k = lvHp(lv) / lvHp(lv - 1);
   P.hp = Math.round(P.hp * k); p.hp = Math.min(P.hp, Math.round(p.hp * k + P.hp * .3)); p.mp = Math.min(P.mp, p.mp + P.mp * .3);
-  refreshMoves(); G.lvPop = 2.4; G.lvUps = (G.lvUps || 0) + 1; sfx('open'); sfx('coin');
+  refreshMoves(); G.lvPop = 2.4; G.lvUps = (G.lvUps || 0) + 1; sfx('lvup');
   for (let i = 0; i < 18; i++) G.parts.push({ wx: p.x + rand(-26, 26), wy: p.y - rand(0, 80), vx: rand(-60, 60), vy: rand(-260, -120), life: .7, max: .7, c: i % 2 ? '#ffe27a' : '#fff6c8', len: 8 });
   for (const t of jobLvt(CH.id, curJob(), lv)) if (t.L === lv) (G.tipQ = G.tipQ || []).unshift(`갈래 성장 — ${jobName()} Lv${lv}: ${t.n} (${t.d})`);
   for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, CH.keys[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${CH.moves[CH.keys[key]].name}: ${t.n} (${t.d})`); });
 }
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
-  e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
+  e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; sfx('edie'); dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
     const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.atkCd = 1.2 + Math.random();
     G.enemies.push(c);
@@ -1126,7 +1128,7 @@ function updateAwk(dt) {
     }
   }
   if (at(d.fin)) {
-    awkHit(AWK_FIN, d.finK || 1); sfx('heavy'); sfx('roar'); G.hitstop = .22; G.shake = 16;
+    awkHit(AWK_FIN, d.finK || 1); sfx('awkboom'); G.hitstop = .22; G.shake = 16;
     if (S.line) G.awkFx.push({ x: G.camX + W / 2, y: CFG.floorTop - 30, a: 0, t: 0, dur: .5, w: 26, fin: true });
   }
   for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur);
@@ -1524,7 +1526,7 @@ function step(dt) {
       G.gap = -1; G.room.cleared = true;
       if (G.tower) towerClear();
       else if (G.room.boss) finish();
-      else { sfx('open'); G.msg = '문이 열렸다'; G.msgT = 1.6; }
+      else { sfx('gate'); G.msg = '문이 열렸다'; G.msgT = 1.6; }
     }
   }
   if (G.mode === 'play') tryDoors();

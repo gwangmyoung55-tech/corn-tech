@@ -172,7 +172,7 @@ const CHARS = {
         up: { 3: { hits: [3, 4, 5, 6, 7], dmg: 13 }, 5: { pull: 200, final: { dmg: 34, lift: 500, kb: 300, shake: 7, stop: .12 } } },
         upTxt: { 3: '다섯 바퀴 돈다', 5: '둘레 적을 끌어모은 뒤 마지막에 날린다' } },
       // 10단계 새 스킬 (뽑기로 얻어요) — 그림은 지금 동작을 빌려 써요 (새 그림 줄이 오면 rowOr로 바뀌어요)
-      n_thrust: { skill: true, rar: 0, name: '연속 찌르기', icon: 'thrust', cd: 5, mp: 15, frames: SHEETS.aren.n_thrust ? fr('n_thrust', 0, 1, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5, 6) : [...fr('atk3', 0, 1, 2, 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4, 5, 6)], fps: 18, hits: [4, 6, 8, 10, 12], go: [2, 12, 120],
+      n_thrust: { skill: true, stab: 1, rar: 0, name: '연속 찌르기', icon: 'thrust', cd: 5, mp: 15, frames: SHEETS.aren.n_thrust ? fr('n_thrust', 0, 1, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5, 6) : [...fr('atk3', 0, 1, 2, 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4), ...fr('atk3', 3, 4, 5, 6)], fps: 18, hits: [4, 6, 8, 10, 12], go: [2, 12, 120],
         dmg: 9.5, kb: 60, stun: .35, stop: .04, shake: 1, range: [0, 112], arc: { r: 100, a0: -.22, a1: .22 },
         up: { 3: { hits: [4, 5, 6, 7, 8, 10, 12], dmg: 7.5 }, 5: { finWave: { speed: 760, life: .45, scale: 1, dmg: 22, kb: 200, lift: 260 } } },
         upTxt: { 3: '일곱 번 찌른다', 5: '마지막 찌르기가 검기로 날아간다' } },
@@ -186,7 +186,7 @@ const CHARS = {
       n_guard: { skill: true, rar: 1, name: '반격 자세', icon: 'guard', cd: 6, mp: 14, frames: rowOr('aren', 'n_guard', fr('s3', 0, 0, 0, 0, 1, 2, 3, 4, 5)), fps: 12, inv: [1, 5], parry: true, hits: [7], dmg: 32, kb: 280, lift: 300, stun: .6, stop: .1, shake: 4, range: [-10, 110], arc: { r: 96, a0: -1.2, a1: 1.0 },
         up: { 3: { parryMp: 15 }, 5: { parryBoom: { rx: 140, ry: 56, dmg: 30, lift: 380, col: '#e6d4ff' } } },
         upTxt: { 3: '받아치면 MP 15 회복', 5: '받아치기가 둘레 충격파가 된다' } },
-      n_lance: { skill: true, rar: 1, name: '파공 찌르기', icon: 'lance', cd: 6, mp: 16, frames: rowOr('aren', 'n_lance', fr('atk3', 0, 1, 1, 2, 3, 4, 5, 6)), fps: 14, charge: { loop: [2, 3], max: 1.0, k: 1.2 }, go: [4, 6, 220], ghost: true, hits: [6], dmg: 40, kb: 360, stun: .55, stop: .1, shake: 5, heavy: true, pierceGuard: true, range: [-200, 120], arc: { r: 120, a0: -.2, a1: .2 },
+      n_lance: { skill: true, stab: 1, rar: 1, name: '파공 찌르기', icon: 'lance', cd: 6, mp: 16, frames: rowOr('aren', 'n_lance', fr('atk3', 0, 1, 1, 2, 3, 4, 5, 6)), fps: 14, charge: { loop: [2, 3], max: 1.0, k: 1.2 }, go: [4, 6, 220], ghost: true, hits: [6], dmg: 40, kb: 360, stun: .55, stop: .1, shake: 5, heavy: true, pierceGuard: true, range: [-200, 120], arc: { r: 120, a0: -.2, a1: .2 },
         up: { 3: { charge: { loop: [2, 3], max: .6, k: 1.2 } }, 5: { finWave: { speed: 820, life: .5, scale: 1.2, dmg: 26, kb: 220, lift: 200 } } },
         upTxt: { 3: '힘을 더 빨리 모은다', 5: '끝에 검기가 날아간다' } },
       n_ward: { skill: true, rar: 2, name: '검의 결계', icon: 'ward', cd: 12, mp: 30, frames: rowOr('aren', 'n_ward', all('aren', 's4')), fps: 14, hits: [3], dmg: 10, kb: 60, stun: .4, stop: .05, shake: 2, range: [-95, 95], depthTol: 46, ring: true,

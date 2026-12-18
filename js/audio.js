@@ -5,11 +5,18 @@ let AC = null, soundOn = true, NB = null, SFXG = null, MUSG = null;   // SFXG �
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SFXG = AC.createGain(); MUSG = AC.createGain(); SFXG.connect(AC.destination); MUSG.connect(AC.destination); applyVol(); } catch (e) { AC = null; }
+  if (AC && typeof sndLoad === 'function') sndLoad();   // 효과음 · 기합 표본 풀기 (snd.js)
 }
 function noise(dur, f, type, g) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(), t = AC.currentTime; s.buffer = NB; fl.type = type; fl.frequency.value = f; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(SFXG); s.start(t); s.stop(t + dur); }
 function tone(f0, f1, dur, type, g, delay) { const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (delay || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gn); gn.connect(SFXG); o.start(t); o.stop(t + dur); }
+// 새 소리 키에 표본이 없을 때 대신 낼 전자음 (snd.js 표본이 먼저)
+const SFX_FALL = { swingM: ['swing'], stab: ['swing'], crit: ['heavy'], arrowhit: ['hit'], edie: ['thud'], awkboom: ['heavy', 'roar'], ham: ['heavy'], fsucc: ['clear'], fgreat: ['clear', 'flash'], ffail: ['block', 'deny'], fbreak: ['roar', 'thud'], card: ['coin'], rare: ['clear'], lvup: ['open', 'coin'], gate: ['open'] };
 function sfx(k) {
   if (!AC || !soundOn) return;
+  if (typeof playSnd === 'function' && playSnd(k)) return;
+  for (const f of SFX_FALL[k] || [k]) synth(f);
+}
+function synth(k) {
   try {
     if (k === 'swing') noise(.09, 2600, 'highpass', .07);
     else if (k === 'hit') { noise(.07, 1700, 'bandpass', .4); tone(190, 60, .08, 'square', .1); }

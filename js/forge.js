@@ -20,7 +20,7 @@ function forgeStrike(skip) {
   s.gold -= o.gold; s.ess -= o.ess;
   const r = enTry(it, { ...o, bonus }); writeSave();
   TOWN.ham = { k: H.k, ph: 'hit', t: 0, pos, bonus, rate, n0, res: r.res, en: r.en, it };
-  sfx('heavy');
+  sfx('ham');
 }
 const HAM_MSG = {
   ok: H => [`${gnm(H.it)} 강화 성공!`, '#ffd84a'], great: H => [`대성공! ${gnm(H.it)} (한 번에 +2)`, '#fff1a0'],
@@ -36,10 +36,10 @@ function forgeKey(k) {
 function forgeInput(dt) {
   const H = TOWN.ham; H.t += dt;
   if (H.ph === 'hit') {
-    if (Math.floor((H.t - dt) / .3) !== Math.floor(H.t / .3) && H.t < HAM_HIT) sfx('heavy');
+    if (Math.floor((H.t - dt) / .3) !== Math.floor(H.t / .3) && H.t < HAM_HIT) sfx('ham');
     if (H.t >= HAM_HIT) { H.ph = 'res'; H.t = 0; const [m, c] = HAM_MSG[H.res](H); townSay(m, c);
-      if (H.res === 'ok' || H.res === 'great') { TOWN.cheer = .9; sfx('clear'); if (H.res === 'great') sfx('flash'); }
-      else if (H.res === 'break') { sfx('roar'); sfx('thud'); } else { sfx(H.res === 'down' ? 'thud' : 'block'); sfx('deny'); } }
+      if (H.res === 'ok' || H.res === 'great') TOWN.cheer = .9;
+      sfx({ ok: 'fsucc', great: 'fgreat', break: 'fbreak' }[H.res] || 'ffail'); }
     return;
   }
   if (pressed.has('atk') || pressed.has('start')) forgeKey('atk');
@@ -101,12 +101,12 @@ function gresFlip(i, at) {
 function gresKey(k) {
   const G2 = TOWN.gres; if (!G2 || G2.t < .3) return;
   if (G2.open.every(Boolean)) { if (G2.t > Math.max(...G2.ft) + .3) TOWN.gres = null; else G2.ft = G2.ft.map(f => Math.min(f, G2.t - .3)); return; }   // 뒤집는 중이면 바로 다 보여 주기
-  if (k === 'all') { let j = 0; G2.open.forEach((o, i) => { if (!o) gresFlip(i, G2.t + .08 * j++); }); sfx('coin'); return; }
-  gresFlip(G2.open.indexOf(false), G2.t); sfx('coin');
+  if (k === 'all') { let j = 0; G2.open.forEach((o, i) => { if (!o) gresFlip(i, G2.t + .08 * j++); }); sfx('card'); return; }
+  gresFlip(G2.open.indexOf(false), G2.t); sfx('card');
 }
 function gresInput(dt) {
   const G2 = TOWN.gres; G2.t += dt;
-  G2.list.forEach((g, i) => { if (G2.open[i] && G2.ft[i] + .14 <= G2.t && G2.ft[i] + .14 > G2.t - dt) { if (g.r >= 2) sfx('clear'); if (g.r > G2.show[i]) sfx('flash'); } });
+  G2.list.forEach((g, i) => { if (G2.open[i] && G2.ft[i] + .14 <= G2.t && G2.ft[i] + .14 > G2.t - dt) { if (g.r >= 2) sfx('rare'); if (g.r > G2.show[i]) sfx('flash'); } });
   if (pressed.has('atk') || pressed.has('start')) gresKey('one');
   else if (pressed.has('jump') || pressed.has('pause')) gresKey('all');
 }
