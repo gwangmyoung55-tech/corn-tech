@@ -3,7 +3,7 @@
 /* ───────── 마을: 대장간 · 수련장 · 잡화점 · 던전 입구 ───────── */
 const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#9fffe0', cheer: 0, hammer: 0 };
 const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0']];
-const GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
+const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
   bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
@@ -148,7 +148,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   if (TOWN.ham) { forgeKey('atk'); return; }
@@ -341,8 +341,12 @@ function drawTown(t) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#8fa39a'; ctx.fillText(nm, x + tw / 2, TP.y + 27);
   });
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
-  const R = tpRow(items.length);
+  const R = tpRow(items.length), cur = items[TOWN.idx], PB = TP.y + 376;   // PB: 오른쪽 창 안쪽 바닥
+  // 전직 탭 스킬 상자: 줄 아래에 자리가 있으면 거기, 없으면(전직 뒤) 갈래 줄 바로 밑에 띄워 나머지 줄을 덮어요
+  const nb = JOBS[CH.id].length, jobBox = TOWN.tab === JOB_TAB && (!s.job || (cur && cur.jobRow !== undefined));
+  const below = TP.itemY + items.length * (R.h + R.g) + 2, jobPop = jobBox && below + 86 > PB;
   items.forEach((it, i) => {
+    if (jobPop && i >= nb) return;
     const y = TP.itemY + i * (R.h + R.g), on = i === TOWN.idx, poor = !it.go && !it.max && (s.gold < it.cost || (it.ess && s.ess < it.ess));
     rr(TP.x, y, TP.w, R.h, 9, on ? 'rgba(34,58,50,.96)' : 'rgba(12,24,20,.9)');
     if (on) { ctx.strokeStyle = TABS[TOWN.tab][1]; ctx.lineWidth = 2; ctx.strokeRect(TP.x + 1, y + 1, TP.w - 2, R.h - 2); }
@@ -355,7 +359,7 @@ function drawTown(t) {
     if (it.gear) { rr(TP.x + 8, y + 5, R.h - 10, R.h - 10, 6, 'rgba(20,34,30,.95)'); gearIcon(it.gear.s, TP.x + 8 + (R.h - 10) / 2, y + R.h / 2, .6, RARITY[it.gear.r].col, it.gear.ch, it.gear.lv); tx = TP.x + R.h + 6; }
     ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = it.nameCol || '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
     if (it.lv) { ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + R.a); }
-    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#b9ccc3'; ctx.fillText(it.desc, tx, y + R.b);
+    ctx.fillStyle = '#b9ccc3'; fitText(it.desc, tx, y + R.b, TP.x + TP.w - 8 - tx, 13, 11);
     ctx.textAlign = 'right'; ctx.font = `bold 16px ${FONT}`;
     if (it.right) { ctx.fillStyle = it.right[1]; if (on && it.right[0].includes('▶')) ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); ctx.fillText(it.right[0], TP.x + TP.w - 14, y + R.a); ctx.globalAlpha = 1; }
     else if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + R.a); }
@@ -364,11 +368,11 @@ function drawTown(t) {
     else if (it.max) { ctx.fillStyle = '#9fffe0'; ctx.fillText('MAX', TP.x + TP.w - 14, y + R.a); }
     else { ctx.fillStyle = poor ? '#ff8a7a' : '#ffd84a'; ctx.fillText(`${it.cost.toLocaleString()} G`, TP.x + TP.w - 14, y + R.a); }
   });
-  const cur = items[TOWN.idx];
-  if (TOWN.tab === JOB_TAB && (!s.job || (cur && cur.jobRow !== undefined))) { // 전직한 뒤엔 갈래 줄을 가리킬 때만 · 고른(또는 가리킨) 갈래의 바뀌는 스킬
+  if (jobBox) { // 전직한 뒤엔 갈래 줄을 가리킬 때만 · 고른(또는 가리킨) 갈래의 바뀌는 스킬
     const bs = JOBS[CH.id], b = cur && cur.jobRow !== undefined ? bs[cur.jobRow] : (jobOf(CH.id, s.job) || bs[TOWN.jobSel || 0]);
-    const y0 = TP.itemY + 4 * (TP.itemH + TP.gap) + 2, L = (b.basic ? [['Z', '기본공격', b.basic]] : []).concat(b.skills), gap = L.length > 4 ? 16 : 18;
-    rr(TP.x, y0, TP.w, 86, 9, 'rgba(12,24,20,.9)');
+    const y0 = jobPop ? TP.itemY + nb * (R.h + R.g) + 2 : below, L = (b.basic ? [['Z', '기본공격', b.basic]] : []).concat(b.skills), gap = L.length > 4 ? 16 : 18;
+    rr(TP.x, y0, TP.w, jobPop ? PB - y0 : 86, 9, jobPop ? 'rgba(10,20,17,.98)' : 'rgba(12,24,20,.9)');
+    if (jobPop) { ctx.strokeStyle = b.color; ctx.lineWidth = 1.5; ctx.strokeRect(TP.x + 1, y0 + 1, TP.w - 2, PB - y0 - 2); }
     L.forEach(([k, n, d], i) => {
       const y = y0 + 17 + i * gap; ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = b.color; ctx.fillText(k, TP.x + 14, y);
       ctx.fillStyle = '#fff1dc'; ctx.fillText(n, TP.x + 34, y); const nw = ctx.measureText(n).width;

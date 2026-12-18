@@ -1155,7 +1155,7 @@ function drawHUD(t) {
   const boss = G.enemies.find(e => isBoss(e) && !e.dead);
   if (boss) {
     const per = Math.round(boss.maxHp / 8), n = Math.ceil(boss.hp / per), frac = (boss.hp - (n - 1) * per) / per, cols = ['#e04848', '#e08a2e', '#d6c23a', '#4fb04f', '#3f8fd6'];
-    const bw = 290, bx = 300, by = 22;
+    const bw = 290, bx = W / 2 - bw / 2, by = 50;   // 둘째 줄 가운데: 맨 윗줄은 던전 이름 · 오른쪽 위 버튼 자리
     rr(bx - 3, by - 3, bw + 6, 22, 5, '#050c0a'); rr(bx, by, bw, 16, 3, n > 1 ? cols[(n - 2) % 5] : '#2a2a2a'); rr(bx, by, bw * frac, 16, 3, cols[(n - 1) % 5]);
     ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 4;
     const bn = ETYPES[boss.t].name + (boss.phase ? ` · ${boss.phase + 1}단계` : ''); ctx.strokeText(bn, bx + 6, by + 14); ctx.fillText(bn, bx + 6, by + 14);
@@ -1190,7 +1190,7 @@ function drawHUD(t) {
   if (slowMo) { ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#9fffe0'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.strokeText('슬로모션 ×0.25 (T)', 18, 80); ctx.fillText('슬로모션 ×0.25 (T)', 18, 80); }
   if (G.tipT > 0 && G.mode === 'play') {
     ctx.save(); ctx.globalAlpha = clamp(Math.min(G.tipT * 2, (3.5 - G.tipT) * 4), 0, 1); ctx.font = 'bold 15px "Galmuri11",sans-serif'; ctx.textAlign = 'center';
-    const tw = ctx.measureText(G.tip).width + 36; rr(W / 2 - tw / 2, 62, tw, 32, 16, 'rgba(3,10,8,.8)'); ctx.fillStyle = '#ffd98a'; ctx.fillText(G.tip, W / 2, 83); ctx.restore();
+    const tw = ctx.measureText(G.tip).width + 36, ty = boss ? 106 : 62; rr(W / 2 - tw / 2, ty, tw, 32, 16, 'rgba(3,10,8,.8)'); ctx.fillStyle = '#ffd98a'; ctx.fillText(G.tip, W / 2, ty + 21); ctx.restore();
   }
   if (G.msgT > 0 && G.mode === 'play') {
     ctx.save(); ctx.globalAlpha = clamp(G.msgT * 2, 0, 1); ctx.textAlign = 'center';
@@ -1202,6 +1202,13 @@ function drawHUD(t) {
   }
 }
 function panel(alpha) { ctx.fillStyle = `rgba(3,10,8,${alpha})`; ctx.fillRect(0, 0, W, H); }
+function fitText(txt, x, y, maxW, size = 13, min = 11, bold = false) {
+  const f = s => { ctx.font = `${bold ? 'bold ' : ''}${s}px ${FONT}`; return ctx.measureText(txt).width; };
+  let s = size; while (s > min && f(s) > maxW) s -= .5;
+  if (f(s) <= maxW) { ctx.fillText(txt, x, y); return; }
+  let t = txt; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  ctx.fillText(t + '…', x, y);
+}
 function bigText(txt, x, y, size, fill, stroke) { ctx.font = `bold ${size}px ${FONT}`; ctx.lineWidth = Math.max(4, size / 7); ctx.strokeStyle = stroke || '#2a0e04'; ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y); }
 const keysGuide = () => [
   ['방향키', '이동 · →→ 달리기'], ['Z', '공격 (연타 3타)'], ['X', '점프'], ['Space', '백스텝'],
@@ -1235,10 +1242,10 @@ function drawEnd(t) {
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9';
     const tm = `${Math.floor(r.t / 60)}분 ${Math.floor(r.t % 60)}초`;
     ctx.fillText(`${heroName()} · ${jobName()}`, W / 2, 282);
-    ctx.fillText(`클리어 시간  ${tm}`, W / 2, 310); ctx.fillText(`최대 콤보  ${r.mc}`, W / 2, 338); ctx.fillText(`맞은 횟수  ${r.h}`, W / 2, 366); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 394);
-    ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 422);
+    ctx.fillText(`클리어 시간  ${tm}   ·   최대 콤보  ${r.mc}   ·   맞은 횟수  ${r.h}`, W / 2, 312); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 344);
+    ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 374);
     const news = [r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
-    if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 448); }
+    if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 404); }
     if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
     drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);
   } else {

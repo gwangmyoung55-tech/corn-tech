@@ -54,6 +54,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `gacha` 스킬 뽑기 · 칸 바꾸기 · 새 부품 · 새 스킬 (부분만: `node tools/test/gacha.js skills,budget`, 한 캐릭터만: `ONLYC=serin`). FAIL이 있어도 exit 0이니 마지막 줄을 봐요.
 - 시험은 하나씩 따로 돌려요 (한 명령에 다 묶으면 10분 시간 제한에 걸려요).
 - `rmap` 무작위 지도 · 안개 · 정예
+- `polish` 화면 다듬기: 끝 화면 글자 겹침 · 보스 막대 vs 위 HTML 버튼(픽셀 비교) · 마을 창 글자 잘림 · 겹침 · 새 캐릭터 첫 탭 (부분만: `node tools/test/polish.js end,boss,town,tab`). 캔버스 픽셀을 읽으려고 `--allow-file-access-from-files`로 띄워요.
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
@@ -105,5 +106,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   **결정(12-18): 완성도를 먼저 올리고 온라인은 나중에.** 그때 할 일 — 한 화면 2인은 빼고 바로 온라인. 방장 화면이 적 · 방 · 문을 맡고(손님은 꼭두각시로 그림), 각자 자기 주인공만 움직이며, 내 타격은 방장에게 알리고(방장이 `hitEnemy`), 적 타격은 방장이 알리면 내가 구르기 · 무적이면 무시. 놀이 규칙 기본값: 최대 4명 · 마을 '파티' 창(열린 파티 목록) · 방장이 던전 5곳 + 난이도 고름(탑 · 체험 · 시험은 혼자) · 보상은 각자 · 적 체력 2명 ×1.6 / 3명 ×2.2 / 4명 ×2.8 · 동료 옆 2초면 부활 · 끊김 3초 흐림 / 15초 빠짐 · 방장이 나가면 파티 끝.
   **통로:** 아티팩트 안은 WebRTC가 막혀서 room(presence)만 돼요(Claude 계정 + 같은 조직 · 초대 손님만). 더 나은 무료 길 = 게임을 **Cloudflare Pages**(비공개 저장소 OK, 대역폭 무제한, push마다 자동 배포)나 itch.io에 올리고 **Trystero**(공개 Nostr · MQTT · 토렌트로 서로 찾기, 서버 없음)로 브라우저끼리 연결, 막히면 Cloudflare TURN(월 1,000GB 무료). 통로는 갈아 끼우게(`NET`: room · p2p · 시험용 BroadcastChannel). 사이트가 바뀌면 저장이 따로라 '저장 옮기기' 코드가 필요해요. 비교에서 뺀 것: Durable Objects(하루 메시지 약 200만) · Photon(20명 무료, 비상업만) · Supabase/Firebase(월 200만 메시지라 액션엔 부족).
   **지금부터 규칙:** 새 적 · 보스 · 스킬 부품을 만들 땐 적이 쫓는 주인공을 한 곳(예: `tgtOf(e)`)에서 정하고 `G.p`를 새로 흩뿌리지 않아요 (나중 온라인 공사를 키우지 않게).
-- 다음 할 일: **완성도 올리기**(점검 목록을 뽑아 사용자에게 고르게 해요), 그다음 온라인 파티.
+- 11-1: **완성도 점검**(12-18) — 화면 26곳 캡처로 뽑은 목록: ①끝 화면 겹침 ②보스 막대 가림 ③마을 글 잘림 ④새 캐릭터 첫 탭 ⑤첫 던전 조작 안내 ⑥저장 백업(내보내기 · 가져오기) ⑦진짜 효과음 · 기합(ElevenLabs · Typecast 연결됨) ⑧게임패드 ⑨용암 웅덩이 · 빙판 그림 ⑩캐릭터 칸 꾸미기 ⑪업적 · 도감 · 짧은 이야기.
+  **①~④ 고침(1번 묶음):** `fitText(txt, x, y, maxW, size, min, bold)`(render.js, 13→11px로 줄이고 그래도 길면 …) — 마을 줄 설명에 써요. 클리어 화면은 시간 · 콤보 · 맞은 수를 한 줄로. 보스 막대는 둘째 줄 가운데(`by` 50), 보스가 있으면 도움말 상자가 y 106으로 내려가요. 새 캐릭터(`clears` 0)는 `enterSlot`에서 `DG_TAB` · 첫 던전 · 보통. 전직 탭은 촘촘한 줄(`tpRow`), 스킬 상자는 줄 아래 자리가 없으면(전직 뒤) 갈래 줄 밑에 띄우고 나머지 줄을 안 그려요(`jobPop`). 무진 영검객 패시브 설명을 조금 줄였어요.
+- 다음 할 일: 완성도 ⑤ · ⑥(추천) → ⑦ 소리 → ⑧~⑪, 그다음 온라인 파티.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
