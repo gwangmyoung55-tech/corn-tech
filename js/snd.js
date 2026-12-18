@@ -1,4 +1,4 @@
-// 효과음 · 기합 표본 틀기 (완성도 ⑦) — 소리: ElevenLabs · Typecast (무료 플랜, 비상업용)
+// 효과음 · 기합 표본 틀기 (완성도 ⑦) — 소리: ElevenLabs (무료 플랜, 비상업용)
 // SND_DATA(snd_data.js, base64 mp3)를 첫 소리 켜기(audioInit) 때 한 번 풀어 SND에 두고,
 // sfx(k)가 playSnd(k)로 표본을 틀어요. 표본이 없거나 아직 못 풀었으면 sfx가 예전 전자음(synth)을 내요.
 // 키 끝 숫자는 변형(hit1 · hit2 → 무리 'hit')이고, 무리 안에서 무작위로 고르되 직전 것은 피해요.
@@ -31,4 +31,20 @@ function playSnd(base, o = {}) {
   s.connect(gn); gn.connect(SNDBUS || SFXG); s.start();
   SND_LAST[base] = k; SND_T[base] = AC.currentTime; SND_NODE[base] = s;
   return s;
+}
+
+// 기합: 키 v_<캐릭터>_<kind><n> (sk 4 · awk · hurt 2 · die · win · job)
+// sk · hurt는 앞 목소리가 끝나고 gap초가 지나야(hurt는 hurtP 확률로만) 내고, awk · die · win · job은 앞 목소리를 끊고 늘 내요.
+const VOICE = { gap: 1.1, hurtP: .35, last: -9, dur: 0, src: null, prev: '' };
+function voice(kind) {
+  if (typeof CH === 'undefined' || !CH) return false;
+  const now = performance.now() / 1000, soft = kind === 'sk' || kind === 'hurt', base = `v_${CH.id}_${kind}`;
+  if (soft && now - VOICE.last < Math.max(VOICE.gap, VOICE.dur)) return false;
+  if (kind === 'hurt' && Math.random() >= VOICE.hurtP) return false;
+  if (!SND_GRP[base] || !SND_GRP[base].length || !AC || !soundOn) return false;
+  if (!soft && VOICE.src) try { VOICE.src.stop(); } catch (e) {}
+  const s = playSnd(base, { force: 1, rate: 1, vol: SND_VOL['v_' + CH.id] ?? 1 });
+  if (!s) return false;
+  VOICE.last = now; VOICE.dur = s.buffer ? s.buffer.duration : 0; VOICE.src = s; VOICE.prev = SND_LAST[base];
+  return true;
 }

@@ -1,37 +1,316 @@
 {
-  "sfx": {
-    "swing":   { "p": "fast heavy sword slash whoosh through the air, fantasy action game sound effect, no music, no voice", "d": 0.5 },
-    "swingM":  { "p": "very quick light katana swish, thin sharp blade whoosh, fantasy action game sound effect, no music, no voice", "d": 0.5 },
-    "stab":    { "p": "quick spear thrust stab, sharp piercing whoosh with a metallic tip, game sound effect, no music, no voice", "d": 0.5 },
-    "draw":    { "p": "bow string pulled and released with a twang, arrow launched, game sound effect, no music, no voice", "d": 0.6 },
-    "shoot":   { "p": "crossbow bolt fired, short mechanical click and whoosh, game sound effect, no music, no voice", "d": 0.5 },
-    "hit1":    { "p": "sword hitting a monster, punchy flesh slash impact, short, action game sound effect, no music, no voice", "d": 0.5 },
-    "hit2":    { "p": "blade strike impact on an enemy, crunchy punchy hit, short, action game sound effect, no music, no voice", "d": 0.5 },
-    "heavy":   { "p": "very heavy powerful weapon impact, deep thump with crunch, action game hit sound effect, no music, no voice", "d": 0.6 },
-    "crit":    { "p": "critical hit, sharp powerful slash impact with a bright metallic ring, action game sound effect, no music, no voice", "d": 0.8 },
-    "arrowhit":{ "p": "arrow hitting a monster, quick thunk impact, short, game sound effect, no music, no voice", "d": 0.5 },
-    "hurt":    { "p": "hero taking damage, blunt body hit impact, short, game sound effect, no music, no voice", "d": 0.5 },
-    "jump":    { "p": "light quick jump whoosh with cloth flutter, game sound effect, no music, no voice", "d": 0.5 },
-    "dodge":   { "p": "fast backstep dash, quick whoosh with a footstep scuff, game sound effect, no music, no voice", "d": 0.5 },
-    "edie":    { "p": "monster defeated, body falling to the ground with a dull thud and a fading poof, game sound effect, no music, no voice", "d": 0.8 },
-    "roar":    { "p": "huge monster roar, deep growling beast roar, fantasy boss, game sound effect, no music", "d": 1.5 },
-    "thud":    { "p": "heavy body slam onto a dirt floor, deep thud, game sound effect, no music, no voice", "d": 0.6 },
-    "block":   { "p": "sword blocked by a metal shield, sharp metallic clang, game sound effect, no music, no voice", "d": 0.5 },
-    "charge":  { "p": "magical energy charging up, rising rumbling hum, game sound effect, no music, no voice", "d": 1.5 },
-    "wave":    { "p": "sword energy wave projectile, sweeping magical whoosh, game sound effect, no music, no voice", "d": 0.8 },
-    "flash":   { "p": "bright magical sparkle burst, shimmering flash, game sound effect, no music, no voice", "d": 0.8, "vol": 0.8 },
-    "awkboom": { "p": "massive ultimate attack explosion, huge magical blast with a deep boom and shockwave, epic game sound effect, no music, no voice", "d": 2.0 },
-    "potion":  { "p": "drinking a potion, quick gulp followed by a sparkling healing chime, game sound effect, no music, no voice", "d": 1.0 },
-    "lvup":    { "p": "level up chime, bright magical ascending sparkle, short, game sound effect, no voice", "d": 1.5 },
-    "gate":    { "p": "stone dungeon gate opening, heavy grinding rumble, short, game sound effect, no music, no voice", "d": 1.2 },
-    "door":    { "p": "heavy wooden dungeon door opening with a creak and a thump, game sound effect, no music, no voice", "d": 0.8 },
-    "ham":     { "p": "blacksmith hammer striking hot metal on an anvil, loud clang, game sound effect, no music, no voice", "d": 0.6 },
-    "fsucc":   { "p": "successful item upgrade, bright magical chime with an anvil ring, game sound effect, no voice", "d": 1.5 },
-    "fgreat":  { "p": "great success item upgrade, triumphant sparkling magical burst with shimmering chimes, game sound effect, no voice", "d": 2.0 },
-    "ffail":   { "p": "failed item upgrade, dull clunk with a short descending tone, game sound effect, no voice", "d": 1.0 },
-    "fbreak":  { "p": "equipment shattering, metal weapon breaking into pieces, harsh crash, game sound effect, no music, no voice", "d": 1.5 },
-    "card":    { "p": "playing card flip, quick paper card turning swish, game sound effect, no music, no voice", "d": 0.5, "vol": 0.8 },
-    "rare":    { "p": "rare item reveal, magical shimmering sparkle rising with a glow, game sound effect, no voice", "d": 1.5 }
+ "sfx": {
+  "swing": {
+   "p": "fast heavy sword slash whoosh through the air, fantasy action game sound effect, no music, no voice",
+   "d": 0.5
   },
-  "voice": {}
+  "swingM": {
+   "p": "very quick light katana swish, thin sharp blade whoosh, fantasy action game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "stab": {
+   "p": "quick spear thrust stab, sharp piercing whoosh with a metallic tip, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "draw": {
+   "p": "bow string pulled and released with a twang, arrow launched, game sound effect, no music, no voice",
+   "d": 0.6
+  },
+  "shoot": {
+   "p": "crossbow bolt fired, short mechanical click and whoosh, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "hit1": {
+   "p": "sword hitting a monster, punchy flesh slash impact, short, action game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "hit2": {
+   "p": "blade strike impact on an enemy, crunchy punchy hit, short, action game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "heavy": {
+   "p": "very heavy powerful weapon impact, deep thump with crunch, action game hit sound effect, no music, no voice",
+   "d": 0.6
+  },
+  "crit": {
+   "p": "critical hit, sharp powerful slash impact with a bright metallic ring, action game sound effect, no music, no voice",
+   "d": 0.8
+  },
+  "arrowhit": {
+   "p": "arrow hitting a monster, quick thunk impact, short, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "hurt": {
+   "p": "hero taking damage, blunt body hit impact, short, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "jump": {
+   "p": "light quick jump whoosh with cloth flutter, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "dodge": {
+   "p": "fast backstep dash, quick whoosh with a footstep scuff, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "edie": {
+   "p": "monster defeated, body falling to the ground with a dull thud and a fading poof, game sound effect, no music, no voice",
+   "d": 0.8
+  },
+  "roar": {
+   "p": "huge monster roar, deep growling beast roar, fantasy boss, game sound effect, no music",
+   "d": 1.5
+  },
+  "thud": {
+   "p": "heavy body slam onto a dirt floor, deep thud, game sound effect, no music, no voice",
+   "d": 0.6
+  },
+  "block": {
+   "p": "sword blocked by a metal shield, sharp metallic clang, game sound effect, no music, no voice",
+   "d": 0.5
+  },
+  "charge": {
+   "p": "magical energy charging up, rising rumbling hum, game sound effect, no music, no voice",
+   "d": 1.5
+  },
+  "wave": {
+   "p": "sword energy wave projectile, sweeping magical whoosh, game sound effect, no music, no voice",
+   "d": 0.8
+  },
+  "flash": {
+   "p": "bright magical sparkle burst, shimmering flash, game sound effect, no music, no voice",
+   "d": 0.8,
+   "vol": 0.8
+  },
+  "awkboom": {
+   "p": "massive ultimate attack explosion, huge magical blast with a deep boom and shockwave, epic game sound effect, no music, no voice",
+   "d": 2.0
+  },
+  "potion": {
+   "p": "drinking a potion, quick gulp followed by a sparkling healing chime, game sound effect, no music, no voice",
+   "d": 1.0
+  },
+  "lvup": {
+   "p": "level up chime, bright magical ascending sparkle, short, game sound effect, no voice",
+   "d": 1.5
+  },
+  "gate": {
+   "p": "stone dungeon gate opening, heavy grinding rumble, short, game sound effect, no music, no voice",
+   "d": 1.2
+  },
+  "door": {
+   "p": "heavy wooden dungeon door opening with a creak and a thump, game sound effect, no music, no voice",
+   "d": 0.8
+  },
+  "ham": {
+   "p": "blacksmith hammer striking hot metal on an anvil, loud clang, game sound effect, no music, no voice",
+   "d": 0.6
+  },
+  "fsucc": {
+   "p": "successful item upgrade, bright magical chime with an anvil ring, game sound effect, no voice",
+   "d": 1.5
+  },
+  "fgreat": {
+   "p": "great success item upgrade, triumphant sparkling magical burst with shimmering chimes, game sound effect, no voice",
+   "d": 2.0
+  },
+  "ffail": {
+   "p": "failed item upgrade, dull clunk with a short descending tone, game sound effect, no voice",
+   "d": 1.0
+  },
+  "fbreak": {
+   "p": "equipment shattering, metal weapon breaking into pieces, harsh crash, game sound effect, no music, no voice",
+   "d": 1.5
+  },
+  "card": {
+   "p": "playing card flip, quick paper card turning swish, game sound effect, no music, no voice",
+   "d": 0.5,
+   "vol": 0.8
+  },
+  "rare": {
+   "p": "rare item reveal, magical shimmering sparkle rising with a glow, game sound effect, no voice",
+   "d": 1.5
+  }
+ },
+ "voice": {
+  "aren": {
+   "name": "Harry",
+   "id": "SOYHLrjzK2X1ezoPC6cr",
+   "cand": [
+    [
+     "Harry",
+     "SOYHLrjzK2X1ezoPC6cr"
+    ],
+    [
+     "Charlie",
+     "IKne3meq5aSn9XLyUdCD"
+    ],
+    [
+     "Liam",
+     "TX3LPaxmHKxFdv7VOQHJ"
+    ]
+   ],
+   "lines": {
+    "sk1": [
+     "하앗!",
+     "shouts"
+    ],
+    "sk2": [
+     "이얍!",
+     "shouts"
+    ],
+    "sk3": [
+     "간다!",
+     "shouts"
+    ],
+    "sk4": [
+     "베어 주마!",
+     "shouts"
+    ],
+    "awk1": [
+     "이게 내 전력이다!",
+     "shouts"
+    ],
+    "hurt1": [
+     "윽!",
+     "pained"
+    ],
+    "hurt2": [
+     "크윽...",
+     "pained"
+    ],
+    "die1": [
+     "여기서... 끝인가...",
+     "weakly"
+    ],
+    "win1": [
+     "좋아, 해냈어!",
+     "excited"
+    ],
+    "job1": [
+     "새로운 길이다!",
+     "excited"
+    ]
+   }
+  },
+  "mujin": {
+   "name": "Brian",
+   "id": "nPczCjzI2devNBz1zQrb",
+   "cand": [
+    [
+     "Brian",
+     "nPczCjzI2devNBz1zQrb"
+    ],
+    [
+     "Callum",
+     "N2lVS1w4EtoT3dr4eOWO"
+    ],
+    [
+     "Adam",
+     "pNInz6obpgDQGcFmaJgB"
+    ]
+   ],
+   "lines": {
+    "sk1": [
+     "흡.",
+     "low voice"
+    ],
+    "sk2": [
+     "하!",
+     "shouts"
+    ],
+    "sk3": [
+     "늦었다.",
+     "calm, low voice"
+    ],
+    "sk4": [
+     "베어낸다.",
+     "calm, low voice"
+    ],
+    "awk1": [
+     "그림자 속으로 사라져라.",
+     "low, menacing voice"
+    ],
+    "hurt1": [
+     "큭.",
+     "pained"
+    ],
+    "hurt2": [
+     "...칫.",
+     "annoyed"
+    ],
+    "die1": [
+     "...아직...",
+     "weakly"
+    ],
+    "win1": [
+     "끝났군.",
+     "calm, low voice"
+    ],
+    "job1": [
+     "이 칼, 더 날카로워졌군.",
+     "calm, low voice"
+    ]
+   }
+  },
+  "serin": {
+   "name": "Jessica",
+   "id": "cgSgspJ2msm6clMCkdW9",
+   "cand": [
+    [
+     "Jessica",
+     "cgSgspJ2msm6clMCkdW9"
+    ],
+    [
+     "Laura",
+     "FGY2WhTYpPnrIDTdsKH5"
+    ],
+    [
+     "Sarah",
+     "EXAVITQu4vr4xnSDxMaL"
+    ]
+   ],
+   "lines": {
+    "sk1": [
+     "하앗!",
+     "shouts"
+    ],
+    "sk2": [
+     "거기!",
+     "shouts"
+    ],
+    "sk3": [
+     "에잇!",
+     "shouts"
+    ],
+    "sk4": [
+     "놓치지 않아!",
+     "determined"
+    ],
+    "awk1": [
+     "바람이여, 꿰뚫어라!",
+     "shouts"
+    ],
+    "hurt1": [
+     "아얏!",
+     "pained"
+    ],
+    "hurt2": [
+     "윽...",
+     "pained"
+    ],
+    "die1": [
+     "미안... 더는...",
+     "weakly, sad"
+    ],
+    "win1": [
+     "해냈다!",
+     "excited"
+    ],
+    "job1": [
+     "화살이 더 멀리 닿을 것 같아!",
+     "excited"
+    ]
+   }
+  }
+ }
 }

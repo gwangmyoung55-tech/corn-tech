@@ -102,5 +102,41 @@ const SFX_KEYS = ['swing', 'swingM', 'stab', 'draw', 'shoot', 'hit', 'heavy', 'c
       ok(r.ham, 'hooks ham'); ok(r.card, 'hooks card'); ok(r.rare, 'hooks rare');
     }
   }
+  // ───────── 기합 ─────────
+  if (on('voice')) {
+    const r = await pg.evaluate(async () => {
+      const o = {}, KINDS = ['sk1', 'sk2', 'sk3', 'sk4', 'awk1', 'hurt1', 'hurt2', 'die1', 'win1', 'job1'];
+      o.miss = []; for (const c of ['aren', 'mujin', 'serin']) for (const k of KINDS) if (!SND_DATA[`v_${c}_${k}`]) o.miss.push(`${c}_${k}`);
+      const got = []; const p0 = window.playSnd; let stopped = 0;
+      window.playSnd = (k, op) => { const n = p0(k, op); if (k.startsWith('v_')) { got.push(n ? SND_LAST[k] : 'null:' + k); if (n) { const st = n.stop.bind(n); n.stop = (...a) => { stopped++; try { st(...a); } catch (e) {} }; } } return n; };
+      const ng = id => { SAVE.cur = SAVE.slots.findIndex(s => s.cls === id); useSlot(SAVE.cur); TOWN.dg = 0; TOWN.diff = 0; newGame(); paused = true; G.waveBanner = 0; VOICE.last = -9; };
+      const idle = () => { G.p.move = null; G.p.state = 'idle'; };
+      ng('aren'); got.length = 0; startMove('atk1'); o.basic = got.length;
+      idle(); startMove('n_thrust'); o.sk1 = got.slice();
+      idle(); startMove('n_lance'); o.gap = got.length;
+      VOICE.last -= 2; idle(); startMove('n_thrust'); o.after = got.length; o.sk2 = got[got.length - 1];
+      idle(); stopped = 0; G.p.awk = 100; tryAwk(); o.awk = got[got.length - 1]; o.cut = stopped;
+      const R0 = Math.random; G.awk = null; G.p.state = 'idle';
+      Math.random = () => 0; VOICE.last = -9; got.length = 0; G.p.inv = 0; G.p.iframe = false; hurtPlayer(1, 1); o.hurt = got.filter(k => k.includes('_hurt')).length;
+      Math.random = () => .99; VOICE.last = -9; got.length = 0; G.p.inv = 0; G.p.state = 'idle'; hurtPlayer(1, 1); o.noHurt = got.filter(k => k.includes('_hurt')).length; Math.random = R0;
+      got.length = 0; finish(); o.win = got.some(k => k === 'v_aren_win1');
+      ng('mujin'); got.length = 0; gameOver(); o.die = got.some(k => k === 'v_mujin_die1');
+      ng('serin'); idle(); got.length = 0; startMove(Object.keys(MOVES).find(n => MOVES[n].skill)); o.serin = got.some(k => k.startsWith('v_serin_sk'));
+      useSlot(0); got.length = 0; startTower(1); paused = true; for (const q of G.enemies) { q.dead = true; q.deadT = 2; } for (let i = 0; i < 120; i++) step(1 / 60); o.tower = got.filter(k => k.includes('_win')).length;
+      window.playSnd = p0; scene = 'title'; G = null;
+      return o;
+    }).catch(e => ({ err: e.message }));
+    ok(!r.err, 'voice: ' + r.err);
+    if (!r.err) {
+      ok(r.miss.length === 0, 'voice data: 없는 기합 ' + JSON.stringify(r.miss));
+      ok(r.basic === 0, 'voice basic: 평타에 목소리 ' + r.basic);
+      ok(r.sk1.length === 1 && r.sk1[0].startsWith('v_aren_sk'), 'voice skill: ' + JSON.stringify(r.sk1));
+      ok(r.gap === 1, 'voice gap: 간격 안 두 번째 스킬 ' + r.gap); ok(r.after === 2 && r.sk2 !== r.sk1[0], `voice skill: 간격 뒤 ${r.after} ${r.sk2}`);
+      ok(r.awk === 'v_aren_awk1' && r.cut >= 1, `voice cut: ${r.awk} 끊음 ${r.cut}`);
+      ok(r.hurt === 1 && r.noHurt === 0, `voice hurt: ${r.hurt} ${r.noHurt}`);
+      ok(r.win, 'voice win: 클리어 한마디'); ok(r.die, 'voice win: 무진 쓰러짐'); ok(r.serin, 'voice: 세린 스킬'); ok(r.tower === 0, 'voice win: 탑 층 돌파엔 없음 ' + r.tower);
+    }
+    console.log('voice', JSON.stringify({ sk1: r.sk1, sk2: r.sk2, awk: r.awk }));
+  }
   console.log('ERRORS', errs); await b.close();
 })();

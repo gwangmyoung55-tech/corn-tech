@@ -55,7 +55,7 @@ const dojoDps = () => { const L = G.dmgLog || []; if (!L.length) return 0; retur
 function finishExam() {
   G.mode = 'clear'; G.endT = 0; const sl = slot(), b = jobOf(CH.id, JOB_TRY || sl.job) || JOBS[CH.id][0];
   sl.job = b.id; JOB_TRY = ''; refreshMoves(); writeSave();
-  G.result = { job: b }; sfx('clear'); sfx('roar'); bank();
+  G.result = { job: b }; sfx('clear'); sfx('roar'); voice('job'); bank();
   for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; G.parts.push({ wx: G.p.x, wy: G.p.y - 50, vx: Math.cos(a) * 520, vy: Math.sin(a) * 380, life: .8, max: .8, c: b.color, len: 18 }); }
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
@@ -273,7 +273,7 @@ function finish() {
   const rank = s >= 95 ? 'SSS' : s >= 85 ? 'SS' : s >= 75 ? 'S' : s >= 60 ? 'A' : s >= 45 ? 'B' : s >= 30 ? 'C' : 'D';
   const bonus = Math.round({ SSS: 300, SS: 240, S: 180, A: 120, B: 80, C: 50, D: 30 }[rank] * DUNGEON.gold * DIFF.gold);
   const lv0 = slot().lv, xb = Math.round(150 * xpMul() * { SSS: 2, SS: 1.7, S: 1.5, A: 1.3, B: 1.15, C: 1, D: .9 }[rank]); gainXp(xb);
-  G.result = { t, mc, h, rank, bonus, xp: G.xp, xpBonus: xb, lvUp: slot().lv > lv0 }; sfx('clear');
+  G.result = { t, mc, h, rank, bonus, xp: G.xp, xpBonus: xb, lvUp: slot().lv > lv0 }; sfx('clear'); voice('win');
   sweepGear();
   const chest = makeGear(itemLv(), rollRarity(CHEST_W[rank]), CH.id);
   if (bagPut(chest)) { G.loot.push(chest); G.result.chest = chest; } else G.result.chestFull = true;
@@ -285,7 +285,7 @@ function finish() {
   bank(bonus);
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
-function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; bank(); }
+function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('die'); bank(); }
 // 이번 판에 주운 골드를 캐릭터 지갑에 넣는다 (한 판에 한 번만)
 function bank(bonus = 0) {
   if (!G || G.banked) return; G.banked = true; sweepGear();
@@ -385,6 +385,7 @@ function startMove(name) {
   if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : swingKey(m));
+  if (m.skill) voice('sk');   // 기합은 스킬에만 (평타 · 대시 공격 · 잡기는 없음)
 }
 // 베기 소리: 찌르기 기술 · 무진(빠른 칼) · 나머지(무거운 베기)
 const swingKey = m => m.stab ? 'stab' : CH.id === 'mujin' ? 'swingM' : 'swing';
@@ -1080,7 +1081,7 @@ function hurtPlayer(dmg, dir, down) {
   p.move = null; p.vy = 0; p.chain = 0;
   if (down || p.hp <= 0) { p.state = 'down'; p.st = 0; p.vx = dir * 260; p.vz = Math.max(p.vz, 380); }
   else { p.state = 'hurt'; p.st = 0; p.stunT = .32; p.vx = dir * 200; }
-  sfx('hurt'); return true;
+  sfx('hurt'); if (p.hp > 0) voice('hurt'); return true;
 }
 
 // 저스트 회피: 백스텝 직후 0.22초 안에 공격이 닿으면 시간이 느려지고 반격이 강해진다
@@ -1098,7 +1099,7 @@ function tryAwk() {
   if (G.awk || p.awk < 100 || p.z > 0 || !['idle', 'walk', 'move', 'hurt'].includes(p.state)) { if (p.awk < 100) { G.denyK = 'V'; G.denyT = .4; sfx('deny'); } return; }
   p.awk = 0; p.state = 'awk'; p.st = 0; p.move = null; p.vx = 0; p.iframe = false;
   G.awk = { t: 0, d: awkOf(), done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
-  sfx('roar'); sfx('charge'); G.shake = 6;
+  sfx('roar'); sfx('charge'); voice('awk'); G.shake = 6;
 }
 function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 40 && e.x < G.camX + W + 40); }
 function awkHit(m, k) {
