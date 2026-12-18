@@ -40,10 +40,15 @@ function drawIce(cam, t) {
   ctx.save();
   for (const q of G.ice) {
     const a = q.r ? Math.min(1, q.t / .25, (q.life - q.t) / .8) : 1; if (a <= 0) continue;
-    ctx.globalAlpha = a; ctx.beginPath();
-    if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
-    else { const x0 = q.x0 - cam, w = q.x1 - q.x0, y0 = q.y0 + 4, h = q.y1 - q.y0 - 8; if (x0 > W || x0 + w < 0) continue; if (ctx.roundRect) ctx.roundRect(x0, y0, w, h, 18); else ctx.rect(x0, y0, w, h); }
-    ctx.fillStyle = 'rgba(175,225,255,.30)'; ctx.fill(); ctx.strokeStyle = 'rgba(235,250,255,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    const fr = floorPool('ice', q, cam, a); // ⑨ 그림이 있으면 그림 (floor.js), 없으면 아래 도형
+    ctx.globalAlpha = a;
+    if (fr) { if (fr.x > W || fr.x + fr.w < 0) continue; floorInner(q, fr, cam); }
+    else {
+      ctx.beginPath();
+      if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
+      else { const x0 = q.x0 - cam, w = q.x1 - q.x0, y0 = q.y0 + 4, h = q.y1 - q.y0 - 8; if (x0 > W || x0 + w < 0) continue; if (ctx.roundRect) ctx.roundRect(x0, y0, w, h, 18); else ctx.rect(x0, y0, w, h); }
+      ctx.fillStyle = 'rgba(175,225,255,.30)'; ctx.fill(); ctx.strokeStyle = 'rgba(235,250,255,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    }
     ctx.save(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
     const bx = q.r ? q.x - q.r : q.x0, bw = q.r ? q.r * 2 : q.x1 - q.x0, by = q.r ? q.y - q.r * .45 : q.y0, bh = q.r ? q.r * .9 : q.y1 - q.y0;
     for (let i = 0; i < 3; i++) { // 빛줄기: 천천히 가로질러 지나간다
@@ -62,12 +67,17 @@ function drawLava(cam, t) {
   for (const q of G.lava) {
     const a = q.r ? Math.min(1, q.t / .2, (q.life - q.t) / .8) : 1; if (a <= 0) continue;
     const bx = q.r ? q.x - q.r : q.x0, bw = q.r ? q.r * 2 : q.x1 - q.x0, by = q.r ? q.y - q.r * .45 : q.y0, bh = q.r ? q.r * .9 : q.y1 - q.y0;
+    const fr = floorPool('lava', q, cam, a); // ⑨ 그림이 있으면 그림 (floor.js, 화면 밖이어도 굽기는 해 둠), 없으면 아래 도형
     if (bx - cam > W || bx + bw - cam < 0) continue;
-    ctx.globalAlpha = a; ctx.beginPath();
-    if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
-    else { const x0 = bx - cam, y0 = by + 4, h = bh - 8; if (ctx.roundRect) ctx.roundRect(x0, y0, bw, h, 18); else ctx.rect(x0, y0, bw, h); }
-    const g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, 'rgba(255,120,30,.75)'); g.addColorStop(1, 'rgba(200,40,10,.8)');
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(60,14,6,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.globalAlpha = a;
+    if (fr) floorInner(q, fr, cam);
+    else {
+      ctx.beginPath();
+      if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
+      else { const x0 = bx - cam, y0 = by + 4, h = bh - 8; if (ctx.roundRect) ctx.roundRect(x0, y0, bw, h, 18); else ctx.rect(x0, y0, bw, h); }
+      const g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, 'rgba(255,120,30,.75)'); g.addColorStop(1, 'rgba(200,40,10,.8)');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(60,14,6,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    }
     ctx.save(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 3; i++) { // 천천히 흐르는 밝은 줄
       const s = ((t * 26 + q.seed * 11 + i * 130) % (bw + 120)) - 60, x = bx - cam + s, pul = .5 + .5 * Math.sin(t * 3 + i * 2 + q.seed);

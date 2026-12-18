@@ -10,7 +10,7 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   const fail = m => { errs.push(m); console.log('FAIL', m); };
   await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await pg.waitForTimeout(800);
-  const k = pg.keyboard, W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
+  const k = pg.keyboard, W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a), SCv = 2 / 3;
   await k.press('Enter'); await W(300);
 
   if (PARTS.includes('data')) {
@@ -34,6 +34,82 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
         console.log('data', kind, JSON.stringify({ rim: K.rim, pat: K.pat, L: K.L, R: K.R, b0: K.b0, b1: K.b1 }));
       }
     }
+  }
+
+  // 던전 들어가기 (용암 · 얼음) + 방 찾기 (지도에 없으면 넣어서)
+  const goDungeon = async id => { const dg = await ev(id => DUNGEONS.findIndex(D => D.id === id), id); await ev(dg => { TOWN.dg = dg; TOWN.diff = 0; __d.newGame(); }, dg); await W(500); };
+  const goRoom = rid => ev(rid => { const G = __d.G; let r = G.rooms.find(r => r.id === rid);
+    if (!r) { r = { ...DUNGEON.rooms.find(r => r.id === rid), cleared: false, visited: false }; G.rooms.push(r); }
+    __d.enterRoom(r, 'R'); G.waveBanner = 0; G.enemies = []; G.p.hp = 9999; G.p.ivx = G.p.ivy = 0; G.tut = null; return G[rid[0] === 'i' ? 'ice' : 'lava'].length; }, rid);
+  const bakeCheck = async (rid, kind) => {
+    FLOOR_BAKES0 = await ev(() => typeof FLOOR === 'object' ? FLOOR.bakes : -1);
+    const n = await goRoom(rid); await W(1500);
+    const r1 = await ev(kind => { const G = __d.G; return { bakes: FLOOR.bakes, pools: G[kind].map(q => {
+      const c = q._fb; if (!c) return null; const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data, at = (x, y) => d[(y * c.width + x) * 4 + 3];
+      let mid = 255; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) mid = Math.min(mid, at((c.width >> 1) + x, (c.height >> 1) + y));
+      return { w: c.width, h: c.height, ew: Math.round((q.x1 - q.x0) * SC), eh: Math.round((q.y1 - q.y0) * SC), mid, corner: at(0, 0) }; }) }; }, kind);
+    await W(1000); const bakes2 = await ev(() => FLOOR.bakes);
+    if (r1.bakes - FLOOR_BAKES0 !== n) fail(`${rid} 굽기 ${r1.bakes - FLOOR_BAKES0}번 (웅덩이 ${n}개)`);
+    if (bakes2 !== r1.bakes) fail(`${rid} 프레임마다 다시 구움 ${r1.bakes}→${bakes2}`);
+    r1.pools.forEach((p, i) => { if (!p) return fail(`${rid}#${i} 구운 그림 없음`);
+      if (p.w !== p.ew || p.h !== p.eh) fail(`${rid}#${i} 크기 ${p.w}x${p.h} ≠ ${p.ew}x${p.eh}`);
+      if (p.mid !== 255) fail(`${rid}#${i} 가운데가 비어 있음 ${p.mid}`); if (p.corner !== 0) fail(`${rid}#${i} 모서리가 차 있음 ${p.corner}`); });
+    console.log('bake', rid, n, JSON.stringify(r1.pools));
+  };
+  let FLOOR_BAKES0 = 0;
+
+  if (PARTS.includes('bake')) {
+    await goDungeon('lava'); await bakeCheck('l2', 'lava'); await bakeCheck('l5', 'lava');
+    await goDungeon('ice'); await bakeCheck('i1', 'ice'); await bakeCheck('i3', 'ice');
+  }
+
+  if (PARTS.includes('draw')) {
+    await goDungeon('lava'); await goRoom('l5'); await W(300);
+    const r = await ev(() => { const G = __d.G, q = G.lava[0]; G.p.x = (q.x0 + q.x1) / 2 + 200; G.camX = 37; const fr = floorPool('lava', q, G.camX, 1); return { fr, q: { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1 }, cam: G.camX }; });
+    const { fr, q, cam } = r, near = (a, b) => Math.abs(a - b) <= 1;
+    if (!fr) fail('draw: floorPool null');
+    else {
+      if (!near(fr.x, Math.round((q.x0 - cam) * SCv) / SCv) || !near(fr.w, q.x1 - q.x0) || !near(fr.y, q.y0) || !near(fr.h, q.y1 - q.y0)) fail('draw 자리 ' + JSON.stringify(r));
+      console.log('draw', JSON.stringify(r));
+    }
+    await W(300); await pg.screenshot({ path: OUT + 'draw_l5.png' });
+    const px = await ev(() => { const G = __d.G, q = G.lava[0], cx = (q.x0 + q.x1) / 2 - G.camX, cy = (q.y0 + q.y1) / 2, c = document.querySelector('canvas'), s = c.width / 960;
+      if (cx < 20 || cx > 940) return null; const d = c.getContext('2d').getImageData(Math.round(cx * s), Math.round(cy * s), 1, 1).data; return [d[0], d[1], d[2]]; });
+    if (px && !(px[0] > 150 && px[0] > px[1] && px[1] > px[2])) fail('draw 화면 가운데가 용암 색 아님 ' + px);
+    console.log('draw px', px);
+  }
+
+  if (PARTS.includes('late')) {
+    await goDungeon('lava');
+    const b0 = await ev(() => { window.__fimg = FLOOR.img; FLOOR.img = new Image(); return FLOOR.bakes; });
+    const n = await goRoom('l4'); await W(500);
+    const b1 = await ev(() => FLOOR.bakes);
+    if (b1 !== b0) fail(`late: 그림 없는데 구움 ${b0}→${b1}`);
+    await ev(() => { FLOOR.img = window.__fimg; }); await W(500);
+    const b2 = await ev(() => FLOOR.bakes);
+    if (b2 - b1 !== n) fail(`late: 로딩 뒤 굽기 ${b2 - b1}번 (웅덩이 ${n}개)`);
+    console.log('late', b0, b1, b2, 'pools', n);
+  }
+
+  if (PARTS.includes('tiny')) {
+    const r = await ev(() => [floorBake('lava', 20, 12), floorBake('ice', 40, 30), floorBake('lava', 300, 200)].map(c => c.width + 'x' + c.height));
+    if (r.join() !== '20x12,40x30,300x200') fail('tiny 크기 ' + r);
+    console.log('tiny', r.join());
+  }
+
+  if (PARTS.includes('round')) {
+    await goDungeon('lava'); await goRoom('l1');
+    const r = await ev(() => { const G = __d.G; G.lava = G.lava.filter(q => !q.r); lavaSpot(500, 400, 60, 5); const q = G.lava.find(q => q.r); q.t = 1; return floorPool('lava', q, 0, .5); });
+    const near = (a, b) => Math.abs(a - b) <= 1;
+    if (!r || !near(r.w, 120) || !near(r.h, 54) || !near(r.x + r.w / 2, 500) || !near(r.y + r.h / 2, 400)) fail('round 자리 ' + JSON.stringify(r));
+    console.log('round', JSON.stringify(r));
+  }
+
+  if (PARTS.includes('fallback')) {
+    const r = await ev(() => { const keep = FLOOR.img; FLOOR.img = new Image(); const ok = floorReady(), q = { x0: 100, x1: 300, y0: 306, y1: 468, life: Infinity, seed: 1 };
+      const fr = floorPool('lava', q, 0, 1); FLOOR.img = keep; return { ok, fr }; });
+    if (r.ok !== false || r.fr !== null) fail('fallback ' + JSON.stringify(r));
+    console.log('fallback', JSON.stringify(r));
   }
 
   console.log('ERRORS', errs); await b.close();
