@@ -41,6 +41,7 @@
   <h1>던전 브레이커 · <b>실시간 연결 시험</b></h1>
   <span class="st" id="st">연결 중…</span>
   <span class="st" id="where">방: 로비</span>
+  <span class="st" id="cnt">접속 –</span>
 </header>
 <main>
   <section class="card">
@@ -97,7 +98,9 @@
   const stat = p => S[p] || (S[p] = { nick: '?', col: '#fff', x: 480, y: 270, rx: 480, ry: 270, rtt: [], got: 0, skip: 0, lastC: -1, win: [], lastPing: -1 });
   const reset = () => { for (const k in S) Object.assign(S[k], { rtt: [], got: 0, skip: 0, win: [] }); };
   $('reset').addEventListener('click', reset);
-  function onPeers(peers) {
+  function onPeers(ch) {
+    const peers = Array.isArray(ch) ? ch : (ch && ch.peers) || [];   // 바뀐 내용 { peers, joined, updated, left }
+    $('cnt').textContent = '접속 ' + peers.length + '명';
     const now = performance.now(), live = new Set();
     for (const p of peers) {
       if (p.sameTab) { myPeer = p.peer; continue; }
