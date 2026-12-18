@@ -68,6 +68,7 @@ function drawOpt(t) {
   const h = optRowY(OPT_ROWS.length) - OP.y + 22;
   rr(OP.x, OP.y, OP.w, h, 14, 'rgba(10,24,20,.97)'); ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = 2; ctx.strokeRect(OP.x + 1, OP.y + 1, OP.w - 2, h - 2);
   ctx.textAlign = 'center'; bigText('설정', W / 2, OP.y + 33, 26, '#fff1dc');
+  ctx.textAlign = 'right'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#7f968d'; ctx.fillText('소리: ElevenLabs', OP.x + OP.w - 20, OP.y + 30);   // 무료 플랜 출처 표기 (효과음 · 기합)
   OPT_ROWS.forEach((r, i) => {
     const y = optRowY(i), on = i === OPT_I;
     rr(OP.x + 16, y, OP.w - 32, OP.rowH - 6, 8, on ? 'rgba(255,154,60,.22)' : 'rgba(255,255,255,.04)');

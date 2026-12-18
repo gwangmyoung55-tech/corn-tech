@@ -56,6 +56,8 @@ def cand(chars, force):
     with open(os.path.join(ROOT, 'tools', 'snd', 'cand_data.js'), 'w', encoding='utf-8') as fp:
         fp.write('// 목소리 후보 듣기용 (게임엔 안 넣어요) — 소리: ElevenLabs 무료 플랜, 비상업용\n')
         fp.write('const CAND_DATA = ' + json.dumps(data, separators=(',', ':')) + ';\n')
+        info = {ch: {'name': c['name'], 'cand': [n for n, _ in c['cand']], 'lines': {k: v[0] for k, v in c['lines'].items()}} for ch, c in CFG['voice'].items()}
+        fp.write('const CAND_INFO = ' + json.dumps(info, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print('후보', len(data))
 
 if __name__ == '__main__':

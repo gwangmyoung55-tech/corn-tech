@@ -35,7 +35,7 @@ if __name__ == '__main__':
         if f.endswith('.mp3'): data[f[:-4]] = base64.b64encode(proc(os.path.join(RAW, f))).decode()
     out = os.path.join(ROOT, 'js', 'snd_data.js')
     with open(out, 'w', encoding='utf-8') as fp:
-        fp.write('// 효과음 · 기합 표본 (만든 곳: tools/snd/build_snd.py, 소리: ElevenLabs · Typecast 무료 플랜 — 비상업용)\n')
+        fp.write('// 효과음 · 기합 표본 (만든 곳: tools/snd/build_snd.py, 소리: ElevenLabs 무료 플랜 — 비상업용)\n')
         fp.write('const SND_DATA = ' + json.dumps(data, separators=(',', ':')) + ';\n')
         fp.write('const SND_VOL = ' + json.dumps(vols(), separators=(',', ':')) + ';\n')
     print('키', len(data), '크기', os.path.getsize(out))

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 브레이커 소리 듣기</title>
+<meta name="claude:search" content="던전 브레이커 게임의 효과음과 캐릭터 기합을 눌러서 들어 보는 소리판이에요. 아렌 · 무진 · 세린의 목소리 후보를 듣고 하나씩 고른 뒤, 고른 결과를 복사할 수 있어요. 어두운 던전 색의 버튼 판에 캐릭터 컷인 그림이 있고, 게임에 들어간 기합 대사와 효과음 31가지가 이어져요. 사운드 보드, 효과음 목록, 성우 고르기.">
+<style>
+@font-face{font-family:Galmuri11;font-weight:400;font-display:swap;src:url('../../fonts/Galmuri11.woff2') format('woff2')}
+@font-face{font-family:Galmuri11;font-weight:700;font-display:swap;src:url('../../fonts/Galmuri11-Bold.woff2') format('woff2')}
+:root{color-scheme:dark;--bg:#0c1613;--panel:#13241f;--line:#24413a;--ink:#e8efe9;--dim:#9fb3aa;--acc:#ff9a3c;--accd:#3a2410}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Galmuri11,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:linear-gradient(180deg,#1c120a,var(--bg));border-bottom:2px solid var(--accd)}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 10px;color:#fff1dc;font-weight:700}
+h2{font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:0 0 6px;font-weight:700}
+.lead{color:var(--dim);margin:0;max-width:62ch}
+.pick{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pick b{color:var(--acc)}
+#pickTxt{flex:1 1 260px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#1a302a;padding:8px 14px;text-align:left}
+button:hover{border-color:#3d6b5f}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#1a0e04;border-color:var(--acc)}
+button.play{background:#2b4a40;border-color:#ffd59a}
+#copy{background:var(--acc);color:#1a0e04;border-color:var(--acc);font-weight:700}
+.chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:22px}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.ch .top{display:flex;align-items:flex-end;gap:12px;padding:14px 16px 0;background:linear-gradient(180deg,#203a33,var(--panel))}
+.ch img{height:130px;width:auto;max-width:48%;object-fit:contain;object-position:bottom;image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.ch .who{padding-bottom:14px}
+.ch .who small{display:block;color:var(--dim)}
+.cands{display:grid;gap:10px;padding:14px 16px 16px}
+.cand{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
+.cand.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cand .row{display:flex;flex-wrap:wrap;gap:8px}
+.cand .row button{flex:1 1 110px}
+.cand .nm{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cand .nm span{font-weight:700}
+.cand .nm small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+.cand .use{flex:none;text-align:center}
+.lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;padding:0 16px 16px}
+button small{display:block;color:var(--dim);font-size:13px}
+button.on small,button.play small{color:inherit}
+.fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px;margin-top:18px}
+.alt{background:#0f1d19;border-block:1px solid var(--line)}
+footer{color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>던전 브레이커 소리 듣기</h1>
+  <p class="lead">버튼을 누르면 바로 들려요. 캐릭터마다 목소리 후보 셋 중 마음에 드는 걸 “이 목소리로”로 고르고, 아래 줄을 복사해 알려 주세요. 지금 게임에는 첫 번째 후보가 들어가 있어요.</p>
+  <div class="pick"><span id="pickTxt">고른 목소리: 아렌 <b>Harry</b> · 무진 <b>Brian</b> · 세린 <b>Jessica</b></span><button id="copy" type="button">복사하기</button></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>목소리 후보</h2>
+  <p class="lead">후보마다 스킬 기합 한 마디와 각성기 대사를 들어 볼 수 있어요.</p>
+  <div class="chars" id="cands"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>지금 게임에 들어간 기합</h2>
+  <p class="lead">스킬을 쓸 때(넷 중 하나), 각성기, 가끔 맞을 때, 쓰러질 때, 던전을 깼을 때, 전직을 마쳤을 때 나와요.</p>
+  <div class="chars" id="cur"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>효과음</h2>
+  <p class="lead">숫자가 붙은 건 같은 소리의 다른 버전이에요. 게임에서는 번갈아 나와요.</p>
+  <div class="fx" id="fx"></div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">소리: ElevenLabs (무료 플랜, 비상업용) · 글꼴: Galmuri</div></footer>
+
+<script src="../../js/snd_data.js"></script>
+<script src="cand_data.js"></script>
+<script>
+{
+  const CH = [['aren', '아렌', '씩씩한 청년'], ['mujin', '무진', '낮고 차분한 남자'], ['serin', '세린', '맑은 여자']];
+  const KIND = { sk: '스킬', awk: '각성기', hurt: '맞을 때', die: '쓰러질 때', win: '클리어', job: '전직 완료' };
+  const FX = { swing: '무거운 베기', swingM: '빠른 베기 (무진)', stab: '찌르기', draw: '활 당기기', shoot: '쏘기', hit: '타격', heavy: '강한 타격', crit: '치명타', arrowhit: '화살 맞음', hurt: '주인공 맞음', jump: '점프', dodge: '구르기', edie: '적 쓰러짐', roar: '포효', thud: '쿵 떨어짐', block: '막기', charge: '기 모으기', wave: '적 무리 등장', flash: '번쩍', awkboom: '각성기 마무리', potion: '물약', lvup: '레벨 업', gate: '방 정리 · 문 열림', door: '문 지나가기', ham: '대장간 망치', fsucc: '강화 성공', fgreat: '강화 대성공', ffail: '강화 실패', fbreak: '장비 파괴', card: '뽑기 카드 뒤집기', rare: '희귀 카드 공개' };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const pick = {}; for (const [c] of CH) pick[c] = (store && store.getItem('db_voice_' + c)) || CAND_INFO[c].name;
+  let cur = null, curBtn = null;
+  function play(b64, btn) {
+    if (cur) { cur.pause(); if (curBtn) curBtn.classList.remove('play'); }
+    if (curBtn === btn && cur && !cur.ended && cur.currentTime > 0) { cur = null; curBtn = null; return; }
+    cur = new Audio('data:audio/mpeg;base64,' + b64); curBtn = btn; btn.classList.add('play');
+    cur.onended = () => btn.classList.remove('play'); cur.play().catch(() => btn.classList.remove('play'));
+  }
+  const btn = (key, label, sub, src) => `<button type="button" id="b_${esc(key)}" data-k="${esc(key)}" data-s="${src}">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+  const top = (c, nm, d) => `<div class="top"><img src="../../img/cut_${c}.png" alt="${esc(nm)}"><div class="who"><h2>${esc(nm)}</h2><small>${esc(d)}</small></div></div>`;
+  document.getElementById('cands').innerHTML = CH.map(([c, nm, d]) => `<div class="ch">${top(c, nm, d)}<div class="cands">${CAND_INFO[c].cand.map(v => {
+    const id = `${c}_${v.replace(/ /g, '')}`, L = CAND_INFO[c].lines;
+    return `<div class="cand${pick[c] === v ? ' sel' : ''}" data-c="${c}" data-v="${esc(v)}"><div class="nm"><span>${esc(v)}${v === CAND_INFO[c].name ? '<small>지금 게임에 들어감</small>' : ''}</span><button type="button" class="use${pick[c] === v ? ' on' : ''}" id="use_${esc(id)}">이 목소리로</button></div>
+      <div class="row">${btn(id + '_sk1', '스킬 기합', L.sk1, 'c')}${btn(id + '_awk1', '각성기 대사', L.awk1, 'c')}</div></div>`;
+  }).join('')}</div></div>`).join('');
+  document.getElementById('cur').innerHTML = CH.map(([c, nm, d]) => {
+    const L = CAND_INFO[c].lines;
+    return `<div class="ch">${top(c, nm, CAND_INFO[c].name + ' 목소리')}<div class="lines" style="padding-top:14px">${Object.keys(L).map(k => {
+      const kind = k.replace(/\d+$/, ''); return btn(`v_${c}_${k}`, KIND[kind] || kind, L[k], 'g');
+    }).join('')}</div></div>`;
+  }).join('');
+  const ord = Object.keys(FX), at = k => { const i = ord.indexOf(k.replace(/\d+$/, '')); return i < 0 ? 99 : i; };
+  const fxKeys = Object.keys(SND_DATA).filter(k => !k.startsWith('v_')).sort((a, b) => at(a) - at(b) || (a < b ? -1 : 1));
+  document.getElementById('fx').innerHTML = fxKeys.map(k => { const b = k.replace(/\d+$/, ''), n = k.slice(b.length); return btn(k, (FX[b] || b) + (n ? ' ' + n : ''), k, 'g'); }).join('');
+  function showPick() {
+    document.getElementById('pickTxt').innerHTML = '고른 목소리: ' + CH.map(([c, nm]) => `${esc(nm)} <b>${esc(pick[c])}</b>`).join(' · ');
+    for (const el of document.querySelectorAll('.cand')) { const on = pick[el.dataset.c] === el.dataset.v; el.classList.toggle('sel', on); el.querySelector('.use').classList.toggle('on', on); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k) { const d = b.dataset.s === 'c' ? CAND_DATA : SND_DATA, s = d[b.dataset.k]; if (s) play(s, b); return; }
+    if (b.classList.contains('use')) { const el = b.closest('.cand'); pick[el.dataset.c] = el.dataset.v; if (store) store.setItem('db_voice_' + el.dataset.c, el.dataset.v); showPick(); return; }
+    if (b.id === 'copy') {
+      const t = '목소리: ' + CH.map(([c, nm]) => `${nm} ${pick[c]}`).join(' · ');
+      const done = () => { b.textContent = '복사했어요'; setTimeout(() => b.textContent = '복사하기', 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => prompt('복사해 주세요', t)); else prompt('복사해 주세요', t);
+    }
+  });
+  showPick();
+}
+</script>
+</body>
+</html>

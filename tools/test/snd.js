@@ -102,6 +102,22 @@ const SFX_KEYS = ['swing', 'swingM', 'stab', 'draw', 'shoot', 'hit', 'heavy', 'c
       ok(r.ham, 'hooks ham'); ok(r.card, 'hooks card'); ok(r.rare, 'hooks rare');
     }
   }
+  // ───────── 출처 ─────────
+  if (on('credit')) {
+    const r = await pg.evaluate(() => {
+      const L = [], f0 = mctx.fillText;
+      mctx.fillText = function (t, x, y, mw) {
+        const s = String(t); if (s.trim()) { const m = mctx.getTransform(), size = +(/(\d+(?:\.\d+)?)px/.exec(mctx.font) || [0, 12])[1], w = mctx.measureText(s).width, al = mctx.textAlign;
+          const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x, X = v => (m.a * v + m.e) / KX, Y = v => (m.d * v + m.f) / KX;
+          L.push({ t: s, size, x0: X(x0), x1: X(x0 + w), y0: Y(y - size * .8), y1: Y(y + size * .18) }); }
+        return f0.call(this, t, x, y, mw); };
+      try { drawOpt(1); } finally { delete mctx.fillText; }
+      const c = L.find(q => q.t.includes('ElevenLabs')), hit = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
+      return { c, inside: c && c.x0 >= OP.x && c.x1 <= OP.x + OP.w && c.y0 >= OP.y, over: c ? L.filter(q => q !== c && hit(q, c)).map(q => q.t) : [] };
+    });
+    ok(r.c && r.c.t === '소리: ElevenLabs', 'credit: 설정 창 출처 글 ' + JSON.stringify(r.c && r.c.t));
+    ok(r.inside, 'credit: 출처 글이 창 안'); ok(r.c && r.c.size >= 12, 'credit: 글 크기 12px 이상'); ok(!r.over.length, 'credit: 겹침 ' + JSON.stringify(r.over));
+  }
   // ───────── 기합 ─────────
   if (on('voice')) {
     const r = await pg.evaluate(async () => {

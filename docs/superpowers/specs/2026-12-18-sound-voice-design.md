@@ -28,3 +28,8 @@
 - 모든 소리 키가 데이터에 있고 다 풀려요(decode). 표본 소리가 있으면 표본, 없으면 전자음.
 - 평타 = 목소리 없음 · 스킬 = 목소리 · 간격 안 두 번째 스킬 = 없음 · 각성기 = 늘 · 쓰러짐 · 클리어 한마디.
 - 기존 시험(slots · polish · tutbk · bfuzz · tension · gacha 등) 그대로 통과.
+
+## 바뀐 점 (12-18, 만드는 중)
+
+- Typecast 무료 계정이 첫 기합 요청에서 "이상 사용 감지"(계정 정지 경고)로 막혀서 더 부르지 않았어요. 기합도 ElevenLabs `eleven_v3`(한국어, 기본 목소리 + 감정 태그)로 받았고, 출처 표기는 "소리: ElevenLabs"예요.
+- 목소리 후보: 아렌 Harry · Charlie · Liam / 무진 Brian · Callum · Adam / 세린 Jessica · Laura · Sarah (게임엔 첫 후보).
