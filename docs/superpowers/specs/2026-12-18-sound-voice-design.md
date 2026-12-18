@@ -32,4 +32,4 @@
 ## 바뀐 점 (12-18, 만드는 중)
 
 - Typecast 무료 계정이 첫 기합 요청에서 "이상 사용 감지"(계정 정지 경고)로 막혀서 더 부르지 않았어요. 기합도 ElevenLabs `eleven_v3`(한국어, 기본 목소리 + 감정 태그)로 받았고, 출처 표기는 "소리: ElevenLabs"예요.
-- 목소리 후보: 아렌 Harry · Charlie · Liam / 무진 Brian · Callum · Adam / 세린 Jessica · Laura · Sarah (게임엔 첫 후보).
+- 목소리 후보: 아렌 Harry · Charlie · Liam / 무진 Brian · Callum · Adam / 세린 Jessica · Laura · Sarah (게임엔 첫 후보). 사용자가 듣고 첫 후보 그대로 확정했어요 — 아렌 Harry · 무진 Brian · 세린 Jessica.
