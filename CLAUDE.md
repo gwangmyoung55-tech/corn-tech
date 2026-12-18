@@ -56,6 +56,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `rmap` 무작위 지도 · 안개 · 정예
 - `polish` 화면 다듬기: 끝 화면 글자 겹침 · 보스 막대 vs 위 HTML 버튼(픽셀 비교) · 마을 창 글자 잘림 · 겹침 · 새 캐릭터 첫 탭 (부분만: `node tools/test/polish.js end,boss,town,tab`). 캔버스 픽셀을 읽으려고 `--allow-file-access-from-files`로 띄워요.
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
+- `tutbk` 조작 안내 · 저장 백업 (부분만: `node tools/test/tutbk.js save,tut,bk`)
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
 - `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
@@ -108,5 +109,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   **지금부터 규칙:** 새 적 · 보스 · 스킬 부품을 만들 땐 적이 쫓는 주인공을 한 곳(예: `tgtOf(e)`)에서 정하고 `G.p`를 새로 흩뿌리지 않아요 (나중 온라인 공사를 키우지 않게).
 - 11-1: **완성도 점검**(12-18) — 화면 26곳 캡처로 뽑은 목록: ①끝 화면 겹침 ②보스 막대 가림 ③마을 글 잘림 ④새 캐릭터 첫 탭 ⑤첫 던전 조작 안내 ⑥저장 백업(내보내기 · 가져오기) ⑦진짜 효과음 · 기합(ElevenLabs · Typecast 연결됨) ⑧게임패드 ⑨용암 웅덩이 · 빙판 그림 ⑩캐릭터 칸 꾸미기 ⑪업적 · 도감 · 짧은 이야기.
   **①~④ 고침(1번 묶음):** `fitText(txt, x, y, maxW, size, min, bold)`(render.js, 13→11px로 줄이고 그래도 길면 …) — 마을 줄 설명에 써요. 클리어 화면은 시간 · 콤보 · 맞은 수를 한 줄로. 보스 막대는 둘째 줄 가운데(`by` 50), 보스가 있으면 도움말 상자가 y 106으로 내려가요. 새 캐릭터(`clears` 0)는 `enterSlot`에서 `DG_TAB` · 첫 던전 · 보통. 전직 탭은 촘촘한 줄(`tpRow`), 스킬 상자는 줄 아래 자리가 없으면(전직 뒤) 갈래 줄 밑에 띄우고 나머지 줄을 안 그려요(`jobPop`). 무진 영검객 패시브 설명을 조금 줄였어요.
-- 다음 할 일: 완성도 ⑤ · ⑥(추천) → ⑦ 소리 → ⑧~⑪, 그다음 온라인 파티.
+- 11-2: **⑤ 조작 안내 · ⑥ 저장 백업** — 설계 `docs/superpowers/specs/2026-12-18-tutorial-backup-design.md`. `normSave(o)`(save.js, 불러오기 · 가져오기 공통 정리, 틀리면 null) · `SAVE.tut`(안내 본 적, 씨앗 저장은 1). `js/tut.js`(render.js 다음): `TUT_STEPS` · `tutStart`(newGame 끝, special · 탑 제외) · `tutUpdate`(step) · `tutDone` · `drawTut`(main.js) · `touchUI`. 안내 중 `G.tut`이면 `think`가 적을 세워 두고 `tipQ`를 안 꺼내요. `js/backup.js`(opt.js 다음): `bkEncode` · `bkDecode`(`DB2-` deflate-raw / `DB1-` JSON, base64url) · `bkOpen` · `bkClose` · `bkApply`(G 버리고 SAVE 바꾸고 고르기 화면, tut은 지킴), 덮개 창 `#bk`(index.html). 창이 열려 있으면 audio.js keydown이 키를 게임에 안 보내요(Esc = 닫기). 설정 8줄(`OP` rowH 44, 누르는 줄 `OPT_ACT`).
+- 다음 할 일: 완성도 ⑦ 소리 → ⑧~⑪, 그다음 온라인 파티.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
