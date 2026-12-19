@@ -295,6 +295,10 @@ function drawPlayer(p, cam, t) {
   }
   if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts, p.chillT > 0 ? Math.min(1, p.chillT * 2) * (.38 + .1 * Math.sin(t * 9)) : 0);
   if (m) drawSwingFx(p, m, x, y);
+  if (p.shield > 0) {   // 수호 보호막 (전설 '수호'): 남은 만큼 진한 푸른 막
+    const k = Math.min(1, p.shield / Math.max(1, p.shieldMax || p.shield)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .18 + .22 * k + .05 * Math.sin(t * 6);
+    ctx.strokeStyle = '#9fd3ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 44, 38, 56, 0, 0, 7); ctx.stroke(); ctx.globalAlpha *= .5; ctx.fillStyle = '#5aa8ff'; ctx.fill(); ctx.restore();
+  }
 }
 function drawGoblin(e, t) {
   const L = ETYPES[e.t].look, K = L.pal, wp = L.weapon;
@@ -523,6 +527,14 @@ function drawWorldUI(cam, t) {
     if (e.poisN > 0) for (let i = 0; i < e.poisN; i++) { // 독: 머리 위 초록 방울 (중첩 수만큼)
       const bx = x + (i - (e.poisN - 1) / 2) * 11, by = y - 96 * r - Math.abs(Math.sin(t * 5 + i)) * 5;
       if (EFXS.e_sk_poison && imgReady('efx')) drawFx('e_sk_poison', Math.floor(t * 6 + i * 1.7) % 4, bx, by - 4); else { circ(bx, by, 4, '#5fcf4a'); circ(bx - 1, by - 1, 1.5, '#d8ffc0'); }
+    }
+    if (e.slowT > 0 && !e.dead) { // 느려짐 (서리 · 한기): 발밑 얼음 고리
+      ctx.save(); ctx.globalAlpha = Math.min(1, e.slowT * 2) * .7; ctx.strokeStyle = '#bfefff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, e.y, 30 * r, 9 * r, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    if (e.burnT > 0 && !e.dead) { // 화상 (업화): 머리 위 작은 불꽃
+      const by = y - 104 * r - (e.poisN > 0 ? 14 : 0), f = 1 + .15 * Math.sin(t * 14); ctx.save(); ctx.globalAlpha = Math.min(1, e.burnT * 2);
+      ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.moveTo(x, by - 10 * f); ctx.quadraticCurveTo(x + 6, by - 2, x, by + 4); ctx.quadraticCurveTo(x - 6, by - 2, x, by - 10 * f); ctx.fill();
+      ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, by + 1, 2.4, 0, 7); ctx.fill(); ctx.restore();
     }
     if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
       ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
@@ -1054,8 +1066,8 @@ function skillIcon(k, cx, cy) {
 const GEAR_IMG = new Image(); GEAR_IMG.src = 'img/gear.png';
 const GEAR_ROW = { head: 3, body: 4, feet: 5, acc: 6 }, GEAR_CELL = 96;
 function gearIcon(s, cx, cy, k, col, ch, lv) {
-  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth) {
-    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = tierOf(lv || 1), sz = 46 * k;
+  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth && (s === 'wpn' || GEAR_ROW[s] !== undefined)) {   // 장갑 · 허리띠는 그린 그림이 없어서 아래 코드 그림
+    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = Math.min(2, tierOf(lv || 1)), sz = 46 * k;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(GEAR_IMG, c * GEAR_CELL, row * GEAR_CELL, GEAR_CELL, GEAR_CELL, cx - sz / 2, cy - sz / 2, sz, sz); ctx.restore(); return;
   }
@@ -1077,6 +1089,17 @@ function gearIcon(s, cx, cy, k, col, ch, lv) {
   } else if (s === 'body') {
     fill('#9aa8b6', [[-16, -14], [-6, -16], [0, -11], [6, -16], [16, -14], [14, 16], [-14, 16]]);
     fill('rgba(0,0,0,.25)', [[0, -11], [6, -16], [16, -14], [14, 16], [0, 16]]); line(3, col, [[-13, 4], [13, 4]]);
+  } else if (s === 'glove' || s === 'belt') {   // 단계마다 재질 색: 천 · 가죽 · 강철 · 용린 · 성좌
+    const ti = tierOf(lv || 1), mat = ['#c9b48a', '#8a5a34', '#aab6c2', '#5f8f6a', '#5a6ad0'][ti], dk = 'rgba(0,0,0,.3)';
+    if (s === 'glove') {
+      fill(mat, [[-11, 16], [-12, -2], [-14, -8], [-10, -10], [-6, -3], [-6, -16], [-2, -17], [-1, -6], [1, -18], [5, -18], [5, -6], [8, -16], [12, -15], [11, -4], [13, -11], [16, -9], [12, 16]]);
+      fill(dk, [[2, 2], [12, 2], [12, 16], [2, 16]]); line(3, col, [[-11, 9], [12, 9]]);
+      if (ti >= 3) { ctx.fillStyle = ti === 4 ? '#fff3b0' : '#bff0c8'; ctx.beginPath(); ctx.arc(0, 2, 2.6, 0, 7); ctx.fill(); }
+    } else {
+      rr(-19, -6, 38, 12, 3, mat); fill(dk, [[-19, 2], [19, 2], [19, 6], [-19, 6]]);
+      rr(-7, -9, 14, 18, 3, col); rr(-4, -6, 8, 12, 2, '#1a2420'); line(2, mat, [[0, -4], [0, 4]]);
+      for (const x of [-14, 12]) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x, -3, 2, 2); }
+    }
   } else if (s === 'feet') {
     fill('#8a5a34', [[-8, -16], [4, -16], [4, 6], [16, 8], [17, 15], [-9, 15]]); line(3, col, [[-8, -8], [4, -8]]); fill('#4a2e1a', [[-9, 12], [17, 12], [17, 15], [-9, 15]]);
   } else {

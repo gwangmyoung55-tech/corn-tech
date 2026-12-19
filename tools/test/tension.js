@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
     return o;
   });
   console.log(JSON.stringify(f));
-  ok(f.rows.length === 8 && f.rows.some(n => n.includes('하락')) && f.rows.some(n => n.includes('파괴')), 'forge rows');
+  ok(f.rows.length === 10 && f.rows.some(n => n.includes('하락')) && f.rows.some(n => n.includes('파괴')), 'forge rows');
   ok(f.aim === 'aim' && f.noPay, 'aim first, pay later');
   ok(f.after[0] >= 4 && f.after[1] && f.after[2] === 'hit', 'strike');
   ok(f.prot === true && f.desc.includes('하락 방지'), 'protect toggle');

@@ -9,7 +9,7 @@ function newGame(dg) {
   scene = 'game'; paused = false; useSlot(SAVE.cur); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
-  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (jobIs('heavy')) P0.speed *= .92;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (gs.ux.includes('fleet')) P0.dodgeCd *= MY.fleet; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
         rooms: (DUNGEON.special === 'tower' ? [{ id: 't0', gx: TOWER_FROM - 1, gy: 0, w: 1300, foes: [], towerNext: true }] : DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : DAILY_NEXT ? withSeed(DAILY_NEXT.seed, () => genRooms(DUNGEON)) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [], ens: enSum(slot()) };
@@ -166,7 +166,7 @@ function makeElite(e, affs) {
   return e;
 }
 // 정예 속도 배수: 질풍 · 광폭(체력 절반 아래)
-const eSpd = e => (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1);
+const eSpd = e => (e.slowT > 0 ? SLOW_K : 1) * (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1);
 function updateElite(e, dt) {
   if (hasAf(e, 'regen') && G.playT - (e.lastHit || 0) > 2 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .05 * dt); e.regenT = (e.regenT || 0) + dt; }
   if (hasAf(e, 'rage') && !e.raged && e.hp < e.maxHp * .5) { e.raged = true; G.nums.push({ wx: e.x, wy: e.y - 120 * ETYPES[e.t].r, v: '광폭!', t: 0, c: '#ff5a3a', small: true }); sfx('roar'); }
@@ -202,6 +202,7 @@ function enterRoom(r, via) {
     if (!DUNGEON.special && !G.daily) for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (ETIPS[t]) G.tipQ.push(ETIPS[t]); }
   }
   G.doorLock = .5; G.gap = -1; G.msgT = 0;
+  mythRoom(p);   // 수호 보호막 · 늦은 효과 비우기 (myth.js)
   G.camX = clamp(p.x - W / 2, 0, RW - W);
 }
 function tryDoors() {
@@ -219,8 +220,9 @@ function dropLoot(e) {
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : e.elite ? 4 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
-  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : e.elite ? 1 : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;
-  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), rollRarity(dropW(boss ? 'boss' : e.elite ? 'elite' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
+  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
+  const myth = ng > 0 && Math.random() < mythRoll(e);   // 신화 (2장-2a): 첫 장비가 신화로
+  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), i === 0 && myth ? 5 : rollRarity(dropW(boss ? 'boss' : e.elite ? 'elite' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
   if (Math.random() < (boss ? 1 : .14)) G.items.push({ k: 'hp', v: 70, x: e.x, y: e.y, z: 20, vx: rand(-80, 80), vz: 380, t: 0 });
 }
@@ -245,10 +247,11 @@ function updateItems(dt) {
 function pickGear(it) {
   const p = G.p, g = it.g, R = RARITY[g.r];
   if (!bagPut(g)) { if (!it.warn) { it.warn = true; G.nums.push({ wx: p.x, wy: p.y - 96, v: `${CHARS[g.ch].name} 가방이 가득 찼어요`, t: 0, c: '#ff8a7a', small: true }); sfx('deny'); } return false; }
-  G.loot.push(g); pxSpawn('burst', g.r, p.x, p.y - 34);
+  G.loot.push(g); pxSpawn('burst', g.r === 5 ? 3 : g.r, p.x, p.y - 34);
+  if (g.r === 5) { recStat('myth'); G.flashRed = 0; G.jdFlash = .4; }   // 업적 '신화의 주인'
   const who = g.ch === CH.id ? '' : `${CHARS[g.ch].name} 몫 · `;
   G.nums.push({ wx: p.x, wy: p.y - 100, v: `${who}${R.name} ${g.n}`, t: 0, c: R.col, small: g.r < 2, big: g.r >= 2 });
-  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r >= 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
+  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r === 5) sfx('clear'); if (g.r >= 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
   return true;
 }
 // 방을 나가거나 판이 끝날 때 바닥에 남은 장비를 가방에 챙긴다 (자리가 있으면)
@@ -384,6 +387,7 @@ function startMove(name) {
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : swingKey(m));
   if (m.skill) voice('sk');   // 기합은 스킬에만 (평타 · 대시 공격 · 잡기는 없음)
+  mythStart(p, m);
 }
 // 베기 소리: 찌르기 기술 · 무진(빠른 칼) · 나머지(무거운 베기)
 const swingKey = m => m.stab ? 'stab' : CH.id === 'mujin' ? 'swingM' : 'swing';
@@ -407,7 +411,7 @@ function trySkill(k, cancel) {
   if (p.cds[k] > 0 || p.mp < m.mp) { G.denyK = k; G.denyT = .4; sfx('deny'); return false; }
   p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k) * (1 - GS().cdr / 100);
   const from = cancel && p.move && MOVES[p.move];
-  p.chain = from && from.skill ? p.chain + 1 : 0;
+  p.chain = mythChainNext(p, from);   // 피의 춤이면 스킬이 끝난 뒤 1초까지 이어요
   if (p.chain > 0) { G.chainPop = 1; G.chainT = 1.2; if (hasU('flow')) for (const o in p.cds) if (o !== k) p.cds[o] = Math.max(0, p.cds[o] - 1); }
   p.tpN = 1; p.tpHit = new Set(); p.reN = 1;
   startMove(SK[k]); p.chargeKey = k;
@@ -418,6 +422,7 @@ function startDodge() {
   const p = G.p;
   p.state = 'dodge'; p.st = 0; p.jdUsed = false; p.vx = -p.face * 560; p.vy = 0; p.inv = .32; p.dodgeCd = CFG.player.dodgeCd; sfx('dodge');
   if (setN('gale') >= 4) p.galeT = 2;
+  mythDodge(p);
 }
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
@@ -431,7 +436,7 @@ function updatePlayer(dt) {
   if (p.state !== 'move') p.iframe = false;
   p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt);
   if (jobIs('xbow')) updateAmmo(p, dt);
-  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd(), slip = p.z <= 0 && onIce(p.x, p.y);
+  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
@@ -488,7 +493,7 @@ function usePotion(t) {
   for (let i = 0; i < 14; i++) G.parts.push({ wx: p.x + rand(-24, 24), wy: p.y - rand(0, 90), vx: rand(-20, 20), vy: rand(-160, -60), life: rand(.3, .6), max: .6, c: t === 'hp' ? '#9dffb0' : '#a8dcff', len: 6 });
 }
 function onLand(p) {
-  dust(p.x, p.y, 4);
+  dust(p.x, p.y, 4); mythLand(p);
   if (p.state === 'jump') { p.state = 'idle'; p.st = 0; }
   else if (p.state === 'move' && MOVES[p.move].air) { p.state = 'idle'; p.move = null; p.st = 0; }
   else if (p.state === 'move' && MOVES[p.move].hop) { G.shake = Math.max(G.shake, 2); }
@@ -497,7 +502,7 @@ function onLand(p) {
 // 광도객 「광기」: 콤보 1당 +1% (최대 +30%) · 피의 반격 버프 +20%
 const frenzySpd = () => jobIs('frenzy') ? 1 + Math.min(.3, G.combo * .01) + (G.p.rageT > 0 ? .2 : 0) : 1;
 function updateMove(p, dt) {
-  const m = MOVES[p.move]; p.mt += dt * frenzySpd();
+  const m = MOVES[p.move]; p.mt += dt * frenzySpd() * mythSpd(p, m);
   // 끝없는 난무: 키를 누르고 있으면 MP를 쓰며 베는 구간을 되풀이한다
   if (m.hold && p.mt >= m.holdT[1] && p.loops < m.hold.max && keys.has(p.chargeKey) && p.mp >= m.hold.mp) { p.mt = m.holdT[0]; p.actIdx = -1; p.mp -= m.hold.mp; p.loops++; }
   if (m.hang && p.mt < m.hang && p.z > 0) p.vz = Math.max(p.vz * .5, 0); // 공중 스킬: 잠깐 공중에 머문다
@@ -517,7 +522,7 @@ function updateMove(p, dt) {
     const a = m.acts[i];
     if (p.mt >= a[0] && p.mt <= a[1]) {
       if (p.actIdx !== i) {
-        p.actIdx = i; p.hitSet.clear();
+        p.actIdx = i; p.hitSet.clear(); mythAct(p, m, i);
         if (i > 0) sfx(swingKey(m));
         if (m.snd) sfx(m.snd);
         if (m.parry && p.parried) { G.nums.push({ wx: p.x, wy: p.y - 110, v: '반격!', t: 0, c: '#d9b8ff', small: true }); }
@@ -554,7 +559,7 @@ function updateMove(p, dt) {
     if (m.reDash && p.bufSk && SK[p.bufSk] === p.move && (p.reN || 1) < m.reDash) { const n = (p.reN || 1) + 1, ck = p.chargeKey; p.bufSk = null; const ne = nearFoe(p, 400); if (ne && !axisX()) p.face = Math.sign(ne.x - p.x) || p.face; startMove(p.move); p.reN = n; p.chargeKey = ck; return; }
     // 끝나는 순간 눌러 둔 스킬이 있으면 바로 이어서 (연계로 친다)
     if (p.bufSk && SK[p.bufSk] !== p.move && trySkill(p.bufSk, true)) return;
-    p.move = null; p.st = 0; p.iframe = false; p.chain = 0; if (p.z > 0) { p.state = 'jump'; p.airUsed = true; } else p.state = 'idle';
+    mythChainEnd(p, m); p.move = null; p.st = 0; p.iframe = false; p.chain = 0; if (p.z > 0) { p.state = 'jump'; p.airUsed = true; } else p.state = 'idle';
   }
 }
 // 끊을 수 있는 순간: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
@@ -703,12 +708,14 @@ function spawnSummon(p, m) {
 // 기술 끝(마지막 타격 · 타격이 없으면 마지막 화살)에 생기는 것: 소환 · 놓는 덫
 function endParts(p, m) {
   if (m.summon) spawnSummon(p, m);
+  mythEnd(p, m);
   if (m.trapAt) for (let k = 0; k < (m.trapAt.n || 1); k++) placeTrap({ x: p.x + p.face * (m.trapAt.off + Math.sign(m.trapAt.off || 1) * k * 60), y: p.y, trap: m.trap, m, mul: p.dmgMul });
 }
 // 분신: 내 타격(틱 · 분신 타격 빼고)마다 분신 하나가 조금 늦게 한 번 더 쳐요
 function mimicHit(e, m, dir, mul) {
   if (m.tick || m.clone || !G.sum) return;
-  let i = 0; for (const q of G.sum) if (q.kind === 'clone' && q.t < q.dur) { i++; G.echo.push({ t: .08 * i, e, m: { ...m, clone: true, echo: undefined }, dir, mul: mul * q.mimic, fx: 'cut' }); }
+  let i = 0; for (const q of G.sum) if (q.kind === 'clone' && q.t < q.dur && !(q.mySk && !m.skill)) {   // 그림자 동료(신화)는 스킬만 따라 해요
+    i++; G.echo.push({ t: .08 * i, e, m: { ...m, clone: true, echo: undefined }, dir, mul: mul * q.mimic, fx: 'cut' }); }
 }
 function updateSummon(dt) {
   if (!G.sum || !G.sum.length) return;
@@ -789,9 +796,10 @@ function shootArrow(p, m) {
     p.ammo--; p.lastShot = G.playT; if (p.ammo <= 0) { p.reloadT = XB_RELOAD; G.nums.push({ wx: p.x, wy: p.y - 120, v: '장전!', t: 0, c: '#e0c070', small: true }); }
     if (p.powerAmmo > 0) { p.powerAmmo--; hm = { ...hm, dmg: Math.round(hm.dmg * 1.6), kb: hm.kb * 1.4 }; pierce = true; boom = m.powerBoom || null; power = 1; }
   }
-  const n = m.spread || 1;
+  const n = m.spread || 1, from = G.projs.length;
   for (let i = 0; i < n; i++)
     G.projs.push({ own: 'p', zone: m.zone && m.zone.at === 'hit' ? m.zone : null, airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null });
+  mythArrows(p, m, from);   // 갈래 화살 · 바람 걸음 (myth.js)
   sfx(a.big ? 'wave' : 'shoot');
   if (a.big) G.shake = Math.max(G.shake, 2 + ch * 3);
 }
@@ -850,6 +858,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (sm) { sm.used = true; dmg *= 1.5; G.nums.push({ wx: e.x, wy: e.y - e.z - 128 * r, v: '기습!', t: 0, c: '#c8c8d8', small: true }); }
   const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
+  dmg = mythHit(e, m, dmg);   // 일섬 · 저격 · 땅울림 · 업화 (myth.js)
   if (hasAf(e, 'iron')) dmg *= .65;
   if (towerRule('glass')) dmg *= 1.5;
   if (hasScr('atk')) dmg *= 1.15;                                    // 힘의 주문서
@@ -864,7 +873,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
   if (jobIs('frenzy') && G.p.hp > 0 && !m.tick) G.p.hp = Math.min(CFG.player.hp, G.p.hp + dmg * .03);
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
-  uniqOnHit(m, crit);
+  uniqOnHit(m, crit); mythAfterHit(e, m, dir, mul, crit);
   if (crit && !m.tick && G.playT - (G.critFxAt || -9) > .12) { G.critFxAt = G.playT; pxSpawn('crit', 0, e.x, e.y - e.z - 44 * r, SC / .8); }
   if (crit) G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 92 * r, v: dmg + '!', t: 0, c: '#ff5a3c', big: !m.tick, crit: true });
   else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
@@ -973,6 +982,7 @@ function kill(e, dir) {
   }
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
   else if (ruleOn('boom') && !e.small) castZone(e.x, e.y, 46, .7, 14, 'bomb');   // 오늘의 던전 '폭발'
+  mythKill(e);   // 독의 숲 · 피의 흥분 (myth.js)
   recKill(e);   // 도감 · 업적 (records.js)
 }
 /* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
@@ -1071,8 +1081,9 @@ function hurtPlayer(dmg, dir, down) {
   if (hasScr('def')) dmg *= .85;   // 수호의 주문서
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
+  dmg = mythHurt(p, dmg); if (dmg <= 0) { G.hitstop = Math.max(G.hitstop, .04); sfx('block'); return false; }   // 수호 보호막이 다 막음
   if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }
-  p.hp = Math.max(0, p.hp - dmg); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
+  p.hp = Math.max(0, p.hp - dmg); mythAfterHurt(p); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
   G.shake = Math.max(G.shake, down ? 9 : 5); G.hitstop = Math.max(G.hitstop, down ? .08 : .05);
   G.nums.push({ wx: p.x, wy: p.y - p.z - 84, v: dmg, t: 0, c: '#ff5a4a', big: down });
   if (jobIs('heavy') && p.state === 'move' && p.move && MOVES[p.move].skill && p.hp > 0) { // 철갑: 안 밀린다
@@ -1090,7 +1101,7 @@ function justDodge(dir) {
   if (jobIs('shade')) { p.shadeT = 1.5; p.shadeCrit = true; p.inv = Math.max(p.inv, 1.2); G.nums.push({ wx: p.x, wy: p.y - 130, v: '은신', t: 0, c: '#b48cff', small: true }); }
   p.mp = Math.min(CFG.player.mp, p.mp + 10); p.awk = Math.min(100, p.awk + 8);
   G.slowT = .55; G.jdFlash = .5; sfx('block'); sfx('flash');
-  G.nums.push({ wx: p.x, wy: p.y - 112, v: '저스트 회피!', t: 0, c: '#9fe8ff', big: true });
+  G.nums.push({ wx: p.x, wy: p.y - 112, v: '저스트 회피!', t: 0, c: '#9fe8ff', big: true }); mythJust(p);
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 46, vx: Math.cos(a) * 420, vy: Math.sin(a) * 300, life: .3, max: .3, c: '#bff3ff', len: 14 }); }
 }
 // 각성기
@@ -1509,7 +1520,7 @@ function step(dt) {
   G.jdFlash = Math.max(0, G.jdFlash - dt);
   if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
-  updatePlayer(dt);
+  updatePlayer(dt); mythUpdate(dt);
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
   updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);

@@ -36,7 +36,7 @@ const { chromium } = require('playwright');
   // 축복: 성공률 · 비용
   const bl = await pg.evaluate(() => {
     goTown(); const s = slot(); s.gold = 1e7; s.ess = 999; s.eq.wpn = makeGear(5, 2, 'aren', 'wpn'); s.eq.wpn.en = 9; setTab(0);
-    const o = {}; const r0 = townItems()[0]; o.off = [r0.cost, r0.desc]; TOWN.idx = 5; townBuy(); const r1 = townItems()[0]; o.on = [r1.cost, r1.desc]; o.row = townItems()[5].lv;
+    const o = {}; const r0 = townItems()[0]; o.off = [r0.cost, r0.desc]; const bi = townItems().findIndex(x => x.blessRow); TOWN.idx = bi; townBuy(); const r1 = townItems()[0]; o.on = [r1.cost, r1.desc]; o.row = townItems()[bi].lv;
     // 성공률 0%여도 축복이면 15%
     const R = EN_RATE[9]; EN_RATE[9] = 0; const MR = Math.random; Math.random = () => .1; TOWN.idx = 0; townBuy(); forgeStrike(true); TOWN.ham = null; o.blessOk = s.eq.wpn.en === 10; Math.random = MR; EN_RATE[9] = R;
     TOWN.idx = 0; return o; });

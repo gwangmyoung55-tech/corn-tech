@@ -53,7 +53,7 @@ const BSTAR_R = [{ gold: 500 }, { gold: 2000 }, { ess: 10 }];
 const bookStars = t => { const n = (SAVE.book && SAVE.book[t]) || 0; return BSTAR_N[ETYPES[t] && ETYPES[t].boss ? 'boss' : 'mob'].filter(k => n >= k).length; };
 const bookN = () => BOOK_IDS.filter(t => (SAVE.book[t] || 0) > 0).length;
 /* ───────── 업적 30개 ───────── */
-const ACH_STATS = ['elites', 'great', 'draws', 'awk', 'combo', 'nohit', 'sss'];
+const ACH_STATS = ['elites', 'great', 'draws', 'awk', 'combo', 'nohit', 'sss', 'myth'];
 const ACH_CATS = ['던전', '전투', '성장', '대장간', '탑', '수집'];
 const ST = k => (SAVE.stats && SAVE.stats[k]) || 0;
 // 던전 깬 기록은 저장 안 모든 칸을 함께 봐요 (어느 캐릭터로 깨도 돼요)
@@ -98,7 +98,8 @@ const ACH = [
   { id: 'draw100', cat: '수집', n: '스킬 수집가', d: '스킬 뽑기 100번', r: { ess: 20 }, ok: upTo(() => ST('draws'), 100), prog: pr(() => ST('draws'), 100) },
   { id: 'book13', cat: '수집', n: '도감 절반', d: '도감 13종', r: { gold: 3000 }, ok: upTo(bookN, 13), prog: pr(bookN, 13) },
   { id: 'book25', cat: '수집', n: '몬스터 박사', d: '도감 25종 모두', r: { ess: 50 }, title: '몬스터 박사', star: true, ok: upTo(bookN, 25), prog: pr(bookN, 25) },
-  { id: 'stamp30', cat: '성장', n: '성실한 모험가', d: '의뢰 도장 30개 모으기', r: { ess: 30 }, title: '성실한 모험가', ok: () => !!SAVE.daily && SAVE.daily.stamps >= 30, prog: pr(() => SAVE.daily ? SAVE.daily.stamps : 0, 30) }
+  { id: 'stamp30', cat: '성장', n: '성실한 모험가', d: '의뢰 도장 30개 모으기', r: { ess: 30 }, title: '성실한 모험가', ok: () => !!SAVE.daily && SAVE.daily.stamps >= 30, prog: pr(() => SAVE.daily ? SAVE.daily.stamps : 0, 30) },
+  { id: 'myth1', cat: '수집', n: '신화의 주인', d: '신화 장비를 처음 얻어요', r: { ess: 30 }, title: '신화의 주인', star: true, ok: upTo(() => ST('myth'), 1) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
 const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : `정수 +${r.ess}`;
