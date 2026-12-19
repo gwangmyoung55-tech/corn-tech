@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
 const OUT = '/tmp/db-test/records/'; fs.mkdirSync(OUT, { recursive: true });
-const ALL = 'save,count,ach,toast';
+const ALL = 'save,count,ach,toast,tab,title,fitach';
 const PARTS = (process.argv[2] || ALL).split(',');
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
@@ -134,6 +134,96 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await W(300);
     const shown = await ev(() => ACH_Q.length && ACH_Q[0].t0 !== undefined);
     if (!shown) fail('toast: not drawn by the main loop');
+  });
+
+  // 한 번 그릴 때 쓴 글: {s, l, r, y, c} (textAlign 반영). f = 그리는 함수 이름
+  const logTexts = f => ev(f => {
+    const L = [], ft = ctx.fillText;
+    ctx.fillText = function (s, x, y, mw) { const w = ctx.measureText(s).width, a = ctx.textAlign; const l = a === 'center' ? x - w / 2 : a === 'right' || a === 'end' ? x - w : x; L.push({ s: String(s), l, r: l + w, y, c: String(ctx.fillStyle) }); return ft.call(ctx, s, x, y, mw); };
+    try { window[f](performance.now() / 1000); } finally { ctx.fillText = ft; }
+    return L;
+  }, f);
+  const key = (k, n = 1) => ev(([k, n]) => { for (let i = 0; i < n; i++) { pressed.add(k); townInput(.016); pressed.clear(); } }, [k, n]);
+
+  await part('tab', async () => {
+    await fresh();
+    await check('tab', () => {
+      const o = []; goTown(); setTab(REC_TAB);
+      if (TABS[REC_TAB][0] !== '기록' || TABS[REC_TAB][1] !== '#c8a8ff') o.push('tab name ' + TABS[REC_TAB]);
+      if (townItems().length !== 0) o.push('items ' + townItems().length);
+      drawTownWorld(0); drawTown(0);
+      return o;
+    });
+    await key('S'); if (await ev(() => REC.sub) !== 1) fail('tab: S → 도감');
+    await key('D'); if (await ev(() => REC.sub) !== 2) fail('tab: D → 이야기');
+    await key('A'); if (await ev(() => REC.sub) !== 0) fail('tab: A → 업적');
+    await ev(() => { REC.ai = 0; REC.as = 0; });
+    await key('down', 2); if (await ev(() => REC.ai) !== 2) fail('tab: down twice');
+    await key('up', 3); const w = await ev(() => [REC.ai, REC.as, RECL.rows, ACH.length]);
+    if (w[0] !== w[3] - 1 || w[1] !== w[3] - w[2]) fail('tab: wrap/scroll ' + w);
+    await key('down'); if ((await ev(() => [REC.ai, REC.as])).join() !== '0,0') fail('tab: wrap down');
+    await key('left'); if (await ev(() => TOWN.tab) !== await ev(() => REC_TAB - 1)) fail('tab: left at list → previous tab');
+    await ev(() => setTab(REC_TAB));
+    // 클릭: 작은 탭 · 줄
+    await check('tab-click', () => {
+      const o = []; const L = RECL;
+      townClick(L.tabX + L.tabW * 1 + L.tabGap * 1 + 10, L.tabY + 10); if (REC.sub !== 1) o.push('click 도감 ' + REC.sub);
+      townClick(L.tabX + 10, L.tabY + 10); if (REC.sub !== 0) o.push('click 업적 ' + REC.sub);
+      REC.as = 0; townClick(L.x + 200, L.listY + L.rowH * 3 + 10); if (REC.ai !== 3) o.push('click row ' + REC.ai);
+      return o;
+    });
+    await key('jump'); if (await ev(() => scene) !== 'title') fail('tab: X → 고르기 화면');
+    await ev(() => { goTown(); setTab(REC_TAB); });
+  });
+
+  await part('title', async () => {
+    await fresh();
+    await ev(() => { goTown(); setTab(REC_TAB); REC.sub = 0; SAVE.ach.cb_60 = 1; SAVE.ach.lv10 = 1; REC.ai = ACH.findIndex(a => a.id === 'cb_60'); });
+    await key('start'); if (await ev(() => slot().title) !== 'cb_60') fail('title: Enter → 달기');
+    await key('start'); if (await ev(() => slot().title) !== '') fail('title: Enter again → 떼기');
+    await ev(() => { REC.ai = ACH.findIndex(a => a.id === 'df_hell'); }); await key('start');
+    if (await ev(() => slot().title) !== '') fail('title: locked title worn');
+    await ev(() => { REC.ai = ACH.findIndex(a => a.id === 'lv10'); }); await key('start');
+    if (await ev(() => slot().title) !== '') fail('title: no-title achievement worn');
+    await ev(() => { REC.ai = ACH.findIndex(a => a.id === 'cb_60'); }); await key('atk');
+    await check('title', () => {
+      const o = []; const T = titleOf(slot()), R = selRecord(slot());
+      if (!T || T.n !== '연타의 달인' || T.star) o.push('titleOf ' + JSON.stringify(T));
+      if (R.title !== '연타의 달인' || R.star) o.push('selRecord ' + R.title + ' ' + R.star);
+      if (titleOf(SAVE.slots[1])) o.push('other slot has title');
+      // 저장 안 다른 칸도 같은 칭호를 달 수 있어요
+      SAVE.ach.df_hell = 1; REC.ai = ACH.findIndex(a => a.id === 'df_hell'); titleToggle('df_hell');
+      const T2 = titleOf(slot()), R2 = selRecord(slot());
+      if (!T2 || !T2.star || !R2.star || R2.title !== '지옥 정복자') o.push('star title ' + JSON.stringify(T2));
+      // 깬 기록이 사라진 칭호는 안 보여요
+      const keep = SAVE.ach.df_hell; delete SAVE.ach.df_hell; if (titleOf(slot())) o.push('title shown without achievement'); SAVE.ach.df_hell = keep;
+      return o;
+    });
+    const tt = await logTexts('drawTown');
+    if (!tt.some(q => q.s.includes('「지옥 정복자」') && q.y < 30)) fail('title: town header ' + tt.filter(q => q.y < 30).map(q => q.s));
+    await ev(() => { goSelect(); sel = 0; });
+    const st = await logTexts('drawTitle');
+    if (!st.some(q => q.s.includes('「지옥 정복자」'))) fail('title: select board');
+    const gold = await ev(() => {
+      const calls = [], f = cardFrame; sel = 1;
+      cardFrame = function (...a) { calls.push(a); return f.apply(this, a); };
+      try { drawTitle(performance.now() / 1000); } finally { cardFrame = f; }
+      return calls.filter(a => a[8] === true).length;
+    });
+    if (gold !== 1) fail('title: gold border on unselected star slot ' + gold);
+    await ev(() => { goTown(); setTab(REC_TAB); });
+  });
+
+  await part('fitach', async () => {
+    await ev(() => { useSlot(0); SAVE.cur = 0; slot().name = '가나다라마바사아'; slot().title = ''; SAVE.ach.cb_60 = 1; slot().title = 'cb_60'; goTown(); setTab(REC_TAB); REC.sub = 0; });
+    for (const as of [0, 8, 16, 22]) {
+      await ev(as => { REC.as = as; REC.ai = as; }, as);
+      const L = await logTexts('drawTown'), RL = await ev(() => RECL);
+      const inR = L.filter(q => q.y > RL.y);
+      for (const q of inR) if (q.l < 20 || q.r > 940) fail(`fitach: out of panel @${as} "${q.s}" ${q.l | 0}..${q.r | 0}`);
+      for (const a of inR) for (const c of inR) if (a !== c && Math.abs(a.y - c.y) < 1 && a.l < c.r - 1 && c.l < a.r - 1 && a.s !== c.s) { fail(`fitach: overlap @${as} "${a.s}" / "${c.s}"`); break; }
+      if (!inR.some(q => q.s.startsWith('업적 '))) fail('fitach: no header');
+    }
   });
 
   await b.close();

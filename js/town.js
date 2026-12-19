@@ -2,8 +2,9 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 마을: 대장간 · 수련장 · 잡화점 · 던전 입구 ───────── */
 const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#9fffe0', cheer: 0, hammer: 0 };
-const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0']];
-const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, NT = TABS.length;
+const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0'], ['기록', '#c8a8ff']];
+const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, NT = TABS.length;
+const fullTab = tab => tab === GEAR_TAB || tab === REC_TAB;   // 건물 · 간판 없이 화면을 넓게 쓰는 탭 (기록 탭은 records.js)
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
   bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
@@ -18,6 +19,7 @@ function goTown() {
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
   const s = slot();
+  if (TOWN.tab === REC_TAB) return [];
   // 대장간: 지금 낀 장비 5칸을 하나씩 강화해요
   if (TOWN.tab === 0) { TOWN.prot = TOWN.prot || {}; return [...GSLOTS.map(k => {
     const it = s.eq[k], nm = GSLOT[k].name;
@@ -140,6 +142,7 @@ function townInput(dt) {
   if (TOWN.gres) { gresInput(dt); return; }
   if (TOWN.skAsk) { skAskInput(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
+  if (TOWN.tab === REC_TAB) { recInput(); return; }
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
   const n = townItems().length;
   if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
@@ -157,6 +160,7 @@ function townClick(lx, ly) {
   if (TOWN.skAsk) { skAskClick(lx, ly); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
+  if (TOWN.tab === REC_TAB) { if (recClick(lx, ly)) return; }
   const items = townItems();
   const R = tpRow(items.length); for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (R.h + R.g); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + R.h) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
   if (ly > 500 && lx < 220) goSelect();
@@ -168,7 +172,7 @@ const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
 const townRect = i => { const im = TOWN_IMG[i], w = im.width / SC, h = im.height / SC; return { x: 240 - w / 2, y: 414 - h, w, h }; };
 function drawTownWorld(t) {
   const bx = 240, by = 318, tab = bIdx(TOWN.tab), im = TOWN_IMG[tab];
-  if (tab === GEAR_TAB) { ctx.fillStyle = 'rgba(6,16,20,.6)'; ctx.fillRect(0, 0, W, H); return; }
+  if (fullTab(tab)) { ctx.fillStyle = 'rgba(6,16,20,.6)'; ctx.fillRect(0, 0, W, H); return; }
   if (im.complete && im.naturalWidth) {
     ctx.fillStyle = 'rgba(6,16,20,.42)'; ctx.fillRect(0, 0, W, H);
     const r = townRect(tab), gl = ctx.createRadialGradient(bx, by - 40, 20, bx, by - 40, 260);
@@ -313,6 +317,7 @@ function drawSkAsk() {
 function drawTown(t) {
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
+  { const T = titleOf(s); if (T) { ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const tt = `${T.star ? '★ ' : ''}「${T.n}」`; ctx.strokeText(tt, 24, 17); ctx.fillStyle = '#ffd24a'; ctx.fillText(tt, 24, 17); } }   // 칭호 (records.js)
   ctx.textAlign = 'left'; bigText(`${heroName()}`, 26, 46, 30, '#fff1dc'); const nw = ctx.measureText(heroName()).width;
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), 36 + nw, 46);
   { const jw = ctx.measureText(jobName()).width, x = 48 + nw + jw, full = s.lv >= LV_MAX, need = xpNeed(s.lv);
@@ -323,7 +328,7 @@ function drawTown(t) {
   const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   정수 ${s.ess}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
-  const sign = TOWN.tab === GEAR_TAB ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : (TOWN.idx === DUNGEONS.length ? '도전의 탑' : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name), tim = TOWN_IMG[bIdx(TOWN.tab)];
+  const sign = fullTab(TOWN.tab) ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : (TOWN.idx === DUNGEONS.length ? '도전의 탑' : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name), tim = TOWN_IMG[bIdx(TOWN.tab)];
   ctx.textAlign = 'center';
   if (!sign) {}
   else if (tim.complete && tim.naturalWidth) {
@@ -333,7 +338,7 @@ function drawTown(t) {
   else bigText(sign, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18');
   // 오른쪽: 메뉴
   ctx.textAlign = 'right'; bigText(`${s.gold.toLocaleString()} G`, TP.x + TP.w, 52, 24, '#ffd84a');
-  rr(TP.x - 8, TP.y - 8, TP.w + 16, TOWN.tab === GEAR_TAB ? 436 : 392, 12, 'rgba(3,10,8,.82)');
+  rr(TP.x - 8, TP.y - 8, TP.w + 16, TOWN.tab === GEAR_TAB ? 436 : TOWN.tab === REC_TAB ? 58 : 392, 12, 'rgba(3,10,8,.82)');
   const tw = TP.w / NT;
   TABS.forEach(([nm, c], i) => {
     const x = TP.x + i * tw, on = i === TOWN.tab;
@@ -342,6 +347,7 @@ function drawTown(t) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#8fa39a'; ctx.fillText(nm, x + tw / 2, TP.y + 27);
   });
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
+  if (TOWN.tab === REC_TAB) { drawRecTab(t); return; }
   const R = tpRow(items.length), cur = items[TOWN.idx], PB = TP.y + 376;   // PB: 오른쪽 창 안쪽 바닥
   // 전직 탭 스킬 상자: 줄 아래에 자리가 있으면 거기, 없으면(전직 뒤) 갈래 줄 바로 밑에 띄워 나머지 줄을 덮어요
   const nb = JOBS[CH.id].length, jobBox = TOWN.tab === JOB_TAB && (!s.job || (cur && cur.jobRow !== undefined));

@@ -108,7 +108,9 @@ function selRecord(s) {
   let n = 0, deep = null;
   for (const D of DUNGEONS) for (const f of DIFFS) { const k = s.dg[D.id][f.id].c; n += k; if (k > 0) deep = { D, f }; }   // 뒤 던전 · 높은 난이도가 이겨요
   if (deep) { let f = null; for (const q of DIFFS) if (s.dg[deep.D.id][q.id].c > 0) f = q; deep.f = f; }
+  const T = titleOf(s);
   return {
+    title: T ? T.n : '', star: !!(T && T.star),   // 달고 있는 칭호 (records.js)
     name: jb ? jb.name : c.job, color: jb ? jb.color : c.color, desc: jb ? `${jb.tag} — ${jb.desc}` : c.desc,
     chips: [
       { k: '무기', v: w ? gnm(w) : '맨손', c: !w ? '#9fb3aa' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
@@ -125,12 +127,14 @@ function drawBoard(s) {
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5, 10) : ctx.rect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5); ctx.stroke(); ctx.restore();
   if (!R) { ctx.textAlign = 'center'; ctx.fillStyle = '#e8efe9'; fitText('빈 칸이에요 — Enter를 누르면 새 캐릭터를 만들어요', W / 2, B.y + 42, B.w - 32, 15, 12, true); return; }
   // 1줄: 갈래 이름(갈래 색) · 특징 — 설명, 가운데 맞춤 (넘치면 왼쪽부터 줄여 …)
-  ctx.font = `bold 16px ${FONT}`; const nw = ctx.measureText(R.name).width, gap = 12, room = B.w - 32 - nw - gap;
+  ctx.font = `bold 16px ${FONT}`; const tt = R.title ? `「${R.title}」` : '', tw = tt ? ctx.measureText(tt).width + 6 : 0, nw = ctx.measureText(R.name).width, gap = 12, room = B.w - 32 - tw - nw - gap;
   let ds = 13; const dw = z => { ctx.font = `${z}px ${FONT}`; return ctx.measureText(R.desc).width; };
   while (ds > 11 && dw(ds) > room) ds -= .5;
-  const tot = nw + gap + Math.min(room, dw(ds)), x0 = Math.max(B.x + 16, W / 2 - tot / 2), y1 = B.y + 27;
-  ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.color; ctx.fillText(R.name, x0, y1);
-  ctx.fillStyle = '#dfe8e3'; fitText(R.desc, x0 + nw + gap, y1, room, ds, ds);
+  const tot = tw + nw + gap + Math.min(room, dw(ds)), x0 = Math.max(B.x + 16, W / 2 - tot / 2), y1 = B.y + 27;
+  ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`;
+  if (tt) { ctx.fillStyle = '#ffd24a'; ctx.fillText(tt, x0, y1); }   // 「칭호」
+  ctx.fillStyle = R.color; ctx.fillText(R.name, x0 + tw, y1);
+  ctx.fillStyle = '#dfe8e3'; fitText(R.desc, x0 + tw + nw + gap, y1, room, ds, ds);
   // 2줄: 칩 4개
   const cw = (B.w - 24 - 3 * 8) / 4;
   R.chips.forEach((q, i) => {
@@ -144,11 +148,12 @@ function drawBoard(s) {
 const selA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const scardK = i => { const L = SEL.lift[i] || 0; return 1 - (1 - L) * (1 - L); };   // 부드럽게 멈추게
 function scardRect(i) { const k = scardK(i); return { x: scardX(i) - 4 * k, y: SCARD.y - 10 * k, w: SCARD.w + 8 * k, h: SCARD.h + 8 * k }; }
-function cardFrame(x, y, w, h, col, on, t, dashed = false) {
+// gold: ★ 칭호를 단 칸 — 테두리만 금색 (고르지 않아도 얇은 금테)
+function cardFrame(x, y, w, h, col, on, t, dashed = false, gold = false) {
   const g = ctx.createLinearGradient(0, y, 0, y + h);
   g.addColorStop(0, dashed ? selA('#ffffff', on ? .08 : .03) : selA(col, on ? .26 : .1)); g.addColorStop(.5, on ? 'rgba(16,36,31,.95)' : 'rgba(7,17,14,.86)'); g.addColorStop(1, on ? 'rgba(9,22,19,.96)' : 'rgba(4,11,9,.86)');
-  ctx.save(); if (on) { ctx.shadowColor = col; ctx.shadowBlur = (dashed ? 8 : 14) + (dashed ? 3 : 6) * Math.sin(t * 3); } rr(x, y, w, h, 12, g); ctx.restore();
-  ctx.save(); ctx.lineWidth = on ? 3 : 1.5; ctx.strokeStyle = on ? col : dashed ? 'rgba(255,176,90,.38)' : 'rgba(255,255,255,.16)';
+  ctx.save(); if (on) { ctx.shadowColor = gold ? '#ffd24a' : col; ctx.shadowBlur = (dashed ? 8 : 14) + (dashed ? 3 : 6) * Math.sin(t * 3); } rr(x, y, w, h, 12, g); ctx.restore();
+  ctx.save(); ctx.lineWidth = on ? 3 : 1.5; ctx.strokeStyle = gold ? (on ? '#ffd24a' : 'rgba(255,210,74,.85)') : on ? col : dashed ? 'rgba(255,176,90,.38)' : 'rgba(255,255,255,.16)';
   if (dashed) ctx.setLineDash([7, 5]);
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 12) : ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.stroke(); ctx.restore();
   if (on && !dashed) { ctx.fillStyle = selA('#ffffff', .12); ctx.fillRect(x + 14, y + 4, w - 28, 1); }   // 위쪽 반짝 선
@@ -167,7 +172,7 @@ function drawEmblem(cls, x, y, col) {
 function drawSlotCard(i, t) {
   const s = SAVE.slots[i], on = i === sel, R = scardRect(i), k = scardK(i), oy = R.y + 4 * k, cx = R.x + R.w / 2;
   const jb = s ? clsJob(s) : null, col = jb ? jb.color : '#ffb05a';
-  cardFrame(R.x, R.y, R.w, R.h, col, on, t, !s);
+  const T = s ? titleOf(s) : null; cardFrame(R.x, R.y, R.w, R.h, col, on, t, !s, !!(T && T.star));
   ctx.textAlign = 'center';
   if (!s) {
     ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .35 + .15 * Math.sin(t * 2 + i); bigText('+', cx, oy + 120, 54, '#ffb05a'); ctx.globalAlpha = 1;

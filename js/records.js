@@ -149,3 +149,91 @@ function recFinish(r) {
 }
 // 강화 대성공 · 스킬 뽑기 · 각성기
 function recStat(k, n = 1) { SAVE.stats[k] = (SAVE.stats[k] || 0) + n; writeSave(); achCheck(); }
+/* ───────── 칭호 ───────── */
+// 달고 있는 칭호 (깬 기록이 있을 때만) → { n, star } | null
+const titleOf = sl => { const a = sl && sl.title && SAVE.ach[sl.title] ? achOf(sl.title) : null; return a && a.title ? { n: a.title, star: !!a.star } : null; };
+function titleToggle(id) {
+  const a = achOf(id), s = slot(); if (!a || !s) return false;
+  if (!SAVE.ach[id]) { townSay('아직 못 깬 업적이에요', '#ff8a7a'); sfx('deny'); return false; }
+  if (!a.title) { townSay('칭호가 없는 업적이에요', '#9fb3aa'); sfx('deny'); return false; }
+  if (s.title === id) { s.title = ''; townSay(`칭호 「${a.title}」를 뗐어요`, '#cfe0d8'); }
+  else { s.title = id; townSay(`칭호 「${a.title}」를 달았어요!`, '#ffd24a'); }
+  sfx('coin'); writeSave(); return true;
+}
+/* ───────── 마을 '기록' 탭: 작은 탭 [업적 A] [도감 S] [이야기 D] ───────── */
+const REC = { sub: 0, ai: 0, as: 0, bi: 0, si: 0 };   // 작은 탭 · 업적 고른 줄 · 맨 위 줄 · 도감 칸 · 이야기 줄
+const RECL = { x: 12, y: 122, w: 936, h: 406, tabX: 24, tabY: 130, tabW: 104, tabH: 28, tabGap: 8, listY: 168, rowH: 40, rows: 8 };
+const REC_SUBS = [['업적', 'A'], ['도감', 'S'], ['이야기', 'D']];
+const ACH_CAT_COL = { 던전: '#ff8a6a', 전투: '#ffb05a', 성장: '#9fe0b0', 대장간: '#ffd84a', 탑: '#c89cff', 수집: '#7fd8ff' };
+const recScroll = () => { REC.as = clamp(REC.as, Math.max(0, REC.ai - RECL.rows + 1), Math.min(REC.ai, ACH.length - RECL.rows)); };
+function recInput() {
+  for (let i = 0; i < REC_SUBS.length; i++) if (pressed.has(REC_SUBS[i][1])) { if (REC.sub !== i) { REC.sub = i; sfx('coin'); } return; }
+  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { goSelect(); return; }
+  if (REC.sub === 0) {
+    if (pressed.has('left') || pressed.has('right')) { setTab(TOWN.tab + (pressed.has('left') ? -1 : 1)); return; }
+    const n = ACH.length;
+    if (pressed.has('up')) REC.ai = (REC.ai + n - 1) % n;
+    if (pressed.has('down')) REC.ai = (REC.ai + 1) % n;
+    recScroll();
+    if (pressed.has('atk') || pressed.has('start')) titleToggle(ACH[REC.ai].id);
+  } else if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
+}
+function recClick(lx, ly) {
+  const L = RECL;
+  for (let i = 0; i < REC_SUBS.length; i++) { const x = L.tabX + i * (L.tabW + L.tabGap); if (lx >= x && lx < x + L.tabW && ly >= L.tabY && ly < L.tabY + L.tabH) { if (REC.sub !== i) { REC.sub = i; sfx('coin'); } return true; } }
+  if (REC.sub === 0) for (let j = 0; j < L.rows; j++) {
+    const i = REC.as + j, y = L.listY + j * L.rowH;
+    if (i < ACH.length && lx >= L.x + 8 && lx < L.x + L.w - 16 && ly >= y && ly < y + L.rowH - 4) { if (REC.ai === i) titleToggle(ACH[i].id); else { REC.ai = i; sfx('coin'); } return true; }
+  }
+  return false;
+}
+function recHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9f96b3'; fitText(s, W / 2, RECL.y + RECL.h - 10, RECL.w - 40, 12, 10); }
+function drawRecTab(t) {
+  const L = RECL;
+  rr(L.x, L.y, L.w, L.h, 12, 'rgba(3,10,8,.88)');
+  REC_SUBS.forEach(([nm, k], i) => {
+    const x = L.tabX + i * (L.tabW + L.tabGap), on = i === REC.sub;
+    rr(x, L.tabY, L.tabW, L.tabH, 7, on ? 'rgba(60,44,90,.95)' : 'rgba(20,18,30,.9)');
+    if (on) { ctx.fillStyle = '#c8a8ff'; ctx.fillRect(x + 8, L.tabY + L.tabH - 3, L.tabW - 16, 2); }
+    ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#f4ecff' : '#8f86a3'; ctx.fillText(`${nm} ${k}`, x + L.tabW / 2, L.tabY + 19);
+  });
+  if (REC.sub === 0) drawAchList(t);
+  else if (REC.sub === 1) { if (typeof drawBook === 'function') drawBook(t); }
+  else if (typeof drawStoryList === 'function') drawStoryList(t);
+}
+function lockIcon(x, y, c) {
+  ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 3, 4.5, Math.PI, 0); ctx.lineTo(x + 4.5, y); ctx.moveTo(x - 4.5, y); ctx.lineTo(x - 4.5, y - 3); ctx.stroke();
+  rr(x - 7, y - 1, 14, 10, 2, c);
+}
+function drawAchList(t) {
+  const L = RECL, s = slot(), done = ACH.filter(a => SAVE.ach[a.id]).length, rw = L.w - 24;
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`업적 ${done} / ${ACH.length}`, L.x + L.w - 18, L.tabY + 20);
+  for (let j = 0; j < L.rows; j++) {
+    const i = REC.as + j, a = ACH[i]; if (!a) break;
+    const y = L.listY + j * L.rowH, h = L.rowH - 4, on = i === REC.ai, got = !!SAVE.ach[a.id], worn = s && s.title === a.id;
+    rr(L.x + 8, y, rw, h, 8, on ? 'rgba(44,34,66,.96)' : got ? 'rgba(18,26,22,.92)' : 'rgba(14,14,20,.9)');
+    if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, h - 2); }
+    const ix = L.x + 28, iy = y + h / 2;
+    if (got) { circ(ix, iy, 10, a.star ? '#ffd24a' : '#3fbf6a'); ctx.strokeStyle = '#0b1a12'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ix - 5, iy); ctx.lineTo(ix - 1.5, iy + 4); ctx.lineTo(ix + 5, iy - 4); ctx.stroke(); }
+    else lockIcon(ix, iy, '#56605c');
+    // 이름 · 묶음 · 조건
+    ctx.textAlign = 'left'; ctx.fillStyle = got ? '#f4fbf6' : '#b4bfba'; fitText(a.n, L.x + 48, y + 16, 380, 15, 12, true);
+    ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = ACH_CAT_COL[a.cat]; ctx.fillText(a.cat, L.x + 48, y + 31); const cw = ctx.measureText(a.cat).width;
+    ctx.fillStyle = '#9fb3aa'; fitText(a.d, L.x + 48 + cw + 8, y + 31, 380 - cw - 8, 12, 10);
+    // 보상 · 칭호
+    const rx = L.x + 470;
+    ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = a.r.gold ? '#ffd84a' : '#9fe0ff'; ctx.fillText(rewardTxt(a.r), rx, y + 16);
+    if (a.title) { ctx.fillStyle = a.star ? '#ffd24a' : '#c8a8ff'; fitText(`${a.star ? '★ ' : ''}칭호 「${a.title}」${worn ? '  · 달고 있음' : ''}`, rx, y + 31, 270, 12, 10, worn); }
+    // 진행
+    const px = L.x + 8 + rw - 14; ctx.textAlign = 'right';
+    if (got) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#7fe08a'; ctx.fillText('달성!', px, y + 22); }
+    else if (a.prog) {
+      const [c, m] = a.prog(); ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${c} / ${m}`, px, y + 16);
+      rr(px - 110, y + 23, 110, 6, 3, 'rgba(255,255,255,.1)'); rr(px - 110, y + 23, 110 * clamp(c / m, 0, 1), 6, 3, '#c8a8ff');
+    } else { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#6f8580'; ctx.fillText('아직', px, y + 22); }
+  }
+  // 스크롤 막대
+  const H = L.rows * L.rowH - 4, bx = L.x + L.w - 11;
+  rr(bx, L.listY, 3, H, 2, 'rgba(255,255,255,.08)'); rr(bx, L.listY + H * REC.as / ACH.length, 3, H * L.rows / ACH.length, 2, '#c8a8ff');
+  recHelp('↑↓ 고르기  ·  Enter 칭호 달기 / 떼기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
+}
