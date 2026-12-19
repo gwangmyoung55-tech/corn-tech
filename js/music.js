@@ -113,7 +113,7 @@ function musicTick() {
 setInterval(musicTick, 40);
 // 지금 화면에 맞는 곡: 고르기 화면 · 마을 · 던전마다 · 보스방
 function sceneSong() {
-  if (scene === 'title') return 'select';
+  if (scene === 'title' || scene === 'ending') return 'select';
   if (scene === 'town') return 'town';
   if (!G || G.mode === 'over') return '';
   if (G.mode === 'clear') return '';

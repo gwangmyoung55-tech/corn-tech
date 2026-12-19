@@ -26,7 +26,7 @@ function newGame(dg) {
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
   if (DUNGEON.special === 'dojo') G.tipQ = ['C 키로 두 갈래를 바꿔 써 볼 수 있어요 · P → Enter로 마을'];
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
-  tutStart();   // 처음 일반 던전이면 조작 안내 (tut.js)
+  if (!storyEnter(tutStart)) tutStart();   // 처음 들어가면 이야기 (story.js) → 끝나면 조작 안내 (tut.js)
 }
 // 같은 곳에서 다시 (R)
 const replay = () => G && G.tower ? startTower(G.tower.start) : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
@@ -278,6 +278,7 @@ function finish() {
   if (rec.c === 1 && DIFF.id !== 'x') G.result.unlockD = `${DUNGEON.name} ${DIFFS[DIFFS.indexOf(DIFF) + 1].name}`;
   bank(bonus);
   recFinish(G.result);   // 최고 콤보 · 안 맞고 · SSS → 업적 (records.js)
+  storyBoss();   // 처음 깨면 클리어 화면 전에 이야기 (story.js)
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
 function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('die'); bank(); }

@@ -53,7 +53,7 @@ addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
   const k = MAP[e.code]; if (!k) return; e.preventDefault();
   if (!keys.has(k)) {
-    pressed.add(k);
+    pressed.add(k); if (e.code === 'Escape') pressed.add('esc');   // 이야기 건너뛰기는 Esc만 (P는 안 돼요)
     if (k === 'left' || k === 'right') { const now = performance.now(); if (lastTap.k === k && now - lastTap.t < 260) runReq = k === 'right' ? 1 : -1; lastTap = { k, t: now }; }
   }
   keys.add(k); audioInit();

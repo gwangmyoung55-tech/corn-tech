@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
 const OUT = '/tmp/db-test/records/'; fs.mkdirSync(OUT, { recursive: true });
-const ALL = 'save,count,ach,toast,tab,title,fitach,book,fitbook';
+const ALL = 'save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk';
 const PARTS = (process.argv[2] || ALL).split(',');
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
@@ -15,7 +15,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   const part = async (n, f) => { if (!PARTS.includes(n)) return; try { await f(); } catch (e) { fail(n + ': ' + e.message.split('\n')[0]); } };
   const check = async (n, f, a) => { const o = await ev(f, a); for (const m of o) fail(n + ': ' + m); };
   // 기록을 모두 비운 저장 (칸은 씨앗 그대로)
-  const fresh = () => ev(() => { Object.assign(SAVE, normRec({})); for (const s of SAVE.slots) { s.lv = 1; s.gold = 0; s.ess = 0; s.title = ''; } ACH_Q.length = 0; useSlot(0); SAVE.cur = 0; writeSave(); });
+  const fresh = () => ev(() => { Object.assign(SAVE, normRec({})); for (const s of SAVE.slots) { s.lv = 1; s.gold = 0; s.ess = 0; s.title = ''; s.name = CHARS[s.cls].name; } TOWN.lockT = 0; if (window.TALK) TALK = null; ACH_Q.length = 0; useSlot(0); SAVE.cur = 0; writeSave(); });
 
   await part('save', async () => {
     await check('save', async () => {
@@ -269,6 +269,153 @@ const PARTS = (process.argv[2] || ALL).split(',');
       const d = L.filter(q => q.y > BL.y0 && q.y < BL.y1 && q.l >= BL.dx);
       for (const a of d) for (const c of d) if (a !== c && Math.abs(a.y - c.y) < 1 && a.l < c.r - 1 && c.l < a.r - 1) { fail(`fitbook: overlap #${i} "${a.s}" / "${c.s}"`); break; }
     }
+  });
+
+  const kb = async (k, n = 1) => { for (let i = 0; i < n; i++) { await pg.keyboard.press(k); await W(120); } };
+  const kbUntil = async (k, cond, n = 12) => { for (let i = 0; i < n && !(await ev(cond)); i++) { await pg.keyboard.press(k); await W(120); } };
+  await part('talk', async () => {
+    await fresh();
+    await check('talk', () => {
+      const o = []; G = null; goTown(); window.__done = 0;
+      talkStart([{ who: 'h', text: '가나다' }, { who: 'n', text: '라마' }], () => { window.__done = 1; });
+      const k = n => { pressed.add(n); talkInput(.016); pressed.clear(); };
+      if (!TALK || TALK.i !== 0) return ['no talk'];
+      k('start'); if (TALK.c < 3 || TALK.i !== 0) o.push('first press should finish the line ' + TALK.c);
+      k('atk'); if (TALK.i !== 1) o.push('second press → next line ' + TALK.i);
+      k('pause'); if (!TALK) o.push('P closed the talk');
+      k('esc'); if (TALK || window.__done !== 1) o.push('esc should end + call onDone');
+      talkStart([{ who: 'n', text: '하나' }], null);
+      return o;
+    });
+    await kb('KeyP'); if (!(await ev(() => !!TALK))) fail('talk: P key closed the talk');
+    await kb('KeyO'); if (await ev(() => OPT_OPEN)) fail('talk: O opened options during talk');
+    await ev(() => { if (OPT_OPEN) closeOpt(); });
+    await kb('Escape'); if (await ev(() => !!TALK)) fail('talk: Escape key did not skip');
+    await ev(() => talkStart([{ who: 'n', text: '하나' }], null));
+    await pg.mouse.click(480, 300); await W(150); await pg.mouse.click(480, 300); await W(150);
+    if (await ev(() => !!TALK)) fail('talk: two clicks did not finish a one-line talk');
+  });
+
+  await part('enter', async () => {
+    await fresh();
+    const r = await ev(() => {
+      slot().sto = []; SAVE.tut = 0; TOWN.dg = 0; TOWN.diff = 0; G = null; scene = 'town'; newGame();
+      const o = [];
+      if (!TALK) return { o: ['no talk on first entry'] };
+      if (TALK.lines[0].text !== STORY_PRO[0][1] || TALK.lines[0].who !== 'n') o.push('prologue first ' + TALK.lines[0].text);
+      if (TALK.lines.length !== 1 + STORY.aren.forest_in.length) o.push('lines ' + TALK.lines.length);
+      if (!slot().sto.includes('forest_in')) o.push('sto not marked');
+      if (G.tut) o.push('tutorial started during story');
+      const e = makeEnemy('gob', G.p.x + 60, G.p.y); e.state = 'idle'; e.atkCd = 0; G.enemies.push(e);
+      return { o, t0: G.playT, ex: e.x, hp: G.p.hp };
+    });
+    for (const m of r.o) fail('enter: ' + m);
+    await W(1200);
+    const mid = await ev(() => ({ t: G.playT, ex: G.enemies[G.enemies.length - 1].x, hp: G.p.hp, talk: !!TALK }));
+    if (!mid.talk) fail('enter: talk vanished by itself');
+    if (mid.t !== r.t0 || mid.ex !== r.ex || mid.hp !== r.hp) fail('enter: game moved during talk ' + JSON.stringify([r, mid]));
+    await kb('Escape');
+    const after = await ev(() => ({ talk: !!TALK, tut: !!G.tut }));
+    if (after.talk || !after.tut) fail('enter: after skip ' + JSON.stringify(after));
+    await W(400); if (await ev(() => G.playT) <= r.t0) fail('enter: game did not resume');
+    if (await ev(() => { G = null; scene = 'town'; newGame(); return !!TALK; })) fail('enter: second entry showed story');
+    await ev(() => { if (G) G.tut = null; SAVE.tut = 1; });
+    // 탑 · 체험에서는 안 떠요
+    if (await ev(() => { G = null; scene = 'town'; slot().sto = []; startTower(1); const t = !!TALK; TALK = null; return t; })) fail('enter: story in tower');
+  });
+
+  await part('boss', async () => {
+    await fresh();
+    const r = await ev(() => {
+      const o = []; slot().sto = STORY_KEYS.filter(k => k !== 'forest_boss'); SAVE.tut = 1; TOWN.dg = 0; TOWN.diff = 0; G = null; scene = 'town'; newGame(); TALK = null;
+      finish();
+      if (!TALK) return ['no boss talk'];
+      if (TALK.lines[0].text !== STORY.aren.forest_boss[0][1]) o.push('boss line ' + TALK.lines[0].text);
+      if (!slot().sto.includes('forest_boss')) o.push('sto not marked');
+      if (G.mode !== 'clear' || G.endT !== 0) o.push('mode ' + G.mode + ' ' + G.endT);
+      if (G.ending) o.push('ending flag on forest');
+      return o;
+    });
+    for (const m of r) fail('boss: ' + m);
+    await W(800); if (await ev(() => G.endT) !== 0) fail('boss: clear screen ran during talk');
+    await kb('Escape'); await W(400); if (!(await ev(() => G.endT > 0))) fail('boss: clear screen did not continue');
+    if (await ev(() => { G = null; scene = 'town'; newGame(); finish(); return !!TALK; })) fail('boss: second clear showed story');
+    await ev(() => { G = null; scene = 'town'; });
+  });
+
+  await part('ending', async () => {
+    await fresh();
+    const r = await ev(() => {
+      const o = []; slot().sto = STORY_KEYS.filter(k => k !== 'lava_boss' && k !== 'ending'); SAVE.tut = 1; TOWN.dg = 4; TOWN.diff = 0; G = null; scene = 'town'; newGame();
+      if (TALK) o.push('lava_in shown though seen');
+      finish();
+      if (!TALK || TALK.lines[0].text !== STORY.aren.lava_boss[0][1]) o.push('no lava boss talk');
+      if (!G.ending) o.push('no ending flag');
+      return o;
+    });
+    for (const m of r) fail('ending: ' + m);
+    await kb('Escape');
+    const e = await ev(() => { goTown(); return { scene, seen: slot().sto.includes('ending'), E: !!ENDING && !ENDING.replay, n: ENDING && ENDING.lines.length }; });
+    if (e.scene !== 'ending' || !e.seen || !e.E) fail('ending: ' + JSON.stringify(e));
+    const l2 = await ev(() => ENDING.lines[2].text); if (!l2.includes('아렌은')) fail('ending: name + josa ' + l2);
+    await kbUntil('Enter', () => scene !== 'ending');
+    const d = await ev(() => ({ scene, G: G === null, E: ENDING }));
+    if (d.scene !== 'town' || !d.G || d.E) fail('ending: after Enter ' + JSON.stringify(d));
+    if (await ev(() => { G = null; scene = 'town'; newGame(); finish(); const f = !!G.ending; TALK = null; G = null; scene = 'town'; return f; })) fail('ending: flag again after seen');
+  });
+
+  await part('replay', async () => {
+    await fresh();
+    await ev(() => { G = null; goTown(); setTab(REC_TAB); REC.sub = 2; slot().sto = [...STORY_KEYS]; REC.si = STORY_KEYS.indexOf('forest_in'); });
+    await key('start');
+    const r = await ev(() => ({ talk: !!TALK, n: TALK && TALK.lines.length, want: storyLines(slot(), 'forest_in').length, scene }));
+    if (!r.talk || r.n !== r.want || r.scene !== 'town') fail('replay: forest_in ' + JSON.stringify(r));
+    await kb('Escape'); if (await ev(() => !!TALK)) fail('replay: esc');
+    await W(500);
+    await ev(() => { REC.si = STORY_KEYS.indexOf('ending'); }); await key('start');
+    if ((await ev(() => [scene, !!(ENDING && ENDING.replay)])).join() !== 'ending,true') fail('replay: ending did not open');
+    await kbUntil('Enter', () => scene !== 'ending');
+    if ((await ev(() => [scene, ENDING === null, G === null])).join() !== 'town,true,true') fail('replay: ending did not return to town ' + await ev(() => scene));
+    // 끝내자마자 누른 Enter가 다시 열지 않아요 (마구 누르기)
+    await pg.keyboard.press('Enter'); await W(60);
+    if ((await ev(() => [scene, !!TALK])).join() !== 'town,false') fail('replay: mashed Enter reopened ' + await ev(() => scene));
+    await W(600);
+    await ev(() => { REC.si = STORY_KEYS.indexOf('mine_boss'); }); await key('start');
+    if (!(await ev(() => !!TALK))) fail('replay: mine_boss did not open');
+    await kbUntil('Enter', () => !TALK); await pg.keyboard.press('Enter'); await W(60);
+    if (await ev(() => !!TALK)) fail('replay: mashed Enter reopened a talk');
+    if (await ev(() => { REC.si = STORY_KEYS.indexOf('mine_boss'); storyReplay('mine_boss'); TALK.c = 99; pressed.add('start'); talkInput(.016); pressed.clear(); pressed.add('start'); townInput(.016); pressed.clear(); return !!TALK; })) fail('replay: Enter right after a talk reopened it');
+    await W(600);
+    await ev(() => { slot().sto = slot().sto.filter(k => k !== 'ice_in'); REC.si = STORY_KEYS.indexOf('ice_in'); }); await key('start');
+    if (await ev(() => !!TALK)) fail('replay: unseen scene played');
+    const L = (await logTexts('drawTown')).filter(q => q.y > 160);
+    if (!L.some(q => q.s.includes('???'))) fail('replay: unseen not ???');
+    if (!L.some(q => q.s.includes('고블린 숲 — 들어가며'))) fail('replay: titles ' + L.map(q => q.s).slice(0, 6));
+    // 키
+    await ev(() => { REC.si = 0; }); await key('up'); if (await ev(() => REC.si) !== 10) fail('replay: wrap up');
+    await key('right'); if (await ev(() => TOWN.tab) !== 0) fail('replay: right → next tab');
+    await ev(() => { setTab(REC_TAB); REC.sub = 2; });
+  });
+
+  await part('fittalk', async () => {
+    await fresh();
+    const TB = await ev(() => TB);
+    for (const cls of ['aren', 'mujin', 'serin']) {
+      const lines = await ev(cls => { const i = SAVE.slots.findIndex(s => s.cls === cls); useSlot(i); SAVE.cur = i; slot().name = '가나다라마바사아'; const L = []; for (const k of STORY_KEYS) L.push(...storyLines(slot(), k)); return L; }, cls);
+      for (const [i, q] of lines.entries()) {
+        await ev(q => { talkStart([q], null); TALK.c = 999; }, q);
+        const T = await logTexts('drawTalk');
+        for (const x of T) if (x.l < TB.x + 4 || x.r > TB.x + TB.w - 4 || x.y < TB.y || x.y > TB.y + TB.h) fail(`fittalk: ${cls} #${i} "${x.s}" ${x.l | 0}..${x.r | 0} y${x.y | 0}`);
+        const body = T.map(x => x.s).join('').replace(/\s/g, '');
+        if (!body.includes(q.text.replace(/\s/g, '').slice(-6))) fail(`fittalk: ${cls} #${i} text cut "${q.text}"`);
+      }
+      await ev(() => { TALK = null; });
+    }
+    await ev(() => { G = null; goTown(); setTab(REC_TAB); REC.sub = 2; });
+    for (const q of (await logTexts('drawTown')).filter(q => q.y > 120)) if (q.l < 20 || q.r > 940) fail(`fittalk: story list "${q.s}"`);
+    await ev(() => { startEnding(true); ENDING.t = 99; });
+    for (const q of await logTexts('drawEnding')) if (q.l < 10 || q.r > 950 || q.y > 535) fail(`fittalk: ending "${q.s}"`);
+    await ev(() => { ENDING = null; scene = 'town'; });
   });
 
   await b.close();

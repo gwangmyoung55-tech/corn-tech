@@ -185,7 +185,7 @@ function recInput() {
     recScroll();
     if (pressed.has('atk') || pressed.has('start')) titleToggle(ACH[REC.ai].id);
   } else if (REC.sub === 1) bookInput();
-  else if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
+  else storyListInput();   // story.js
 }
 function recClick(lx, ly) {
   const L = RECL;
@@ -195,6 +195,7 @@ function recClick(lx, ly) {
     if (i < ACH.length && lx >= L.x + 8 && lx < L.x + L.w - 16 && ly >= y && ly < y + L.rowH - 4) { if (REC.ai === i) titleToggle(ACH[i].id); else { REC.ai = i; sfx('coin'); } return true; }
   }
   if (REC.sub === 1) return bookClick(lx, ly);
+  if (REC.sub === 2) return storyListClick(lx, ly);   // story.js
   return false;
 }
 function recHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9f96b3'; fitText(s, W / 2, RECL.y + RECL.h - 10, RECL.w - 40, 12, 10); }
@@ -209,7 +210,7 @@ function drawRecTab(t) {
   });
   if (REC.sub === 0) drawAchList(t);
   else if (REC.sub === 1) drawBook(t);
-  else if (typeof drawStoryList === 'function') drawStoryList(t);
+  else drawStoryList(t);   // story.js
 }
 function lockIcon(x, y, c) {
   ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 3, 4.5, Math.PI, 0); ctx.lineTo(x + 4.5, y); ctx.moveTo(x - 4.5, y); ctx.lineTo(x - 4.5, y - 3); ctx.stroke();

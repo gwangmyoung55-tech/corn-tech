@@ -7,7 +7,9 @@ const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, NT = TABS.length;
 const fullTab = tab => tab === GEAR_TAB || tab === REC_TAB;   // 건물 · 간판 없이 화면을 넓게 쓰는 탭 (기록 탭은 records.js)
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
-  bank(); scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
+  bank();
+  if (G && G.ending) { G.ending = false; startEnding(false); return; }   // 용암 심연을 처음 깼으면 엔딩부터 (story.js)
+  scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
   if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
   else if (slot() && slot().refund) { townSay(`대장간이 바뀌었어요! 예전 강화 비용 ${slot().refund.toLocaleString()} G를 돌려받았어요`, '#ffd84a'); delete slot().refund; writeSave(); }
@@ -137,6 +139,7 @@ const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sf
 function townInput(dt) {
   TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
+  if (TOWN.lockT > 0) { TOWN.lockT -= dt; return; }   // 이야기 · 엔딩을 막 끝냈을 때 잠깐 (story.js)
   if (TOWN.towerAsk) { towerAskInput(); return; }
   if (TOWN.ham) { forgeInput(dt); return; }
   if (TOWN.gres) { gresInput(dt); return; }
