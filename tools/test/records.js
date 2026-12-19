@@ -1,9 +1,9 @@
 // ⑪ 업적 · 도감 · 이야기: 저장 · 세기 · 업적 · 알림 · 기록 탭 · 칭호 · 도감 · 대화창 · 엔딩 · 다시 보기 · 글 넘침 · 캡처
-// node tools/test/records.js [save,count,ach,toast,...]
+// node tools/test/records.js [save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk,shots] — 캡처 /tmp/db-test/records/
 const { chromium } = require('playwright'); const fs = require('fs');
 fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
 const OUT = '/tmp/db-test/records/'; fs.mkdirSync(OUT, { recursive: true });
-const ALL = 'save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk';
+const ALL = 'save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk,shots';
 const PARTS = (process.argv[2] || ALL).split(',');
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
@@ -416,6 +416,26 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await ev(() => { startEnding(true); ENDING.t = 99; });
     for (const q of await logTexts('drawEnding')) if (q.l < 10 || q.r > 950 || q.y > 535) fail(`fittalk: ending "${q.s}"`);
     await ev(() => { ENDING = null; scene = 'town'; });
+  });
+
+  await part('shots', async () => {
+    await fresh();
+    const shot = async n => { await W(350); await pg.screenshot({ path: OUT + n + '.png' }); };
+    // 업적 (알림 하나 띄운 채)
+    await ev(() => { G = null; useSlot(0); SAVE.cur = 0; const s = slot(); s.lv = 31; s.job = 'wind'; SAVE.stats.combo = 61; SAVE.ach.df_hell = 1; s.title = 'df_hell'; goTown(); setTab(REC_TAB); REC.sub = 0; REC.ai = 9; REC.as = 4; ACH_Q.length = 0; SAVE.ach.three = 0; delete SAVE.ach.three; SAVE.slots.forEach(q => q.lv = Math.max(q.lv, 10)); achCheck(); });
+    await shot('ach');
+    await ev(() => { ACH_Q.length = 0; Object.assign(SAVE.book, { gob: 64, sling: 12, boar: 3, shield: 220, boss: 11, miner: 5, golem: 2, rockking: 1, knight: 8, frostgob: 1 }); REC.sub = 1; REC.bi = BOOK_IDS.indexOf('shield'); });
+    await shot('book');
+    await ev(() => { slot().sto = STORY_KEYS.filter(k => k !== 'ice_boss' && k !== 'lava_in' && k !== 'lava_boss'); REC.sub = 2; REC.si = 2; });
+    await shot('story');
+    await ev(() => { slot().sto = []; SAVE.tut = 0; TOWN.dg = 0; TOWN.diff = 0; newGame(); TALK.i = 1; TALK.c = 99; });
+    await shot('talk');
+    await ev(() => { TALK = null; G = null; scene = 'town'; SAVE.tut = 1; startEnding(true); ENDING.t = 99; });
+    await shot('ending');
+    await ev(() => { ENDING = null; goSelect(); sel = 1; });
+    await shot('select');
+    await ev(() => { goTown(); });
+    for (const n of ['ach', 'book', 'story', 'talk', 'ending', 'select']) if (!fs.existsSync(OUT + n + '.png')) fail('shots: missing ' + n);
   });
 
   await b.close();

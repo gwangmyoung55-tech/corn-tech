@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
   // 모든 곡이 악보로 만들어지는지
   ok(await pg.evaluate(() => Object.keys(SONGS).every(id => songSteps(id).length === 256 && songSteps(id).some(e => e.some(x => x[0] === 'lead')))), 'songs');
   // 던전에 들어가면 던전 곡
-  await pg.evaluate(() => { TOWN.dg = 0; TOWN.diff = 0; newGame(); scene = 'game'; }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { TOWN.dg = 0; TOWN.diff = 0; newGame(); scene = 'game'; TALK = null; }); await pg.waitForTimeout(300);   // 새 캐릭터라 이야기 창이 떠요 — 이 시험은 설정 · 음악만 봐요
   ok(await pg.evaluate(() => MU.id === 'forest'), 'music forest ' + await pg.evaluate(() => MU.id));
   await key(pg, 'KeyO'); await pg.waitForTimeout(100);
   ok(await pg.evaluate(() => OPT_OPEN && paused), 'opt pauses game');

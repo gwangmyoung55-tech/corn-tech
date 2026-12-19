@@ -24,6 +24,8 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
 | `js/town.js` | 마을 · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
+| `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
+| `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
 | `js/opt.js` · `js/music.js` | 설정 메뉴(`OPT`, `db_opt`) · 배경음악(`SONGS`, `sceneSong()`) |
 | `js/floor.js` · `js/floor_data.js` | 바닥 함정 그림(용암 · 빙판) 굽기 · 그리기, 조각 좌표 |
 | `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
@@ -61,6 +63,8 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `snd` 효과음 · 기합 (부분만: `node tools/test/snd.js data,play,hooks,credit,voice`)
 - `floor` 바닥 함정 그림 (부분만: `node tools/test/floor.js data,bake,draw,late,tiny,round,fallback,shots`)
 - `selui` 캐릭터 고르기 화면 꾸미기 (부분만: `node tools/test/selui.js rec,fit,lift,click,emblem,pose,shots`, 캡처 /tmp/db-test/selui/)
+- `records` 업적 · 도감 · 이야기 (부분만: `node tools/test/records.js save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk,shots`, 캡처 /tmp/db-test/records/)
+- 새 캐릭터를 만들어 던전에 들어가는 시험은 이야기 창이 떠요 — 이야기를 볼 게 아니면 `newGame()` 뒤 `TALK = null`로 닫아요 (씨앗 칸은 이야기를 다 본 상태라 괜찮아요).
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
 - `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
@@ -118,5 +122,8 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 11-4: **⑨ 바닥 함정 그림** — 설계 `docs/superpowers/specs/2026-12-18-floor-hazard-art-design.md`. ⑧ 게임패드는 하지 않기로 했어요(12-18 사용자 결정). 요청서 `docs/던전브레이커_9_바닥함정_그림_요청서.pdf` (`python3 tools/art/req_floor.py <저장소> <pdf>`, 점검 `--check <pdf>`, 참고 화면 `art/ref/참고_바닥함정_용암.png` · `_얼음.png` — 지우면 다시 찍어요). 그림 4장 `floor_lava_long.png` · `floor_lava_round.png` · `floor_ice_long.png` · `floor_ice_round.png`(자홍 배경). **그림 4장 넣음(12-18):** 원본 `art/floor_src/`, 스크립트 `python3 tools/art/floor_build.py art/floor_src . <확인 폴더>` → `img/floor.png`(종류마다 rim 테두리만 · mask 모양 틀 · pat 안쪽 무늬 192×96 · round 폭 48 · 80 · 120) + `js/floor_data.js`(`FLOOR_DATA`, 손으로 고치지 말 것). 배율 1/6(도트 격자), 테두리는 색(용암 회색 돌 · 얼음 눈)으로 나누고, 안쪽 무늬는 뒤집어 붙이면 마름모가 생겨서 작은 조각을 감싸며 뿌려 만들어요. `js/floor.js`(render.js 다음): `floorPool(kind, q, cam, a)`(그린 자리, 그림 없으면 null → 예전 도형) · `floorBake`(9조각: 열 L · R 끝, 줄 b0..b1 되풀이, 틀 → 무늬 → 테두리, 웅덩이마다 처음 그릴 때 한 번 `q._fb`) · `floorInner`(움직임 효과 가둘 안쪽 길). 둥근 웅덩이는 가장 가까운 폭 그림을 2r × 0.9r로. 움직임(빛 · 거품 · 반짝임)은 그림 위에 그대로. 시험 `node tools/test/floor.js` (캡처 /tmp/db-test/floor/).
   **다듬기(12-19):** 테두리 조각에 안쪽 빛 띠 2px(`GLOW`, 용암 노란 테 · 얼음 그늘, 옆 되풀이 줄엔 빼요) · 키 큰 웅덩이 옆 가장자리 물결(`FLOOR_WAVE`, 안쪽으로 0~3도트, 한 줄씩 그림) · 움직임 효과는 잰 테두리 두께(`FLOOR_DATA.<종류>.inL · inR · inT · inB`) 안에만(`floorInner(kind, ...)`). 시험해 보고 안 쓴 것: 이음매 자르기 짜깁기 무늬(원본 띠가 짧아 가로 줄이 생김) · 넓은 끝 줄(옆이 물결 무늬로 겹침).
 - 11-5: **⑩ 고르기 화면 꾸미기**(12-19, 코드로만) — 설계 `docs/superpowers/specs/2026-12-19-slot-screen-design.md`. `js/select.js`: 기록판 `SBOARD` · `selRecord(s)`(갈래 이름 · 설명 + 칩 무기 · 도전의 탑 · 클리어 · 가장 깊이) · `drawBoard` (예전 `slot.wpn/arm` 줄 · `bestDungeon` 없앰), 칸 `drawSlotCard` · `cardFrame`(그러데이션 · 빛 · 점선) · `scardRect(i)`(고른 칸 떠오름, `SEL.lift`) · 직업 문양 `EMBLEM`/`drawEmblem` · 레벨 배지 · 갈래 리본, 승리 포즈 `selHeroFrame(i, t)`(갈래 줄 이름으로 바꿔 줌, `SEL.poseI/poseT`) · `drawHeroAt`. 클릭 판정은 예전 칸 자리(`scardX` · `SCARD`) 그대로. 알림 y 457. 시험 `node tools/test/selui.js`.
-- 다음 할 일: ⑪ 업적 · 도감 · 짧은 이야기, 그다음 온라인 파티. (⑪ 때 칭호 · 칸 테두리 보상을 붙이면 고르기 화면과 이어져요.)
+- 11-6: **⑪ 업적 · 도감 · 이야기**(12-19) — 설계 `docs/superpowers/specs/2026-12-19-records-story-design.md`. 저장 전체 `SAVE.book`(적id → 수) · `bstar`(도감 별) · `ach`(업적id → 1) · `stats`(elites · great · draws · awk · combo · nohit · sss), 칸마다 `slot.title`(칭호 업적id) · `slot.sto`(본 이야기 키, `STORY_KEYS`). 정리 `normRec`(save.js), 백업 코드에도 들어가요(backup.js). 씨앗 칸은 이야기를 다 본 상태.
+  `js/records.js`: `ACH` 30개(`ok` · `prog`) · `achCheck()`(못 깬 것 중 채운 것을 주고 `ACH_Q` 알림, `drawAchToast`) · `recKill(e)`(kill 끝) · `recFinish(r)`(finish) · `recStat(k, n)`(대성공 · 뽑기 · 각성) · `BOOK`/`BOOK_IDS`/`BOOK_TXT`/`bookStars` · `ETIPS`(처음 만날 때 도움말, game.js에서 옮김) · 칭호 `titleOf` · `titleToggle` · 기록 탭 `REC`/`RECL`/`recInput`/`recClick`/`drawRecTab`(town.js `REC_TAB` 6, `fullTab`) · 도감 `BOOKL`/`drawBook`/`drawFoe` · `wrapLines`.
+  `js/story.js`: `STORY` · `STORY_PRO` · `storyLines(sl, key)`(`{n}` · `{n:은}` 이름 + 조사) · `storyEnter(next)`(newGame, 안내는 이야기 뒤) · `storyBoss()`(finish, 용암이면 `G.ending` → goTown에서 `startEnding`) · `TALK`/`talkStart`/`talkInput`/`drawTalk`(얼굴 `CUT_FACE`) · `ENDING`/`drawEnding` · 다시 보기 `drawStoryList`. 대화창이 뜨면 main.js가 게임 걸음을 멈추고, Esc만 건너뛰기(audio.js가 Escape에 `esc`를 더 넣어요 · P는 안 먹음). 이야기 · 엔딩을 막 끝내면 마을 입력이 0.45초 잠겨요(`TOWN.lockT`). 시험 `node tools/test/records.js`.
+- 다음 할 일: 온라인 파티 (사용자와 다시 이야기해서 시작).
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

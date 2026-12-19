@@ -204,7 +204,7 @@ function storyListClick(lx, ly) {
 }
 function drawStoryList(t) {
   const L = RECL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`이야기 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 18, L.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`이야기 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
   STORY_KEYS.forEach((k, i) => {
     const y = L.listY + i * STORY_ROW, h = STORY_ROW - 3, on = i === REC.si, ok = s.sto.includes(k);
     rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(44,34,66,.96)' : 'rgba(16,14,24,.9)');

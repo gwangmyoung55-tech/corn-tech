@@ -218,7 +218,7 @@ function lockIcon(x, y, c) {
 }
 function drawAchList(t) {
   const L = RECL, s = slot(), done = ACH.filter(a => SAVE.ach[a.id]).length, rw = L.w - 24;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`업적 ${done} / ${ACH.length}`, L.x + L.w - 18, L.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`업적 ${done} / ${ACH.length}`, L.x + L.w - 24, L.tabY + 20);
   for (let j = 0; j < L.rows; j++) {
     const i = REC.as + j, a = ACH[i]; if (!a) break;
     const y = L.listY + j * L.rowH, h = L.rowH - 4, on = i === REC.ai, got = !!SAVE.ach[a.id], worn = s && s.title === a.id;
@@ -285,7 +285,7 @@ function bookClick(lx, ly) {
 const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function drawBook(t) {
   const L = BOOKL;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 18, RECL.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 24, RECL.tabY + 20);
   // 격자
   BOOK.forEach((row, r) => {
     const y = L.gy + r * (L.cell + L.gap);
