@@ -1,7 +1,7 @@
 // 던전 브레이커 — 캐릭터 고르기 · 새 캐릭터 만들기 · 지우기
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* SEL.mode: 'list' 칸 고르기 · 'create' 만들기 · 'del' 지우기 확인 */
-const SEL = { mode: 'list', cls: 0, msg: '', msgT: 0, msgC: '#ffb0a0', delYes: false, lift: [], lt: 0 };
+const SEL = { mode: 'list', cls: 0, msg: '', msgT: 0, msgC: '#ffb0a0', delYes: false, lift: [], lt: 0, poseI: -1, poseT: 0 };
 const nameIn = document.getElementById('nameIn');
 const SCARD = { w: 136, h: 244, y: 118, gap: 12 };
 const scardX = i => (W - (SLOT_MAX * SCARD.w + (SLOT_MAX - 1) * SCARD.gap)) / 2 + i * (SCARD.w + SCARD.gap);
@@ -18,7 +18,7 @@ const listBtns = () => {
 const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()]];
 const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
-function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); hideName(); }
+function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
 // 아직 한 번도 깨지 않은 캐릭터는 던전 탭 · 첫 던전 · 보통부터 보여 줘요 (빈 대장간 대신)
 function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } goTown(); }
 function openCreate() {
@@ -81,11 +81,24 @@ function drawBtns(L, focus) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : '#fff1dc'; ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 + 6);
   });
 }
-function drawHeroIdle(id, cx, by, s, on, t, job = '') {
-  if (!imgReady(id)) return;
-  const rows = SHEETS[id], fi = on ? Math.floor(t * 8) % rows.idle.length : 0, jf = jobRowFor(id, job, ['idle', fi]), [sx, sy, w, h, ax, ay] = rows[jf[0]][jf[1]];   // 전직한 칸은 갈래 모습
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = on ? 1 : .8;
+function drawHeroAt(id, f, cx, by, s, alpha) {
+  if (!imgReady(id) || !f) return;
+  const [sx, sy, w, h, ax, ay] = SHEETS[id][f[0]][f[1]];
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha;
   ctx.drawImage(IMGS[id], sx, sy, w, h, cx - ax * s, by - ay * s, w * s, h * s); ctx.restore();
+}
+function drawHeroIdle(id, cx, by, s, on, t, job = '') {   // 만들기 화면: 고른 직업만 대기 동작
+  const f = jobRowFor(id, job, ['idle', on ? Math.floor(t * 8) % SHEETS[id].idle.length : 0]);
+  drawHeroAt(id, f, cx, by, s, on ? 1 : .8);
+}
+// 칸 캐릭터가 그릴 칸: 고른 칸은 승리 포즈 한 번(8칸/초) 뒤 대기 동작, 나머지는 대기 첫 칸. 줄은 그 칸 모습(갈래)으로 바꾼 이름
+function selHeroFrame(i, t) {
+  const s = SAVE.slots[i]; if (!s) return null;
+  const S = SHEETS[s.cls], idle = jobRowFor(s.cls, s.job, ['idle', 0])[0];
+  if (i !== sel) return [idle, 0];
+  const vic = jobRowFor(s.cls, s.job, ['victory', 0])[0], vn = (S[vic] || []).length, e = Math.max(0, t - SEL.poseT);
+  if (vn && e < vn / 8) return [vic, Math.min(vn - 1, Math.floor(e * 8))];
+  return [idle, Math.floor((e - vn / 8) * 8) % S[idle].length];
 }
 const clsJob = s => { const jb = jobOf(s.cls, s.job); return jb ? jb : { name: CHARS[s.cls].job, color: CHARS[s.cls].color }; };
 /* ───────── 기록판: 고른 칸의 갈래 · 무기 · 탑 · 클리어 · 가장 깊이 간 던전 ───────── */
@@ -165,7 +178,9 @@ function drawSlotCard(i, t) {
   rr(R.x + R.w - 8 - bw, R.y + 8, bw, 19, 9, on ? col : 'rgba(255,255,255,.13)');
   ctx.fillStyle = on ? '#0e1d18' : '#cfe0d8'; ctx.fillText(lv, R.x + R.w - 8 - bw / 2, R.y + 22);
   if (on) { ctx.save(); ctx.globalAlpha = .28 + .08 * Math.sin(t * 3); ell(cx, oy + 158, 48, 11, col); ctx.restore(); }   // 발밑 갈래 색 빛
-  ell(cx, oy + 158, 38, 8, 'rgba(0,0,0,.4)'); drawHeroIdle(s.cls, cx, oy + 158, 1.75, on, t, s.job);
+  ell(cx, oy + 158, 38, 8, 'rgba(0,0,0,.4)');
+  ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(R.x + 2, R.y + 2, R.w - 4, R.h - 4, 11) : ctx.rect(R.x + 2, R.y + 2, R.w - 4, R.h - 4); ctx.clip();   // 포즈가 칸 밖으로 안 나가게
+  drawHeroAt(s.cls, selHeroFrame(i, t), cx, oy + 158, 1.75, on ? 1 : .8); ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = on ? '#fff1dc' : '#b3c4bd'; fitText(s.name, cx, oy + 190, R.w - 12, 18, 12, true);
   // 갈래 이름 리본 (양 끝이 V자로 파인 띠)
   ctx.font = `bold 12px ${FONT}`; const tw = Math.min(R.w - 30, Math.max(56, ctx.measureText(jb.name).width + 16)), x0 = cx - tw / 2, x1 = cx + tw / 2, ry = oy + 200, rh = 17;
@@ -186,6 +201,7 @@ function drawList(t) {
   const dt = Math.min(.1, Math.max(0, t - (SEL.lt || t))); SEL.lt = t;
   for (let i = 0; i < SLOT_MAX; i++) SEL.lift[i] = clamp((SEL.lift[i] || 0) + (i === sel ? dt : -dt) / .15, 0, 1);
   for (let i = 0; i < SLOT_MAX; i++) if (i !== sel) drawSlotCard(i, t);
+  if (sel !== SEL.poseI) { SEL.poseI = sel; SEL.poseT = t; }   // 칸을 옮기면 승리 포즈부터
   drawSlotCard(sel, t);   // 고른 칸은 커지니까 맨 위에
   drawBoard(SAVE.slots[sel]);
   drawBtns(listBtns(), -1);

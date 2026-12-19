@@ -101,5 +101,27 @@ const PARTS = (process.argv[2] || 'rec,fit,lift,click,emblem,pose,shots').split(
     if (!ok) fail('emblem: EMBLEM 모양이 틀림');
   });
 
+  await part('pose', async () => {
+    const p0 = await ev(() => { goSelect(); return SEL.poseI; }); await W(150);
+    const p1 = await ev(() => [SEL.poseI, sel]);
+    if (!(p0 === -1 && p1[0] === p1[1])) fail('pose: 처음 들어옴 ' + p0 + ' → ' + p1);
+    await ev(() => { sel = 2; }); await W(150);
+    const r = await ev(() => {
+      const o = [], P = SEL.poseT, vn = SHEETS.serin.bow_victory.length;
+      if (SEL.poseI !== 2) o.push('poseI ' + SEL.poseI);
+      const a = selHeroFrame(2, P + .01), z = selHeroFrame(2, P + vn / 8 + .05), y = selHeroFrame(2, P + (vn - .5) / 8), u = selHeroFrame(0, P + .01);
+      if (!a || a[0] !== 'bow_victory') o.push('시작 ' + a);
+      if (!z || z[0] !== 'bow_idle') o.push('끝 ' + z);
+      if (!y || y[1] !== vn - 1) o.push('마지막 칸 ' + y);
+      if (!u || u[0] !== 'wind_idle' || u[1] !== 0) o.push('안 고른 칸 ' + u);
+      return o;
+    });
+    r.forEach(m => fail('pose: ' + m));
+    await ev(() => { sel = 4; }); await W(150);
+    const e = await ev(() => selHeroFrame(4, SEL.poseT + .01));
+    if (e !== null) fail('pose: 빈 칸 ' + e);
+    await ev(() => { sel = 0; });
+  });
+
   console.log('ERRORS', errs); await b.close();
 })();
