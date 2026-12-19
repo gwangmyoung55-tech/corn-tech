@@ -26,6 +26,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
 | `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
+| `js/quest.js` | 의뢰판(`QK` · `qEvent` · 도장) · 오늘의 던전(`startDaily` · `DRULES`) · 마을 '의뢰' 탭 (records.js 다음) |
 | `js/opt.js` · `js/music.js` | 설정 메뉴(`OPT`, `db_opt`) · 배경음악(`SONGS`, `sceneSong()`) |
 | `js/floor.js` · `js/floor_data.js` | 바닥 함정 그림(용암 · 빙판) 굽기 · 그리기, 조각 좌표 |
 | `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
@@ -64,6 +65,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `floor` 바닥 함정 그림 (부분만: `node tools/test/floor.js data,bake,draw,late,tiny,round,fallback,shots`)
 - `selui` 캐릭터 고르기 화면 꾸미기 (부분만: `node tools/test/selui.js rec,fit,lift,click,emblem,pose,shots`, 캡처 /tmp/db-test/selui/)
 - `records` 업적 · 도감 · 이야기 (부분만: `node tools/test/records.js save,count,ach,toast,tab,title,fitach,book,fitbook,talk,enter,boss,ending,replay,fittalk,shots`, 캡처 /tmp/db-test/records/)
+- `quest` 의뢰판 · 오늘의 던전 · 1장 끝 (부분만: `node tools/test/quest.js save,roll,event,claim,stamp,lv40,daily,rules,score,replay,nostory,tab,fit,ch1,ach31,shots`, 캡처 /tmp/db-test/quest/)
 - 새 캐릭터를 만들어 던전에 들어가는 시험은 이야기 창이 떠요 — 이야기를 볼 게 아니면 `newGame()` 뒤 `TALK = null`로 닫아요 (씨앗 칸은 이야기를 다 본 상태라 괜찮아요).
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
@@ -125,5 +127,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 11-6: **⑪ 업적 · 도감 · 이야기**(12-19) — 설계 `docs/superpowers/specs/2026-12-19-records-story-design.md`. 저장 전체 `SAVE.book`(적id → 수) · `bstar`(도감 별) · `ach`(업적id → 1) · `stats`(elites · great · draws · awk · combo · nohit · sss), 칸마다 `slot.title`(칭호 업적id) · `slot.sto`(본 이야기 키, `STORY_KEYS`). 정리 `normRec`(save.js), 백업 코드에도 들어가요(backup.js). 씨앗 칸은 이야기를 다 본 상태.
   `js/records.js`: `ACH` 30개(`ok` · `prog`) · `achCheck()`(못 깬 것 중 채운 것을 주고 `ACH_Q` 알림, `drawAchToast`) · `recKill(e)`(kill 끝) · `recFinish(r)`(finish) · `recStat(k, n)`(대성공 · 뽑기 · 각성) · `BOOK`/`BOOK_IDS`/`BOOK_TXT`/`bookStars` · `ETIPS`(처음 만날 때 도움말, game.js에서 옮김) · 칭호 `titleOf` · `titleToggle` · 기록 탭 `REC`/`RECL`/`recInput`/`recClick`/`drawRecTab`(town.js `REC_TAB` 6, `fullTab`) · 도감 `BOOKL`/`drawBook`/`drawFoe` · `wrapLines`.
   `js/story.js`: `STORY` · `STORY_PRO` · `storyLines(sl, key)`(`{n}` · `{n:은}` 이름 + 조사) · `storyEnter(next)`(newGame, 안내는 이야기 뒤) · `storyBoss()`(finish, 용암이면 `G.ending` → goTown에서 `startEnding`) · `TALK`/`talkStart`/`talkInput`/`drawTalk`(얼굴 `CUT_FACE`) · `ENDING`/`drawEnding` · 다시 보기 `drawStoryList`. 대화창이 뜨면 main.js가 게임 걸음을 멈추고, Esc만 건너뛰기(audio.js가 Escape에 `esc`를 더 넣어요 · P는 안 먹음). 이야기 · 엔딩을 막 끝내면 마을 입력이 0.45초 잠겨요(`TOWN.lockT`). 시험 `node tools/test/records.js`.
-- 다음 할 일: 온라인 파티 (사용자와 다시 이야기해서 시작).
+- 12-1: **2장 1번 묶음 — 의뢰판 · 오늘의 던전 · 1장 끝 · 레벨 40**(12-19) — 설계 `docs/superpowers/specs/2026-12-19-quest-board-design.md`. **2장 「봉인의 균열」 순서(사용자 승인 12-19):** ① 이 묶음 → ② 옛 던전 5곳 '균열' 난이도(지옥 위 4번째) → ③ 가라앉은 신전(물의 봉인, 어인 창병 · 해파리 주술사 · 게 방패병 · 돌격 상어 · 산호 골렘, 보스 심해의 무녀) → ④ 폭풍 첨탑(바람의 봉인, 하피 궁수 · 번개 정령 · 바람 기사 · 돌 포탑 · 그리폰, 보스 폭풍 거신) → ⑤ 공허의 틈(그림자 쌍둥이 · 공허 촉수 · 별 먹는 짐승 · 균열 사제 · 공허 기사, 최종 보스 공허의 왕 3단계) + 진짜 엔딩. 새 던전마다 Gemini 그림 13장쯤, 권장 Lv 30 · 34 · 38. 이야기: 화염 군주의 불은 네 봉인 중 하나, 무진의 스승은 봉인지기, 세린은 숲의 정령을 다시 만나요.
+  `js/quest.js`: 날짜 `todayKey` · 씨앗 `seedOf`/`rng` · 의뢰 종류 `QK`(20개, `ev` 세는 때 · `hit`) · `qRoll(day)` · `qEnsure()`(goTown · 탭) · `qEvent(kind, o)`(recKill · recFinish · towerClear · enTry · drawSkills · tryAwk · 분해) · `qClaim` · 도장 `stampAdd`/`giftTry`(5 금 상자 · 15 전설 · 가방 가득이면 `SAVE.daily.gifts`에 미룸) · 저장 `normDaily` · `cleanDailySlot`(`slot.daily`) · 오늘의 던전 `dailyPlan` · `startDaily`(`DAILY_NEXT` → newGame이 `withSeed`로 genRooms, `G.daily.rules`) · `DRULES`(탑 규칙 `TRULES_BASE` + boom · tough) · `ruleOn(k)`(game.js, 예전 towerRule) · `dailyFinish`(점수 `s×100 + 콤보×10`) · 탭 `QST`/`QL`/`questInput`/`drawQuestTab`(town.js `QUEST_TAB` 7). `LV_MAX` 40. 엔딩 키 `ending`은 이제 "1장 끝" 장면(엔딩 화면 "— 1장 끝 —"). 업적 31번째 `stamp30`. 시험 `node tools/test/quest.js`.
+- 다음 할 일: 2장 ② 균열 난이도 (그다음 새 던전 요청서). 온라인 파티는 그 뒤에 다시 이야기해요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

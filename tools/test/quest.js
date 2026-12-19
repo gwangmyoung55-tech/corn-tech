@@ -245,6 +245,32 @@ const PARTS = (process.argv[2] || ALL).split(',');
     }
   });
 
+  await part('ch1', async () => {
+    await fresh();
+    await check('ch1', () => {
+      const o = [];
+      for (const sl of SAVE.slots) { const L = storyLines(sl, 'ending'); if (L.length < 4) o.push('short ' + sl.cls); if (!L.some(q => /봉인/.test(q.text))) o.push('no seal ' + sl.cls); }
+      if (storyTitle('ending') !== '1장 끝 — 불의 봉인') o.push('title ' + storyTitle('ending'));
+      useSlot(0); startEnding(true); ENDING.t = endFin(ENDING) + END_FADE + 1;
+      const L = [], ft = ctx.fillText; ctx.fillText = function (s, x, y) { L.push(String(s)); return ft.apply(this, arguments); };
+      try { drawEnding(9); } finally { ctx.fillText = ft; }
+      const all = L.join('|'); if (!/1장 끝/.test(all) || !/봉인의 균열/.test(all)) o.push('end screen ' + all.slice(0, 200));
+      ENDING = null; scene = 'town'; return o;
+    });
+  });
+
+  await part('ach31', async () => {
+    await fresh();
+    await check('ach31', () => {
+      const o = [], a = ACH.find(x => x.id === 'stamp30');
+      if (!a || a.title !== '성실한 모험가') return ['no stamp30'];
+      delete SAVE.ach.stamp30; SAVE.daily.stamps = 29; achCheck(); if (SAVE.ach.stamp30) o.push('29 unlocked');
+      SAVE.daily.stamps = 30; achCheck(); if (!SAVE.ach.stamp30) o.push('30 not unlocked');
+      if (normSave({ slots: [{ cls: 'aren', name: 'A', title: 'stamp30' }] }).slots[0].title !== 'stamp30') o.push('title not wearable');
+      return o;
+    });
+  });
+
   await part('shots', async () => {
     await fresh(); await openTwo();
     await ev(() => { goTown(); setTab(QUEST_TAB); QST.sub = 0; QST.i = 0; SAVE.daily.stamps = 7;

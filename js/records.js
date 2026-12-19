@@ -97,7 +97,8 @@ const ACH = [
   { id: 'tw30', cat: '탑', n: '하늘을 오른 자', d: '도전의 탑 30층', r: { ess: 60 }, title: '하늘을 오른 자', star: true, ok: upTo(towerNow, 30), prog: pr(towerNow, 30) },
   { id: 'draw100', cat: '수집', n: '스킬 수집가', d: '스킬 뽑기 100번', r: { ess: 20 }, ok: upTo(() => ST('draws'), 100), prog: pr(() => ST('draws'), 100) },
   { id: 'book13', cat: '수집', n: '도감 절반', d: '도감 13종', r: { gold: 3000 }, ok: upTo(bookN, 13), prog: pr(bookN, 13) },
-  { id: 'book25', cat: '수집', n: '몬스터 박사', d: '도감 25종 모두', r: { ess: 50 }, title: '몬스터 박사', star: true, ok: upTo(bookN, 25), prog: pr(bookN, 25) }
+  { id: 'book25', cat: '수집', n: '몬스터 박사', d: '도감 25종 모두', r: { ess: 50 }, title: '몬스터 박사', star: true, ok: upTo(bookN, 25), prog: pr(bookN, 25) },
+  { id: 'stamp30', cat: '성장', n: '성실한 모험가', d: '의뢰 도장 30개 모으기', r: { ess: 30 }, title: '성실한 모험가', ok: () => !!SAVE.daily && SAVE.daily.stamps >= 30, prog: pr(() => SAVE.daily ? SAVE.daily.stamps : 0, 30) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
 const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : `정수 +${r.ess}`;

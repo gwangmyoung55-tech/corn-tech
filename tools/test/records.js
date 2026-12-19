@@ -248,7 +248,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await ev(() => { REC.bi = BOOK_IDS.indexOf('boss'); }); await key('down'); if (await at() !== 'rockking') fail('book: down to shorter row → ' + await at());
     await key('up'); if (await at() !== 'shield') fail('book: up → ' + await at());
     await ev(() => { REC.bi = 0; }); await key('left'); if (await ev(() => TOWN.tab) !== await ev(() => REC_TAB - 1)) fail('book: left edge → previous tab');
-    await ev(() => { setTab(REC_TAB); REC.sub = 1; REC.bi = BOOK_IDS.indexOf('boss'); }); await key('right'); if (await ev(() => TOWN.tab) !== 0) fail('book: right edge → next tab');
+    await ev(() => { setTab(REC_TAB); REC.sub = 1; REC.bi = BOOK_IDS.indexOf('boss'); }); await key('right'); if (await ev(() => TOWN.tab) !== 7) fail('book: right edge → next tab');
     await ev(() => { setTab(REC_TAB); REC.sub = 1; });
     // 클릭
     const c = await ev(() => { const r = bookCell(BOOK_IDS.indexOf('yeti')); townClick(r.x + 5, r.y + 5); return BOOK_IDS[REC.bi]; });
@@ -393,7 +393,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
     if (!L.some(q => q.s.includes('고블린 숲 — 들어가며'))) fail('replay: titles ' + L.map(q => q.s).slice(0, 6));
     // 키
     await ev(() => { REC.si = 0; }); await key('up'); if (await ev(() => REC.si) !== 10) fail('replay: wrap up');
-    await key('right'); if (await ev(() => TOWN.tab) !== 0) fail('replay: right → next tab');
+    await key('right'); if (await ev(() => TOWN.tab) !== 7) fail('replay: right → next tab');
     await ev(() => { setTab(REC_TAB); REC.sub = 2; });
   });
 
