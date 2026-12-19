@@ -39,6 +39,14 @@ const BOOK_TXT = {
   magmagolem: '녹은 바위로 된 골렘. 쓰러진 자리에 용암이 남아요.',
   flamelord: '심연 맨 아래에서 깨어난 불의 주인. 모든 일의 시작이에요.'
 };
+// 처음 만날 때 뜨는 도움말 (game.js enterRoom) — 도감 '공략'에도 써요
+const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
+  bomber: '폭탄 고블린 — 빨간 원이 터지기 전에 빠져나오세요', golem: '바위 골렘 — 약한 공격엔 안 움찔해요 · 스킬과 띄우기로', knight: '성채 기사 — 방패를 들고 빨리 돌아봐요 · 뒤를 노리세요',
+  archer: '성채 궁수 — 화살이 빨라요 · 줄을 바꿔 피하세요', mage: '주술사 — 발밑 마법진이 보이면 바로 움직이세요', rockking: '골렘 왕 — 땅을 치면 충격파가 바닥을 타고 와요 · 점프로 넘으세요',
+  darkknight: '흑철 기사단장 — 검기는 점프로, 돌진은 줄을 바꿔 피하세요',
+  frostgob: '얼음 동굴 — 빙판 위에선 미끄러져요 · 맞으면 냉기로 느려져요', wolf: '서리 늑대 — 돌진이 빨라요 · 줄을 바꿔 피하세요',
+  icethrower: '얼음 투척병 — 빗나간 얼음은 바닥에 빙판을 만들어요', icemage: '빙결 주술사 — 마법진이 터진 자리는 빙판이 돼요',
+  yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요' };
 // 별: 일반 10 · 50 · 200마리, 보스 1 · 10 · 50번. 처음 채우면 보상 (SAVE.bstar로 한 번만)
 const BSTAR_N = { mob: [10, 50, 200], boss: [1, 10, 50] };
 const BSTAR_R = [{ gold: 500 }, { gold: 2000 }, { ess: 10 }];
@@ -176,7 +184,8 @@ function recInput() {
     if (pressed.has('down')) REC.ai = (REC.ai + 1) % n;
     recScroll();
     if (pressed.has('atk') || pressed.has('start')) titleToggle(ACH[REC.ai].id);
-  } else if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
+  } else if (REC.sub === 1) bookInput();
+  else if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
 }
 function recClick(lx, ly) {
   const L = RECL;
@@ -185,6 +194,7 @@ function recClick(lx, ly) {
     const i = REC.as + j, y = L.listY + j * L.rowH;
     if (i < ACH.length && lx >= L.x + 8 && lx < L.x + L.w - 16 && ly >= y && ly < y + L.rowH - 4) { if (REC.ai === i) titleToggle(ACH[i].id); else { REC.ai = i; sfx('coin'); } return true; }
   }
+  if (REC.sub === 1) return bookClick(lx, ly);
   return false;
 }
 function recHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9f96b3'; fitText(s, W / 2, RECL.y + RECL.h - 10, RECL.w - 40, 12, 10); }
@@ -198,7 +208,7 @@ function drawRecTab(t) {
     ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#f4ecff' : '#8f86a3'; ctx.fillText(`${nm} ${k}`, x + L.tabW / 2, L.tabY + 19);
   });
   if (REC.sub === 0) drawAchList(t);
-  else if (REC.sub === 1) { if (typeof drawBook === 'function') drawBook(t); }
+  else if (REC.sub === 1) drawBook(t);
   else if (typeof drawStoryList === 'function') drawStoryList(t);
 }
 function lockIcon(x, y, c) {
@@ -236,4 +246,85 @@ function drawAchList(t) {
   const H = L.rows * L.rowH - 4, bx = L.x + L.w - 11;
   rr(bx, L.listY, 3, H, 2, 'rgba(255,255,255,.08)'); rr(bx, L.listY + H * REC.as / ACH.length, 3, H * L.rows / ACH.length, 2, '#c8a8ff');
   recHelp('↑↓ 고르기  ·  Enter 칭호 달기 / 떼기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
+}
+/* ───────── 기록 → 도감: 왼쪽 격자(던전별 줄) · 오른쪽 자세히 ───────── */
+const BOOKL = { gx: 108, gy: 172, cell: 62, gap: 4, lx: 26, dx: 516, dy: 166, dw: 418, dh: 334 };
+const bookPos = i => { let n = 0; for (let r = 0; r < BOOK.length; r++) { if (i < n + BOOK[r].t.length) return { r, c: i - n }; n += BOOK[r].t.length; } return { r: 0, c: 0 }; };
+const bookIdx = (r, c) => BOOK.slice(0, r).reduce((a, q) => a + q.t.length, 0) + c;
+const bookCell = i => { const { r, c } = bookPos(i), L = BOOKL; return { x: L.gx + c * (L.cell + L.gap), y: L.gy + r * (L.cell + L.gap), s: L.cell }; };
+const dgName = id => (DUNGEONS.find(D => D.id === id) || {}).name || '';
+// 글을 폭에 맞춰 줄로 나눠요 (띄어쓰기 기준, 너무 긴 말은 글자 단위로). ctx.font를 먼저 정해 두고 불러요
+function wrapLines(txt, maxW) {
+  const out = []; let line = '';
+  for (const w of String(txt).split(' ')) { const t = line ? line + ' ' + w : w; if (!line || ctx.measureText(t).width <= maxW) line = t; else { out.push(line); line = w; } }
+  if (line) out.push(line);
+  return out.flatMap(l => { if (ctx.measureText(l).width <= maxW) return [l]; const r = []; let c = ''; for (const ch of l) { if (c && ctx.measureText(c + ch).width > maxW) { r.push(c); c = ch; } else c += ch; } if (c) r.push(c); return r; });
+}
+const BLACKS = {};
+// 적 대기 그림 한 칸을 (cx, by: 발밑)에 높이 · 폭 안에 맞춰 그려요. dark: 검은 그림자
+function drawFoe(t, cx, by, maxW, maxH, dark) {
+  const id = 'e_' + t, f = SHEETS[id] && SHEETS[id].idle && SHEETS[id].idle[0]; if (!f || !imgReady(id)) return;
+  const [sx, sy, w, h, ax, ay] = f, k = Math.min(maxW / w, maxH / h, 3);
+  let im = IMGS[id];
+  if (dark) { if (!BLACKS[id]) BLACKS[id] = silhouette(IMGS[id], '#2c343c'); im = BLACKS[id]; }
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, sx, sy, w, h, cx - ax * k, by - ay * k, w * k, h * k); ctx.restore();
+}
+function bookInput() {
+  let { r, c } = bookPos(REC.bi); const n = BOOK[r].t.length;
+  if (pressed.has('left')) { if (c === 0) { setTab(TOWN.tab - 1); return; } c--; }
+  if (pressed.has('right')) { if (c === n - 1) { setTab(TOWN.tab + 1); return; } c++; }
+  if (pressed.has('up') && r > 0) { r--; c = Math.min(c, BOOK[r].t.length - 1); }
+  if (pressed.has('down') && r < BOOK.length - 1) { r++; c = Math.min(c, BOOK[r].t.length - 1); }
+  const i = bookIdx(r, c); if (i !== REC.bi) { REC.bi = i; sfx('coin'); }
+}
+function bookClick(lx, ly) {
+  for (let i = 0; i < BOOK_IDS.length; i++) { const q = bookCell(i); if (lx >= q.x && lx < q.x + q.s && ly >= q.y && ly < q.y + q.s) { if (REC.bi !== i) { REC.bi = i; sfx('coin'); } return true; } }
+  return false;
+}
+const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function drawBook(t) {
+  const L = BOOKL;
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 18, RECL.tabY + 20);
+  // 격자
+  BOOK.forEach((row, r) => {
+    const y = L.gy + r * (L.cell + L.gap);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#b9aed0'; fitText(dgName(row.d), L.lx, y + L.cell / 2 + 5, L.gx - L.lx - 8, 12, 10, true);
+  });
+  BOOK_IDS.forEach((id, i) => {
+    const q = bookCell(i), on = i === REC.bi, n = SAVE.book[id] || 0, boss = ETYPES[id].boss;
+    rr(q.x, q.y, q.s, q.s, 8, on ? 'rgba(50,40,74,.98)' : n ? 'rgba(22,30,28,.95)' : 'rgba(12,12,16,.95)');
+    if (boss) { ctx.strokeStyle = 'rgba(255,120,90,.5)'; ctx.lineWidth = 1; ctx.strokeRect(q.x + 2.5, q.y + 2.5, q.s - 5, q.s - 5); }
+    if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(q.x + 1, q.y + 1, q.s - 2, q.s - 2); }
+    ctx.save(); ctx.beginPath(); ctx.rect(q.x + 2, q.y + 2, q.s - 4, q.s - 4); ctx.clip();
+    drawFoe(id, q.x + q.s / 2, q.y + q.s - 10, q.s - 10, q.s - 16, !n); ctx.restore();
+    const st = bookStars(id); for (let k = 0; k < 3; k++) circ(q.x + q.s / 2 - 8 + k * 8, q.y + q.s - 5, 2.4, k < st ? '#ffd24a' : 'rgba(255,255,255,.14)');
+  });
+  // 자세히
+  const id = BOOK_IDS[REC.bi], E = ETYPES[id], n = SAVE.book[id] || 0, seen = n > 0, boss = !!E.boss, st = bookStars(id), x = L.dx, y = L.dy;
+  rr(x, y, L.dw, L.dh, 10, 'rgba(16,14,24,.92)');
+  rr(x + 12, y + 12, 150, 150, 8, 'rgba(0,0,0,.35)');
+  ell(x + 87, y + 148, 52, 8, 'rgba(0,0,0,.45)');
+  drawFoe(id, x + 87, y + 148, 136, 128, !seen);
+  const tx = x + 176, tw = L.dw - 176 - 14;
+  ctx.textAlign = 'left'; ctx.fillStyle = seen ? (boss ? '#ffb09a' : '#f4fbf6') : '#8f86a3'; fitText(seen ? E.name : '???', tx, y + 36, tw, 21, 14, true);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText(`사는 곳  ${dgName(BOOK[bookPos(REC.bi).r].d)}${boss ? '  ·  보스' : ''}`, tx, y + 60);
+  ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`쓰러뜨림 ${n.toLocaleString('en-US')}`, tx, y + 86);
+  ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(starTxt(st), tx, y + 114);
+  const goal = BSTAR_N[boss ? 'boss' : 'mob'];
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#b9aed0';
+  fitText(st >= 3 ? '별을 모두 모았어요!' : `다음 별: ${goal[st]}${boss ? '번' : '마리'} · 보상 ${rewardTxt(BSTAR_R[st])}`, tx, y + 138, tw, 12, 10);
+  // 설명 · 공략
+  let ly = y + 192;
+  if (!seen) { ctx.font = `14px ${FONT}`; ctx.fillStyle = '#8f86a3'; ctx.fillText('아직 만나지 못했어요', x + 16, ly); }
+  else {
+    ctx.font = `14px ${FONT}`; ctx.fillStyle = '#e8efe9';
+    for (const l of wrapLines(BOOK_TXT[id], L.dw - 32).slice(0, 4)) { ctx.fillText(l, x + 16, ly); ly += 22; }
+    const tip = ETIPS[id] && (ETIPS[id].split(' — ').slice(1).join(' — ') || ETIPS[id]);
+    if (tip) {
+      ly += 12; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fe0b0'; ctx.fillText('공략', x + 16, ly); const pw = ctx.measureText('공략').width + 10;
+      ctx.font = `13px ${FONT}`; ctx.fillStyle = '#cfeadb';
+      for (const l of wrapLines(tip, L.dw - 32 - pw).slice(0, 3)) { ctx.fillText(l, x + 16 + pw, ly); ly += 20; }
+    }
+  }
+  recHelp('↑↓←→ 고르기  ·  많이 쓰러뜨리면 별 ★ 보상  ·  A 업적  S 도감  D 이야기  ·  끝에서 ←→ 다른 탭  ·  X 나가기');
 }

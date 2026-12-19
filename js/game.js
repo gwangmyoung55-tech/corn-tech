@@ -196,16 +196,9 @@ function enterRoom(r, via) {
     if (ne && !r.boss) { G.bannerText = ne > 1 ? `정예 몬스터 ${ne}마리!` : `정예 몬스터 — ${G.enemies.find(e => e.elite).elite.map(k => AFFIX[k].n).join(' · ')}`; G.waveBanner = 1.4; }
     if (ne && !G.seenElite) { G.seenElite = true; (G.tipQ = G.tipQ || []).push('정예 몬스터 — 체력이 많고 특성이 있어요 · 쓰러뜨리면 장비를 꼭 떨궈요'); }
     if (r.boss) { G.bannerText = 'BOSS · ' + ETYPES[DUNGEON.boss].name; G.waveBanner = 1.8; }
-    const TIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
-      bomber: '폭탄 고블린 — 빨간 원이 터지기 전에 빠져나오세요', golem: '바위 골렘 — 약한 공격엔 안 움찔해요 · 스킬과 띄우기로', knight: '성채 기사 — 방패를 들고 빨리 돌아봐요 · 뒤를 노리세요',
-      archer: '성채 궁수 — 화살이 빨라요 · 줄을 바꿔 피하세요', mage: '주술사 — 발밑 마법진이 보이면 바로 움직이세요', rockking: '골렘 왕 — 땅을 치면 충격파가 바닥을 타고 와요 · 점프로 넘으세요',
-      darkknight: '흑철 기사단장 — 검기는 점프로, 돌진은 줄을 바꿔 피하세요',
-      frostgob: '얼음 동굴 — 빙판 위에선 미끄러져요 · 맞으면 냉기로 느려져요', wolf: '서리 늑대 — 돌진이 빨라요 · 줄을 바꿔 피하세요',
-      icethrower: '얼음 투척병 — 빗나간 얼음은 바닥에 빙판을 만들어요', icemage: '빙결 주술사 — 마법진이 터진 자리는 빙판이 돼요',
-      yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요' };
     G.seen = G.seen || new Set();
     G.tipQ = G.tipQ || [];
-    if (!DUNGEON.special) for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (TIPS[t]) G.tipQ.push(TIPS[t]); }
+    if (!DUNGEON.special) for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (ETIPS[t]) G.tipQ.push(ETIPS[t]); }
   }
   G.doorLock = .5; G.gap = -1; G.msgT = 0;
   G.camX = clamp(p.x - W / 2, 0, RW - W);

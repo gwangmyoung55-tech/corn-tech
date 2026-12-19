@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
 const OUT = '/tmp/db-test/records/'; fs.mkdirSync(OUT, { recursive: true });
-const ALL = 'save,count,ach,toast,tab,title,fitach';
+const ALL = 'save,count,ach,toast,tab,title,fitach,book,fitbook';
 const PARTS = (process.argv[2] || ALL).split(',');
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
@@ -223,6 +223,51 @@ const PARTS = (process.argv[2] || ALL).split(',');
       for (const q of inR) if (q.l < 20 || q.r > 940) fail(`fitach: out of panel @${as} "${q.s}" ${q.l | 0}..${q.r | 0}`);
       for (const a of inR) for (const c of inR) if (a !== c && Math.abs(a.y - c.y) < 1 && a.l < c.r - 1 && c.l < a.r - 1 && a.s !== c.s) { fail(`fitach: overlap @${as} "${a.s}" / "${c.s}"`); break; }
       if (!inR.some(q => q.s.startsWith('업적 '))) fail('fitach: no header');
+    }
+  });
+
+  const flat = L => L.map(q => q.s).join('').replace(/\s/g, '');
+  await part('book', async () => {
+    await fresh();
+    await ev(() => { goTown(); setTab(REC_TAB); REC.sub = 1; REC.bi = 0; SAVE.book = { gob: 12 }; SAVE.bstar = {}; });
+    let L = (await logTexts('drawTown')).filter(q => q.y > 120), all = flat(L), TX = await ev(() => BOOK_TXT);
+    for (const w of ['고블린', '쓰러뜨림12', '도감1/25', '★☆☆', '고블린숲']) if (!all.includes(w)) fail('book: missing ' + w);
+    if (!all.includes(TX.gob.replace(/\s/g, ''))) fail('book: lore missing');
+    await ev(() => { REC.bi = BOOK_IDS.indexOf('flamelord'); });
+    L = (await logTexts('drawTown')).filter(q => q.y > 120); all = flat(L);
+    if (!all.includes('???')) fail('book: unknown not ???');
+    if (all.includes(TX.flamelord.replace(/\s/g, '')) || all.includes('화염군주')) fail('book: unknown shows lore/name');
+    await ev(() => { SAVE.book.boar = 3; REC.bi = BOOK_IDS.indexOf('boar'); });
+    L = (await logTexts('drawTown')).filter(q => q.y > 120); all = flat(L);
+    if (!all.includes('공략')) fail('book: no tip for boar');
+    if (await ev(() => typeof ETIPS.boar) !== 'string') fail('book: ETIPS');
+    // 키: 아래 · 오른쪽 · 줄 끝 · 짧은 줄로 내려가기
+    const at = () => ev(() => BOOK_IDS[REC.bi]);
+    await ev(() => { REC.bi = 0; }); await key('down'); if (await at() !== 'miner') fail('book: down → ' + await at());
+    await key('right'); if (await at() !== 'bomber') fail('book: right → ' + await at());
+    await ev(() => { REC.bi = BOOK_IDS.indexOf('boss'); }); await key('down'); if (await at() !== 'rockking') fail('book: down to shorter row → ' + await at());
+    await key('up'); if (await at() !== 'shield') fail('book: up → ' + await at());
+    await ev(() => { REC.bi = 0; }); await key('left'); if (await ev(() => TOWN.tab) !== await ev(() => REC_TAB - 1)) fail('book: left edge → previous tab');
+    await ev(() => { setTab(REC_TAB); REC.sub = 1; REC.bi = BOOK_IDS.indexOf('boss'); }); await key('right'); if (await ev(() => TOWN.tab) !== 0) fail('book: right edge → next tab');
+    await ev(() => { setTab(REC_TAB); REC.sub = 1; });
+    // 클릭
+    const c = await ev(() => { const r = bookCell(BOOK_IDS.indexOf('yeti')); townClick(r.x + 5, r.y + 5); return BOOK_IDS[REC.bi]; });
+    if (c !== 'yeti') fail('book: click cell → ' + c);
+    // 별 보상 글 (보스는 번)
+    await ev(() => { SAVE.book.boss = 10; REC.bi = BOOK_IDS.indexOf('boss'); });
+    all = flat((await logTexts('drawTown')).filter(q => q.y > 120));
+    if (!all.includes('★★☆') || !all.includes('50번')) fail('book: boss stars / next goal');
+  });
+
+  await part('fitbook', async () => {
+    const BL = await ev(() => { goTown(); setTab(REC_TAB); REC.sub = 1; for (const t of BOOK_IDS) SAVE.book[t] = 999; return { dx: BOOKL.dx, dw: BOOKL.dw, y0: RECL.listY - 12, y1: RECL.y + RECL.h - 26 }; });
+    for (let i = 0; i < 25; i++) {
+      await ev(i => { REC.bi = i; }, i);
+      const L = await logTexts('drawTown');
+      for (const q of L.filter(q => q.y > 120)) if (q.l < 20 || q.r > 940) fail(`fitbook: out of panel #${i} "${q.s}"`);
+      for (const q of L.filter(q => q.y > BL.y0 && q.y < BL.y1)) if (!(q.r <= BL.dx - 2 || (q.l >= BL.dx && q.r <= BL.dx + BL.dw))) fail(`fitbook: crosses detail edge #${i} "${q.s}" ${q.l | 0}..${q.r | 0}`);
+      const d = L.filter(q => q.y > BL.y0 && q.y < BL.y1 && q.l >= BL.dx);
+      for (const a of d) for (const c of d) if (a !== c && Math.abs(a.y - c.y) < 1 && a.l < c.r - 1 && c.l < a.r - 1) { fail(`fitbook: overlap #${i} "${a.s}" / "${c.s}"`); break; }
     }
   });
 
