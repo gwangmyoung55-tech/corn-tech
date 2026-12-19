@@ -42,7 +42,7 @@ function drawIce(cam, t) {
     const a = q.r ? Math.min(1, q.t / .25, (q.life - q.t) / .8) : 1; if (a <= 0) continue;
     const fr = floorPool('ice', q, cam, a); // ⑨ 그림이 있으면 그림 (floor.js), 없으면 아래 도형
     ctx.globalAlpha = a;
-    if (fr) { if (fr.x > W || fr.x + fr.w < 0) continue; floorInner(q, fr, cam); }
+    if (fr) { if (fr.x > W || fr.x + fr.w < 0) continue; floorInner('ice', q, fr, cam); }
     else {
       ctx.beginPath();
       if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);
@@ -70,7 +70,7 @@ function drawLava(cam, t) {
     const fr = floorPool('lava', q, cam, a); // ⑨ 그림이 있으면 그림 (floor.js, 화면 밖이어도 굽기는 해 둠), 없으면 아래 도형
     if (bx - cam > W || bx + bw - cam < 0) continue;
     ctx.globalAlpha = a;
-    if (fr) floorInner(q, fr, cam);
+    if (fr) floorInner('lava', q, fr, cam);
     else {
       ctx.beginPath();
       if (q.r) ctx.ellipse(q.x - cam, q.y, q.r, q.r * .45, 0, 0, Math.PI * 2);

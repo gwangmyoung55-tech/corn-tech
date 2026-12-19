@@ -1,10 +1,10 @@
 // ⑨ 바닥 함정 그림: 자른 조각 자료 · 굽기(웅덩이마다 한 번) · 그리는 자리 · 늦은 로딩 · 작은 웅덩이 · 둥근 웅덩이 · 그림 없을 때 · 방 캡처
-// node tools/test/floor.js [data,bake,draw,late,tiny,round,fallback,shots]
+// node tools/test/floor.js [data,bake,draw,late,tiny,wave,round,fallback,shots]
 const { chromium } = require('playwright'); const fs = require('fs');
 const src = fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8').replace('</body>', '<script>window.__d={get G(){return G},newGame,makeEnemy,enterRoom};</script></body>');
 fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', src);
 const OUT = '/tmp/db-test/floor/'; fs.mkdirSync(OUT, { recursive: true });
-const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots').split(',');
+const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,wave,round,fallback,shots').split(',');
 (async () => {
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
@@ -29,6 +29,7 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
         for (const r of rs) if (!r || r[0] < 0 || r[1] < 0 || r[0] + r[2] > d.iw || r[1] + r[3] > d.ih) fail(kind + ' 조각이 아틀라스 밖 ' + JSON.stringify(r));
         if (K.rim[2] !== K.mask[2] || K.rim[3] !== K.mask[3]) fail(kind + ' rim · mask 크기 다름');
         if (!(K.L > 0 && K.R > 0 && K.L + K.R < K.rim[2])) fail(kind + ' L · R 이상 ' + K.L + ' ' + K.R);
+        if (!['inL', 'inR', 'inT', 'inB'].every(k => K[k] > 0) || K.inL + K.inR >= K.rim[2] || K.inT + K.inB >= K.rim[3]) fail(kind + ' 안쪽 두께 이상 ' + [K.inL, K.inR, K.inT, K.inB]);
         if (!(K.b0 > 0 && K.b0 < K.b1 && K.b1 <= K.rim[3] && K.b1 - K.b0 >= 3 && K.b1 - K.b0 <= 10)) fail(kind + ' b0 · b1 이상 ' + K.b0 + ' ' + K.b1);
         (K.round || []).forEach((r, i) => { if (r[2] !== [48, 80, 120][i]) fail(kind + ' round 폭 ' + r[2]); if (Math.abs(r[2] / r[3] - 2.22) >= .1) fail(kind + ' round 비율 ' + (r[2] / r[3]).toFixed(2)); });
         console.log('data', kind, JSON.stringify({ rim: K.rim, pat: K.pat, L: K.L, R: K.R, b0: K.b0, b1: K.b1 }));
@@ -97,6 +98,18 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
     console.log('tiny', r.join());
   }
 
+  if (PARTS.includes('wave')) {   // 키 큰 웅덩이는 옆 가장자리가 살짝 물결쳐요 (자로 그은 네모처럼 안 보이게), 낮은 웅덩이는 그대로
+    const r = await ev(() => [['lava', 113, 108], ['ice', 160, 108], ['lava', 440, 47]].map(([k, w, h]) => {
+      const c = floorBake(k, w, h, 3), d = c.getContext('2d').getImageData(0, 0, w, h).data, xs = [];
+      for (let y = Math.floor(h * .3); y < Math.ceil(h * .7); y++) { let x = 0; while (x < w && d[(y * w + x) * 4 + 3] === 0) x++; xs.push(x); }
+      return { k, w, h, span: Math.max(...xs) - Math.min(...xs), maxIn: Math.max(...xs) }; }));
+    for (const q of r) {
+      if (q.h > 80 && q.span < 2) fail(`wave: ${q.k} ${q.w}x${q.h} 옆이 곧음 (흔들림 ${q.span})`);
+      if (q.maxIn > 8) fail(`wave: ${q.k} ${q.w}x${q.h} 옆이 너무 안으로 들어감 ${q.maxIn}`);
+    }
+    console.log('wave', JSON.stringify(r));
+  }
+
   if (PARTS.includes('round')) {
     await goDungeon('lava'); await goRoom('l1');
     const r = await ev(() => { const G = __d.G; G.lava = G.lava.filter(q => !q.r); lavaSpot(500, 400, 60, 5); const q = G.lava.find(q => q.r); q.t = 1; return floorPool('lava', q, 0, .5); });
@@ -121,7 +134,8 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
           __d.enterRoom(r, 'R'); G.waveBanner = 0; G.enemies = []; G.p.hp = 9999; G.p.ivx = G.p.ivy = 0; G.tut = null;
           const L = G.ice.concat(G.lava).filter(q => !q.r); if (L[0]) { G.p.x = (L[0].x0 + L[0].x1) / 2; G.p.y = CFG.floorTop; } return L.length; }, rid);
         await W(700); await pg.screenshot({ path: OUT + `${dg}_${rid}.png` });
-        console.log('shot', dg, rid, 'pools', n);
+        const rects = await ev(() => { const G = __d.G; return G.ice.concat(G.lava).filter(q => !q.r).map(q => [Math.round(q.x0 - G.camX), q.y0, q.x1 - q.x0, q.y1 - q.y0]); });
+        console.log('shot', dg, rid, 'pools', n, 'screen', JSON.stringify(rects));
       }
       await ev(kind => { const G = __d.G, p = G.p; G.ice = G.ice.filter(q => !q.r); G.lava = G.lava.filter(q => !q.r); p.x = 700; p.y = CFG.floorTop;
         const f = kind === 'ice' ? iceSpot : lavaSpot; [[G.camX + 200, 360, 30], [G.camX + 420, 420, 46], [G.camX + 650, 380, 60], [G.camX + 820, 440, 90]].forEach(([x, y, r]) => f(x, y, r, 30)); }, dg);
