@@ -1,7 +1,7 @@
 # ⑨ 바닥 함정 그림 넣기: Gemini 그림 4장(자홍 배경) → img/floor.png(조각 모음) + js/floor_data.js(좌표 · 자를 칸)
 # python3 tools/art/floor_build.py <그림 폴더> <저장소> <확인 폴더>
 #   그림 폴더: floor_lava_long.png · floor_lava_round.png · floor_ice_long.png · floor_ice_round.png
-# 조각 (종류마다): rim(테두리만) · mask(모양 틀, 흰색) · pat(안쪽 무늬, 2×2 뒤집어 붙여 그냥 되풀이해도 이음매 없음) · round(폭 48 · 80 · 120)
+# 조각 (종류마다): rim(테두리만) · mask(모양 틀, 흰색) · pat(안쪽 무늬, 조각을 감싸며 뿌려 그냥 되풀이해도 이음매 없음) · round(폭 48 · 80 · 120)
 # 자를 칸: L · R = 양 끝 조각 폭, b0..b1 = 세로로 되풀이할 가운데 줄 (js/floor.js의 slice9가 써요)
 import sys, os, json
 import numpy as np
@@ -12,7 +12,7 @@ SRC, REPO, CHK = sys.argv[1], sys.argv[2], sys.argv[3]
 S = 1 / 6                      # 원본 → 도트(640×360 격자) 배율
 ROUND_W = [48, 80, 120]        # 둥근 그림 폭(도트)
 ROUND_AR = 2.22                # 게임 타원 r × 0.45r
-PAT_W = 96                     # 안쪽 무늬 창 폭
+PAT_W, PAT_H = 192, 96         # 안쪽 무늬 타일 크기(도트)
 os.makedirs(CHK, exist_ok=True)
 
 
@@ -47,11 +47,12 @@ def rim_of(kind, im):
     mx, mn, L = a.max(-1), a.min(-1), lum(a)
     if kind == 'lava': cls = ((mx - mn) < 70) & (L < 120) | (L < 60)
     else: cls = (mn > 190) & ((a[..., 2] - a[..., 0]) < 45)
-    cls &= op; out = ~op
-    lab, _ = ndimage.label(cls | out)
-    rim = np.isin(lab, np.unique(lab[out])) & cls
-    rim |= op & (ndimage.distance_transform_edt(op) <= 2)
-    rim = ndimage.binary_closing(rim, iterations=1) & op
+    cls &= op
+    opp, clp = np.pad(op, 2), np.pad(cls, 2); out = ~opp      # 그림 끝 줄도 '바깥'과 맞닿게 2px 둘러싸기
+    lab, _ = ndimage.label(clp | out)
+    rim = np.isin(lab, np.unique(lab[out])) & clp
+    rim |= opp & (ndimage.distance_transform_edt(opp) <= 2)
+    rim = (ndimage.binary_closing(rim, iterations=1) & opp)[2:-2, 2:-2]
     holes = op & ~rim; lab, n = ndimage.label(holes)
     if n:
         sz = ndimage.sum(holes, lab, range(1, n + 1))
@@ -90,19 +91,27 @@ def slices(op):
     return L, R, b0, b1, int(mt), int(mb)
 
 
-def pattern(im, rim, L, R):
-    """가운데 열의 테두리 안쪽 줄에서, 아주 밝은 점이 가장 적은 폭 PAT_W 창 → 2×2 뒤집어 붙임"""
-    h, w = rim.shape; op = im[..., 3] > 0
+def pattern(kind, im, rim, L, R):
+    """안쪽 무늬: 테두리 안쪽 띠에서 작은 타원 조각을 무작위로 떼어 감싸며(오른쪽 끝 ↔ 왼쪽, 아래 ↔ 위) 뿌린 PAT_W×PAT_H 타일
+    → 그냥 되풀이해도 이음매가 없고, 뒤집어 붙일 때 생기는 마름모 · 줄무늬 대칭도 없어요. 얼음은 빛줄기 든 밝은 조각을 빼요."""
+    h, w = rim.shape; op = im[..., 3] > 0; inner = op & ~rim
     cols = range(L, w - R)
-    inner = op & ~rim
     rows = [y for y in range(h) if all(inner[y, x] for x in cols)]
     y0, y1 = min(rows), max(rows) + 1
-    band = im[y0:y1, :, :3].astype(int); Lb = lum(band)
-    thr = np.percentile(Lb[:, L:w - R], 95) + 10
-    best = min(range(L, w - R - PAT_W + 1), key=lambda x: ((Lb[:, x:x + PAT_W] > thr).sum(), abs(x + PAT_W / 2 - w / 2)))
-    p = im[y0:y1, best:best + PAT_W].copy(); p[..., 3] = 255
-    top = np.concatenate([p, p[:, ::-1]], 1)
-    return np.concatenate([top, top[::-1]], 0), (best, y0, y1)
+    src = im[y0:y1, L:w - R, :3]; sh, sw = src.shape[:2]
+    ph = max(6, sh - 3 if kind == 'lava' else sh * 2 // 3); pw = 2 * ph + 8   # 용암은 큰 조각(굳은 껍질 모양 살림), 얼음은 작은 조각(빛줄기 덜 잘림)
+    cand = [(y, x) for y in range(0, sh - ph + 1) for x in range(0, sw - pw + 1, 2)]
+    means = np.array([lum(src[y:y + ph, x:x + pw].astype(float)).mean() for y, x in cand])
+    if kind == 'ice': cand = [c for c, m in zip(cand, means) if abs(m - np.median(means)) < means.std() * .6]
+    rng = np.random.default_rng(9)
+    T = np.zeros((PAT_H, PAT_W, 3), np.uint8); cov = np.zeros((PAT_H, PAT_W), bool)
+    yy, xx = np.mgrid[0:ph, 0:pw]; ell = ((yy - (ph - 1) / 2) / (ph / 2)) ** 2 + ((xx - (pw - 1) / 2) / (pw / 2)) ** 2 <= 1
+    while not cov.all():
+        ys, xs = np.where(~cov); i = rng.integers(len(ys)); cy, cx = ys[i], xs[i]
+        sy, sx = cand[rng.integers(len(cand))]
+        TY, TX = np.meshgrid((np.arange(ph) + cy - ph // 2) % PAT_H, (np.arange(pw) + cx - pw // 2) % PAT_W, indexing='ij')
+        T[TY[ell], TX[ell]] = src[sy:sy + ph, sx:sx + pw][ell]; cov[TY[ell], TX[ell]] = True
+    return np.dstack([T, np.full((PAT_H, PAT_W), 255, np.uint8)]), (y0, y1, len(cand))
 
 
 pieces, data, chk = [], {}, []
@@ -112,7 +121,7 @@ for kind in ['lava', 'ice']:
     im = shrink(a, fg, w, h); op = im[..., 3] > 0
     rim = rim_of(kind, im)
     L, R, b0, b1, mt, mb = slices(op)
-    pat, (px, py0, py1) = pattern(im, rim, L, R)
+    pat, (py0, py1, ncand) = pattern(kind, im, rim, L, R)
     rim_im = im.copy(); rim_im[~rim] = 0
     mask = np.zeros_like(im); mask[op] = 255
     rounds = []
@@ -121,7 +130,7 @@ for kind in ['lava', 'ice']:
         rounds.append(shrink(ra, rfg, rw, round(rw / ROUND_AR)))
     data[kind] = dict(L=L, R=R, b0=b0, b1=b1)
     pieces += [(kind, 'rim', rim_im), (kind, 'mask', mask), (kind, 'pat', pat)] + [(kind, 'round', r) for r in rounds]
-    print(f'{kind}: long {w}x{h} L {L} R {R} b {b0}..{b1} (위 {mt} 아래 {mb}) 무늬 x {px} 줄 {py0}..{py1} → {pat.shape[1]}x{pat.shape[0]}, 테두리 {rim.sum()}/{op.sum()}px')
+    print(f'{kind}: long {w}x{h} L {L} R {R} b {b0}..{b1} (위 {mt} 아래 {mb}) 무늬 줄 {py0}..{py1} 조각 후보 {ncand} → {pat.shape[1]}x{pat.shape[0]}, 테두리 {rim.sum()}/{op.sum()}px')
     chk.append((kind, im, rim_im, pat, rounds))
 
 # 아틀라스: 세로로 1px 띄워 쌓기

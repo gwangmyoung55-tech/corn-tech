@@ -112,5 +112,22 @@ const PARTS = (process.argv[2] || 'data,bake,draw,late,tiny,round,fallback,shots
     console.log('fallback', JSON.stringify(r));
   }
 
+  if (PARTS.includes('shots')) {
+    for (const dg of ['ice', 'lava']) {
+      await goDungeon(dg);
+      const ids = await ev(kind => { const G = __d.G, ids = DUNGEON.rooms.filter(r => r[kind]).map(r => r.id), fl = G.rooms.find(r => /b$/.test(r.id) && r[kind]); return fl ? [...ids, fl.id] : ids; }, dg);
+      for (const rid of ids) {
+        const n = await ev(rid => { const G = __d.G; let r = G.rooms.find(r => r.id === rid); if (!r) { r = { ...DUNGEON.rooms.find(r => r.id === rid), cleared: false, visited: false }; G.rooms.push(r); }
+          __d.enterRoom(r, 'R'); G.waveBanner = 0; G.enemies = []; G.p.hp = 9999; G.p.ivx = G.p.ivy = 0; G.tut = null;
+          const L = G.ice.concat(G.lava).filter(q => !q.r); if (L[0]) { G.p.x = (L[0].x0 + L[0].x1) / 2; G.p.y = CFG.floorTop; } return L.length; }, rid);
+        await W(700); await pg.screenshot({ path: OUT + `${dg}_${rid}.png` });
+        console.log('shot', dg, rid, 'pools', n);
+      }
+      await ev(kind => { const G = __d.G, p = G.p; G.ice = G.ice.filter(q => !q.r); G.lava = G.lava.filter(q => !q.r); p.x = 700; p.y = CFG.floorTop;
+        const f = kind === 'ice' ? iceSpot : lavaSpot; [[G.camX + 200, 360, 30], [G.camX + 420, 420, 46], [G.camX + 650, 380, 60], [G.camX + 820, 440, 90]].forEach(([x, y, r]) => f(x, y, r, 30)); }, dg);
+      await W(600); await pg.screenshot({ path: OUT + `spots_${dg}.png` });
+    }
+  }
+
   console.log('ERRORS', errs); await b.close();
 })();
