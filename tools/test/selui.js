@@ -123,5 +123,13 @@ const PARTS = (process.argv[2] || 'rec,fit,lift,click,emblem,pose,shots').split(
     await ev(() => { sel = 0; });
   });
 
+  await part('shots', async () => {
+    await ev(() => { sel = 0; }); await W(500); await pg.screenshot({ path: OUT + 'list.png' });   // 풍검사, 포즈 중간 · 떠오름 끝
+    await ev(() => { sel = 4; }); await W(400); await pg.screenshot({ path: OUT + 'empty.png' });
+    await ev(() => openCreate()); await W(300); await pg.screenshot({ path: OUT + 'create.png' });
+    await ev(() => closeCreate());
+    for (const f of ['list', 'empty', 'create']) if (!fs.existsSync(OUT + f + '.png')) fail('shots: ' + f + '.png 없음');
+  });
+
   console.log('ERRORS', errs); await b.close();
 })();
