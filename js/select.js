@@ -88,12 +88,50 @@ function drawHeroIdle(id, cx, by, s, on, t, job = '') {
   ctx.drawImage(IMGS[id], sx, sy, w, h, cx - ax * s, by - ay * s, w * s, h * s); ctx.restore();
 }
 const clsJob = s => { const jb = jobOf(s.cls, s.job); return jb ? jb : { name: CHARS[s.cls].job, color: CHARS[s.cls].color }; };
-function bestDungeon(s) { let b = ''; for (const D of DUNGEONS) if (DIFFS.some(f => s.dg[D.id][f.id].c > 0)) b = D.name; return b; }
+/* ───────── 기록판: 고른 칸의 갈래 · 무기 · 탑 · 클리어 · 가장 깊이 간 던전 ───────── */
+const SBOARD = { x: W / 2 - 380, y: 368, w: 760, h: 72 };
+function selRecord(s) {
+  const jb = jobOf(s.cls, s.job), c = CHARS[s.cls], w = s.eq && s.eq.wpn;
+  let n = 0, deep = null;
+  for (const D of DUNGEONS) for (const f of DIFFS) { const k = s.dg[D.id][f.id].c; n += k; if (k > 0) deep = { D, f }; }   // 뒤 던전 · 높은 난이도가 이겨요
+  if (deep) { let f = null; for (const q of DIFFS) if (s.dg[deep.D.id][q.id].c > 0) f = q; deep.f = f; }
+  return {
+    name: jb ? jb.name : c.job, color: jb ? jb.color : c.color, desc: jb ? `${jb.tag} — ${jb.desc}` : c.desc,
+    chips: [
+      { k: '무기', v: w ? gnm(w) : '맨손', c: !w ? '#9fb3aa' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
+      { k: '도전의 탑', v: s.tower ? `최고 ${s.tower}층` : '아직', c: '#c89cff' },
+      { k: '클리어', v: `${n}번`, c: '#9fe0b0' },
+      deep ? { k: '가장 깊이', v: `${deep.D.name} ${deep.f.name}`, c: deep.f.col } : { k: '가장 깊이', v: '아직 없음', c: '#9fb3aa' }
+    ]
+  };
+}
+function drawBoard(s) {
+  const B = SBOARD, R = s ? selRecord(s) : null;
+  rr(B.x, B.y, B.w, B.h, 10, 'rgba(6,16,13,.84)');
+  ctx.save(); ctx.globalAlpha = R ? .6 : .25; ctx.strokeStyle = R ? R.color : '#ffffff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5, 10) : ctx.rect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5); ctx.stroke(); ctx.restore();
+  if (!R) { ctx.textAlign = 'center'; fitText('빈 칸이에요 — Enter를 누르면 새 캐릭터를 만들어요', W / 2, B.y + 42, B.w - 32, 15, 12, true); return; }
+  // 1줄: 갈래 이름(갈래 색) · 특징 — 설명, 가운데 맞춤 (넘치면 왼쪽부터 줄여 …)
+  ctx.font = `bold 16px ${FONT}`; const nw = ctx.measureText(R.name).width, gap = 12, room = B.w - 32 - nw - gap;
+  let ds = 13; const dw = z => { ctx.font = `${z}px ${FONT}`; return ctx.measureText(R.desc).width; };
+  while (ds > 11 && dw(ds) > room) ds -= .5;
+  const tot = nw + gap + Math.min(room, dw(ds)), x0 = Math.max(B.x + 16, W / 2 - tot / 2), y1 = B.y + 27;
+  ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = R.color; ctx.fillText(R.name, x0, y1);
+  ctx.fillStyle = '#dfe8e3'; fitText(R.desc, x0 + nw + gap, y1, room, ds, ds);
+  // 2줄: 칩 4개
+  const cw = (B.w - 24 - 3 * 8) / 4;
+  R.chips.forEach((q, i) => {
+    const x = B.x + 12 + i * (cw + 8), y = B.y + 40;
+    rr(x, y, cw, 22, 6, 'rgba(255,255,255,.06)');
+    ctx.textAlign = 'left'; ctx.font = `11px ${FONT}`; ctx.fillStyle = '#8fa39b'; ctx.fillText(q.k, x + 8, y + 15);
+    const kw = ctx.measureText(q.k).width; ctx.fillStyle = q.c; fitText(q.v, x + 8 + kw + 6, y + 15, cw - kw - 20, 13, 10, true);
+  });
+}
 function drawTitle(t) {
   panel(.58); ctx.textAlign = 'center';
   bigText('던전 브레이커', W / 2, 80, 42, '#fff1dc', '#7a2e10');
   if (SEL.mode === 'create') drawCreate(t); else drawList(t);
-  if (SEL.msgT > 0) { ctx.globalAlpha = Math.min(1, SEL.msgT * 2); ctx.textAlign = 'center'; bigText(SEL.msg, W / 2, SEL.mode === 'create' ? 486 : 448, 17, SEL.msgC); ctx.globalAlpha = 1; }
+  if (SEL.msgT > 0) { ctx.globalAlpha = Math.min(1, SEL.msgT * 2); ctx.textAlign = 'center'; bigText(SEL.msg, W / 2, SEL.mode === 'create' ? 486 : 457, 17, SEL.msgC); ctx.globalAlpha = 1; }
   if (SEL.mode === 'del') drawDel();
 }
 function drawList(t) {
@@ -114,13 +152,7 @@ function drawList(t) {
     ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = on ? jb.color : '#6f8580'; ctx.fillText(`Lv${s.lv} ${jb.name}`, cx, y + 212);
     ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#ffd84a' : '#5f7570'; ctx.fillText(`${s.gold.toLocaleString()} G`, cx, y + 233);
   }
-  const s = SAVE.slots[sel]; ctx.textAlign = 'center';
-  if (s) {
-    const c = CHARS[s.cls], bd = bestDungeon(s);
-    ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${c.job} · ${c.desc}`, W / 2, 394);
-    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffd98a';
-    ctx.fillText(`무기 +${s.wpn} · 갑옷 +${s.arm} · 가장 깊이 간 던전: ${bd || '아직 없음'}`, W / 2, 416);
-  } else { ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText('빈 칸이에요 — Enter를 누르면 새 캐릭터를 만들어요', W / 2, 400); }
+  drawBoard(SAVE.slots[sel]);
   drawBtns(listBtns(), -1);
   ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
   ctx.fillText('← → 고르기 · Enter 시작/만들기 · Delete 지우기 · O 설정', W / 2, 526);
