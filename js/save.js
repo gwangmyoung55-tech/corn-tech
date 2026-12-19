@@ -36,7 +36,19 @@ function cleanSlot(o, cls) {
   // 장비: 낀 것 5칸 + 가방 24칸
   const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
   c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
+  // 달고 있는 칭호(업적 id) · 본 이야기 장면 (records.js)
+  c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
+  const sto = Array.isArray(c.sto) ? c.sto : []; c.sto = STORY_KEYS.filter(k => sto.includes(k));
   return c;
+}
+// 기록(저장 전체가 함께): 도감 · 도감 별 · 업적 · 셈. 모르는 id · 틀린 값은 버려요
+function normRec(o) {
+  const ob = v => v && typeof v === 'object' ? v : {};
+  o = ob(o); const b = ob(o.book), bs = ob(o.bstar), a = ob(o.ach), st = ob(o.stats), book = {}, bstar = {}, ach = {}, stats = {};
+  for (const t of BOOK_IDS) { const n = int(b[t], 0, 1e9), k = int(bs[t], 0, 3); if (n) book[t] = n; if (k) bstar[t] = k; }
+  for (const q of ACH) if (a[q.id]) ach[q.id] = 1;
+  for (const k of ACH_STATS) stats[k] = int(st[k], 0, 1e9);
+  return { book, bstar, ach, stats };
 }
 // 저장 모양 정리: 칸 거르기 · 자르기 · cleanSlot · cur 맞추기. 저장 모양이 아니면 null (백업 가져오기도 이걸 써요)
 function normSave(o) {
@@ -44,7 +56,7 @@ function normSave(o) {
   const n = { v: 2, slots: o.slots.filter(x => x && typeof x === 'object' && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1), tut: o.tut ? 1 : 0 };
   if (n.cur >= n.slots.length) n.cur = n.slots.length - 1;
   if (n.cur < 0 && n.slots.length) n.cur = 0;
-  return n;
+  return Object.assign(n, normRec(o));
 }
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -52,7 +64,7 @@ function loadSave() {
   if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
-    SAVE = { v: 2, slots: [], cur: -1, tut: 0 };
+    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}) };
     if (old && typeof old.chars === 'object') for (const id of ORDER) {
       const q = old.chars[id]; if (!q) continue;
       const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;
@@ -63,7 +75,7 @@ function loadSave() {
   }
   // 시험용: 빈 저장에 db_test_seed가 있으면 아렌 · 무진 · 세린 칸을 만들어 둬요 (tools/test)
   let seed = null; try { seed = localStorage.getItem('db_test_seed'); } catch (e) {}
-  if (seed && !SAVE.slots.length) { SAVE.slots = ORDER.map(id => cleanSlot({ name: CHARS[id].name }, id)); SAVE.tut = 1; } // 시험이 조작 안내에 막히지 않게
+  if (seed && !SAVE.slots.length) { SAVE.slots = ORDER.map(id => cleanSlot({ name: CHARS[id].name, sto: STORY_KEYS }, id)); SAVE.tut = 1; } // 시험이 조작 안내 · 이야기 창에 막히지 않게
   if (SAVE.cur >= SAVE.slots.length) SAVE.cur = SAVE.slots.length - 1;
   if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
 }

@@ -155,6 +155,7 @@ function towerClear() {
   p.hp = Math.min(CFG.player.hp, p.hp + Math.round(CFG.player.hp * .15)); p.mp = Math.min(CFG.player.mp, p.mp + CFG.player.mp * .5);
   G.bannerText = `${f}층 돌파!  정수 +${ess} · ${gold} G${rec}`; G.waveBanner = 2.2;
   G.msg = '오른쪽 문 → 다음 층   ·   P → Enter 마을로'; G.msgT = 4; sfx('clear');
+  achCheck();
 }
 /* ───────── 정예 몬스터 ───────── */
 let CUR_E = null;   // 지금 움직이는 적 (정예가 때린 피해 · 흡혈 계산용)
@@ -283,6 +284,7 @@ function finish() {
   const nx = DUNGEONS.find(D => D.need === DUNGEON.id); if (nx && rec.c === 1 && DIFF.id === 'n') G.result.unlock = nx.name;
   if (rec.c === 1 && DIFF.id !== 'x') G.result.unlockD = `${DUNGEON.name} ${DIFFS[DIFFS.indexOf(DIFF) + 1].name}`;
   bank(bonus);
+  recFinish(G.result);   // 최고 콤보 · 안 맞고 · SSS → 업적 (records.js)
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
 function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('die'); bank(); }
@@ -974,6 +976,7 @@ function kill(e, dir) {
     G.enemies.push(c);
   }
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
+  recKill(e);   // 도감 · 업적 (records.js)
 }
 /* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
 const ICE_FRICTION = 2.2;   // 빙판에서 원하는 속도로 붙는 빠르기 (작을수록 더 미끄러움)
@@ -1100,6 +1103,7 @@ function tryAwk() {
   p.awk = 0; p.state = 'awk'; p.st = 0; p.move = null; p.vx = 0; p.iframe = false;
   G.awk = { t: 0, d: awkOf(), done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
   sfx('roar'); sfx('charge'); voice('awk'); G.shake = 6;
+  recStat('awk');
 }
 function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 40 && e.x < G.camX + W + 40); }
 function awkHit(m, k) {

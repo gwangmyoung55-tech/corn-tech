@@ -1,0 +1,142 @@
+// ⑪ 업적 · 도감 · 이야기: 저장 · 세기 · 업적 · 알림 · 기록 탭 · 칭호 · 도감 · 대화창 · 엔딩 · 다시 보기 · 글 넘침 · 캡처
+// node tools/test/records.js [save,count,ach,toast,...]
+const { chromium } = require('playwright'); const fs = require('fs');
+fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
+const OUT = '/tmp/db-test/records/'; fs.mkdirSync(OUT, { recursive: true });
+const ALL = 'save,count,ach,toast';
+const PARTS = (process.argv[2] || ALL).split(',');
+(async () => {
+  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
+  const errs = []; pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  const fail = m => { errs.push(m); console.log('FAIL', m); };
+  await pg.goto('file:///home/user/dungeon-breaker/_fuzz.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await pg.waitForTimeout(800);
+  const W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
+  await pg.click('#game', { position: { x: 5, y: 5 } }); await W(200);
+  const part = async (n, f) => { if (!PARTS.includes(n)) return; try { await f(); } catch (e) { fail(n + ': ' + e.message.split('\n')[0]); } };
+  const check = async (n, f, a) => { const o = await ev(f, a); for (const m of o) fail(n + ': ' + m); };
+  // 기록을 모두 비운 저장 (칸은 씨앗 그대로)
+  const fresh = () => ev(() => { Object.assign(SAVE, normRec({})); for (const s of SAVE.slots) { s.lv = 1; s.gold = 0; s.ess = 0; s.title = ''; } ACH_Q.length = 0; useSlot(0); SAVE.cur = 0; writeSave(); });
+
+  await part('save', async () => {
+    await check('save', async () => {
+      const o = [];
+      const n = normSave({ slots: [{ cls: 'aren', name: 'A', title: 'zzz', sto: ['forest_in', 'nope', 'forest_in', 3] }], book: { gob: 3, nope: 5, sling: -2, boar: 'x' }, bstar: { gob: 9, boar: -1 }, ach: { dg_forest: 1, zzz: 1 }, stats: { elites: 'x', combo: 41, draws: -5 } });
+      if (n.book.gob !== 3 || 'nope' in n.book || (n.book.sling || 0) !== 0 || (n.book.boar || 0) !== 0) o.push('book ' + JSON.stringify(n.book));
+      if (n.bstar.gob !== 3 || (n.bstar.boar || 0) !== 0) o.push('bstar ' + JSON.stringify(n.bstar));
+      if (Object.keys(n.ach).join() !== 'dg_forest') o.push('ach ' + JSON.stringify(n.ach));
+      if (!(n.stats.elites === 0 && n.stats.combo === 41 && n.stats.draws === 0 && ACH_STATS.every(k => n.stats[k] === +n.stats[k]))) o.push('stats ' + JSON.stringify(n.stats));
+      if (n.slots[0].title !== '') o.push('title ' + n.slots[0].title);
+      if (n.slots[0].sto.join() !== 'forest_in') o.push('sto ' + JSON.stringify(n.slots[0].sto));
+      const okTitle = normSave({ slots: [{ cls: 'aren', name: 'A', title: 'cb_60' }, { cls: 'serin', name: 'B', title: 'lv10' }] });
+      if (okTitle.slots[0].title !== 'cb_60' || okTitle.slots[1].title !== '') o.push('title keep ' + okTitle.slots.map(s => s.title));
+      const old = normSave({ slots: [{ cls: 'mujin', name: 'C' }] });
+      if (!(old.book && old.bstar && old.ach && old.stats && Array.isArray(old.slots[0].sto) && old.slots[0].title === '')) o.push('old save defaults');
+      // 백업 코드 왕복
+      SAVE.book.gob = 7; SAVE.ach.lv10 = 1; SAVE.stats.combo = 33; SAVE.slots[0].title = 'cb_60';
+      const back = normSave(await bkDecode(await bkEncode(SAVE)));
+      if (!(back && back.book.gob === 7 && back.ach.lv10 === 1 && back.stats.combo === 33 && back.slots[0].title === 'cb_60')) o.push('backup roundtrip ' + JSON.stringify(back && { b: back.book, a: back.ach }));
+      if (!SAVE.slots.every(s => s.sto.length === STORY_KEYS.length && STORY_KEYS.length === 11)) o.push('seed sto ' + SAVE.slots.map(s => s.sto.length));
+      return o;
+    });
+  });
+
+  await part('count', async () => {
+    await fresh();
+    await check('count', () => {
+      const o = []; TOWN.dg = 0; TOWN.diff = 0; newGame(); if (window.TALK) TALK = null;
+      const b0 = SAVE.book.gob || 0, e = makeEnemy('gob', 300, 300); G.enemies.push(e); kill(e, 1);
+      if ((SAVE.book.gob || 0) !== b0 + 1) o.push('gob not counted ' + SAVE.book.gob);
+      const d = makeEnemy('dummy', 300, 300); G.enemies.push(d); kill(d, 1);
+      if (SAVE.book.dummy !== undefined) o.push('dummy counted');
+      const x = makeEnemy('examiner', 300, 300); G.enemies.push(x); kill(x, 1);
+      if (SAVE.book.examiner !== undefined) o.push('examiner counted');
+      const el0 = SAVE.stats.elites, e2 = makeEnemy('gob', 300, 300); makeElite(e2, ['swift']); G.enemies.push(e2); kill(e2, 1);
+      if (SAVE.stats.elites !== el0 + 1) o.push('elite not counted ' + SAVE.stats.elites);
+      const s0 = SAVE.book.gob, e3 = makeEnemy('gob', 300, 300); makeElite(e3, ['split']); G.enemies.push(e3); kill(e3, 1);
+      const kids = G.enemies.filter(q => q.small && !q.dead); for (const k of kids) kill(k, 1);
+      if (SAVE.book.gob !== s0 + 1 + kids.length || kids.length !== 2) o.push('split minions ' + SAVE.book.gob + ' ' + kids.length);
+      // 클리어: 최고 콤보 · 안 맞고 · SSS
+      recFinish({ mc: 41, h: 0, rank: 'SSS' }); recFinish({ mc: 12, h: 3, rank: 'B' });
+      if (!(SAVE.stats.combo === 41 && SAVE.stats.nohit === 1 && SAVE.stats.sss === 1)) o.push('finish stats ' + JSON.stringify(SAVE.stats));
+      const g0 = SAVE.stats.great; recStat('great'); recStat('draws', 10);
+      if (SAVE.stats.great !== g0 + 1 || SAVE.stats.draws < 10) o.push('recStat ' + JSON.stringify(SAVE.stats));
+      // 각성기 · 뽑기 · 강화 대성공이 실제로 셈
+      const a0 = SAVE.stats.awk; G.p.awk = 100; G.p.state = 'idle'; G.p.z = 0; G.awk = null; tryAwk();
+      if (SAVE.stats.awk !== a0 + 1) o.push('awk not counted ' + SAVE.stats.awk);
+      G = null; scene = 'town';
+      const sl = slot(); sl.gold = 1e8; const d0 = SAVE.stats.draws; drawSkills(10);
+      if (SAVE.stats.draws !== d0 + 10) o.push('draws not counted ' + (SAVE.stats.draws - d0));
+      const it = makeGear(10, 1, 'aren', 'wpn'); it.en = 3; const q0 = SAVE.stats.great; const r = enTry(it, { r: [0, 0] });
+      if (r.res !== 'great' || SAVE.stats.great !== q0 + 1) o.push('great not counted ' + r.res);
+      const q1 = SAVE.stats.great; enTry(it, { r: [0, .99] }); if (SAVE.stats.great !== q1) o.push('ok counted as great');
+      return o;
+    });
+  });
+
+  await part('ach', async () => {
+    await fresh();
+    await check('ach', () => {
+      const o = []; G = null; scene = 'town';
+      const sl = slot(); sl.lv = 10; const g0 = sl.gold;
+      const got = achCheck();
+      if (!got.includes('lv10')) o.push('lv10 not unlocked ' + got);
+      if (sl.gold !== g0 + 1000) o.push('lv10 gold ' + (sl.gold - g0));
+      const g1 = sl.gold; if (achCheck().length) o.push('second check unlocked again'); if (sl.gold !== g1) o.push('gold twice');
+      writeSave(); loadSave(); useSlot(SAVE.cur);
+      const g2 = slot().gold; if (achCheck().length || slot().gold !== g2) o.push('after reload unlocked again');
+      // 도감 13종
+      for (const t of BOOK_IDS.slice(0, 13)) SAVE.book[t] = Math.max(1, SAVE.book[t] || 0);
+      const g3 = slot().gold; const b = achCheck();
+      if (!b.includes('book13') || slot().gold - g3 < 3000) o.push('book13 ' + b + ' ' + (slot().gold - g3));
+      // 정수 보상
+      const e0 = slot().ess; SAVE.stats.combo = 60; const c = achCheck();
+      if (!(c.includes('cb_25') && c.includes('cb_60')) || slot().ess - e0 !== 20) o.push('combo ach ' + c + ' ess ' + (slot().ess - e0));
+      // 모두 어려움: 어려움 또는 지옥, 여러 칸 합쳐서
+      SAVE.slots[0].dg.forest.h.c = 1; SAVE.slots[0].dg.mine.x.c = 1; SAVE.slots[1].dg.fort.h.c = 1; SAVE.slots[2].dg.ice.h.c = 1;
+      if (achCheck().includes('df_hard')) o.push('df_hard too early');
+      SAVE.slots[2].dg.lava.h.c = 1; const h = achCheck();
+      if (!h.includes('df_hard')) o.push('df_hard not unlocked ' + h);
+      if (!SAVE.ach.df_hell1) o.push('df_hell1 not unlocked');
+      // 세 갈래 길
+      SAVE.slots[1].lv = 10; if (achCheck().includes('three')) o.push('three too early');
+      SAVE.slots[2].lv = 12; if (!achCheck().includes('three')) o.push('three not unlocked');
+      // 강화: 가방 장비도, 부서진 건 빼고
+      const it = makeGear(10, 1, 'aren', 'wpn'); it.en = 15; it.brk = true; slot().bag.push(it);
+      if (achCheck().includes('en5')) o.push('broken gear counted');
+      const it2 = makeGear(10, 1, 'aren', 'body'); it2.en = 10; slot().bag.push(it2);
+      const en = achCheck(); if (!(en.includes('en5') && en.includes('en10')) || en.includes('en15')) o.push('enhance ' + en);
+      // 도감 별: 고블린 9 → 10마리째에 ★1 500 G, 한 번만
+      TOWN.dg = 0; TOWN.diff = 0; newGame(); if (window.TALK) TALK = null;
+      SAVE.book.gob = 9; SAVE.bstar.gob = 0; const g4 = slot().gold;
+      const e = makeEnemy('gob', 300, 300); G.enemies.push(e); kill(e, 1);
+      if (SAVE.bstar.gob !== 1) o.push('bstar ' + SAVE.bstar.gob);
+      if (slot().gold - g4 !== 500) o.push('bstar gold ' + (slot().gold - g4));
+      const e2 = makeEnemy('gob', 300, 300); G.enemies.push(e2); kill(e2, 1);
+      if (slot().gold - g4 !== 500) o.push('bstar twice ' + (slot().gold - g4));
+      SAVE.book.boss = 0; if (bookStars('boss') !== 0) o.push('boss stars 0'); SAVE.book.boss = 1; if (bookStars('boss') !== 1) o.push('boss stars 1');
+      SAVE.book.boss = 50; if (bookStars('boss') !== 3) o.push('boss stars 3'); SAVE.book.gob = 199; if (bookStars('gob') !== 2) o.push('gob stars 2');
+      G = null; scene = 'town';
+      return o;
+    });
+  });
+
+  await part('toast', async () => {
+    await fresh();
+    await check('toast', () => {
+      const o = []; G = null; scene = 'town'; slot().lv = 10; ACH_Q.length = 0; achCheck();
+      if (!ACH_Q.length) return ['no toast'];
+      const q = ACH_Q.find(x => x.txt.includes('성장의 시작'));
+      if (!q || !q.txt.startsWith('업적 달성!')) o.push('toast txt ' + ACH_Q.map(x => x.txt));
+      else if (!q.sub.includes('1,000 G')) o.push('toast sub ' + q.sub);
+      drawAchToast(performance.now() / 1000);
+      return o;
+    });
+    await W(300);
+    const shown = await ev(() => ACH_Q.length && ACH_Q[0].t0 !== undefined);
+    if (!shown) fail('toast: not drawn by the main loop');
+  });
+
+  await b.close();
+  try { fs.unlinkSync('/home/user/dungeon-breaker/_fuzz.html'); } catch (e) {}
+  console.log('ERRORS', JSON.stringify(errs));
+})();

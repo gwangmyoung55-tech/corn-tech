@@ -137,6 +137,7 @@ function enTry(it, o = {}) {
   const n = it.en || 0, R = o.r || [], rnd = i => R[i] !== undefined ? R[i] : Math.random();
   if (rnd(0) * 100 < enRate(it, o)) {
     const g = n + 2 <= EN_MAX && rnd(1) * 100 < EN_GREAT; it.en = n + (g ? 2 : 1); delete it.ki;
+    if (g) recStat('great'); else achCheck();   // 업적: 대성공 · 장비 +5 · +10 · +15 (records.js)
     return { res: g ? 'great' : 'ok', en: it.en };
   }
   it.ki = Math.min(KI_MAX, (it.ki || 0) + KI_STEP);
