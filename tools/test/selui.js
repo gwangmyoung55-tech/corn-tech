@@ -23,7 +23,7 @@ const PARTS = (process.argv[2] || 'rec,fit,lift,click,emblem,pose,shots').split(
   // drawTitle 한 번에 그린 글: {s, l, r, y} (textAlign 반영)
   const logTexts = () => ev(() => {
     const L = [], f = ctx.fillText;
-    ctx.fillText = function (s, x, y, mw) { const w = ctx.measureText(s).width, a = ctx.textAlign; const l = a === 'center' ? x - w / 2 : a === 'right' || a === 'end' ? x - w : x; L.push({ s: String(s), l, r: l + w, y }); return f.call(ctx, s, x, y, mw); };
+    ctx.fillText = function (s, x, y, mw) { const w = ctx.measureText(s).width, a = ctx.textAlign; const l = a === 'center' ? x - w / 2 : a === 'right' || a === 'end' ? x - w : x; L.push({ s: String(s), l, r: l + w, y, c: String(ctx.fillStyle) }); return f.call(ctx, s, x, y, mw); };
     try { drawTitle(performance.now() / 1000); } finally { ctx.fillText = f; }
     return L;
   });
@@ -48,6 +48,11 @@ const PARTS = (process.argv[2] || 'rec,fit,lift,click,emblem,pose,shots').split(
     r.forEach(m => fail('rec: ' + m));
     await ev(() => { sel = 0; }); const T = await logTexts();
     if (T.some(t => t.s.includes('갑옷 +'))) fail('rec: 예전 "무기 +0 · 갑옷 +0" 줄이 남음');
+    // 빈 칸 기록판 글은 밝은 색이어야 보여요
+    await ev(() => { sel = 3; }); const TE = await logTexts(), e = TE.find(t => t.s.includes('빈 칸이에요'));
+    const lum = c => { let r, g, b2, a = 1; const m = /^#([0-9a-f]{6})$/i.exec(c), q = /^rgba?\(([^)]+)\)/.exec(c); if (m) { const n = parseInt(m[1], 16); r = n >> 16 & 255; g = n >> 8 & 255; b2 = n & 255; } else if (q) { [r, g, b2, a = 1] = q[1].split(',').map(Number); } else return 0; return (r * .3 + g * .59 + b2 * .11) / 255 * a; };
+    if (!e) fail('rec: 빈 칸 문구 없음'); else if (lum(e.c) < .6) fail('rec: 빈 칸 문구 색이 어두움 ' + e.c);
+    await ev(() => { sel = 0; });
   });
 
   await part('fit', async () => {
@@ -60,6 +65,40 @@ const PARTS = (process.argv[2] || 'rec,fit,lift,click,emblem,pose,shots').split(
     const m = T.find(t => t.s === '알림 시험 문구');
     if (!m) fail('fit: 알림 글을 못 찾음'); else if (!(m.y - 17 >= B.y + B.h && m.y <= 462)) fail('fit: 알림이 기록판 · 버튼과 겹침 y' + m.y);
     await ev(() => { SEL.msgT = 0; });
+    // 칸 글: 칸 가운데에 있는 글은 칸 사각 안에 (8글자 이름 포함)
+    for (const i of [0, 1, 2, 3]) {
+      await ev(i => { sel = i; }, i); await W(400);
+      const T = await logTexts(), R = await ev(() => Array.from({ length: SLOT_MAX }, (_, j) => scardRect(j)));
+      for (const t of T) { const cx = (t.l + t.r) / 2, j = R.findIndex(q => t.y >= q.y && t.y <= q.y + q.h && cx >= q.x && cx <= q.x + q.w); if (j >= 0 && !(t.l >= R[j].x + 2 && t.r <= R[j].x + R[j].w - 2)) fail(`fit: 칸${j} 글 넘침 (sel${i}) "${t.s}" ${t.l.toFixed(0)}..${t.r.toFixed(0)} / ${R[j].x.toFixed(0)}..${(R[j].x + R[j].w).toFixed(0)}`); }
+    }
+    // 만들기 화면 직업 칸
+    await ev(() => openCreate()); await W(200);
+    const T2 = await logTexts(), C = await ev(() => [0, 1, 2].map(i => ({ x: ccardX(i), y: CCARD.y, w: CCARD.w, h: CCARD.h })));
+    for (const t of T2) { const cx = (t.l + t.r) / 2, j = C.findIndex(q => t.y >= q.y && t.y <= q.y + q.h && cx >= q.x && cx <= q.x + q.w); if (j >= 0 && !(t.l >= C[j].x + 2 && t.r <= C[j].x + C[j].w - 2)) fail(`fit: 만들기 칸${j} 글 넘침 "${t.s}"`); }
+    await ev(() => closeCreate()); await W(100);
+  });
+
+  await part('lift', async () => {
+    await ev(() => { sel = 1; }); await W(400);
+    const r = await ev(() => ({ a: scardRect(1), b: scardRect(0), x1: scardX(1), x0: scardX(0), S: SCARD }));
+    const near = (q, e) => ['x', 'y', 'w', 'h'].every(k => Math.abs(q[k] - e[k]) <= .5);
+    if (!near(r.a, { x: r.x1 - 4, y: r.S.y - 10, w: r.S.w + 8, h: r.S.h + 8 })) fail('lift: 고른 칸 ' + JSON.stringify(r.a));
+    if (!near(r.b, { x: r.x0, y: r.S.y, w: r.S.w, h: r.S.h })) fail('lift: 안 고른 칸 ' + JSON.stringify(r.b));
+  });
+
+  await part('click', async () => {
+    await ev(() => { sel = 0; }); await W(100);
+    let v = await ev(() => { selectClick(scardX(3) + SCARD.w / 2, SCARD.y + 20); return sel; });
+    if (v !== 3) fail('click: 칸3 가운데 → sel ' + v);
+    await W(400);
+    v = await ev(() => { selectClick(scardX(4) + 2, SCARD.y + SCARD.h - 2); return sel; });
+    if (v !== 4) fail('click: 칸4 모서리 → sel ' + v);
+    await ev(() => { sel = 0; });
+  });
+
+  await part('emblem', async () => {
+    const ok = await ev(() => ORDER.every(id => Array.isArray(EMBLEM[id]) && EMBLEM[id].length >= 7 && EMBLEM[id].every(r => r.length === EMBLEM[id][0].length)));
+    if (!ok) fail('emblem: EMBLEM 모양이 틀림');
   });
 
   console.log('ERRORS', errs); await b.close();
