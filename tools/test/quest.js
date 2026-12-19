@@ -189,5 +189,73 @@ const PARTS = (process.argv[2] || ALL).split(',');
     });
   });
 
+  const logTexts = f => ev(f => {
+    const L = [], ft = ctx.fillText;
+    ctx.fillText = function (s, x, y, mw) { const w = ctx.measureText(s).width, a = ctx.textAlign; const l = a === 'center' ? x - w / 2 : a === 'right' || a === 'end' ? x - w : x; L.push({ s: String(s), l, r: l + w, y }); return ft.call(this, s, x, y, mw); };
+    try { window[f](performance.now() / 1000); } finally { ctx.fillText = ft; }
+    return L;
+  }, f);
+  const key = (k, n = 1) => ev(([k, n]) => { for (let i = 0; i < n; i++) { pressed.add(k); townInput(.016); pressed.clear(); } }, [k, n]);
+  const flat = L => L.map(q => q.s).join('').replace(/\s/g, '');
+
+  await part('tab', async () => {
+    await fresh(); await openTwo();
+    await check('tab', () => {
+      const o = []; goTown(); setTab(QUEST_TAB);
+      if (TABS.length !== 8 || TABS[QUEST_TAB][0] !== '의뢰') o.push('tab ' + TABS[QUEST_TAB]);
+      if (townItems().length !== 0) o.push('items');
+      SAVE.daily.q = [{ k: 'enh', need: 1, got: 1, done: 0 }, { k: 'awk', need: 2, got: 0, done: 0 }, { k: 'kill_dg', dg: 'forest', need: 20, got: 5, done: 0 }];
+      drawTownWorld(0); drawTown(0); return o;
+    });
+    let all = flat((await logTexts('drawTown')).filter(q => q.y > 120));
+    for (const w of ['오늘의의뢰', '장비강화성공1번', '5/20', '고블린숲몬스터20마리', '오늘의던전', '도장0개', 'Enter받기']) if (!all.includes(w)) fail('tab: missing ' + w);
+    await ev(() => { QST.i = 0; }); const g0 = await ev(() => slot().gold);
+    await key('start'); if (!(await ev(() => SAVE.daily.q[0].done)) || (await ev(() => slot().gold)) <= g0) fail('tab: Enter claims');
+    await key('down'); await key('start'); if (await ev(() => SAVE.daily.q[1].done)) fail('tab: unfinished claimed');
+    await key('down', 2); if (await ev(() => QST.i) !== 3) fail('tab: down to daily ' + await ev(() => QST.i));
+    await key('down'); if (await ev(() => QST.i) !== 0) fail('tab: wrap');
+    await key('up'); await key('start'); if (!(await ev(() => scene === 'game' && !!G.daily))) fail('tab: Enter → daily');
+    await ev(() => { G = null; TALK = null; goTown(); setTab(QUEST_TAB); TOWN.lockT = 0; });
+    await key('S'); if (await ev(() => QST.sub) !== 1) fail('tab: S → 이야기');
+    all = flat((await logTexts('drawTown')).filter(q => q.y > 120));
+    for (const w of ['1장', '2장「봉인의균열」—곧열려요']) if (!all.includes(w)) fail('tab: story missing ' + w);
+    await ev(() => { QST.si = 0; }); await key('start'); if (!(await ev(() => !!TALK))) fail('tab: replay scene');
+    await ev(() => { TALK = null; TOWN.lockT = 0; });
+    await key('A'); if (await ev(() => QST.sub) !== 0) fail('tab: A → 오늘');
+    await check('tab-click', () => {
+      const o = [], L = QL; townClick(L.tabX + L.tabW + L.tabGap + 10, L.tabY + 10); if (QST.sub !== 1) o.push('click story');
+      townClick(L.tabX + 10, L.tabY + 10); if (QST.sub !== 0) o.push('click today');
+      townClick(L.x + 200, L.rowY + L.rowH * 2 + 10); if (QST.i !== 2) o.push('click row ' + QST.i);
+      return o;
+    });
+    await key('left'); if (await ev(() => TOWN.tab) !== await ev(() => QUEST_TAB - 1)) fail('tab: left → previous tab');
+    await ev(() => setTab(QUEST_TAB)); await key('jump'); if (await ev(() => scene) !== 'title') fail('tab: X → 고르기');
+  });
+
+  await part('fit', async () => {
+    await fresh(); await openTwo();
+    await ev(() => { slot().name = '가나다라마바사아'; goTown(); setTab(QUEST_TAB); QST.sub = 0;
+      SAVE.daily.q = [{ k: 'combo', need: 40, got: 0, done: 0 }, { k: 'clear_hell', need: 1, got: 1, done: 1 }, { k: 'elite_dg', dg: 'mine', need: 1, got: 0, done: 0 }];
+      slot().daily = { day: todayKey(), best: 1234567, rank: 'SSS', first: 1 }; SAVE.daily.stamps = 1234; });
+    for (const sub of [0, 1]) {
+      await ev(sub => { QST.sub = sub; }, sub);
+      const L = (await logTexts('drawTown')).filter(q => q.y > 122);
+      for (const q of L) if (q.l < 20 || q.r > 940) fail(`fit: out of panel @${sub} "${q.s}" ${q.l | 0}..${q.r | 0}`);
+      for (const a of L) for (const c of L) if (a !== c && Math.abs(a.y - c.y) < 1 && a.l < c.r - 1 && c.l < a.r - 1 && a.s !== c.s) { fail(`fit: overlap @${sub} "${a.s}" / "${c.s}"`); break; }
+    }
+  });
+
+  await part('shots', async () => {
+    await fresh(); await openTwo();
+    await ev(() => { goTown(); setTab(QUEST_TAB); QST.sub = 0; QST.i = 0; SAVE.daily.stamps = 7;
+      SAVE.daily.q = [{ k: 'kill_dg', dg: 'forest', need: 30, got: 30, done: 0 }, { k: 'clear_hard', need: 1, got: 1, done: 1 }, { k: 'clear_nopot', need: 1, got: 0, done: 0 }];
+      slot().daily = { day: todayKey(), best: 12450, rank: 'S', first: 1 }; ACH_Q.length = 0; });
+    await W(400); await pg.screenshot({ path: OUT + 'today.png' });
+    await ev(() => { QST.sub = 1; slot().sto = STORY_KEYS.slice(0, 6); }); await W(300); await pg.screenshot({ path: OUT + 'story.png' });
+    await ev(() => { slot().sto = STORY_KEYS.slice(); startDaily(); TALK = null; G.tut = null; ACH_Q.length = 0; }); await W(1200); await pg.screenshot({ path: OUT + 'daily.png' });
+    await ev(() => { G = null; goTown(); });
+    for (const f of ['today', 'story', 'daily']) if (!fs.existsSync(OUT + f + '.png')) fail('shots: ' + f);
+  });
+
   console.log('ERRORS', errs); await b.close();
 })();

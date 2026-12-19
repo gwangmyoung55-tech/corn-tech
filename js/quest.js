@@ -135,3 +135,106 @@ function dailyFinish(r) {
   writeSave();
   achToast(`오늘의 던전 ${sc.toLocaleString()}점`, (r.daily.best ? '오늘 최고 기록!' : `오늘 최고 ${D.best.toLocaleString()}점`) + (r.daily.ess ? ' · 정수 +15' : ''), '#7fe0ff');
 }
+/* ───────── 마을 '의뢰' 탭 (town.js QUEST_TAB) ───────── */
+const QST = { sub: 0, i: 0, si: 0 };
+const QL = { x: 12, y: 122, w: 936, h: 406, tabX: 24, tabY: 130, tabW: 104, tabH: 28, tabGap: 8, rowY: 196, rowH: 58, dY: 392, dH: 96, sY: 176, sH: 25 };
+const Q_SUBS = [['오늘', 'A'], ['이야기', 'S']];
+function qDo(i) {
+  if (i === 3) { sfx('door'); startDaily(); return; }
+  const q = SAVE.daily.q[i]; if (!q) return;
+  if (q.done) { townSay('이미 받은 의뢰예요', '#9fb3aa'); sfx('deny'); return; }
+  if (q.got < q.need) { townSay(`아직 ${q.need - q.got} 남았어요 — ${qText(q)}`, '#ff8a7a'); sfx('deny'); return; }
+  const r = qReward(); qClaim(i); townSay(`의뢰 보상 +${r.gold.toLocaleString()} G · 정수 ${r.ess}`, '#ffd84a'); sfx('coin');
+}
+function questInput() {
+  qEnsure();
+  for (let i = 0; i < Q_SUBS.length; i++) if (pressed.has(Q_SUBS[i][1])) { if (QST.sub !== i) { QST.sub = i; sfx('coin'); } return; }
+  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { goSelect(); return; }
+  if (pressed.has('left') || pressed.has('right')) { setTab(TOWN.tab + (pressed.has('left') ? -1 : 1)); return; }
+  const go = pressed.has('atk') || pressed.has('start');
+  if (QST.sub === 0) {
+    if (pressed.has('up')) QST.i = (QST.i + 3) % 4;
+    if (pressed.has('down')) QST.i = (QST.i + 1) % 4;
+    if (go) qDo(QST.i);
+  } else {
+    const n = STORY_KEYS.length;
+    if (pressed.has('up')) QST.si = (QST.si + n - 1) % n;
+    if (pressed.has('down')) QST.si = (QST.si + 1) % n;
+    if (go) storyReplay(STORY_KEYS[QST.si]);
+  }
+}
+function questClick(lx, ly) {
+  const L = QL;
+  for (let i = 0; i < Q_SUBS.length; i++) { const x = L.tabX + i * (L.tabW + L.tabGap); if (lx >= x && lx < x + L.tabW && ly >= L.tabY && ly < L.tabY + L.tabH) { if (QST.sub !== i) { QST.sub = i; sfx('coin'); } return true; } }
+  if (lx < L.x + 8 || lx > L.x + L.w - 8) return false;
+  if (QST.sub === 0) {
+    for (let i = 0; i < 4; i++) { const y = i < 3 ? L.rowY + i * L.rowH : L.dY, h = i < 3 ? L.rowH - 6 : L.dH; if (ly >= y && ly < y + h) { if (QST.i === i) qDo(i); else { QST.i = i; sfx('coin'); } return true; } }
+  } else for (let i = 0; i < STORY_KEYS.length; i++) { const y = L.sY + i * L.sH; if (ly >= y && ly < y + L.sH - 3) { if (QST.si === i) storyReplay(STORY_KEYS[i]); else { QST.si = i; sfx('coin'); } return true; } }
+  return false;
+}
+function qHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa8b3'; fitText(s, W / 2, QL.y + QL.h - 10, QL.w - 40, 12, 10); }
+function drawQuestTab(t) {
+  qEnsure(); const L = QL;
+  rr(L.x, L.y, L.w, L.h, 12, 'rgba(3,10,8,.88)');
+  Q_SUBS.forEach(([nm, k], i) => {
+    const x = L.tabX + i * (L.tabW + L.tabGap), on = i === QST.sub;
+    rr(x, L.tabY, L.tabW, L.tabH, 7, on ? 'rgba(30,60,72,.95)' : 'rgba(14,24,30,.9)');
+    if (on) { ctx.fillStyle = '#7fe0ff'; ctx.fillRect(x + 8, L.tabY + L.tabH - 3, L.tabW - 16, 2); }
+    ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#eafaff' : '#7f96a0'; ctx.fillText(`${nm} ${k}`, x + L.tabW / 2, L.tabY + 19);
+  });
+  if (QST.sub === 0) drawQuestToday(t); else drawQuestStory(t);
+}
+function drawQuestToday(t) {
+  const L = QL, D = SAVE.daily, s = slot(), rw = L.w - 16;
+  // 도장: 동그라미 5개 (지금 묶음) + 모은 수
+  const k = D.stamps % 5;
+  ctx.textAlign = 'right'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`도장 ${D.stamps.toLocaleString()}개 · 다음 선물까지 ${5 - k}개`, L.x + L.w - 24 - 5 * 22, L.tabY + 19);
+  for (let i = 0; i < 5; i++) { const cx = L.x + L.w - 24 - (4 - i) * 22 - 8, cy = L.tabY + 14; circ(cx, cy, 8, i < k ? '#ffd24a' : 'rgba(255,255,255,.12)'); }
+  const [, mo, da] = D.day.split('-');
+  ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; ctx.fillText(`오늘의 의뢰 (${+mo}월 ${+da}일 · 밤 12시에 바뀌어요)`, L.x + 22, L.rowY - 8);
+  D.q.forEach((q, i) => {
+    const y = L.rowY + i * L.rowH, h = L.rowH - 6, on = QST.i === i, ok = q.got >= q.need;
+    rr(L.x + 8, y, rw, h, 8, on ? 'rgba(26,50,60,.96)' : q.done ? 'rgba(14,22,18,.9)' : 'rgba(12,18,22,.92)');
+    if (on) { ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, h - 2); }
+    const ix = L.x + 30, iy = y + h / 2;
+    rr(ix - 9, iy - 9, 18, 18, 4, q.done ? '#3fbf6a' : ok ? '#ffd24a' : 'rgba(255,255,255,.1)');
+    if (q.done || ok) { ctx.strokeStyle = '#0b1a12'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ix - 5, iy); ctx.lineTo(ix - 1.5, iy + 4); ctx.lineTo(ix + 5, iy - 4); ctx.stroke(); }
+    ctx.textAlign = 'left'; ctx.fillStyle = q.done ? '#7f9a8a' : '#eef8f4'; fitText(qText(q), L.x + 52, y + 21, 430, 15, 12, true);
+    // 진행 막대
+    const bx = L.x + 52, bw = 300, by = y + 32; rr(bx, by, bw, 7, 3, 'rgba(255,255,255,.08)'); if (q.got) rr(bx, by, bw * q.got / q.need, 7, 3, q.done ? '#3f8f5a' : ok ? '#ffd24a' : '#5fb8d8');
+    ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#b8ccd4'; ctx.fillText(`${q.got}/${q.need}`, bx + bw + 10, by + 8);
+    const r = qReward(s); ctx.textAlign = 'right';
+    if (q.done) { ctx.fillStyle = '#6fbf8a'; ctx.font = `bold 13px ${FONT}`; ctx.fillText('받았어요', L.x + L.w - 24, y + 30); }
+    else { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#ffd88a'; ctx.fillText(`+${r.gold.toLocaleString()} G · 정수 ${r.ess}`, L.x + L.w - 24, y + 21);
+      if (ok) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = Math.sin(t * 5) > -.4 ? '#ffe27a' : '#c8a850'; ctx.fillText('Enter 받기', L.x + L.w - 24, y + 41); } }
+  });
+  // 오늘의 던전
+  const P = dailyPlan(s), sd = s.daily.day === todayKey() ? s.daily : { best: 0, rank: '', first: 0 }, y = L.dY, on = QST.i === 3;
+  ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; ctx.fillText('오늘의 던전 (어느 캐릭터든 그날 지도 · 규칙이 같아요)', L.x + 22, y - 8);
+  rr(L.x + 8, y, rw, L.dH, 10, on ? 'rgba(30,40,70,.96)' : 'rgba(14,16,30,.92)');
+  if (on) { ctx.strokeStyle = '#a8b8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, L.dH - 2); }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f2f4ff'; fitText(`${P.dg.name} ${DIFFS[P.diff].name}`, L.x + 26, y + 26, 300, 17, 13, true);
+  let cx = L.x + 26; ctx.font = `bold 12px ${FONT}`;
+  for (const rk of P.rules) { const R = DRULES[rk], tw = ctx.measureText(R.n).width + 18; rr(cx, y + 38, tw, 20, 9, 'rgba(255,255,255,.08)'); ctx.fillStyle = R.c; ctx.fillText(R.n, cx + 9, y + 52); cx += tw + 6; }
+  ctx.font = `11px ${FONT}`; ctx.fillStyle = '#9aa6c8'; fitText(P.rules.map(rk => DRULES[rk].d).join(' · '), cx + 6, y + 52, L.x + L.w - 190 - cx, 11, 10);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#c8d4ff';
+  fitText(sd.best ? `오늘 최고 ${sd.best.toLocaleString()}점 (${sd.rank})${sd.first ? '' : ''}` : '아직 기록이 없어요', L.x + 26, y + 80, 300, 13, 11, true);
+  ctx.fillStyle = sd.first ? '#6f7a96' : '#9fe8ff'; fitText(sd.first ? '오늘 첫 클리어 보상 받음' : '하루 첫 클리어 정수 +15', L.x + 340, y + 80, 260, 12, 10);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = on && Math.sin(t * 5) > -.4 ? '#ffe27a' : '#dfe6ff'; ctx.fillText('Enter 도전', L.x + L.w - 26, y + 56);
+  qHelp('↑↓ 고르기  ·  Enter 받기 / 도전  ·  A 오늘  S 이야기  ·  ←→ 다른 탭  ·  X 나가기');
+}
+function drawQuestStory(t) {
+  const L = QL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`1장 「불의 봉인」 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
+  STORY_KEYS.forEach((k, i) => {
+    const y = L.sY + i * L.sH, h = L.sH - 3, on = QST.si === i, ok = s.sto.includes(k);
+    rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(26,50,60,.96)' : 'rgba(12,18,22,.9)');
+    if (on) { ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
+    const ix = L.x + 26, iy = y + h / 2; rr(ix - 7, iy - 7, 14, 14, 3, ok ? '#3fbf6a' : 'rgba(255,255,255,.1)');
+    ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = ok ? (k === 'ending' ? '#ffd24a' : '#eef8f4') : '#5f6a70';
+    fitText(ok ? storyTitle(k) : '???', L.x + 44, y + 16, 400, 13, 11, true);
+  });
+  const y = L.sY + STORY_KEYS.length * L.sH + 4;
+  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; ctx.fillText('2장 「봉인의 균열」 — 곧 열려요', L.x + 26, y + 16);
+  qHelp('↑↓ 고르기  ·  Enter 다시 보기  ·  A 오늘  S 이야기  ·  ←→ 다른 탭  ·  X 나가기');
+}

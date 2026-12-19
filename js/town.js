@@ -2,9 +2,9 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 마을: 대장간 · 수련장 · 잡화점 · 던전 입구 ───────── */
 const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#9fffe0', cheer: 0, hammer: 0 };
-const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0'], ['기록', '#c8a8ff']];
-const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, NT = TABS.length;
-const fullTab = tab => tab === GEAR_TAB || tab === REC_TAB;   // 건물 · 간판 없이 화면을 넓게 쓰는 탭 (기록 탭은 records.js)
+const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0'], ['기록', '#c8a8ff'], ['의뢰', '#7fe0ff']];
+const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, QUEST_TAB = 7, NT = TABS.length;
+const fullTab = tab => tab === GEAR_TAB || tab === REC_TAB || tab === QUEST_TAB;   // 건물 · 간판 없이 화면을 넓게 쓰는 탭 (기록 탭은 records.js)
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
   bank();
@@ -22,7 +22,7 @@ function goTown() {
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
   const s = slot();
-  if (TOWN.tab === REC_TAB) return [];
+  if (TOWN.tab === REC_TAB || TOWN.tab === QUEST_TAB) return [];
   // 대장간: 지금 낀 장비 5칸을 하나씩 강화해요
   if (TOWN.tab === 0) { TOWN.prot = TOWN.prot || {}; return [...GSLOTS.map(k => {
     const it = s.eq[k], nm = GSLOT[k].name;
@@ -147,6 +147,7 @@ function townInput(dt) {
   if (TOWN.skAsk) { skAskInput(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (TOWN.tab === REC_TAB) { recInput(); return; }
+  if (TOWN.tab === QUEST_TAB) { questInput(); return; }   // quest.js
   if (pressed.has('left') || pressed.has('right')) setTab(TOWN.tab + (pressed.has('left') ? -1 : 1));
   const n = townItems().length;
   if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
@@ -165,6 +166,7 @@ function townClick(lx, ly) {
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   if (TOWN.tab === REC_TAB) { if (recClick(lx, ly)) return; }
+  if (TOWN.tab === QUEST_TAB) { if (questClick(lx, ly)) return; }
   const items = townItems();
   const R = tpRow(items.length); for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (R.h + R.g); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + R.h) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
   if (ly > 500 && lx < 220) goSelect();
@@ -342,7 +344,7 @@ function drawTown(t) {
   else bigText(sign, 240, 318 - 196, 20, '#ffe9c4', '#2a1f18');
   // 오른쪽: 메뉴
   ctx.textAlign = 'right'; bigText(`${s.gold.toLocaleString()} G`, TP.x + TP.w, 52, 24, '#ffd84a');
-  rr(TP.x - 8, TP.y - 8, TP.w + 16, TOWN.tab === GEAR_TAB ? 436 : TOWN.tab === REC_TAB ? 58 : 392, 12, 'rgba(3,10,8,.82)');
+  rr(TP.x - 8, TP.y - 8, TP.w + 16, TOWN.tab === GEAR_TAB ? 436 : TOWN.tab === REC_TAB || TOWN.tab === QUEST_TAB ? 58 : 392, 12, 'rgba(3,10,8,.82)');
   const tw = TP.w / NT;
   TABS.forEach(([nm, c], i) => {
     const x = TP.x + i * tw, on = i === TOWN.tab;
@@ -352,6 +354,7 @@ function drawTown(t) {
   });
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
   if (TOWN.tab === REC_TAB) { drawRecTab(t); return; }
+  if (TOWN.tab === QUEST_TAB) { drawQuestTab(t); return; }
   const R = tpRow(items.length), cur = items[TOWN.idx], PB = TP.y + 376;   // PB: 오른쪽 창 안쪽 바닥
   // 전직 탭 스킬 상자: 줄 아래에 자리가 있으면 거기, 없으면(전직 뒤) 갈래 줄 바로 밑에 띄워 나머지 줄을 덮어요
   const nb = JOBS[CH.id].length, jobBox = TOWN.tab === JOB_TAB && (!s.job || (cur && cur.jobRow !== undefined));

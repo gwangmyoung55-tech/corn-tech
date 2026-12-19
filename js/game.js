@@ -26,7 +26,7 @@ function newGame(dg) {
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
   if (DUNGEON.special === 'dojo') G.tipQ = ['C 키로 두 갈래를 바꿔 써 볼 수 있어요 · P → Enter로 마을'];
-  if (G.daily) { G.bannerText = `오늘의 던전 · ${DUNGEON.name} · ${G.daily.rules.map(k => DRULES[k].n).join(' · ')}`; G.waveBanner = 2.4; }
+  if (G.daily) { G.bannerText = `오늘의 던전 · ${DUNGEON.name}`; G.waveBanner = 2.2; G.tipQ = [`오늘의 규칙 — ${G.daily.rules.map(k => `${DRULES[k].n}(${DRULES[k].d})`).join(' · ')}`]; }
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
   if (!storyEnter(tutStart)) tutStart();   // 처음 들어가면 이야기 (story.js) → 끝나면 조작 안내 (tut.js)
 }
