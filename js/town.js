@@ -16,6 +16,7 @@ function goTown() {
   else if (G && G.result && G.mode === 'clear') townSay(`클리어 보상 ${(G.gold + G.result.bonus).toLocaleString()} G를 받았어요`, '#ffd84a');
   else if (G && G.gold) townSay(`주운 골드 ${G.gold.toLocaleString()} G를 챙겼어요`, '#ffd84a');
   G = null;
+  qEnsure(); giftTry();   // 날짜가 바뀌었으면 새 의뢰 · 미룬 도장 선물 (quest.js)
   achCheck();   // 마을에 들어올 때도 업적을 살펴요 (레벨 · 전직 · 예전 기록)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
@@ -428,7 +429,7 @@ function gearSell() {
   const sl = slot(), i = TOWN.gc, it = gAt(i);
   if (!it || i < 5) { townSay(it ? '낀 장비는 분해할 수 없어요' : '고른 장비가 없어요', '#ff8a7a'); sfx('deny'); return; }
   if (it.lk) { townSay('잠긴 장비예요', '#ff8a7a'); sfx('deny'); return; }
-  const v = dismantleOf(it); sl.gold += v.gold; sl.ess += v.ess; sl.bag.splice(i - 5, 1); TOWN.gc = sl.bag.length ? Math.min(i, 5 + sl.bag.length - 1) : 0;
+  const v = dismantleOf(it); sl.gold += v.gold; sl.ess += v.ess; sl.bag.splice(i - 5, 1); qEvent('dis', { n: 1 }); TOWN.gc = sl.bag.length ? Math.min(i, 5 + sl.bag.length - 1) : 0;
   writeSave(); townSay(`${gnm(it)} 분해 — ${v.gold} G · 정수 ${v.ess}`, '#9fe8ff'); sfx('heavy');
 }
 // 일괄 분해: 잠기지 않은 일반 · 희귀 전부. 실수하지 않게 2초 안에 한 번 더 눌러야 해요
@@ -438,7 +439,7 @@ function gearBulk() {
   if (!(TOWN.bulkT > 0)) { TOWN.bulkT = 2; townSay(`잠기지 않은 일반 · 희귀 ${list.length}개 — 한 번 더 누르면 분해해요`, '#ffb05a'); sfx('block'); return; }
   TOWN.bulkT = 0; let gold = 0, ess = 0;
   for (const g of list) { const v = dismantleOf(g); gold += v.gold; ess += v.ess; }
-  sl.bag = sl.bag.filter(g => !list.includes(g)); sl.gold += gold; sl.ess += ess; TOWN.gc = Math.min(TOWN.gc, sl.bag.length ? 5 + sl.bag.length - 1 : 0);
+  sl.bag = sl.bag.filter(g => !list.includes(g)); qEvent('dis', { n: list.length }); sl.gold += gold; sl.ess += ess; TOWN.gc = Math.min(TOWN.gc, sl.bag.length ? 5 + sl.bag.length - 1 : 0);
   writeSave(); townSay(`${list.length}개 분해 — ${gold} G · 정수 ${ess}`, '#9fe8ff'); sfx('heavy');
 }
 /* 재련 창: TOWN.rf = { c: 칸, st: 'pick' | 'choose', i: 고른 줄, cand: [...], sel } */

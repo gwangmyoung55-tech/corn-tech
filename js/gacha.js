@@ -51,6 +51,6 @@ function drawSkills(n) {
     s.pity = g.r >= 2 || !hasHi ? 0 : s.pity + 1; s.pityL = g.r === 3 || !hasL ? 0 : s.pityL + 1;
     out.push(g);
   }
-  refreshMoves(); writeSave(); recStat('draws', n);
+  refreshMoves(); writeSave(); recStat('draws', n); qEvent('draw', { n });
   return out;
 }

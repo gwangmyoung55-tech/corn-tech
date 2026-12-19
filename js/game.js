@@ -155,7 +155,7 @@ function towerClear() {
   p.hp = Math.min(CFG.player.hp, p.hp + Math.round(CFG.player.hp * .15)); p.mp = Math.min(CFG.player.mp, p.mp + CFG.player.mp * .5);
   G.bannerText = `${f}층 돌파!  정수 +${ess} · ${gold} G${rec}`; G.waveBanner = 2.2;
   G.msg = '오른쪽 문 → 다음 층   ·   P → Enter 마을로'; G.msgT = 4; sfx('clear');
-  achCheck();
+  achCheck(); qEvent('tower');
 }
 /* ───────── 정예 몬스터 ───────── */
 let CUR_E = null;   // 지금 움직이는 적 (정예가 때린 피해 · 흡혈 계산용)
@@ -479,7 +479,7 @@ function usePotion(t) {
   if (p.state === 'dead' || p.potCd > 0) return;
   if (towerRule('nopot')) { G.denyK = P.key; G.denyT = .4; G.msg = '갈증의 층 — 물약을 못 써요'; G.msgT = 1.4; sfx('deny'); return; }
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
-  if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1;
+  if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1; G.potUsed = true;
   const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v);
   if (hasU('brew')) { p.brewT = 5; G.nums.push({ wx: p.x, wy: p.y - 116, v: '독한 물약! 피해 +20%', t: 0, c: '#ffa53a', small: true }); } sfx('potion');
   G.nums.push({ wx: p.x, wy: p.y - 90, v: '+' + v, t: 0, c: t === 'hp' ? '#7dff8a' : '#8fd0ff' });
@@ -1097,7 +1097,7 @@ function tryAwk() {
   p.awk = 0; p.state = 'awk'; p.st = 0; p.move = null; p.vx = 0; p.iframe = false;
   G.awk = { t: 0, d: awkOf(), done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
   sfx('roar'); sfx('charge'); voice('awk'); G.shake = 6;
-  recStat('awk');
+  recStat('awk'); qEvent('awk');
 }
 function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 40 && e.x < G.camX + W + 40); }
 function awkHit(m, k) {

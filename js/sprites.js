@@ -301,7 +301,7 @@ const CHARS = {
 const ORDER = ['aren', 'mujin', 'serin'];
 /* ───────── 스킬 특성: 캐릭터 레벨이 오르면 스킬이 한 단계씩 진화해요 ─────────
    TRAIT_LV[키] = [특성 I이 열리는 레벨, 특성 II가 열리는 레벨] · f(m) = 그 위에 덮어쓰는 값 (수련장 강화 다음에 적용) */
-const LV_MAX = 30;
+const LV_MAX = 40;
 const TRAIT_LV = { A: [3, 12], S: [5, 14], D: [7, 16], F: [10, 18] };
 const MARK = { t: 4, k: .2 };
 const POISON = { max: 3, tick: .5 };   // 독: 최대 3중첩, 0.5초마다 (중첩 수 × 한 번 피해)   // 표식: 4초 동안 받는 피해 +20%

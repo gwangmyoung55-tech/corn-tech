@@ -145,7 +145,7 @@ function recKill(e) {
     achToast(`도감 ${'★'.repeat(k)} ${ETYPES[e.t].name}`, `${BSTAR_N[ETYPES[e.t].boss ? 'boss' : 'mob'][k - 1]}${ETYPES[e.t].boss ? '번' : '마리'} 쓰러뜨림 · ${rewardTxt(r)}`, '#9fe0b0');
   }
   if (star) writeSave();
-  achCheck();
+  achCheck(); qEvent('kill', { e });   // 의뢰 (quest.js)
 }
 // 던전을 깸 (finish): 한 판 최고 콤보 · 안 맞고 · SSS
 function recFinish(r) {
@@ -153,7 +153,7 @@ function recFinish(r) {
   SAVE.stats.combo = Math.max(SAVE.stats.combo || 0, r.mc || 0);
   if (r.h === 0) SAVE.stats.nohit++;
   if (r.rank === 'SSS') SAVE.stats.sss++;
-  writeSave(); achCheck();
+  writeSave(); achCheck(); if (!DUNGEON.special) qEvent('clear', { r });
 }
 // 강화 대성공 · 스킬 뽑기 · 각성기
 function recStat(k, n = 1) { SAVE.stats[k] = (SAVE.stats[k] || 0) + n; writeSave(); achCheck(); }
