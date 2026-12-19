@@ -105,3 +105,33 @@ function giftTry() {
   }
   writeSave();
 }
+/* ───────── 오늘의 던전 ───────── */
+const TRULES_BASE = {   // 도전의 탑 층 규칙 (game.js TRULES) — 오늘의 던전도 같이 써요
+  swift: { n: '질풍', d: '적이 빨라요', c: '#7fe0ff' }, nopot: { n: '갈증', d: '물약을 못 써요', c: '#ffb05a' }, horde: { n: '무리', d: '적이 많아요', c: '#ff8a7a' },
+  dark: { n: '어둠', d: '아주 어두워요', c: '#a8a0ff' }, glass: { n: '유리', d: '주고받는 피해 1.5배', c: '#9fe8ff' }, elite: { n: '정예', d: '정예가 더 나와요', c: '#ffd84a' },
+};
+// 규칙: 탑 층 규칙 6개 + 폭발 · 강철
+const DRULES = { ...TRULES_BASE, boom: { n: '폭발', d: '쓰러진 졸개가 잠시 뒤 터져요', c: '#ff9a4a' }, tough: { n: '강철', d: '적 체력 ×1.4', c: '#c8d2e0' } };
+let DAILY_NEXT = null;   // startDaily → newGame 사이에만
+// 그 날짜 씨앗으로: 지금 캐릭터가 연 던전 하나 · 난이도(어려움이 열렸으면 어려움) · 규칙 3개 · 지도 씨앗
+function dailyPlan(sl = slot(), day = todayKey()) {
+  const R = rng(seedOf('daily' + day)), open = qOpenDg(sl), dg = open[Math.floor(R() * open.length)];
+  const keys = Object.keys(DRULES); for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
+  return { day, dg, diff: lockReason(sl, dg, 1) ? 0 : 1, rules: keys.slice(0, 3), seed: seedOf('map' + day + dg.id) };
+}
+// 이 동안만 Math.random을 씨앗 난수로 (지도 · 적 배치가 날마다 같게)
+function withSeed(seed, fn) { const r0 = Math.random; Math.random = rng(seed); try { return fn(); } finally { Math.random = r0; } }
+function startDaily() {
+  const P = dailyPlan(); TOWN.dg = DUNGEONS.indexOf(P.dg); TOWN.diff = P.diff; DAILY_NEXT = P;
+  try { newGame(); } finally { DAILY_NEXT = null; }
+}
+// 클리어 점수 = 클리어 점수 s × 100 + 최고 콤보 × 10. 캐릭터마다 오늘 최고 · 하루 첫 클리어 정수 15
+const dailyScore = r => r.s * 100 + r.mc * 10;
+function dailySlot(sl = slot()) { const d = todayKey(); if (sl.daily.day !== d) sl.daily = { day: d, best: 0, rank: '', first: 0 }; return sl.daily; }
+function dailyFinish(r) {
+  const sl = slot(), D = dailySlot(sl), sc = dailyScore(r); r.daily = { score: sc, best: false, ess: 0 };
+  if (sc > D.best) { D.best = sc; D.rank = r.rank; r.daily.best = true; }
+  if (!D.first) { D.first = 1; sl.ess += 15; r.daily.ess = 15; }
+  writeSave();
+  achToast(`오늘의 던전 ${sc.toLocaleString()}점`, (r.daily.best ? '오늘 최고 기록!' : `오늘 최고 ${D.best.toLocaleString()}점`) + (r.daily.ess ? ' · 정수 +15' : ''), '#7fe0ff');
+}

@@ -122,5 +122,72 @@ const PARTS = (process.argv[2] || ALL).split(',');
     });
   });
 
+  // 오늘의 던전: 숲 · 광산 보통 · 어려움을 깬 캐릭터
+  const openTwo = () => ev(() => { const s = slot(); s.dg.forest.n.c = 1; s.dg.forest.h.c = 1; s.dg.mine.n.c = 1; s.lv = 15; });
+  await part('daily', async () => {
+    await fresh(); await openTwo();
+    await check('daily', () => {
+      const o = [], P = dailyPlan(slot());
+      if (!['forest', 'mine', 'fort'].includes(P.dg.id)) o.push('plan dg ' + P.dg.id);
+      if (P.rules.length !== 3 || new Set(P.rules).size !== 3 || !P.rules.every(k => DRULES[k])) o.push('rules ' + P.rules);
+      const P2 = dailyPlan(slot()); if (P2.dg.id !== P.dg.id || P2.rules.join() !== P.rules.join() || P2.seed !== P.seed) o.push('plan not stable');
+      const sig = () => G.rooms.map(r => r.id + ':' + r.gx + ',' + r.gy + ':' + r.foes.map(f => f[0] + (f[2] ? '*' : '')).join('')).join('|');
+      startDaily(); TALK = null; const a = sig(), rules = G.daily && G.daily.rules.join();
+      if (rules !== P.rules.join()) o.push('G.daily.rules ' + rules);
+      if (DUNGEON.id !== P.dg.id || DIFF.id !== (P.diff ? 'h' : 'n')) o.push('dg/diff ' + DUNGEON.id + DIFF.id);
+      startDaily(); TALK = null; if (sig() !== a) o.push('map differs');
+      newGame(DUNGEONS[0]); TALK = null; if (G.daily) o.push('normal run is daily');
+      G = null; scene = 'town'; return o;
+    });
+  });
+
+  await part('rules', async () => {
+    await fresh(); await openTwo();
+    await check('rules', () => {
+      const o = [];
+      const run = rules => { DAILY_NEXT = null; startDaily(); TALK = null; G.tut = null; G.daily.rules = rules; return G; };
+      run(['nopot']); const s = slot(); s.pot.hp = 3; G.p.hp = 10; G.p.potCd = 0; usePotion('hp'); if (s.pot.hp !== 3 || G.potUsed) o.push('nopot used potion');
+      run(['tough']); const e = makeEnemy('gob', 400, 300), base = Math.round(ETYPES.gob.hp * DIFF.hp * MON.hp); if (e.maxHp !== Math.round(base * 1.4)) o.push('tough ' + e.maxHp + ' vs ' + base);
+      run(['boom']); const z0 = G.zones.length, f = makeEnemy('gob', 500, 300); G.enemies.push(f); f.hp = 0; kill(f, 1);
+      if (!(G.zones.length === z0 + 1 && G.zones[G.zones.length - 1].kind === 'bomb')) o.push('boom zone ' + (G.zones.length - z0));
+      run(['glass']); if (!ruleOn('glass') || ruleOn('swift')) o.push('ruleOn');
+      G = null; scene = 'town'; return o;
+    });
+  });
+
+  await part('score', async () => {
+    await fresh(); await openTwo();
+    await check('score', () => {
+      const o = [], s = slot();
+      startDaily(); TALK = null; G.tut = null; G.playT = 100; G.maxCombo = 30; G.hitsTaken = 0; const e0 = s.ess;
+      finish(); TALK = null;
+      const want = G.result.s * 100 + 30 * 10;
+      if (!(s.daily.day === todayKey() && s.daily.best === want && s.daily.rank === G.result.rank && s.daily.first === 1)) o.push('slot daily ' + JSON.stringify(s.daily) + ' want ' + want);
+      if (s.ess - e0 < 15) o.push('first ess ' + (s.ess - e0));
+      startDaily(); TALK = null; G.tut = null; G.playT = 600; G.maxCombo = 2; G.hitsTaken = 30; const e1 = s.ess; finish(); TALK = null;
+      if (s.daily.best !== want) o.push('lower score replaced best');
+      if (s.ess - e1 >= 15) o.push('second first ess');
+      G = null; scene = 'town'; return o;
+    });
+  });
+
+  await part('replay', async () => {
+    await fresh(); await openTwo();
+    await check('replay', () => {
+      const o = []; startDaily(); TALK = null; const d = DUNGEON.id; replay(); TALK = null;
+      if (!G.daily || DUNGEON.id !== d) o.push('replay not daily');
+      G = null; scene = 'town'; return o;
+    });
+  });
+
+  await part('nostory', async () => {
+    await fresh(); await openTwo();
+    await check('nostory', () => {
+      const o = [], s = slot(); s.sto = []; SAVE.tut = 0;
+      startDaily(); if (TALK) o.push('story opened'); if (G.tut) o.push('tutorial on'); if ((G.tipQ || []).some(t => /—/.test(t) && Object.values(ETIPS).includes(t))) o.push('enemy tips');
+      SAVE.tut = 1; s.sto = STORY_KEYS.slice(); TALK = null; G = null; scene = 'town'; return o;
+    });
+  });
+
   console.log('ERRORS', errs); await b.close();
 })();

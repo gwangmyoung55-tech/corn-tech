@@ -13,7 +13,7 @@ const TUT_MOVE = 90, TUT_OK = .45, TUT_FIN = 3;
 function touchUI() { const e = document.getElementById('touch'); return !!(e && e.classList.contains('show')); }
 
 function tutStart() {
-  if (!G || SAVE.tut || DUNGEON.special || G.tower) { if (G) G.tut = null; return; }
+  if (!G || SAVE.tut || DUNGEON.special || G.tower || G.daily) { if (G) G.tut = null; return; }
   G.tut = { i: 0, t: 0, ok: 0, dist: 0, px: G.p.x, py: G.p.y, fin: 0 };
 }
 

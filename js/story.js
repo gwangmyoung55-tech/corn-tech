@@ -58,7 +58,7 @@ function storyLines(sl, key) {
   return (key === 'forest_in' ? [...STORY_PRO, ...S[key]] : S[key]).map(([who, text]) => ({ who, text: storyName(text, sl.name) }));
 }
 const storySeen = (sl, k) => { if (!sl.sto.includes(k)) { sl.sto.push(k); sl.sto = STORY_KEYS.filter(q => sl.sto.includes(q)); writeSave(); } };
-const storyOn = () => G && slot() && !DUNGEON.special && !G.tower;   // 일반 던전에서만 (체험 · 시험 · 수련장 · 탑 빼고)
+const storyOn = () => G && slot() && !DUNGEON.special && !G.tower && !G.daily;   // 일반 던전에서만 (체험 · 시험 · 수련장 · 탑 빼고)
 // 던전에 처음 들어감 (newGame): 대화창을 띄우면 true — 조작 안내(next)는 이야기가 끝난 뒤에
 function storyEnter(next) {
   if (!storyOn()) return false;
