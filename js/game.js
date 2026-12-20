@@ -967,7 +967,7 @@ function thornBurst(p) {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 40, vx: Math.cos(a) * 300, vy: Math.sin(a) * 200, life: .25, max: .25, c: '#ffa53a', len: 10 }); }
 }
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
-const XP_DG = [1, 1.5, 2.1, 2.8, 3.6], XP_DF = [1, 1.6, 2.4, 3.4];
+const XP_DG = [1, 1.5, 2.1, 2.8, 3.6, 4.6], XP_DF = [1, 1.6, 2.4, 3.4];
 const xpMul = () => G && G.tower ? (XP_DG[towerTier(G.tower.f)] || 1) * (1 + .04 * G.tower.f) : (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
 const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (e.elite ? 3 : e.small ? .3 : 1)));
 function gainXp(n) {

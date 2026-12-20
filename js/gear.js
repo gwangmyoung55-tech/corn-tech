@@ -139,6 +139,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 // 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~12
 const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.floor(G.tower.f * .6), 1, 15)
   : isRift() ? clamp((RIFT_GLV[DUNGEON.id] || GLV_MAX) + Math.floor(Math.random() * 3) - 1, 1, GLV_MAX)   // 균열: 그 던전 균열 장비 레벨 ±1
+  : DUNGEON.glv ? DUNGEON.glv[DIFFS.indexOf(DIFF)] || DUNGEON.glv[0]   // 2장 새 던전: 정해 둔 장비 레벨
   : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
 let GUID = Date.now() % 1e6;
 function makeGear(lv, r, ch, s) {

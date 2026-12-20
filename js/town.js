@@ -76,7 +76,7 @@ function townItems() {
   const f = DIFFS[TOWN.diff];
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.filter(q => !q.rift || dgRec(s, D.id, q.id).c).map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');   // 균열 기록은 깬 뒤에만
-    return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 무기 강화 +${Math.min(EN_MAX, D.rec + TOWN.diff * 2)}   ·   ${rec}` };
+    return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || dgRowDesc(s, D, TOWN.diff, rec) };
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
     desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
@@ -643,4 +643,10 @@ function drawGearTab(t) {
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   const help = '방향키 고르기 (끝에서 ← → 가게)  ·  Z 장착  ·  A 잠금  ·  S 분해  ·  D 재련  ·  F 일괄 분해 (일반·희귀)  ·  X 캐릭터';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2, 524); ctx.fillText(help, W / 2, 524);
+}
+
+// 던전 줄 설명: 권장 레벨(2장 새 던전) · 권장 강화 · 기록
+function dgRowDesc(s, D, fi, rec) {
+  if (rec === undefined) rec = DIFFS.filter(q => !q.rift || dgRec(s, D.id, q.id).c).map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
+  return `${D.lv ? `권장 Lv${D.lv} · ` : ''}권장 무기 강화 +${Math.min(EN_MAX, D.rec + fi * 2)}   ·   ${rec}`;
 }
