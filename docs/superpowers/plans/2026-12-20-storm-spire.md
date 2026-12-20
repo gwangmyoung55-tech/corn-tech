@@ -57,3 +57,11 @@
 
 ### Task 6: 그림 요청서 · 문서 · 올리기
 **Files:** Create `tools/art/req_spire.py` → `docs/던전브레이커_2장_폭풍첨탑_그림_요청서.pdf`(15장, `--check`); README · CLAUDE.md 12-8; push; 게임 페이지 업데이트.
+
+## 결과 (2026-12-20)
+- Task 1~6 모두 함. 직접 만들고 스스로 검토했어요(따로 검토 에이전트는 안 씀).
+- `spire` 모든 부분 `ERRORS []` (오래 돌리기: 아렌 보통 5방 · 세린 지옥 7방, 멈춤 · NaN 없음).
+- 옛 시험 숫자 고침: records(STORY_KEYS 15 · 도감1/62 · 다시 보기 14) · rift(SET_KEYS 7) · rift2 · rift3(BOOK 62 · 쪽 7 · 칸 43, 위로 넘기면 spire) · gear2(ACH 36 · SET_KEYS 7).
+- 같이 고친 것: 마을 던전 탭이 9줄이 되면서 클리어 알림 글과 '난이도' 줄이 겹침(polish town) → 던전 탭은 9줄부터 33px 줄.
+- 통과: spire · temple · records · quest · polish · tower · rift · rift2 · rift3 · gear2 · shop · phase · lava · rmap · riftfuzz `45 0,1,2` · `45 3,4`.
+- 그림 요청서 15장 (`--check` OK, 11쪽).
