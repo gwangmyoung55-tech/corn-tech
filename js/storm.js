@@ -107,6 +107,13 @@ function drawBolt(x, y, a, seed) {
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; boltPath(x, y, seed, 420); ctx.stroke();
   ctx.restore();
 }
+function drawBoltFx(x, y, k, seed) {   // 그림 낙뢰(e_sbolt 5칸) + 땅에 튀는 불꽃(e_spark), k = 0..1 지난 몫
+  if (!(EFXS.e_sbolt && imgReady('efx'))) return false;
+  const f = Math.min(4, Math.floor(k * 5)), fl = (seed * 7 | 0) % 2 ? -1 : 1;
+  drawFx('e_sbolt', f, x, y + 2, { face: fl, sx: 1.1, sy: 1.6, add: true, alpha: f < 4 ? 1 : .7 });
+  if (EFXS.e_spark && f >= 1) drawFx('e_spark', Math.min(3, f - 1), x, y - 6, { add: true, sx: 1.2, sy: .8 });
+  return true;
+}
 function drawStorm(cam, t) {
   const g = G.gust;
   if (g && g.ph !== 'wait') {   // 경고: 화살표 깜빡임 · 부는 중: 바람 줄
@@ -115,23 +122,31 @@ function drawStorm(cam, t) {
       ctx.fillStyle = 'rgba(220,240,255,.85)'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
       const s = g.dir > 0 ? '▶▶' : '◀◀'; for (const y of [150, 270, 390]) ctx.fillText(s, g.dir > 0 ? 120 : W - 120, y);
     }
-    if (g.ph === 'on') {
+    if (g.ph === 'on' && EFXS.e_gust && imgReady('efx')) {   // 그림: 바람 줄기가 화면을 가로질러 흘러가요
+      for (let i = 0; i < 12; i++) { const y = 80 + (i * 61) % 430, sp = 520 + (i % 4) * 110, x = ((i * 173 + t * sp) % (W + 260)) - 130, xx = g.dir > 0 ? x : W - x;
+        drawFx('e_gust', Math.floor(t * 10 + i) % 4, xx, y, { face: g.dir, alpha: .55, sx: .9 + (i % 3) * .2 }); }
+    } else if (g.ph === 'on') {
       ctx.strokeStyle = 'rgba(220,240,255,.35)'; ctx.lineWidth = 2;
       for (let i = 0; i < 22; i++) { const y = 70 + (i * 53) % 440, sp = 600 + (i % 5) * 90, x = ((i * 137 + t * sp) % (W + 200)) - 100, xx = g.dir > 0 ? x : W - x;
         ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx - g.dir * (60 + (i % 3) * 30), y); ctx.stroke(); }
     }
     ctx.restore();
   }
-  for (const z of G.zones) if (z.kind === 'bolt' && z.t >= z.delay) drawBolt(z.x - cam, z.y, clamp(1 - (z.t - z.delay) / .35, 0, 1), z.x);
-  if (G.sbolt) for (const s of G.sbolt) drawBolt(s.x - cam, s.y, clamp(1 - s.t / .3, 0, 1), s.x * .7);
+  for (const z of G.zones) if (z.kind === 'bolt' && z.t >= z.delay && !drawBoltFx(z.x - cam, z.y, (z.t - z.delay) / .35, z.x)) drawBolt(z.x - cam, z.y, clamp(1 - (z.t - z.delay) / .35, 0, 1), z.x);
+  if (G.sbolt) for (const s of G.sbolt) if (!drawBoltFx(s.x - cam, s.y, s.t / .3, s.x * .7)) drawBolt(s.x - cam, s.y, clamp(1 - s.t / .3, 0, 1), s.x * .7);
   const q = G.eye;
   if (q) {   // 폭풍의 눈: 밖은 어둡게, 안전한 원은 밝은 테두리
     const x = q.x - cam, a = Math.min(1, q.t / .4, (EYE.dur - q.t) / .4);
     ctx.save(); ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(10,20,50,.35)'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.ellipse(x, q.y, EYE.r, EYE.r * .45, 0, 0, Math.PI * 2); ctx.fill('evenodd');
-    ctx.strokeStyle = 'rgba(200,230,255,.85)'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 40;
-    ctx.beginPath(); ctx.ellipse(x, q.y, EYE.r, EYE.r * .45, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
+    if (EFXS.e_eye && imgReady('efx')) {   // 그림: 바닥에 누운 바람 고리가 천천히 돌아요
+      ctx.restore(); const F = EFXS.e_eye, f = Math.floor(t * 6) % F.length;
+      drawFx('e_eye', f, x, q.y, { sx: EYE.r * 2.15 / F[f][2], sy: EYE.r * .98 / F[f][3], alpha: a });
+    } else {
+      ctx.strokeStyle = 'rgba(200,230,255,.85)'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 40;
+      ctx.beginPath(); ctx.ellipse(x, q.y, EYE.r, EYE.r * .45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
   }
 }
 // 솟은 그리폰의 땅 그림자

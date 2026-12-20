@@ -179,6 +179,10 @@ function drawBossWater(cam, t) {
       const F = EFXS.e_whirl, f = Math.floor(t * 10) % F.length; ctx.restore();
       drawFx('e_whirl', f, x, wh.y, { sx: WHIRL.r * 2 / F[f][2], sy: WHIRL.r * .9 / F[f][3], alpha: a * .9 }); return;
     }
+    if (wh.storm && EFXS.e_tornado && imgReady('efx')) {   // 그림: 거신 회오리 (폭풍 첨탑, 끄는 범위에 맞춰 키워요)
+      const F = EFXS.e_tornado, f = Math.floor(t * 12) % F.length; ctx.restore();
+      drawFx('e_tornado', f, x, wh.y + 6, { sx: WHIRL.r / F[f][2], sy: WHIRL.r / F[f][2], alpha: a }); return;
+    }
     ctx.globalAlpha = a; ctx.strokeStyle = wh.storm ? 'rgba(225,235,250,.8)' : 'rgba(170,235,255,.75)'; ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const s = k / 40, ang = s * Math.PI * 3 + t * 4 + i * Math.PI / 2, rr = WHIRL.r * (1 - s * .85);
       const px = x + Math.cos(ang) * rr, py = wh.y + Math.sin(ang) * rr * .45; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }

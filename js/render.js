@@ -16,7 +16,7 @@ function drawTrees(cam, k, spacing, base, hMin, hVar, col, seed) {
 const bgImg = id => { const im = new Image(); im.src = `img/${id}.png`; return im; };
 const BGL = [['bg_sky', .02], ['bg_moon', 0], ['bg_far', .15], ['bg_mid', .35], ['bg_play', 1]].map(([id, k]) => ({ id, im: bgImg(id), k }));
 // 광산 · 성채: 먼 벽(천천히) → 중간 기둥 → 바닥, 모두 가로로 이어 붙인다
-for (const D of [...DUNGEONS, ...Object.values(JOB_DG)]) if (D.id !== 'forest' && D.id !== 'dojo') { const b = D.bgFrom || D.id; D.bg = { far: bgImg(`bg_${b}_far`), mid: bgImg(`bg_${b}_mid`), floor: bgImg(`bg_${b}_floor`) }; } // bgFrom: 그림이 오기 전엔 다른 던전 배경에 색을 입혀 쓴다
+for (const D of [...DUNGEONS, ...Object.values(JOB_DG)]) if (D.id !== 'forest' && D.id !== 'dojo') { const b = D.bgFrom || D.id; D.bg = { far: bgImg(`bg_${b}_far`), mid: bgImg(`bg_${b}_mid`), floor: bgImg(`bg_${D.bgFloor || b}_floor`) }; } // bgFrom: 그림이 오기 전엔 다른 던전 배경에 색을 입혀 쓴다
 const bgReady = D => D.bg && ['far', 'mid', 'floor'].every(k => D.bg[k].complete && D.bg[k].naturalWidth);
 const TOWN_BG = bgImg('town_bg');
 function tileX(im, k, cam, y) {
@@ -29,6 +29,7 @@ function drawDungeonBG(D, cam, t) {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, CFG.floorTop);
   tileX(D.bg.mid, .55, cam, CFG.floorTop + 6 - D.bg.mid.height / SC);
   tileX(D.bg.floor, 1, cam, CFG.floorTop - 4);
+  if (D.floorTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.floorTint; ctx.fillRect(0, CFG.floorTop - 4, W, H); ctx.globalCompositeOperation = 'source-over'; }   // 빌린 바닥만 물들이기 (bgFloor)
   const g = ctx.createLinearGradient(0, CFG.floorTop - 6, 0, CFG.floorTop + 26); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, CFG.floorTop - 6, W, 32);
   if (D.bgTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.bgTint[0]; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = D.bgTint[1]; ctx.fillRect(0, 0, W, H); }
@@ -445,16 +446,17 @@ function enemyFrame0(e, t) {
     case 'air': return ['hurt', 2];
     case 'down': case 'dying': return ['hurt', 3];
     case 'getup': return S('hurt', 4, 5, st / .35);
-    case 'slamPrep': return ['slam', 0];
-    case 'leap': return S('slam', 1, 3, st / .75);
+    case 'slamPrep': return Rw.slam ? ['slam', 0] : ['attack', 0];   // 찍기 줄이 없는 보스(폭풍 거신)는 공격 줄로
+    case 'leap': return Rw.slam ? S('slam', 1, 3, st / .75) : S('attack', 0, 3, st / .75);
     case 'shockPrep': return S(d.shockRow, 0, 1, st / (.6 * slow));
-    case 'prep': return !Rw.charge ? ['attack', 0] : Rw.charge.length > 4 ? S('charge', 0, 1, st / d.charge.prep) : ['charge', 0];
+    case 'prep': if (Rw.soar && d.soar) return S('soar', 0, Rw.soar.length - 1, st / d.charge.prep);   // 그리폰: 하늘로 솟는 칸
+      return !Rw.charge ? ['attack', 0] : Rw.charge.length > 4 ? S('charge', 0, 1, st / d.charge.prep) : ['charge', 0];
     case 'charge': if (Rw.dive && d.dive && st < .12) return ['dive', 3];   // 돌격 상어: 땅에서 튀어나오는 칸
       return !Rw.charge ? L('walk', 16) : Rw.charge.length > 4 ? ['charge', 2 + Math.floor(t * 12) % 4] : L('charge', 12);
     case 'roar': return S('roar', 0, Rw.roar.length - 1, st);
     case 'spinPrep': return S('attack', 0, 2, st / .6);
     case 'spin': return ['attack', 3 + Math.floor(t * 16) % 3];
-    case 'rainPrep': return Rw.pound ? S('pound', 0, 1, st / .7) : ['slam', 0];
+    case 'rainPrep': return Rw.pound ? S('pound', 0, 1, st / .7) : Rw.slam ? ['slam', 0] : Rw.cast ? S('cast', 0, 2, st / .7) : ['attack', 0];
     case 'held': return ['hurt', 1];
     case 'blinkOut': return ['idle', 0];
     case 'blinkIn': return ['attack', 0];
@@ -845,6 +847,7 @@ function drawProj(q, cam, t) {
     const f = Math.sign(q.vx) || 1;
     if (q.kind === 'bomb' && q.magma && EFXS.e_magma && imgReady('efx')) drawFx('e_magma', Math.floor(t * 12) % 2, x, y, { sx: 1.1 });
     else if (q.kind === 'bomb' && imgReady('efx')) drawFx('e_bomb', Math.floor(t * 12) % 2, x, y);
+    else if (q.kind === 'arrow' && q.fea && EFXS.e_feather && imgReady('efx')) drawFx('e_feather', Math.floor(t * 10) % 2, x, y, { face: f });   // 하피 깃털 화살
     else if (q.kind === 'arrow' && imgReady('efx')) drawFx('e_arrow', 0, x, y, { face: f });
     else if (q.kind === 'wave' && q.lava && EFXS.e_lavawave && imgReady('efx')) drawFx('e_lavawave', Math.floor(t * 10) % 3, x, q.y + 6, { face: f });
     else if (q.kind === 'wave' && q.fx && EFXS[q.fx] && imgReady('efx')) drawFx(q.fx, Math.floor(t * (q.fx === 'e_twave' ? 8 : 14)) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : q.big ? { face: f, sx: 1.6, sy: 2.2 } : { face: f });
@@ -916,6 +919,7 @@ function drawWorld(cam, t) {
       ctx.strokeStyle = 'rgba(230,248,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, z.y, z.r * (.6 + k2 * .7), z.r * .45 * (.6 + k2 * .7), 0, 0, Math.PI * 2); ctx.stroke();
       for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + z.x, d = 10 + k2 * 46; poly(i % 2 ? '#bfe6ff' : '#ffffff', [[x + Math.cos(a) * d, z.y - 14 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d + 5, z.y - 10 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d, z.y - 4 - Math.sin(a) * d * .7 + k2 * k2 * 30]]); }
       ctx.restore();
+    } else if (z.kind === 'bolt' && EFXS.e_sbolt && imgReady('efx')) {   // 낙뢰 그림은 storm.js drawStorm(drawBoltFx)이 그려요
     } else if (imgReady('efx') && (z.kind === 'geyser' && EFXS.e_geyser || z.kind === 'shock' && EFXS.e_tshock)) {   // 그림: 물기둥이 솟았다 흩어지고 · 번개가 땅에 튀어요
       const k2 = (z.t - z.delay) / .35;
       if (z.kind === 'geyser') drawFx('e_geyser', 1 + Math.min(3, Math.floor(k2 * 4)), x, z.y + 4, { sx: z.r / 50 });

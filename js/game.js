@@ -1422,7 +1422,7 @@ function throwProj(e, d) {
   if (d.proj === 'bomb' || d.proj === 'magma') {
     const vz = 520, T = 2 * vz / CFG.gravity + .05, tx = clamp(p.x + p.vx * .3, x - 520, x + 520);
     G.projs.push({ own: 'e', kind: 'bomb', magma: d.proj === 'magma', x, y: e.y, z: 40, vx: (tx - x) / T, vy: (p.y - e.y) / T, vz, life: 3, dmg: d.dmg, rot: 0 });
-  } else if (d.proj === 'arrow') G.projs.push({ own: 'e', kind: 'arrow', x, y: e.y, z: 46, vx: e.face * 640, life: 1.4, dmg: d.dmg, rot: 0 });
+  } else if (d.proj === 'arrow') G.projs.push({ own: 'e', kind: 'arrow', fea: !!d.gale, x, y: e.y, z: 46, vx: e.face * 640, life: 1.4, dmg: d.dmg, rot: 0 });
   else if (d.proj === 'ice') G.projs.push({ own: 'e', kind: 'ice', x, y: e.y, z: 40, vx: e.face * 430, life: 1.3, dmg: d.dmg, rot: 0, chill: d.chill });
   else G.projs.push({ own: 'e', x, y: e.y, z: 40, vx: e.face * 380, life: 1.6, dmg: d.dmg, rot: 0 });
 }
