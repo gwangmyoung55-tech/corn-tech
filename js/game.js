@@ -390,6 +390,7 @@ function startMove(name) {
   if (m.reloadNow) { p.ammo = XB_AMMO; p.reloadT = 0; p.powerAmmo = m.reloadNow; sfx('charge'); G.nums.push({ wx: p.x, wy: p.y - 120, v: '강화 볼트 ' + m.reloadNow, t: 0, c: '#ffd84a', small: true }); }
   if (m.clones) for (const s of [-1, 1]) G.efx.push({ k: 'after', wx: p.x + s * 70, wy: p.y, face: -s, f: jobFrame(heroFrame(p, 0)), t: 0, dur: m.dur * .9 });   // 분신 난무: 양옆 분신
   sfx(m.shoot || m.rain ? 'draw' : swingKey(m));
+  riftMove(m);   // 균열 바위 6세트: 지진 (brain.js)
   if (m.skill) voice('sk');   // 기합은 스킬에만 (평타 · 대시 공격 · 잡기는 없음)
   mythStart(p, m);
 }
@@ -433,6 +434,7 @@ function startDodge() {
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
   p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.airCd = Math.max(0, (p.airCd || 0) - dt); if (p.z <= 0 && p.state !== 'move') { p.airSkUsed = false; if (p.state !== 'jump') p.jcSk = false; } p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.huntT = Math.max(0, (p.huntT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
+  riftSetUpdate(p, dt);   // 균열 바위 갑옷이 천천히 빠져요 (brain.js)
   if (pressed.has('awk') && can) tryAwk();
   for (const t of ['hp', 'mp']) if (pressed.has(POT[t].key) && can) usePotion(t);
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
@@ -839,6 +841,7 @@ function bossBreak(e, dir) {
 }
 function hitEnemy(e, m, dir, mul = 1) {
   if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
+  if (riftParry(e, m)) return;          // 균열 흑철 기사단장 받아치기 자세 (brain.js)
   const d = ETYPES[e.t], boss = !!d.boss, r = d.r, strong = !!(m.heavy || m.skill) && !m.tick, lift = m.lift || 0;
   const guard = d.guard && !m.pierceGuard && dir === -e.face && e.z <= 0 && ['idle', 'enter', 'wind', 'act', 'rec'].includes(e.state);
   if (guard && lift <= 0) {
@@ -863,7 +866,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (jobIs('xbow') && m.arrow) { e.xbN = G.playT - (e.xbT || -9) < 1 ? Math.min(5, (e.xbN || 0) + 1) : 0; e.xbT = G.playT; dmg *= 1 + e.xbN * .04; }   // 석궁사 「연발 장치」
   const sm = !m.tick && !m.clone && G.smoke && G.smoke.find(q => !q.used && inSmoke(q, G.p.x, G.p.y));
   if (sm) { sm.used = true; dmg *= 1.5; G.nums.push({ wx: e.x, wy: e.y - e.z - 128 * r, v: '기습!', t: 0, c: '#c8c8d8', small: true }); }
-  const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
+  const crit = shade || m.critSure || riftCritSure(m) || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   dmg = mythHit(e, m, dmg);   // 일섬 · 저격 · 땅울림 · 업화 (myth.js)
   dmg = riftHitMul(e, m, dir, dmg);   // 사냥 본능 · 균열 방패 · 보스 부하 · 반사 (brain.js)
@@ -1090,6 +1093,7 @@ function hurtPlayer(dmg, dir, down) {
   if (hasScr('def')) dmg *= .85;   // 수호의 주문서
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
+  dmg = riftHurt(p, dmg);   // 균열 바위 4세트 (brain.js)
   dmg = mythHurt(p, dmg); if (dmg <= 0) { G.hitstop = Math.max(G.hitstop, .04); sfx('block'); return false; }   // 수호 보호막이 다 막음
   if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }
   p.hp = Math.max(0, p.hp - dmg); mythAfterHurt(p); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
@@ -1207,11 +1211,11 @@ function updateEnemy(e, dt) {
     case 'act':
       if (!e.hitDone) {
         e.hitDone = true;
-        if (d.ai === 'sling') throwProj(e, d);
+        if (d.ai === 'sling') { if (!riftThrow(e, d)) throwProj(e, d); }
         else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, d.zone || 'magic', d.chill); sfx('wave'); }
         else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.shoveDir || e.face, boss || d.armor || !!e.shoveDir)) statP(d); e.shoveDir = 0; if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
       }
-      if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
+      if (e.st >= .12 && !riftCombo(e, d)) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
     case 'rec': if (e.blinkLeft > 0 && e.st >= .3) { e.blinkLeft--; blinkOut(e); } else if (e.st >= d.rec * (enr ? .7 : 1)) toIdle(e); break;
     case 'hurt': e.vx *= Math.exp(-(e.z <= 0 && onIce(e.x, e.y) ? 1.3 : 9) * dt); if (e.st >= e.stunT) toIdle(e); break;
@@ -1263,7 +1267,10 @@ function updateEnemy(e, dt) {
       e.state = 'blinkIn'; e.st = 0; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash');
     } break;
     case 'rrush': brainRush(e, d, dt); break;   // 균열: 버릇 노리기 몰아치기
-    case 'rblink': riftBlink(e, dt); break;     // 균열 정예: 차원 도약
+    case 'rblink': riftBlink(e, dt); break;
+    case 'rburrow': riftBurrow(e, dt); break;   // 균열 광부: 땅파기
+    case 'rheal': riftHeal(e, dt); break;       // 균열 주술사: 치유
+    case 'rparry': riftParryUpd(e, dt); break;  // 균열 흑철 기사단장: 받아치기 자세     // 균열 정예: 차원 도약
     case 'blinkIn': e.vx = 0; if (e.st >= .28) { e.state = 'wind'; e.st = 0; e.fastWind = true; } break;
     case 'roar': e.vx = 0; if (e.st >= 1 && e.phaseRoar) { e.phaseRoar = false; toIdle(e); e.atkCd = 0; break; }
       if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
@@ -1280,7 +1287,9 @@ const PHASES = {
   flamelord:  [{ at: .7, name: '불기둥 행진', k: 'flameMarch' }, { at: .3, name: '용암 해일', k: 'lavaTide' }],
   examiner:   [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
   // 균열 보스 3단계 (70 · 40 · 15%): 단계마다 부하를 부르고 15%는 폭주 (brain.js riftPhase)
-  r_boss:     [{ at: .7, name: '분신 돌진', k: 'cloneCharge' }, { at: .4, name: '연속 돌진', k: 'multiCharge' }, { at: .15, name: '균열 폭주', k: 'spin', frenzy: true }]
+  r_boss:     [{ at: .7, name: '분신 돌진', k: 'cloneCharge' }, { at: .4, name: '연속 돌진', k: 'multiCharge' }, { at: .15, name: '균열 폭주', k: 'spin', frenzy: true }],
+  r_rockking: [{ at: .7, name: '땅 가르기', k: 'fissure' }, { at: .4, name: '낙석 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'multiLeap', frenzy: true }],
+  r_darkknight: [{ at: .7, name: '받아치기 자세', k: 'parry' }, { at: .4, name: '삼연 검기', k: 'triWave' }, { at: .15, name: '균열 폭주', k: 'blink', frenzy: true }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
 function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.march = false; e.tide = false; e.fastWind = false; }
@@ -1296,6 +1305,8 @@ function startPattern(e, d, k) {
   else if (k === 'iceRing') { e.state = 'rainPrep'; e.ring = true; e.atkCd = 3; sfx('charge'); }
   else if (k === 'flameMarch') { e.state = 'rainPrep'; e.march = true; e.atkCd = 2.8; sfx('charge'); }
   else if (k === 'cloneCharge') { if (!cloneCharge(e, d)) return false; }
+  else if (k === 'fissure') riftFissure(e, d);
+  else if (k === 'parry') riftParryStart(e);
   else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;

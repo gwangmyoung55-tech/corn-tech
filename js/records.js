@@ -10,7 +10,9 @@ const BOOK = [
   { d: 'fort', t: ['knight', 'archer', 'mage', 'darkknight'] },
   { d: 'ice', t: ['frostgob', 'icethrower', 'wolf', 'yeti', 'icemage', 'icelord'] },
   { d: 'lava', t: ['flamegob', 'magmabomber', 'hound', 'firemage', 'magmagolem', 'flamelord'] },
-  { d: 'forest', rift: true, t: ['r_gob', 'r_sling', 'r_boar', 'r_shield', 'r_boss'] }   // 2장-2b 균열 숲
+  { d: 'forest', rift: true, t: ['r_gob', 'r_sling', 'r_boar', 'r_shield', 'r_boss'] },   // 2장-2b 균열 숲 (균열 줄은 도감 둘째 쪽)
+  { d: 'mine', rift: true, t: ['r_miner', 'r_bomber', 'r_golem', 'r_rockking'] },
+  { d: 'fort', rift: true, t: ['r_knight', 'r_archer', 'r_mage', 'r_darkknight'] }
 ];
 const BOOK_IDS = BOOK.flatMap(r => r.t);
 const BOOK_TXT = {
@@ -43,7 +45,15 @@ const BOOK_TXT = {
   r_sling: '피하는 버릇을 읽고 그 앞에 미리 돌을 던져요.',
   r_boar: '돌진 끝에서 발을 구르고 한 번 꺾어 다시 달려요.',
   r_shield: '동료 앞을 막아서서 화살과 원거리 기술을 받아내요.',
-  r_boss: '균열의 힘을 삼킨 우두머리. 분신을 거느리고 부하를 불러내요.'
+  r_boss: '균열의 힘을 삼킨 우두머리. 분신을 거느리고 부하를 불러내요.',
+  r_miner: '균열 속 깊이 파고든 광부. 땅속으로 사라졌다 발밑에서 솟구쳐요.',
+  r_bomber: '폭탄을 한꺼번에 흩뿌려 도망칠 길을 막아요.',
+  r_golem: '균열이 스민 바위 몸. 몸을 둥글게 말아 굴러와요.',
+  r_rockking: '균열을 삼킨 골렘의 왕. 땅을 갈라 줄지어 터뜨려요.',
+  r_knight: '균열에 물든 성채 기사. 한 번 막아도 곧바로 두 번째 칼이 와요.',
+  r_archer: '세 줄로 화살을 쏘아 위아래로 빠질 곳을 줄여요.',
+  r_mage: '다친 동료에게 치유의 빛을 보내요. 먼저 끊어야 해요.',
+  r_darkknight: '균열의 기사단장. 칼을 세우고 기다렸다가 받아쳐요.'
 };
 // 처음 만날 때 뜨는 도움말 (game.js enterRoom) — 도감 '공략'에도 써요
 const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
@@ -55,7 +65,11 @@ const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하�
   yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요',
   r_gob: '균열 고블린 — 앞뒤로 끼어 쳐요 · 벽을 등지고 한쪽부터', r_sling: '균열 투석병 — ◎이 보이면 피한 쪽 앞에 돌이 떨어져요 · 피하는 방향을 바꿔요',
   r_boar: '균열 멧돼지 — 발을 구르면 한 번 꺾어 다시 달려요', r_shield: '균열 방패병 — ◆ 동료를 막아 줘요 · 뒤로 돌아 깨세요',
-  r_boss: '균열 고블린 대장 — 분신 돌진은 그림자가 있는 진짜만 아파요 · 부하가 있으면 덜 아파해요' };
+  r_boss: '균열 고블린 대장 — 분신 돌진은 그림자가 있는 진짜만 아파요 · 부하가 있으면 덜 아파해요',
+  r_miner: '균열 광부 — 발밑에 원이 생기면 비켜요 · 땅속에 있는 동안은 안 맞아요', r_bomber: '균열 폭탄병 — 원 3개가 나란히 생겨요 · 위아래로 빠져요',
+  r_golem: '균열 골렘 — ↗ 번쩍이면 굴러와요 · 옆 줄로 비켜요', r_knight: '균열 기사 — 첫 칼 뒤에 다시 번쩍이면 두 번째 칼 · 물러섰다 쳐요',
+  r_archer: '균열 궁수 — ◎ 세 줄 화살 · 구르기로 넘어요', r_mage: '균열 주술사 — ✚ 초록 선이 보이면 주술사를 때려 끊어요',
+  r_rockking: '균열 골렘 왕 — 땅 가르기는 줄지어 터져요 · 줄 밖으로 비켜요', r_darkknight: '균열 흑철 기사단장 — ◆ 푸른 테가 보이면 때리지 말고 기다려요' };
 // 별: 일반 10 · 50 · 200마리, 보스 1 · 10 · 50번. 처음 채우면 보상 (SAVE.bstar로 한 번만)
 const BSTAR_N = { mob: [10, 50, 200], boss: [1, 10, 50] };
 const BSTAR_R = [{ gold: 500 }, { gold: 2000 }, { ess: 10 }];
@@ -263,11 +277,15 @@ function drawAchList(t) {
   recHelp('↑↓ 고르기  ·  Enter 칭호 달기 / 떼기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
 }
 /* ───────── 기록 → 도감: 왼쪽 격자(던전별 줄) · 오른쪽 자세히 ───────── */
-const BOOKL = { gx: 108, gy: 172, cell: Math.min(62, Math.floor(330 / BOOK.length) - 4), gap: 4,   // 줄이 늘면 칸이 작아져요 (균열 숲 줄)
+// 도감 쪽: 0 = 보통 던전 줄 · 1 = 균열 줄. 칸 크기는 줄이 가장 많은 쪽에 맞춰요
+const bookPg = r => BOOK[r].rift ? 1 : 0;
+const bookPr = r => BOOK.slice(0, r).filter(q => !!q.rift === !!BOOK[r].rift).length;
+const BOOK_PGN = Math.max(BOOK.filter(q => !q.rift).length, BOOK.filter(q => q.rift).length);
+const BOOKL = { gx: 108, gy: 172, cell: Math.min(62, Math.floor(330 / BOOK_PGN) - 4), gap: 4,
   lx: 26, dx: 516, dy: 166, dw: 418, dh: 334 };
 const bookPos = i => { let n = 0; for (let r = 0; r < BOOK.length; r++) { if (i < n + BOOK[r].t.length) return { r, c: i - n }; n += BOOK[r].t.length; } return { r: 0, c: 0 }; };
 const bookIdx = (r, c) => BOOK.slice(0, r).reduce((a, q) => a + q.t.length, 0) + c;
-const bookCell = i => { const { r, c } = bookPos(i), L = BOOKL; return { x: L.gx + c * (L.cell + L.gap), y: L.gy + r * (L.cell + L.gap), s: L.cell }; };
+const bookCell = i => { const { r, c } = bookPos(i), L = BOOKL; return { x: L.gx + c * (L.cell + L.gap), y: L.gy + bookPr(r) * (L.cell + L.gap), s: L.cell, pg: bookPg(r) }; };
 const dgName = id => (DUNGEONS.find(D => D.id === id) || {}).name || '';
 // 글을 폭에 맞춰 줄로 나눠요 (띄어쓰기 기준, 너무 긴 말은 글자 단위로). ctx.font를 먼저 정해 두고 불러요
 function wrapLines(txt, maxW) {
@@ -294,20 +312,26 @@ function bookInput() {
   const i = bookIdx(r, c); if (i !== REC.bi) { REC.bi = i; sfx('coin'); }
 }
 function bookClick(lx, ly) {
-  for (let i = 0; i < BOOK_IDS.length; i++) { const q = bookCell(i); if (lx >= q.x && lx < q.x + q.s && ly >= q.y && ly < q.y + q.s) { if (REC.bi !== i) { REC.bi = i; sfx('coin'); } return true; } }
+  const pg = bookPg(bookPos(REC.bi).r);
+  for (let i = 0; i < BOOK_IDS.length; i++) { const q = bookCell(i); if (q.pg !== pg) continue; if (lx >= q.x && lx < q.x + q.s && ly >= q.y && ly < q.y + q.s) { if (REC.bi !== i) { REC.bi = i; sfx('coin'); } return true; } }
   return false;
 }
 const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function drawBook(t) {
   const L = BOOKL;
   ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 24, RECL.tabY + 20);
-  // 격자
+  // 격자 (지금 쪽만)
+  const pg = bookPg(bookPos(REC.bi).r);
+  ctx.font = `bold 15px ${FONT}`; const cw = ctx.measureText(`도감 ${bookN()} / ${BOOK_IDS.length}`).width;   // 쪽 표시는 도감 수 왼쪽에
+  ctx.textAlign = 'right'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = pg ? '#c89cff' : '#9fb3aa';
+  ctx.fillText(pg ? '균열 쪽 2/2 · ↑ 보통' : '보통 1/2 · ↓ 균열', RECL.x + RECL.w - 24 - cw - 14, RECL.tabY + 20);
   BOOK.forEach((row, r) => {
-    const y = L.gy + r * (L.cell + L.gap);
+    if (bookPg(r) !== pg) return;
+    const y = L.gy + bookPr(r) * (L.cell + L.gap);
     ctx.textAlign = 'left'; ctx.fillStyle = '#b9aed0'; fitText(dgName(row.d) + (row.rift ? ' 균열' : ''), L.lx, y + L.cell / 2 + 5, L.gx - L.lx - 8, 12, 10, true);
   });
   BOOK_IDS.forEach((id, i) => {
-    const q = bookCell(i), on = i === REC.bi, n = SAVE.book[id] || 0, boss = ETYPES[id].boss;
+    const q = bookCell(i), on = i === REC.bi, n = SAVE.book[id] || 0, boss = ETYPES[id].boss; if (q.pg !== pg) return;
     rr(q.x, q.y, q.s, q.s, 8, on ? 'rgba(50,40,74,.98)' : n ? 'rgba(22,30,28,.95)' : 'rgba(12,12,16,.95)');
     if (boss) { ctx.strokeStyle = 'rgba(255,120,90,.5)'; ctx.lineWidth = 1; ctx.strokeRect(q.x + 2.5, q.y + 2.5, q.s - 5, q.s - 5); }
     if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(q.x + 1, q.y + 1, q.s - 2, q.s - 2); }

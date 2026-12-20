@@ -231,7 +231,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await fresh();
     await ev(() => { goTown(); setTab(REC_TAB); REC.sub = 1; REC.bi = 0; SAVE.book = { gob: 12 }; SAVE.bstar = {}; });
     let L = (await logTexts('drawTown')).filter(q => q.y > 120), all = flat(L), TX = await ev(() => BOOK_TXT);
-    for (const w of ['고블린', '쓰러뜨림12', '도감1/30', '★☆☆', '고블린숲']) if (!all.includes(w)) fail('book: missing ' + w);
+    for (const w of ['고블린', '쓰러뜨림12', '도감1/38', '★☆☆', '고블린숲']) if (!all.includes(w)) fail('book: missing ' + w);
     if (!all.includes(TX.gob.replace(/\s/g, ''))) fail('book: lore missing');
     await ev(() => { REC.bi = BOOK_IDS.indexOf('flamelord'); });
     L = (await logTexts('drawTown')).filter(q => q.y > 120); all = flat(L);

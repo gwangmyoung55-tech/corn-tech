@@ -458,6 +458,9 @@ function enemyFrame0(e, t) {
     case 'blinkOut': return ['idle', 0];
     case 'blinkIn': return ['attack', 0];
     case 'rrush': return L('walk', 18);
+    case 'rburrow': return ['hurt', 3];
+    case 'rheal': return ['attack', 1];
+    case 'rparry': return ['attack', 0];
   }
   return ['idle', 0];
 }
@@ -465,7 +468,7 @@ function drawEnemy(e, cam, t) {
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
-  if (e.state === 'blinkOut' || e.state === 'rblink') alpha *= clamp(1 - e.st / (e.state === 'rblink' ? .5 : .35), 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); // 그림자 베기: 사라졌다 나타남
+  if (e.state === 'blinkOut' || e.state === 'rblink') alpha *= clamp(1 - e.st / (e.state === 'rblink' ? .5 : .35), 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); if (e.state === 'rburrow') alpha *= clamp(1 - e.st / .3, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
   if (e.elite && !e.dead) {   // 정예: 발밑 고리 + 특성 색 기운
     const c = afOf(e.elite[0]).c, c2 = afOf(e.elite[e.elite.length - 1]).c, pul = .5 + .5 * Math.sin(t * 5 + e.x * .01);
@@ -910,7 +913,7 @@ function drawWorld(cam, t) {
   const shadow = (x, y, z, r) => { const s = 1 - Math.min(z, 220) / 440; ell(x - cam, y, 24 * r * s, 7 * r * s, 'rgba(0,0,0,.38)'); };
   shadow(p.x, p.y, p.z, CFG.PS);
   for (const it of G.items) shadow(it.x, it.y, it.z, .35);
-  for (const e of G.enemies) if (!(e.dead && e.deadT > 1) && !e.fake) shadow(e.x, e.y, e.z, ETYPES[e.t].r);
+  for (const e of G.enemies) if (!(e.dead && e.deadT > 1) && !e.fake && !(e.state === 'rburrow' && e.st > .3)) shadow(e.x, e.y, e.z, ETYPES[e.t].r);
   for (const q of G.projs) if (!(q.delay > 0) && q.kind !== 'up') shadow(q.x, q.y, Math.max(0, q.z), q.kind === 'fall' ? .3 : .5);
   const list = [{ y: p.y, d: () => drawPlayer(p, cam, t) }];
   for (const e of G.enemies) list.push({ y: e.y, d: () => drawEnemy(e, cam, t) });

@@ -84,12 +84,14 @@ function townItems() {
 function riftShopRows(s) {
   if (lockReason(s, DUNGEONS[0], 3) && !(s.rsh > 0)) return [];
   const sk = GSLOTS[TOWN.rsSlot || 0], dg = riftShopDg(s), k = RSET_KEYS.find(q => SETS[q].dg === dg) || RSET_KEYS[0], ok = s.rsh >= RSH.cost;
-  return [{ name: '균열 세트 칸', rsRow: true, lv: GSLOT[sk].name, lvCol: '#c89cff', right: ['◀ ▶', '#c89cff'], desc: 'Z로 칸을 바꿔요 · 아래 줄에서 그 칸의 균열 세트를 맞춰요' },
+  const dgs = riftShopDgs(s), pickRow = dgs.length > 1 ? [{ name: '균열 세트 고르기', rsDgRow: true, lv: SETS[k].name, lvCol: '#c89cff', right: ['◀ ▶', '#c89cff'], desc: `Z로 세트를 바꿔요 · ${dgs.map(id => SETS[RSET_KEYS.find(q => SETS[q].dg === id)].name).join(' · ')}` }] : [];
+  return [...pickRow, { name: '균열 세트 칸', rsRow: true, lv: GSLOT[sk].name, lvCol: '#c89cff', right: ['◀ ▶', '#c89cff'], desc: 'Z로 칸을 바꿔요 · 아래 줄에서 그 칸의 균열 세트를 맞춰요' },
     { name: '균열 세트 맞추기', rsBuy: true, nameCol: '#c89cff', lv: `조각 ${s.rsh} / ${RSH.cost}`, lvCol: ok ? '#c89cff' : '#7f8f88', right: [ok ? 'Enter ▶' : '모자라요', ok ? '#c89cff' : '#7f8f88'],
       desc: `${SETS[k].name} ${GSLOT[sk].name} 1개 · 장비 Lv${RIFT_GLV[dg]} · 균열 조각 ${RSH.cost}개 (균열 클리어 · 정예에서 얻어요)` }];
 }
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
+  if (it.rsDgRow) { const L = riftShopDgs(slot()), i = L.indexOf(riftShopDg(slot())); TOWN.rsDg = (i + 1) % L.length; sfx('coin'); return; }
   if (it.rsRow) { TOWN.rsSlot = ((TOWN.rsSlot || 0) + 1) % GSLOTS.length; sfx('coin'); return; }
   if (it.rsBuy) {
     const s = slot(); if (s.bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요 — 장비 탭에서 정리해요', '#ff8a7a'); sfx('deny'); return; }
@@ -171,7 +173,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 9 && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : n > 9 && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   if (TOWN.ham) { forgeKey('atk'); return; }

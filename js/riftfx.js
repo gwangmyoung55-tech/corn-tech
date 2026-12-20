@@ -43,6 +43,9 @@ function riftSignals(cam, t) {
     if (a) { ctx.strokeStyle = `rgba(160,120,255,${.55 + .3 * Math.sin(t * 8)})`; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(a.x - cam, a.y - a.z - 50 * ETYPES[a.t].r); ctx.lineTo(e.x - cam, e.y - e.z - 50 * r); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = 'rgba(190,160,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x - cam, e.y - e.z - 50 * r, 36 * r, 56 * r, 0, 0, Math.PI * 2); ctx.stroke(); }
     if (e.minions) for (const m of e.minions) if (!m.dead) { ctx.strokeStyle = `rgba(190,90,255,${.45 + .3 * Math.sin(t * 10 + m.x)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.x - cam, e.y - e.z - 70 * r); ctx.lineTo(m.x - cam, m.y - m.z - 40 * ETYPES[m.t].r); ctx.stroke(); }
+    if (e.state === 'rheal' && e.healTo && !e.healTo.dead) { const h = e.healTo, k = clamp(e.st / RB.healT, 0, 1);   // 균열 주술사 치유: 초록 선이 점점 굵어져요
+      ctx.strokeStyle = `rgba(120,255,150,${.4 + .4 * k})`; ctx.lineWidth = 2 + 3 * k; ctx.beginPath(); ctx.moveTo(e.x - cam, e.y - e.z - 60 * r); ctx.lineTo(h.x - cam, h.y - h.z - 50 * ETYPES[h.t].r); ctx.stroke(); }
+    if (e.state === 'rparry') { ctx.strokeStyle = `rgba(160,210,255,${.5 + .35 * Math.sin(t * 16)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x - cam, e.y - e.z - 55 * r, 46 * r, 64 * r, 0, 0, Math.PI * 2); ctx.stroke(); }   // 받아치기 자세: 푸른 테
     if (e.mirrorT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(e.x - cam, e.y - 50 * r, 4, e.x - cam, e.y - 50 * r, 70 * r); g.addColorStop(0, `rgba(240,245,255,${.35 + .25 * Math.sin(t * 20)})`); g.addColorStop(1, 'rgba(200,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(e.x - cam - 80 * r, e.y - 130 * r, 160 * r, 150 * r); ctx.restore(); }
   }
   for (const q of G.rifts || []) {   // 차원 도약 · 소환 틈: 세로로 갈라지는 보라 틈
