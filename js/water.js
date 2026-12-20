@@ -22,6 +22,7 @@ function curAt(x, y) { let v = 0; if (G.cur) for (const c of G.cur) if (x >= c.x
 function updateWater(dt) {
   if (!G.water) return;
   const p = G.p;
+  updateBossWater(dt);
   for (const q of G.water) tickShock(q, dt);
   if (pWet(p)) { p.burnT = 0; p.chillT = 0; }   // 물에 들어가면 화상 · 냉기가 꺼져요
   if (p.z <= 0 && p.state !== 'dead' && p.state !== 'dodge') { const v = curAt(p.x, p.y); if (v) p.x = clamp(p.x + v * dt, 20, RW - 20); }
@@ -32,6 +33,7 @@ function updateWater(dt) {
 /* ───────── 그리기: 물 그림(floor_water)이 있으면 그림, 없으면 도형 ───────── */
 function drawWater(cam, t) {
   if (!G.water) return;
+  drawBossWater(cam, t);
   ctx.save();
   for (const q of G.water) {
     const fr = FLOOR_DATA && FLOOR_DATA.water ? floorPool('water', q, cam, 1) : null;
@@ -109,5 +111,66 @@ function drawFin(e, cam, t) {
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, 30 * r, 7, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(210,245,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 26 * r + Math.sin(t * 8) * 3, 6, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#3a5a9a'; ctx.beginPath(); ctx.moveTo(x - 10 * e.face, y); ctx.lineTo(x + 6 * e.face, y - 26 * r); ctx.lineTo(x + 12 * e.face, y); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* ───────── 보스 심해의 무녀: 물기둥 → 밀물 → 소용돌이 ───────── */
+const TIDE = { warn: 1, dur: 4, cur: 100, wave: 520 }, WHIRL = { dur: 5, pull: 150, r: 220, core: .25, tick: .5 };
+// 물기둥: 대상 발밑부터 따라오며 다섯 번 솟아요 (맞으면 넘어짐)
+function geyserMarch(e, d) {
+  const t = tgtOf(e), dm = Math.round(d.dmg * .7);
+  for (let i = 0; i < 5; i++) castZone(t.x + (t.vx || 0) * .25 * i + rand(-20, 20), t.y + rand(-10, 10), 50, .7 + i * .35, dm, 'geyser');
+  e.state = 'rec'; e.st = 0; e.atkCd = 2.8; sfx('charge');
+}
+// 밀물: 경고 1초 뒤 방 아래쪽 절반이 4초 동안 물 + 한 방향 해류, 끝에 큰 파도
+function tideStart(e, d) {
+  const t = tgtOf(e);
+  G.tide = { t: 0, on: false, y: (CFG.floorTop + CFG.floorBot) / 2, dir: t.x >= RW / 2 ? 1 : -1, cur: TIDE.cur, dmg: Math.round(d.dmg * .8 * DIFF.dmg) };
+  G.msg = '물이 차오른다! 위쪽으로 피해요'; G.msgT = 1.6;
+  e.state = 'rec'; e.st = 0; e.atkCd = 5; sfx('charge');
+}
+// 소용돌이: 보스 둘레가 주인공을 가운데로 끌어요 (구르기 중엔 안 끌림), 가운데는 아파요
+function whirlStart(e, d) {
+  G.whirl = { x: e.x, y: e.y, t: 0, tk: 0, dmg: Math.round(d.dmg * .5 * DIFF.dmg) };
+  e.state = 'rec'; e.st = 0; e.atkCd = 3; sfx('charge');
+}
+function waterClearBoss() { G.tide = null; G.whirl = null; }
+function updateBossWater(dt) {
+  const p = G.p, tide = G.tide, wh = G.whirl;
+  if (tide) {
+    tide.t += dt; tide.on = tide.t >= TIDE.warn && tide.t < TIDE.warn + TIDE.dur;
+    if (tide.t >= TIDE.warn + TIDE.dur) {   // 끝에 큰 파도가 한 번 지나가요
+      const x = tide.dir > 0 ? 20 : RW - 20;
+      G.projs.push({ own: 'e', kind: 'wave', x, y: (CFG.floorTop + CFG.floorBot) / 2, z: 0, vx: tide.dir * TIDE.wave, life: RW / TIDE.wave + .2, dmg: tide.dmg, rot: 0, big: true });
+      G.tide = null; G.shake = Math.max(G.shake, 6); sfx('heavy');
+    }
+  }
+  if (wh) {
+    wh.t += dt; if (wh.t >= WHIRL.dur) { G.whirl = null; return; }
+    const dx = wh.x - p.x, dy = wh.y - p.y, inR = (dx / WHIRL.r) ** 2 + (dy / (WHIRL.r * .45)) ** 2 < 1;
+    if (inR && p.z <= 0 && p.state !== 'dodge' && p.state !== 'dead') {
+      const dist = Math.hypot(dx, dy) || 1, mv = Math.min(dist, WHIRL.pull * dt);
+      p.x += dx / dist * mv; p.y = clamp(p.y + dy / dist * mv * .45, CFG.floorTop, CFG.floorBot);
+      if (dist < WHIRL.r * WHIRL.core && (wh.tk -= dt) <= 0) { wh.tk = WHIRL.tick; hurtPlayer(wh.dmg, Math.sign(-dx) || 1, false); }
+    }
+  }
+}
+function drawBossWater(cam, t) {
+  const tide = G.tide, wh = G.whirl; if (!tide && !wh) return;
+  ctx.save();
+  if (tide) {
+    const y = tide.y, h = CFG.floorBot + 8 - y;
+    if (tide.on) { ctx.fillStyle = 'rgba(40,150,200,.42)'; ctx.fillRect(0, y, W, h); }
+    else if (Math.floor(t * 8) % 2) { ctx.fillStyle = 'rgba(120,220,255,.18)'; ctx.fillRect(0, y, W, h); }
+    ctx.strokeStyle = 'rgba(210,250,255,.7)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = 0; x <= W; x += 10) { const yy = y + Math.sin((x + cam) * .04 + t * 5) * 3; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
+  }
+  if (wh) {
+    const x = wh.x - cam, a = Math.min(1, wh.t / .3, (WHIRL.dur - wh.t) / .4);
+    ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(170,235,255,.75)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const s = k / 40, ang = s * Math.PI * 3 + t * 4 + i * Math.PI / 2, rr = WHIRL.r * (1 - s * .85);
+      const px = x + Math.cos(ang) * rr, py = wh.y + Math.sin(ang) * rr * .45; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+    ctx.fillStyle = 'rgba(20,60,110,.45)'; ctx.beginPath(); ctx.ellipse(x, wh.y, WHIRL.r * WHIRL.core, WHIRL.r * WHIRL.core * .45, 0, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }

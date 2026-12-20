@@ -143,6 +143,40 @@ const PARTS = (process.argv[2] || ALL).split(',');
       G.water = []; const h2 = e.hp; for (let i = 0; i < 60; i++) aquaTick(e, 1 / 60); if (e.hp !== h2) o.push('물 밖에서도 회복'); return o; });
   });
 
+  await part('phase', async () => {
+    await check('phase', () => {
+      const o = [], p = T.tg(); G.water = []; const e = T.foe('priestess', 300); e.atkCd = 99; const got = [];
+      for (const [k, want] of [[.69, 'geyser'], [.39, 'tide'], [.14, 'whirl']]) { e.hp = Math.round(e.maxHp * k); e.state = 'idle'; e.st = 0; e.inv = 0; T.run(1.6, () => { T.god(); }); got.push(e.phase);
+        if ((PHASES.priestess[e.phase - 1] || {}).k !== want) o.push(`HP ${k} 단계 ${e.phase} 패턴 ${(PHASES.priestess[e.phase - 1] || {}).k}`); }
+      return o;
+    });
+  });
+  await part('tide', async () => {
+    await check('tide', () => {
+      const o = [], p = T.tg(); G.water = []; G.cur = []; const e = T.foe('priestess', 500); tideStart(e, ETYPES.priestess);
+      T.run(1.2, T.god); const lo = onWater(p.x, CFG.floorBot - 5), hi = onWater(p.x, CFG.floorTop + 5);
+      if (!lo) o.push('밀물인데 아래쪽이 물 아님'); if (hi) o.push('밀물인데 위쪽도 물');
+      T.run(4.5, () => { T.god(); e.atkCd = 99; }); if (G.tide) o.push('밀물이 안 끝남');
+      return o;
+    });
+  });
+  await part('whirl', async () => {
+    await check('whirl', () => {
+      const o = [], p = T.tg(); G.water = []; G.cur = []; const e = T.foe('priestess', 0); e.x = 700; e.atkCd = 99; whirlStart(e, ETYPES.priestess); G.whirl.x = 700; G.whirl.y = DOOR_Y;
+      p.x = 520; p.y = DOOR_Y; T.run(1, () => { T.god(); e.atkCd = 99; e.state = 'idle'; e.vx = 0; e.x = 700; }); const d1 = p.x - 520; if (!(d1 > 100)) o.push('소용돌이 끌림 ' + d1.toFixed(0));
+      whirlStart(e, ETYPES.priestess); G.whirl.x = 700; p.x = 520; p.face = 1; p.state = 'dodge'; p.st = 0; p.vx = 0; const x0 = p.x; for (let i = 0; i < 12; i++) { p.state = 'dodge'; p.vx = 0; updateWater(1 / 60); }
+      if (Math.abs(p.x - x0) > 3) o.push('구르기 중에도 끌림 ' + (p.x - x0).toFixed(1));
+      return o;
+    });
+  });
+  await part('tidegone', async () => {
+    await check('tidegone', () => {
+      const o = [], p = T.tg(); const e = T.foe('priestess', 400); tideStart(e, ETYPES.priestess); whirlStart(e, ETYPES.priestess); kill(e, 1);
+      if (G.tide || G.whirl) o.push('보스가 죽어도 밀물 · 소용돌이 남음');
+      tideStart(e, ETYPES.priestess); waterRoom(G.room); if (G.tide) o.push('방 바꿔도 밀물 남음'); return o;
+    });
+  });
+
   // PARTS_MORE
 
   await b.close(); try { fs.unlinkSync('/home/user/dungeon-breaker/_fuzz.html'); } catch (e) {}

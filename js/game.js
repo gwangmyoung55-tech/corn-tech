@@ -990,6 +990,7 @@ function levelUp(lv) {
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
   coralBurst(e);   // 산호 골렘: 산호 조각 (water.js)
+  if (e.t === 'priestess') waterClearBoss();   // 무녀가 쓰러지면 밀물 · 소용돌이도 끝
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; sfx('edie'); dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
     const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.atkCd = 1.2 + Math.random();
@@ -1298,6 +1299,7 @@ const PHASES = {
   r_rockking: [{ at: .7, name: '땅 가르기', k: 'fissure' }, { at: .4, name: '낙석 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'multiLeap', frenzy: true }],
   r_darkknight: [{ at: .7, name: '받아치기 자세', k: 'parry' }, { at: .4, name: '삼연 검기', k: 'triWave' }, { at: .15, name: '균열 폭주', k: 'blink', frenzy: true }],
   r_icelord:  [{ at: .7, name: '얼음 거울', k: 'mirrorWall' }, { at: .4, name: '고드름 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'iceRing', frenzy: true }],
+  priestess:  [{ at: .7, name: '물기둥', k: 'geyser' }, { at: .4, name: '밀물', k: 'tide' }, { at: .15, name: '소용돌이', k: 'whirl' }],   // 심해의 무녀 (water.js)
   r_flamelord: [{ at: .7, name: '균열 화산', k: 'volcano' }, { at: .4, name: '용암 해일', k: 'lavaTide' }, { at: .15, name: '균열 폭주', k: 'flameMarch', frenzy: true }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
@@ -1318,6 +1320,9 @@ function startPattern(e, d, k) {
   else if (k === 'parry') riftParryStart(e);
   else if (k === 'mirrorWall') { if (!riftMirror(e, d)) return false; }
   else if (k === 'volcano') riftVolcano(e, d);
+  else if (k === 'geyser') geyserMarch(e, d);
+  else if (k === 'tide') tideStart(e, d);
+  else if (k === 'whirl') whirlStart(e, d);
   else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;
