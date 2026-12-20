@@ -156,5 +156,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   도감 균열 쪽 5줄(50마리). 시험 `node tools/test/rift3.js` (부분: open,mon,slide,cage,howl,frost,armor,blast,lavabomb,pounce,meteor,vent,mirror,volcano,phase,set,book,shots · 캡처 /tmp/db-test/rift3/) · `riftfuzz`는 이제 `[횟수] [던전 번호들]` — 시간 제한 때문에 `45 0,1,2`와 `45 3,4`로 나눠 돌려요.
   그림 요청서 `docs/던전브레이커_균열3_얼음용암_그림_요청서.pdf`(`python3 tools/art/req_rift.py <저장소> <pdf> 3`, 13장: `e_r_frostgob/icethrower/wolf/yeti/icemage/flamegob/magmabomber/hound/firemage/magmagolem/icelord/flamelord.png` + `fx_rift_mirror.png`). 새 줄 frostgob `charge` · wolf `roar` · flamegob `blast` · hound `pounce`는 오면 render.js가 바로 써요.
   같이 고친 것: 빙판 위 첫 프레임에 주인공 위치가 NaN이 되던 문제(game.js `p.ivx` 기본값).
-- 다음 할 일: 균열 3단계 그림이 오면 넣기(`build_rift1.py` · `build_rift2.py`를 본떠서). 그 뒤 ③ 가라앉은 신전. 균열 숫자는 놀아 보고 맞춰요.
+  **그림 13장 넣음(12-20):** 원본 `art/rift3_src/`, 스크립트 `python3 tools/art/build_rift3.py art/rift3_src . <확인 폴더>` (build_rift2.py와 같은 방식: 대기 키 = 원래 적 × 1.12, 진한 자홍 키 · 핵 메우기 · 반짝이 지우기) → `img/e_r_<적>.png` 12장 + efx.png `e_rift_mirror`(자홍 배경 4칸, 높이 200도트 · 바닥 기준, 오른쪽 아래 반짝이는 분홍빛만 지움 — riftfx.js `riftWallDraw`가 벽 높이에 맞춰 그려요). 이제 균열 몬스터 30종 모두 새 그림이에요.
+- 다음 할 일: ③ 가라앉은 신전. 균열 숫자는 놀아 보고 맞춰요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
