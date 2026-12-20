@@ -106,7 +106,8 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (!(R.r_gob && R.r_gob.rift && R.r_gob.name === '균열 고블린' && R.r_sling.name === '균열 투석병' && R.r_boar.name === '균열 멧돼지' && R.r_shield.name === '균열 방패병')) o.push('names');
       if (!(R.r_boss && R.r_boss.boss && R.r_boss.name === '균열 고블린 대장')) o.push('boss');
       if (Math.abs(R.r_gob.r - R.gob.r * 1.12) > .001 || R.r_gob.base !== 'gob') o.push('r/base');
-      if (SHEETS.e_r_gob !== SHEETS.e_gob) o.push('borrow sheet');
+      if (!(ESHEETS.r_gob && SHEETS.e_r_gob === ESHEETS.r_gob && ESHEETS.r_boar.attack && ESHEETS.r_boss.slam)) o.push('own sheet');   // 숲 균열은 새 그림
+      if (ESHEETS.r_miner || SHEETS.e_r_miner !== SHEETS.e_miner) o.push('borrow sheet');   // 그림이 아직 없는 균열 몬스터는 원래 그림을 빌려요
       T.go('aren', 3, 0); const ids = G.rooms.flatMap(r => r.foes.map(f => f[0]));
       if (!ids.every(t => t.startsWith('r_'))) o.push('rift rooms ' + ids.filter(t => !t.startsWith('r_')));
       const bossR = G.rooms.find(r => r.boss); if (bossR.foes[0][0] !== 'r_boss') o.push('boss room ' + bossR.foes[0][0]);
@@ -323,6 +324,9 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await ev(() => { T.go('aren', 3, 0); G.room = G.rooms[1]; for (let i = 0; i < 3; i++) T.foe('r_gob', 150 + i * 70, (i - 1) * 25); T.foe('r_sling', 420); T.foe('r_shield', -180); makeElite(T.foe('r_boar', 330, 30), ['cmd', 'swift']);
       say(G.enemies[0], '협공!'); mark(G.enemies[3], '◎', 9); G.enemies.forEach(e => { e.atkCd = 99; }); paused = false; });
     await W(600); await pg.screenshot({ path: OUT + 'battle.png' });
+    await ev(() => { const p = G.p; castZone(p.x + 120, p.y, 90, .9, 1, 'rift'); castZone(p.x - 160, p.y + 20, 90, .2, 1, 'rift');   // 씨앗 · 틈 그림
+      G.rifts.push({ x: p.x + 300, y: p.y, t: 0, dur: .6, gate: true }, { x: p.x - 300, y: p.y - 20, t: 0, dur: .9 }); p.inv = 9; });
+    await W(350); await pg.screenshot({ path: OUT + 'riftfx.png' });
     await ev(() => { T.go('aren', 3, 0); G.room = G.rooms.find(r => r.boss); const e = T.foe('r_boss', 250); e.hp = e.maxHp * .1; G.riftFrenzy = true; e.atkCd = 99; });
     await W(500); await pg.screenshot({ path: OUT + 'frenzy.png' });
     await ev(() => { T.lv40('aren'); goTown(); TOWN.tab = DG_TAB; TOWN.diff = 3; TOWN.idx = 0; });

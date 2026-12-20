@@ -11,6 +11,9 @@ function riftAura(e, x, y, r, t) {
     const k = ((t * .7 + i * .21 + (e.x % 97) * .01) % 1), px = x + Math.sin(i * 2.1 + t * 2) * 22 * r, py = y - 10 - k * h * 1.1;
     ctx.globalAlpha = (1 - k) * .8; ctx.fillStyle = i % 2 ? '#d9a8ff' : '#9a5aff'; ctx.fillRect(px - 2, py - 2, 3, 3);
   }
+  if (EFXS.e_rift_aura && imgReady('efx')) {   // 그림: 보라 불꽃 테가 몸을 감싸요 (보스는 크게)
+    const s = r * (ETYPES[e.t].boss ? 1.75 : 1); drawFx('e_rift_aura', Math.floor(t * 10 + e.x * .01) % 6, x, y + 6 * s, { sx: s, alpha: .75 + .25 * pul, add: true }); ctx.restore(); return;
+  }
   ctx.globalAlpha = .45 + .3 * pul; ctx.strokeStyle = '#b05aff'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(x, y + 2, 30 * r, 8 * r, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
@@ -50,6 +53,9 @@ function riftSignals(cam, t) {
   }
   for (const q of G.rifts || []) {   // 차원 도약 · 소환 틈: 세로로 갈라지는 보라 틈
     const k = Math.min(1, q.t / Math.max(.1, q.dur)), x = q.x - cam, h = (q.gate ? 110 : 80) * (.3 + .7 * k), a = q.t > q.dur ? 1 - (q.t - q.dur) / .3 : 1;
+    if (EFXS.e_rift_gate && imgReady('efx')) {   // 그림: 틈이 열렸다(0~2) 닫혀요(3~4)
+      const f = q.t < q.dur ? Math.min(2, Math.floor(k * 3)) : 3 + Math.min(1, Math.floor((q.t - q.dur) / .15)); drawFx('e_rift_gate', f, x, q.y + 4, { sx: q.gate ? 1.3 : 1, alpha: clamp(a, 0, 1) }); continue;
+    }
     ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(x, q.y - h / 2, 2, x, q.y - h / 2, h * .7); g.addColorStop(0, 'rgba(200,110,255,.6)'); g.addColorStop(1, 'rgba(120,40,220,0)'); ctx.fillStyle = g; ctx.fillRect(x - h, q.y - h * 1.2, h * 2, h * 1.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#12001c'; ctx.beginPath(); ctx.moveTo(x, q.y - h); ctx.lineTo(x + 7 * k + 2, q.y - h / 2); ctx.lineTo(x, q.y); ctx.lineTo(x - 7 * k - 2, q.y - h / 2); ctx.closePath(); ctx.fill();

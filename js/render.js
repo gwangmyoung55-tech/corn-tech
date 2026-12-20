@@ -884,6 +884,7 @@ function drawWorld(cam, t) {
       if (z.kind === 'erupt' && im && EFXS.e_erupt) drawFx('e_erupt', 0, x, z.y + 4, { sx: z.r / 46, alpha: Math.min(1, k * 1.6) }); // 땅이 갈라지며 빛나요
       if (z.kind === 'fire' && im && EFXS.e_firemagic) { const f = Math.min(2, Math.floor(k * 3)), F = EFXS.e_firemagic[f]; drawFx('e_firemagic', f, x, z.y, { sx: z.r * 2 / 88, ay: F[3] - 23, alpha: .55 + .45 * k }); }
       if (z.kind === 'erupt' || z.kind === 'fire') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const ph = (t * 2.2 + i * .25) % 1; ctx.fillStyle = `rgba(255,${150 + i * 20},60,${.6 * k * (1 - ph)})`; ctx.fillRect(x + (hash(z.x + i) - .5) * z.r * 1.4, z.y - 4 - ph * 30 * k, 3, 3); } ctx.restore(); } // 땅 밑에서 불똥이 올라와요
+      if (z.kind === 'rift' && im && EFXS.e_rift_seed) drawFx('e_rift_seed', k < .6 ? 0 : 1, x, z.y + 6, { sx: z.r / 90, alpha: .5 + .5 * k });   // 균열 씨앗 · 흩뿌리기: 땅의 금이 점점 밝아져요
       if (z.kind === 'icicle') { if (im) drawFx('e_icicle', 0, x, z.y - (1 - k * k) * 420, { sx: z.r / 44, alpha: Math.min(1, k * 3) }); else drawIcicle(x, z.y - (1 - k * k) * 420, z.r / 44, Math.min(1, k * 3)); }
       if (z.kind === 'ice' && im) { const f = Math.min(2, Math.floor(k * 3)); drawFx('e_icemagic', f, x, z.y, { sx: z.r * 2 / 95, ay: EFXS.e_icemagic[f][3] - 21, alpha: .55 + .45 * k }); }
       else if (z.kind === 'ice') { ctx.save(); ctx.translate(x, z.y); ctx.scale(1, .45); ctx.rotate(t * 2); ctx.strokeStyle = `rgba(220,245,255,${.4 + .5 * k})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-z.r * .8 * k, 0); ctx.lineTo(z.r * .8 * k, 0); ctx.stroke(); } ctx.restore(); }
@@ -891,6 +892,7 @@ function drawWorld(cam, t) {
       const k2 = (z.t - z.delay) / .35;
       if (z.kind === 'fire' && EFXS.e_firemagic) drawFx('e_firemagic', 3, x, z.y, { sx: z.r * 2 / 88, ay: EFXS.e_firemagic[3][3] - 23, alpha: Math.max(0, 1 - k2) });
       drawFx('e_erupt', 1 + Math.min(3, Math.floor(k2 * 4)), x, z.y + 4, { sx: z.r / 46 });
+    } else if (z.kind === 'rift' && imgReady('efx') && EFXS.e_rift_seed) { const k2 = (z.t - z.delay) / .35; drawFx('e_rift_seed', 2 + Math.min(2, Math.floor(k2 * 3)), x, z.y + 6, { sx: z.r / 90 });   // 보라 수정이 솟았다 흩어져요
     } else if (z.kind === 'erupt' || z.kind === 'fire') drawFirePillar(x, z.y, z.r, (z.t - z.delay) / .35);
     else if (COLD(z.kind) && imgReady('efx')) { // 그림: 고드름이 깨지고 · 마법진에서 얼음 가시가 솟는다
       const k2 = (z.t - z.delay) / .35;
