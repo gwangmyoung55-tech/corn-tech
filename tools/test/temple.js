@@ -72,6 +72,37 @@ const PARTS = (process.argv[2] || ALL).split(',');
     });
   });
 
+  await part('water', async () => {
+    await check('water', () => {
+      const o = [], walk = wet => { const p = T.tg(); G.ice = []; G.lava = []; G.cur = []; T.pool(wet ? 300 : 2000, wet ? 900 : 2100); p.x = 400; const x0 = p.x; keys.add('right'); T.run(.8); keys.delete('right'); return p.x - x0; };
+      const dry = walk(false), wet = walk(true), k = wet / dry;
+      if (!(k > .62 && k < .78)) o.push(`물 위 이동 비율 ${k.toFixed(2)} (dry ${dry.toFixed(0)} wet ${wet.toFixed(0)})`);
+      const p = T.tg(); G.cur = []; T.pool(300, 900); p.x = 500; p.burnT = 3; p.chillT = 3; T.run(1 / 60);
+      if (p.burnT > 0 || p.chillT > 0) o.push('물 위에서 화상 · 냉기가 안 꺼짐');
+      const e = T.foe('gob', 100), j = T.foe('jelly', 150); if (waterEK(e) !== WATER.slow) o.push('고블린 물에서 안 느려짐'); if (waterEK(j) !== 1) o.push('해파리가 느려짐');
+      const dd = wetDodge => { const p = T.tg(); G.cur = []; T.pool(wetDodge ? 0 : 2000, wetDodge ? 1300 : 2100); p.x = 700; p.face = 1; const x0 = p.x; startDodge(); T.run(.4); return x0 - p.x; };
+      const kd = dd(true) / dd(false); if (!(kd > .68 && kd < .82)) o.push('물 위 구르기 비율 ' + kd.toFixed(2));
+      return o;
+    });
+  });
+  await part('jump', async () => {
+    await check('jump', () => { const o = [], p = T.tg(); T.pool(300, 900); p.x = 500; p.z = 40; if (waterK(p) !== 1) o.push('점프 중인데 느려짐'); if (onWater(p.x, p.y) !== true) o.push('onWater 거짓'); return o; });
+  });
+  await part('current', async () => {
+    await check('current', () => {
+      const o = [], p = T.tg(); G.water = []; G.cur = [{ x0: 300, x1: 1000, dir: 1, k: 1 }]; p.x = 500; T.run(1);
+      const dx = p.x - 500; if (!(dx > 55 && dx < 85)) o.push('해류로 밀린 거리 ' + dx.toFixed(1));
+      const j = T.foe('jelly', 0, 30); j.x = 500; const g = T.foe('crab', 0, -30); g.x = 500; for (let i = 0; i < 30; i++) updateWater(1 / 60);
+      if (Math.abs(j.x - 500) > 1) o.push('해파리가 해류에 밀림 ' + j.x); if (g.x - 500 < 20) o.push('게가 해류에 안 밀림 ' + g.x);
+      return o;
+    });
+  });
+  await part('flip', async () => {
+    await check('flip', () => { const o = [], r = flipRoom({ w: 1500, foes: [], water: [[300, 520]], current: [[560, 900, 1, 1]] });
+      if (r.water[0][0] !== 980 || r.water[0][1] !== 1200) o.push('water 뒤집기 ' + r.water[0]);
+      if (r.current[0][0] !== 600 || r.current[0][1] !== 940 || r.current[0][2] !== -1) o.push('current 뒤집기 ' + r.current[0]); return o; });
+  });
+
   // PARTS_MORE
 
   await b.close(); try { fs.unlinkSync('/home/user/dungeon-breaker/_fuzz.html'); } catch (e) {}

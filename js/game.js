@@ -65,7 +65,7 @@ function finishExam() {
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 방 그림판 좌우 뒤집기: 적 자리 · 빙판 · 용암도 함께
 const flipRange = (L, w) => L && L.map(([x0, x1, ...rest]) => [w - x1, w - x0, ...rest]);
-const flipRoom = r => ({ ...r, foes: r.foes.map(([t, x, el]) => [t, r.w - x, el]), ice: flipRange(r.ice, r.w), lava: flipRange(r.lava, r.w) });
+const flipRoom = r => ({ ...r, foes: r.foes.map(([t, x, el]) => [t, r.w - x, el]), ice: flipRange(r.ice, r.w), lava: flipRange(r.lava, r.w), water: flipRange(r.water, r.w), current: r.current && r.current.map(([x0, x1, dir, k]) => [r.w - x1, r.w - x0, -dir, k]) });
 function genCells(n) {
   const key = c => c.x + ',' + c.y;
   for (let tries = 0; tries < 200; tries++) {
@@ -167,7 +167,7 @@ function makeElite(e, affs) {
   return e;
 }
 // 정예 속도 배수: 질풍 · 광폭(체력 절반 아래)
-const eSpd = e => (e.slowT > 0 ? SLOW_K : 1) * (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1) * (e.cmdK || 1);
+const eSpd = e => (e.slowT > 0 ? SLOW_K : 1) * (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1) * (e.cmdK || 1) * waterEK(e);
 function updateElite(e, dt) {
   if (hasAf(e, 'regen') && G.playT - (e.lastHit || 0) > 2 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .05 * dt); e.regenT = (e.regenT || 0) + dt; }
   if (e.elite.some(k => RAFFIX[k])) riftElite(e, dt);   // 균열 정예 특성 (brain.js)
@@ -183,6 +183,7 @@ function enterRoom(r, via) {
   G.room = r; RW = r.w; r.visited = true;
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
+  waterRoom(r);   // 신전 물웅덩이 · 해류 (water.js)
   G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.smoke = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
@@ -425,7 +426,7 @@ function trySkill(k, cancel) {
 // Space: 백스텝 — 언제나 뒤로 빠진다
 function startDodge() {
   const p = G.p;
-  p.state = 'dodge'; p.st = 0; p.jdUsed = false; p.vx = -p.face * 560; p.vy = 0; p.inv = .32; p.dodgeCd = CFG.player.dodgeCd; sfx('dodge');
+  p.state = 'dodge'; p.st = 0; p.jdUsed = false; p.vx = -p.face * 560 * waterDodgeK(p); p.vy = 0; p.inv = .32; p.dodgeCd = CFG.player.dodgeCd; sfx('dodge');
   if (setN('gale') >= 4) p.galeT = 2;
   if (setN('hunt') >= 6) { p.huntT = 2; p.huntUsed = false; }   // 사냥 본능 6세트
   habitDodge(-p.face);   // 균열: 회피 버릇 (brain.js)
@@ -444,7 +445,7 @@ function updatePlayer(dt) {
   if (p.state !== 'move') p.iframe = false;
   p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt);
   if (jobIs('xbow')) updateAmmo(p, dt);
-  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p), slip = p.z <= 0 && onIce(p.x, p.y);
+  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
@@ -1561,7 +1562,7 @@ function step(dt) {
   if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;

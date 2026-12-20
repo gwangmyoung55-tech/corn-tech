@@ -871,7 +871,7 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115, 45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
-  drawIce(cam, t); drawLava(cam, t); riftTrailDraw(cam, t);
+  drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); riftTrailDraw(cam, t);
   for (const z of G.zones) {
     const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : '255,70,40';
     if (!z.done) {
