@@ -60,7 +60,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - 시험은 하나씩 따로 돌려요 (한 명령에 다 묶으면 10분 시간 제한에 걸려요).
 - `gear2` 장비 확장(7칸 · 신화 · 세트 · 전설) · `mythfuzz` 신화 힘 마구 누르기
 - `rmap` 무작위 지도 · 안개 · 정예
-- `rift` 균열 (부분만: `node tools/test/rift.js save,lock,diff,drop,mon,brain,habit,elite,boss,set,shard,ui,shots`, 캡처 /tmp/db-test/rift/) · `riftfuzz` 균열 숲 오래 돌리기 (`[방마다 누를 횟수=45]`, `ERR []`)
+- `rift` 균열 (부분만: `node tools/test/rift.js save,lock,diff,drop,mon,brain,habit,elite,boss,set,shard,ui,shots`, 캡처 /tmp/db-test/rift/) · `rift2` 균열 2단계 광산 · 성채 (부분만: `node tools/test/rift2.js open,mon,burrow,scatter,roll,combo,volley,heal,boss,set,shop,book,shots`, 캡처 /tmp/db-test/rift2/) · `riftfuzz` 균열 숲 · 광산 · 성채 오래 돌리기 (`[방마다 누를 횟수=45]`, `ERR []`)
 - `polish` 화면 다듬기: 끝 화면 글자 겹침 · 보스 막대 vs 위 HTML 버튼(픽셀 비교) · 마을 창 글자 잘림 · 겹침 · 새 캐릭터 첫 탭 (부분만: `node tools/test/polish.js end,boss,town,tab`). 캔버스 픽셀을 읽으려고 `--allow-file-access-from-files`로 띄워요.
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - `tutbk` 조작 안내 · 저장 백업 (부분만: `node tools/test/tutbk.js save,tut,bk`)
@@ -142,5 +142,10 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   `js/brain.js`: `tgtOf(e)`(온라인 대비 — 적 코드에서 `G.p` 직접 쓰지 말 것) · 공격 차례 `tokCap`/`tokUsed`(`RIFT_TOK` 2, 지휘관 +1) · 역할 `brainRoles` · 기술 점수 `BSK`/`brainPick`(무게 무작위) · 지형 피하기 `brainWalk` · 신호 `say`/`mark`/`tell` · 버릇 `HABIT`/`habitPot`/`habitDodge`/`habitUpdate` · 정예 `riftElite`/`riftBlink`/`riftReflect` · 피해 `riftHitMul` · 보스 `riftPhase`/`cloneCharge`/`fakePop`(`PHASES.r_boss`). game.js `think()`는 `d.rift`면 `brainThink`로 넘겨요.
   세트 「사냥 본능」 `SETS.hunt`(첫 6세트 `b6`, `RSET_KEYS`, 균열에서만 나옴) · 도감 균열 줄(`BOOK`에 `rift: true`, 30마리) · 업적 33 · 34번째 `rift1` · `rset6` · 의뢰 `clear_rift`. 그림 요청서 `docs/던전브레이커_균열1_숲_그림_요청서.pdf`(`python3 tools/art/req_rift.py <저장소> <pdf>` · `--check`, 원래 모습 참고 `art/ref/균열_원래_<적>.png`) — 8장: `e_r_gob/sling/boar/shield/boss.png`(멧돼지는 앞발 찍기 `attack` 줄 추가) · `fx_rift_aura/gate/seed.png`.
   `enemyFrame`은 줄이 없거나 칸이 모자라면 맞춰 줘요(균열 몬스터는 원래 안 하던 동작도 해서). 알려진 한계: 도감 줄이 늘면 칸이 작아져요(2단계에서 쪽 나누기) · 균열 숫자는 시작값이라 놀아 보고 맞춰요.
-- 다음 할 일: **균열 2단계** — 광산 · 성채 균열(몬스터 · 보스 · 균열 세트 `RIFT_OPEN` 늘리기 · 그림 요청서). 숲 균열 그림이 오면 그때그때 넣어요. 그 뒤 3단계 얼음 · 용암, 그다음 ③ 가라앉은 신전.
+- 12-4: **균열 2단계 — 광산 · 성채**(12-20) — 계획 `docs/superpowers/plans/2026-12-20-rift-stage2.md`. `RIFT_OPEN` 숲 · 광산 · 성채, `rboss` `r_rockking` · `r_darkknight`.
+  rift.js `RIFT_MON`에 광산 · 성채 새 몬스터만(고블린 · 투석병 · 멧돼지 · 방패병은 숲 균열 종류를 같이 써요). 새 행동(brain.js `BSK` + `brainDo`, 숫자 `RB`): 광부 땅파기 `burrow`(상태 `rburrow`, 숨은 동안 `e.inv`) · 폭탄병 흩뿌리기 `scatter` · 골렘 굴러오기 `roll`(= `lunge` + `charge` 설정) · 기사 두 번 베기 `combo`(`riftCombo`, act 끝) · 궁수 세 줄 화살 `volley`(`riftThrow`) · 주술사 치유 `heal`(상태 `rheal`, `healTo`, 맞으면 끊김). `lunge`는 이제 `d.charge`가 있을 때만.
+  보스: `PHASES.r_rockking` 땅 가르기 `fissure`(`riftFissure`, 줄지어 `castZone`) → 낙석 비 → 폭주 연속 찍기 / `PHASES.r_darkknight` 받아치기 `parry`(상태 `rparry`, `riftParry`가 hitEnemy 맨 앞에서 피해 없이 반격) → 삼연 검기 → 폭주 그림자 베기.
+  세트 `SETS.rrock` 균열 바위(`riftHurt` 갑옷 `p.rArm` · `riftSetUpdate` · 6세트 지진 `riftMove`) · `SETS.rexec` 처형자(`riftHitMul` · `riftExecKill` · 6세트 `riftCritSure` → `p.execCrit`). (`exec`는 전설 효과 이름이라 세트는 `rexec`.) 잡화점 '균열 세트 고르기' `riftShopDgs` · `TOWN.rsDg`. 마을 줄이 11개 넘으면 `tpRow` 30px.
+  도감 둘째 쪽(`bookPg` · `bookPr` · `BOOK_PGN`, 균열 줄만, 위아래로 넘어감). 그림 요청서 `docs/던전브레이커_균열2_광산성채_그림_요청서.pdf`(`python3 tools/art/req_rift.py <저장소> <pdf> 2`, 9장: `e_r_miner/bomber/golem/knight/archer/mage/rockking/darkknight.png` + `fx_rift_fissure.png`). 새 줄 `burrow` · 골렘 `charge` · `heal` · `parry`는 그림이 오면 render.js가 바로 써요.
+- 다음 할 일: **균열 3단계** — 얼음 · 용암 균열(몬스터 · 보스 얼음 거울 · 균열 화산 · 세트 절대영도 · 용암 쪽 세트, `RIFT_OPEN` 늘리기, 그림 요청서 3). 균열 그림(1 · 2단계)이 오면 그때그때 넣어요. 그 뒤 ③ 가라앉은 신전.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

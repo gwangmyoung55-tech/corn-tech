@@ -458,9 +458,9 @@ function enemyFrame0(e, t) {
     case 'blinkOut': return ['idle', 0];
     case 'blinkIn': return ['attack', 0];
     case 'rrush': return L('walk', 18);
-    case 'rburrow': return ['hurt', 3];
-    case 'rheal': return ['attack', 1];
-    case 'rparry': return ['attack', 0];
+    case 'rburrow': return Rw.burrow ? S('burrow', 0, 2, st / .3) : ['hurt', 3];   // 새 그림 줄이 오면 그걸 써요
+    case 'rheal': return Rw.heal ? L('heal', 8) : ['attack', 1];
+    case 'rparry': return Rw.parry ? L('parry', 6) : ['attack', 0];
   }
   return ['idle', 0];
 }
