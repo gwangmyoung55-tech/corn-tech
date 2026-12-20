@@ -1,6 +1,6 @@
-# 2장 ③ 가라앉은 신전 그림 넣기: 적 5장 · 배경 3장 · 효과 4장 · 물 바닥 2장 (어인 창병은 아직 안 옴)
+# 2장 ③ 가라앉은 신전 그림 넣기: 적 5장 · 배경 3장 · 효과 4장 · 물 바닥 2장 (어인 창병은 나중에 따로 와서 12-20에 더함)
 # 쓰는 법: python3 tools/art/build_temple.py <그림 폴더> <저장소 폴더> <확인 폴더>
-#   그림 폴더(art/temple_src/): jelly · crab · shark · coralgolem · priestess · far · mid · floor · geyser · wave · whirl · shock (.png)
+#   그림 폴더(art/temple_src/): fishman · jelly · crab · shark · coralgolem · priestess · far · mid · floor · geyser · wave · whirl · shock (.png)
 #   물 바닥 water_long · water_round는 floor_build.py가 따로 다뤄요.
 #   결과: img/e_<적>.png · img/bg_temple_*.png · js/sheets.js(ESHEETS · EFXS e_geyser · e_twave · e_whirl · e_tshock) · img/efx.png(아래에 줄 덧붙임)
 #   다시 돌려도 같은 결과: 이 적 시트 · 효과 줄을 먼저 지워요.
@@ -33,6 +33,7 @@ def getobj(name):
 mE, ES = getobj('ESHEETS'); mX, EX = getobj('EFXS')
 IH = lambda k: float(np.median([f[3] for f in ES[k]['idle']]))   # 지금 빌려 쓰는 몸의 대기 키(도트)
 EN = {  # 이름: (줄, 칸 수, 대기 키) — 대기 키는 요청서대로: 빌린 몸과 같은 키, 게는 조금 낮게, 무녀는 보스(화염 군주) 키
+  'fishman': (['idle', 'walk', 'attack', 'hurt'], [4, 6, 6, 6], IH('shield')),   # 창을 든 병사라 고블린보다 조금 크게 (방패병 키)
   'jelly': (['idle', 'walk', 'attack', 'hurt'], [4, 6, 6, 6], IH('mage')),
   'crab': (['idle', 'walk', 'attack', 'hurt'], [4, 6, 6, 6], IH('shield') * .95),
   'shark': (['idle', 'walk', 'charge', 'dive', 'hurt'], [4, 6, 6, 4, 6], IH('boar')),

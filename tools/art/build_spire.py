@@ -1,7 +1,7 @@
-# 2장 ④ 폭풍 첨탑 그림 넣기: 적 5장 · 보스 1장 · 배경 2장(바닥은 아직 안 옴 → 성채 바닥을 빌려 물들여요) · 효과 6장
+# 2장 ④ 폭풍 첨탑 그림 넣기: 적 5장 · 보스 1장 · 배경 3장(바닥은 나중에 따로 옴) · 효과 6장
 # 쓰는 법: python3 tools/art/build_spire.py <그림 폴더> <저장소 폴더> <확인 폴더>
-#   그림 폴더(art/spire_src/): harpy · sprite · windknight · turret · griffon · titan · far · mid · bolt · gust · tornado · eye · spark · feather (.png)
-#   결과: img/e_<적>.png · img/bg_spire_far · mid.png · js/sheets.js(ESHEETS · EFXS e_sbolt · e_gust · e_tornado · e_eye · e_spark · e_feather) · img/efx.png(아래에 줄 덧붙임)
+#   그림 폴더(art/spire_src/): harpy · sprite · windknight · turret · griffon · titan · far · mid · floor · bolt · gust · tornado · eye · spark · feather (.png)
+#   결과: img/e_<적>.png · img/bg_spire_far · mid · floor.png · js/sheets.js(ESHEETS · EFXS e_sbolt · e_gust · e_tornado · e_eye · e_spark · e_feather) · img/efx.png(아래에 줄 덧붙임)
 #   다시 돌려도 같은 결과: 이 적 시트 · 효과 줄을 먼저 지워요. (build_temple.py와 같은 방식)
 import sys, os, json, re
 import numpy as np
@@ -116,7 +116,9 @@ def backgrounds():
     col = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((nw, nh), Image.BOX))
     o = np.dstack([col, al * 255]).astype(np.uint8); o[~al] = 0
     Image.fromarray(o, 'RGBA').quantize(64, method=Image.Quantize.FASTOCTREE).save(R + '/img/bg_spire_mid.png', optimize=True)
-    return [Image.open(R + f'/img/bg_spire_{n}.png').convert('RGBA') for n in ('far', 'mid')]
+    im = wipe_mark(Image.open(G + '/floor.png').convert('RGB'), .72, .92, .9); im = im.resize((round(im.width * 152 / im.height), 152), Image.LANCZOS)
+    im.quantize(48).convert('RGB').save(R + '/img/bg_spire_floor.png', optimize=True)
+    return [Image.open(R + f'/img/bg_spire_{n}.png').convert('RGBA') for n in ('far', 'mid', 'floor')]
 # ───── 효과: 자홍과의 거리로 부드러운 알파, 칸은 가장 넓은 빈 세로줄로 나눠요 (build93.py fx 방식)
 M = np.array([255, 0, 255], float)
 def tint_water(o):   # 자홍과 섞인 가장자리(분홍 · 보라빛: 빨강이 초록 이상) → 물빛 테두리(짙은 남색)

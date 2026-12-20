@@ -60,7 +60,7 @@ const ETYPES = {
             look: { pal: { skin: '#b85a3a', sh: '#7a3a22', hi: '#e07a50', cloth: '#2a1210', clothS: '#1a0a08' }, hat: 'knight', armor: '#3a2220', weapon: 'greatsword', cape: ['#7a1a0a', '#c03a12'], pauldron: true } },
   // 가라앉은 신전 (2장 ③) · aqua: 물 속성(물에서 안 느려지고 감전 안 맞음) · skin: 그림이 오기 전까지 빌린 몸을 물들여 써요
   fishman: { name: '어인 창병', ai: 'gob', aqua: true, hp: 420, speed: 96, r: .78, wind: .48, rec: .45, reach: 100, dmg: 23, gold: [60, 100],
-            skin: { base: 'gob', hue: '#2ac8b0', a: .75, lift: 'rgba(200,255,240,.12)' }, look: { pal: { skin: '#5ac8b0', sh: '#3a9a86', hi: '#8ae8d0', cloth: '#2a4a6a', clothS: '#1c3048' }, weapon: 'club' } },
+            look: { pal: { skin: '#5ac8b0', sh: '#3a9a86', hi: '#8ae8d0', cloth: '#2a4a6a', clothS: '#1c3048' }, weapon: 'club' } },
   jelly:  { name: '해파리 주술사', ai: 'mage', aqua: true, float: true, zone: 'shock', hp: 370, speed: 64, r: .74, wind: .7, rec: .8, keep: 320, dmg: 30, gold: [70, 110],
             look: { pal: { skin: '#f0a0e0', sh: '#c070b0', hi: '#ffd0f4', cloth: '#6a3a8a', clothS: '#4a2a60' }, hat: 'wizard', weapon: 'staff' } },
   crab:   { name: '게 방패병', ai: 'shield', aqua: true, guard: true, backK: 1.5, hp: 520, speed: 60, r: .8, wind: .5, rec: .5, reach: 64, dmg: 24, turn: .5, gold: [70, 110],
@@ -127,7 +127,7 @@ const DUNGEONS = [
     { id: 'l5', gx: 2, gy: 1, w: 1500, lava: [[420, 1080, 400, 470]], vent: 4, foes: [['firemage', 300], ['flamegob', 600], ['hound', 900], ['flamegob', 1000], ['firemage', 1200], ['magmabomber', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] },
   // 가라앉은 신전 (2장 ③): water = 물웅덩이 [x 시작, x 끝, (y 위, y 아래)] — 느려지고 화상 · 냉기가 꺼져요 · current = 해류 [x 시작, x 끝, 방향, 세기 배수]
-  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom · bgTint: 배경 그림이 없는 던전이 남의 배경을 물들여 빌려 써요 (신전은 bg_temple_* 그림이 와서 지웠어요) · bgFloor · floorTint: 바닥 그림만 빌려 물들여요 (첨탑은 바닥 그림이 아직 안 와서 성채 바닥)
+  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom · bgTint: 배경 그림이 없는 던전이 남의 배경을 물들여 빌려 써요 (신전 · 첨탑은 그림이 와서 지웠어요) · bgFloor · floorTint: 바닥 그림만 빌려 물들여요 (지금 쓰는 던전 없음)
   { id: 'temple', name: '가라앉은 신전', boss: 'priestess', gold: 5.2, rec: 14, need: 'lava', lv: 30, glv: [26, 28, 30], tint: ['rgba(40,170,190,.55)', 'rgba(0,25,45,.3)'], rooms: [
     { id: 't1', gx: 0, gy: 0, w: 1300, water: [[380, 600]], foes: [['fishman', 600], ['fishman', 840], ['jelly', 1150]] },
     { id: 't2', gx: 1, gy: 0, w: 1500, water: [[300, 520], [960, 1180, 306, 380]], current: [[560, 900, 1, 1]], foes: [['fishman', 520], ['shark', 800], ['crab', 1050], ['jelly', 1320]] },
@@ -136,7 +136,7 @@ const DUNGEONS = [
     { id: 't5', gx: 2, gy: 1, w: 1500, water: [[420, 1080, 400, 470]], current: [[200, 420, 1, 1.2], [1080, 1350, -1, 1.2]], foes: [['jelly', 300], ['fishman', 600], ['shark', 900], ['crab', 1000], ['jelly', 1200], ['coralgolem', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, water: [[160, 360], [1140, 1340]], foes: [['priestess', 1050]] }] },
   // 2장 ④ 폭풍 첨탑: gust 돌풍 간격(초) · bolt 낙뢰 간격(초) (storm.js)
-  { id: 'spire', name: '폭풍 첨탑', boss: 'titan', gold: 6.5, rec: 15, need: 'temple', lv: 34, glv: [30, 32, 34], bgFloor: 'fort', floorTint: 'rgba(90,130,220,.4)', tint: ['rgba(80,120,200,.55)', 'rgba(10,15,40,.3)'], rooms: [
+  { id: 'spire', name: '폭풍 첨탑', boss: 'titan', gold: 6.5, rec: 15, need: 'temple', lv: 34, glv: [30, 32, 34], tint: ['rgba(80,120,200,.55)', 'rgba(10,15,40,.3)'], rooms: [
     { id: 's1', gx: 0, gy: 0, w: 1300, gust: 7, foes: [['harpy', 700], ['windknight', 900], ['harpy', 1150]] },
     { id: 's2', gx: 1, gy: 0, w: 1500, gust: 6, bolt: 4, foes: [['windknight', 520], ['sprite', 800], ['turret', 1100], ['harpy', 1320]] },
     { id: 's3', gx: 2, gy: 0, w: 1400, bolt: 3.2, foes: [['turret', 380], ['griffon', 700], ['windknight', 950], ['sprite', 1180]] },
