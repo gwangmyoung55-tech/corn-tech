@@ -103,6 +103,46 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (r.current[0][0] !== 600 || r.current[0][1] !== 940 || r.current[0][2] !== -1) o.push('current 뒤집기 ' + r.current[0]); return o; });
   });
 
+  await part('shock', async () => {
+    await check('shock', () => {
+      const o = [], p = T.tg(); G.cur = []; const q = T.pool(300, 900); p.x = 600; p.y = DOOR_Y; p.inv = 0;
+      const f = T.foe('fishman', -150), g = T.foe('gob', 150); for (const e of [f, g]) { e.atkCd = 99; e.state = 'idle'; }
+      G.tut = null; castZone(400, DOOR_Y + 30, 40, .05, 30, 'shock');
+      const hp0 = p.hp, fh = f.hp, gh = g.hp; let warned = false;
+      T.run(.2, () => { if (q.warnT > 0) warned = true; }); if (!warned) o.push('감전 예고 없음');
+      T.run(1, () => { f.atkCd = g.atkCd = 99; p.inv = Math.min(p.inv, 0); }); 
+      if (!(p.hp < hp0)) o.push('물 위 주인공이 감전 안 됨'); if (f.hp < fh) o.push('어인(물 속성)이 감전됨'); if (!(g.hp < gh)) o.push('고블린이 감전 안 됨');
+      return o;
+    });
+  });
+  await part('crab', async () => {
+    await check('crab', () => {
+      const o = [], p = T.tg(); G.water = []; T.noCrit();
+      const a = T.foe('crab', 100); a.face = -1; a.state = 'idle'; const h0 = a.hp; hitEnemy(a, { ...T.hit, dmg: 100 }, 1, 1); if (a.hp !== h0) o.push('앞에서 안 막힘');
+      const b = T.foe('crab', 100); b.face = 1; b.state = 'idle'; const h1 = b.hp; hitEnemy(b, { ...T.hit, dmg: 100 }, 1, 1);
+      const c = T.foe('gob', 100); c.state = 'idle'; const h2 = c.hp; hitEnemy(c, { ...T.hit, dmg: 100 }, 1, 1);
+      const kb = (h1 - b.hp) / (h2 - c.hp); if (!(kb > 1.3 && kb < 1.7)) o.push('등 뒤 피해 배율 ' + kb.toFixed(2));
+      return o;
+    });
+  });
+  await part('shark', async () => {
+    await check('shark', () => {
+      const o = [], p = T.tg(); G.water = []; const e = T.foe('shark', 400); e.state = 'prep'; e.st = 0; e.face = -1;
+      T.run(.1); if (!e.inv || !(e.diveT > 0)) o.push('준비 중 안 숨음');
+      T.run(1.1); if (e.inv) o.push('1.2초 뒤에도 무적'); if (e.diveT > 0) o.push('diveT 남음');
+      return o;
+    });
+  });
+  await part('coral', async () => {
+    await check('coral', () => { const o = [], p = T.tg(); const e = T.foe('coralgolem', 300); G.projs = []; kill(e, 1);
+      const n = G.projs.filter(q => q.kind === 'coral' && q.own === 'e').length; if (n !== 6) o.push('산호 조각 ' + n); return o; });
+  });
+  await part('regen', async () => {
+    await check('regen', () => { const o = [], p = T.tg(); G.cur = []; T.pool(0, 1500); const e = T.foe('coralgolem', 500); e.hp = Math.round(e.maxHp / 2); const h = e.hp;
+      for (let i = 0; i < 60; i++) aquaTick(e, 1 / 60); if (!(e.hp > h)) o.push('물 위 회복 없음');
+      G.water = []; const h2 = e.hp; for (let i = 0; i < 60; i++) aquaTick(e, 1 / 60); if (e.hp !== h2) o.push('물 밖에서도 회복'); return o; });
+  });
+
   // PARTS_MORE
 
   await b.close(); try { fs.unlinkSync('/home/user/dungeon-breaker/_fuzz.html'); } catch (e) {}

@@ -467,6 +467,7 @@ function enemyFrame0(e, t) {
   return ['idle', 0];
 }
 function drawEnemy(e, cam, t) {
+  if (e.diveT > 0 && !e.dead) { drawFin(e, cam, t); return; }   // 숨은 돌격 상어: 지느러미만 (water.js)
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
@@ -843,11 +844,12 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'wave' && q.fx && imgReady('efx')) drawFx(q.fx, Math.floor(t * 14) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : { face: f });
     else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
+    else if (q.kind === 'coral') { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 14); poly('#ff7a8a', [[0, -9], [6, 0], [0, 9], [-6, 0]]); poly('#ffd0d6', [[0, -5], [3, 0], [0, 3]]); ctx.restore(); }
     else if (q.kind === 'ice' && imgReady('efx')) drawFx('e_ice', Math.floor(t * 10) % 2, x, y, { sx: 1.4 });
     else if (q.kind === 'ice') { ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot); poly('#6fb6ff', [[0, -11], [7, 0], [0, 11], [-7, 0]]); poly('#e6f6ff', [[0, -7], [3, 0], [0, 4], [-3, 0]]); ctx.restore(); }
     else if (q.kind === 'wave') {
       ctx.save(); ctx.translate(x, q.y); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
-      const c = q.lava ? '255,110,30' : DUNGEON.id === 'fort' ? '176,106,255' : '255,170,80';
+      const c = q.lava ? '255,110,30' : DUNGEON.id === 'fort' ? '176,106,255' : DUNGEON.id === 'temple' ? '120,220,255' : '255,170,80';
       for (let i = 0; i < 3; i++) { ctx.fillStyle = `rgba(${c},${.5 - i * .14})`; ctx.beginPath(); ctx.ellipse(-i * 16, -20 + i * 2, 12 - i * 2, 26 - i * 5, 0, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     }

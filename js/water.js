@@ -22,6 +22,7 @@ function curAt(x, y) { let v = 0; if (G.cur) for (const c of G.cur) if (x >= c.x
 function updateWater(dt) {
   if (!G.water) return;
   const p = G.p;
+  for (const q of G.water) tickShock(q, dt);
   if (pWet(p)) { p.burnT = 0; p.chillT = 0; }   // 물에 들어가면 화상 · 냉기가 꺼져요
   if (p.z <= 0 && p.state !== 'dead' && p.state !== 'dodge') { const v = curAt(p.x, p.y); if (v) p.x = clamp(p.x + v * dt, 20, RW - 20); }
   for (const e of G.enemies) { if (e.dead || e.z > 0 || ETYPES[e.t].float || isBoss(e)) continue; const v = curAt(e.x, e.y); if (v) e.x = clamp(e.x + v * dt, 20, RW - 20); }
@@ -53,5 +54,60 @@ function drawWater(cam, t) {
     for (let i = 0; i < 9; i++) { const y = CFG.floorTop + 10 + i * (CFG.floorBot - CFG.floorTop - 20) / 8, off = ((t * WATER.cur * c.k * c.dir + i * 37) % 60 + 60) % 60;
       for (let xx = c.x0 + off; xx < c.x1 - 20; xx += 60) { const sx = xx - cam; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + 18 * c.dir, y); ctx.lineTo(sx + 12 * c.dir, y - 4); ctx.stroke(); } }
   }
+  ctx.restore();
+}
+
+/* ───────── 감전: 해파리 주술사의 번개가 물웅덩이에 닿으면 그 웅덩이 전체가 잠깐 감전 ───────── */
+const SHOCK_M = () => GRAB_M(30, { kb: 30, lift: 0, stun: .5, stop: .04, shake: 2 });
+function waterShock(z) {
+  if (!G.water) return;
+  for (const q of G.water) {
+    const nx = clamp(z.x, q.r ? q.x - q.r : q.x0, q.r ? q.x + q.r : q.x1), ny = clamp(z.y, q.r ? q.y - q.r * .45 : q.y0, q.r ? q.y + q.r * .45 : q.y1);
+    if (Math.hypot((nx - z.x) / z.r, (ny - z.y) / (z.r * .45)) > 1) continue;   // 영역이 웅덩이에 닿았나
+    if (q.warnT > 0 || q.shockT > 0) continue;
+    q.warnT = WATER.warn; q.sdmg = z.dmg; sfx('charge');
+  }
+}
+function tickShock(q, dt) {
+  if (q.warnT > 0 && (q.warnT -= dt) <= 0) { q.warnT = 0; q.shockT = WATER.shock; q.hitP = false; q.hitE = new Set(); sfx('flash'); G.shake = Math.max(G.shake, 3); }
+  if (!(q.shockT > 0)) return;
+  q.shockT -= dt; const p = G.p;
+  if (!q.hitP && p.z <= 0 && p.state !== 'dead' && inPool(q, p.x, p.y) && hurtPlayer(Math.round(q.sdmg * WATER.shockK), p.face * -1 || 1, false)) {
+    q.hitP = true; G.nums.push({ wx: p.x, wy: p.y - 110, v: '감전', t: 0, c: '#fff59a', small: true });
+  }
+  for (const e of G.enemies) {
+    const d = ETYPES[e.t]; if (e.dead || d.aqua || d.float || e.z > 0 || q.hitE.has(e) || !inPool(q, e.x, e.y)) continue;
+    q.hitE.add(e); hitEnemy(e, SHOCK_M(), e.face * -1 || 1, 1);
+  }
+}
+
+/* ───────── 신전 적 ───────── */
+// 게 방패병: 등 뒤에서 맞으면 더 아파요 (dir === e.face → 등 쪽)
+const crabBackK = (e, dir) => { const k = ETYPES[e.t].backK; return k && dir === e.face && e.z <= 0 ? k : 1; };
+// 돌격 상어: 돌진 준비(prep) 동안 물속에 숨어요 (지느러미만 보이고 무적, 길어도 1초)
+function sharkDive(e) {
+  const d = ETYPES[e.t]; if (!d.dive) return;
+  e.inv = true; e.diveT = Math.max(.05, Math.min(1, d.charge.prep - e.st));
+}
+const sharkK = e => ETYPES[e.t].dive && onWater(e.x, e.y) ? 1.25 : 1;
+// 산호 골렘: 쓰러지면 산호 조각을 흩뿌려요
+function coralBurst(e) {
+  const d = ETYPES[e.t], n = d.deathCoral; if (!n) return;
+  for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2);
+    G.projs.push({ own: 'e', kind: 'coral', x: e.x + s * 20, y: clamp(e.y + (k - 1) * 22, CFG.floorTop, CFG.floorBot), z: 30, vx: s * (300 + k * 80), life: .8, dmg: Math.round(d.dmg * .5 * DIFF.dmg), rot: 0 }); }
+  sfx('heavy');
+}
+// 매 걸음: 상어 숨기 풀기 · 물 위 회복 (보스는 빼고)
+function aquaTick(e, dt) {
+  const d = ETYPES[e.t];
+  if (e.diveT > 0 && e.state !== 'prep') { e.diveT = 0; e.inv = false; }
+  else if (e.diveT > 0) { e.diveT -= dt; if (e.diveT <= 0) { e.diveT = 0; e.inv = false; } }
+  if (d.regen && !d.boss && !e.dead && e.hp < e.maxHp && e.z <= 0 && onWater(e.x, e.y)) { e.regA = (e.regA || 0) + e.maxHp * d.regen * dt; const n = Math.floor(e.regA); if (n > 0) { e.regA -= n; e.hp = Math.min(e.maxHp, e.hp + n); } }
+}
+function drawFin(e, cam, t) {
+  const x = e.x - cam, y = e.y, r = ETYPES[e.t].r;
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, 30 * r, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(210,245,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 26 * r + Math.sin(t * 8) * 3, 6, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#3a5a9a'; ctx.beginPath(); ctx.moveTo(x - 10 * e.face, y); ctx.lineTo(x + 6 * e.face, y - 26 * r); ctx.lineTo(x + 12 * e.face, y); ctx.closePath(); ctx.fill();
   ctx.restore();
 }

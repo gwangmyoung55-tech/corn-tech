@@ -858,6 +858,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (airNow) dmg *= Math.max(.5, 1 - .03 * e.jug);              // 띄우기 보정: 오래 띄울수록 약해진다
   if (e.root > 0 && e.vulnK) dmg *= 1 + e.vulnK;                  // 덩굴 화살 Lv5: 묶인 적은 더 아프다
   if (e.markT > 0) dmg *= 1 + MARK.k;                             // 특성 표식: 더 아프다
+  dmg *= crabBackK(e, dir);                                        // 게 방패병: 등 뒤는 더 아프다 (water.js)
   const gs = GS();
   if (boss) dmg *= 1 + gs.boss / 100;
   if (boss && e.brokenT > 0) dmg *= BRK.dmgUp;                       // 무력화된 보스는 더 아프다
@@ -988,6 +989,7 @@ function levelUp(lv) {
 }
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
+  coralBurst(e);   // 산호 골렘: 산호 조각 (water.js)
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; sfx('edie'); dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
     const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.atkCd = 1.2 + Math.random();
@@ -1175,6 +1177,7 @@ const attackers = () => G.enemies.filter(o => !o.dead && ETYPES[o.t].ai === 'gob
 function toIdle(e) { e.state = 'idle'; e.st = 0; e.vx = 0; e.relift = false; }
 function updateEnemy(e, dt) {
   const d = ETYPES[e.t], p = G.p;
+  aquaTick(e, dt);   // 신전: 상어 숨기 · 물 위 회복 (water.js)
   // 덩굴에 묶임: 일반 적은 꼼짝 못 하고, 보스는 느려진다
   if (e.rootOff !== undefined && !(e.root > 0)) e.rootOff += dt; // 풀린 덩굴이 부서지는 시간
   if (e.root > 0 && !e.dead) {
@@ -1238,9 +1241,9 @@ function updateEnemy(e, dt) {
       }
       break;
     }
-    case 'prep': e.vx = 0; if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
+    case 'prep': e.vx = 0; sharkDive(e); if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
     case 'charge': {
-      e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1); e.walking = true;
+      e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1) * sharkK(e); e.walking = true;
       if (!e.hitDone && !e.fake && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; statP(d); }
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
       if (d.trail && (e.trT = (e.trT || 0) - dt) <= 0) { e.trT = .14; lavaSpot(e.x - e.face * 24, e.y, 30, 2.4); } // 화염 사냥개: 달린 자리에 불길
@@ -1424,6 +1427,7 @@ function updateZones(dt) {
       const dx = (p.x - z.x) / z.r, dy = (p.y - z.y) / (z.r * .45);
       if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle' && z.kind !== 'erupt')) statP(z);
       if (z.kind === 'ice') iceSpot(z.x, z.y, z.r * 1.05, 6);
+      if (z.kind === 'shock') waterShock(z);   // 해파리 번개가 물에 닿으면 감전 (water.js)
       if (FIRE(z.kind)) lavaSpot(z.x, z.y, z.r * (z.kind === 'erupt' ? .8 : .9), z.kind === 'erupt' ? 3.5 : 4.5);
       if (z.kind === 'icicle' || z.kind === 'erupt') for (const e of G.enemies) { // 고드름 · 용암 분출은 적도 맞힌다 (보스 · 불 속성 적은 빼고)
         if (e.dead || isBoss(e) || e.z > 60 || (z.kind === 'erupt' && ETYPES[e.t].fire)) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
