@@ -227,7 +227,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (!(e.minions && e.minions.length >= 1 && e.minions.every(m => m.t.startsWith('r_')))) o.push('minions ' + (e.minions && e.minions.length));
       if (!G.msg.includes('2단계')) o.push('msg ' + G.msg);
       e.brk = 1e9; e.state = 'idle'; e.inv = 0; let h0 = e.hp; hitEnemy(e, T.hit, 1); const d1 = h0 - e.hp; if (!T.near(d1, 700, .15)) o.push('minion guard ' + d1);
-      for (const m of e.minions) { m.hp = 1; m.inv = 0; hitEnemy(m, T.hit, 1); }
+      for (const m of e.minions) { m.hp = 0; kill(m); }   // 방패병 부하는 앞에서 때리면 막아요
       e.brk = 1e9; e.brokenT = 0; e.state = 'idle'; e.inv = 0; h0 = e.hp; hitEnemy(e, T.hit, 1); if (!T.near(h0 - e.hp, 1000, .15)) o.push('no guard ' + (h0 - e.hp));
       // 분신 돌진
       G.enemies = G.enemies.filter(q => q === e); e.forceP = null; e.state = 'idle'; e.st = 0; e.x = p.x + 400; e.y = DOOR_Y;
@@ -235,7 +235,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (!cloneCharge(e, ETYPES.r_boss)) o.push('cloneCharge false');
       const fakes = G.enemies.filter(q => q.fake); if (fakes.length !== 2 || new Set([e.y, ...fakes.map(q => Math.round(q.y))]).size !== 3) o.push('fakes ' + fakes.length);
       hitEnemy(fakes[0], T.hit, 1); if (!fakes[0].dead) o.push('fake not popped');
-      T.run(3, T.god); if (G.enemies.some(q => q.fake && !q.dead)) o.push('fakes left');
+      T.run(3, T.god); if (G.enemies.some(q => q.fake && !q.dead)) o.push('fakes left' + JSON.stringify(G.enemies.filter(q=>q.fake&&!q.dead).map(q=>[q.state,q.st,q.x|0,q.y|0,q.z])) + JSON.stringify([e.state,e.x|0]));
       if (G.items.length !== it0 || (SAVE.book.r_boss || 0) !== bk0) o.push('fake reward');
       e.hp = e.maxHp * .39; e.z = 0; e.vz = 0; e.brokenT = 0; e.state = 'idle'; T.run(.3, T.god); if (e.phase !== 2) o.push('phase2 ' + e.phase);
       for (const m of G.enemies) if (m !== e) { m.hp = 1; m.inv = 0; hitEnemy(m, T.hit, 1); }

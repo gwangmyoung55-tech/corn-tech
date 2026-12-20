@@ -426,7 +426,11 @@ function drawBoar(e, t) {
   ctx.strokeStyle = C('#f4f0dc'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(38, -18); ctx.quadraticCurveTo(50, -19, 48, -33); ctx.stroke();
 }
 // 적 상태 → 시트의 [줄, 칸]
-function enemyFrame(e, t) {
+function enemyFrame(e, t) {   // 줄이 없거나 칸이 모자라면 맞춰 줘요 (균열 몬스터는 원래 안 하던 동작도 해요)
+  const f = enemyFrame0(e, t), Rw = SHEETS['e_' + e.t], row = Rw[f[0]] ? f[0] : 'idle';
+  return [row, clamp(row === f[0] ? f[1] : 0, 0, Rw[row].length - 1)];
+}
+function enemyFrame0(e, t) {
   const d = ETYPES[e.t], Rw = SHEETS['e_' + e.t], st = e.st, slow = e.enraged ? .7 : 1;
   const L = (row, fps) => { if (!Rw[row]) row = 'idle'; return [row, Math.floor(t * fps + hash(e.yOff) * 7) % Rw[row].length]; };
   const S = (row, a, b, k) => [row, clamp(a + Math.floor(k * (b - a + 1)), a, b)];

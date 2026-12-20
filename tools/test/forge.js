@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
     TOWN.idx = 2; tb(); o.ben = s.eq.body.en; o.def = [d0, defMul()]; o.hp = [h0, hpMul()];
     TOWN.idx = 1; const g0 = s.gold; tb(); o.emptyNoCost = s.gold === g0;
     // 실패: 성공률 0으로 고정해 보기
-    const R = EN_RATE.slice(); EN_RATE[5] = 0; TOWN.idx = 0; const e0 = s.ess, gg = s.gold; tb(); o.fail = [s.eq.wpn.en, gg - s.gold, e0 - s.ess, TOWN.msg]; EN_RATE[5] = R[5];
+    const R = EN_RATE.slice(); EN_RATE[5] = 0; TOWN.idx = 0; s.eq.wpn.en = 5; delete s.eq.wpn.ki; /* 대성공(+2)이 앞에서 나와도 +5에서 시험 */ const e0 = s.ess, gg = s.gold; tb(); o.fail = [s.eq.wpn.en, gg - s.gold, e0 - s.ess, TOWN.msg]; EN_RATE[5] = R[5];
     TOWN.prot = { down: true, brk: true }; s.ess = 1e6; for (let i = 0; i < 200 && s.eq.wpn.en < EN_MAX; i++) tb(); o.max = s.eq.wpn.en; tb(); o.maxMsg = TOWN.msg;
     o.name = gnm(s.eq.wpn); o.lines = gearLines(s.eq.wpn).slice(-1)[0];
     // 장비를 벗으면 강화 힘도 빠짐
