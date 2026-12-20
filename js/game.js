@@ -1537,6 +1537,7 @@ function step(dt) {
   for (const e of G.enemies) e.jit = 0; G.p.jit = 0;
   G.jdFlash = Math.max(0, G.jdFlash - dt);
   if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
+  else if (G.awkFx.length) { for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur); }   // 각성이 끝난 뒤에도 남은 효과(광검사 마무리 그림 등)는 끝까지 흐르고 사라져요
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt); mythUpdate(dt);
   if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
