@@ -127,10 +127,12 @@ const OPT_KEYS = Object.keys(GOPT);
 const GCAP = { def: 50, cdr: 30, crit: 60, spd: 30 };
 const TIER_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
 const tierOf = lv => lv >= 31 ? 4 : lv >= 16 ? 3 : lv >= 7 ? 2 : lv >= 4 ? 1 : 0;
-const GLV_MAX = 40;   // 장비 레벨이 갈 수 있는 끝 (지금 던전은 itemLv로 15까지만 떨궈요)
+const GLV_MAX = LV_MAX, RIFT_LV = LV_MAX;   // 장비 레벨 끝 · 균열 도전 레벨 = 캐릭터 레벨 끝 (상한을 올리면 sprites.js LV_MAX 하나만). 보통~지옥은 itemLv로 15까지만
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~12
-const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.floor(G.tower.f * .6), 1, 15) : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
+const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.floor(G.tower.f * .6), 1, 15)
+  : isRift() ? clamp((RIFT_GLV[DUNGEON.id] || GLV_MAX) + Math.floor(Math.random() * 3) - 1, 1, GLV_MAX)   // 균열: 그 던전 균열 장비 레벨 ±1
+  : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
 let GUID = Date.now() % 1e6;
 function makeGear(lv, r, ch, s) {
   ch = ch || CH.id; s = s || (r === 4 ? smartSlot(ch) : pick(GSLOTS));
@@ -149,13 +151,13 @@ function makeGear(lv, r, ch, s) {
   return g;
 }
 // 등급 굴리기: [일반, 희귀, 영웅, 전설] 무게
-// [일반, 희귀, 영웅, 전설, 세트] — 난이도(보통 · 어려움 · 지옥)마다. 천장은 없어요: 운이 없으면 안 나와요
+// [일반, 희귀, 영웅, 전설, 세트] — 난이도(보통 · 어려움 · 지옥 · 균열)마다. 천장은 없어요: 운이 없으면 안 나와요
 const DROP_W = {
-  mob:  [[55, 33, 10, 1.5, .5], [45, 37, 14, 2.5, 1.5], [35, 40, 19, 4, 2]],
-  elite: [[0, 45, 42, 8, 5], [0, 38, 46, 10, 6], [0, 30, 50, 12, 8]],   // 정예: 희귀 이상 확정
-  boss: [[0, 0, 62, 13, 25], [0, 0, 55, 17, 28], [0, 0, 45, 22, 33]]
+  mob:  [[55, 33, 10, 1.5, .5], [45, 37, 14, 2.5, 1.5], [35, 40, 19, 4, 2], [25, 40, 25, 6, 4]],
+  elite: [[0, 45, 42, 8, 5], [0, 38, 46, 10, 6], [0, 30, 50, 12, 8], [0, 22, 50, 15, 13]],   // 정예: 희귀 이상 확정
+  boss: [[0, 0, 62, 13, 25], [0, 0, 55, 17, 28], [0, 0, 45, 22, 33], [0, 0, 38, 24, 38]]
 };
-const GEAR_DROP_D = [.07, .09, .12];                                  // 졸개가 장비를 떨굴 확률
+const GEAR_DROP_D = [.07, .09, .12, .15];                                  // 졸개가 장비를 떨굴 확률
 const diffIdx = () => Math.max(0, typeof DIFF !== 'undefined' && DIFF ? DIFFS.indexOf(DIFF) : 0);
 const dropW = k => DROP_W[k][diffIdx()];
 function rollRarity(w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0; }
@@ -221,7 +223,7 @@ const BOXES = [
 ];
 // 상자 · 주문서 레벨: 깬 던전 중 가장 깊은 곳(또는 탑 기록) 기준
 function boxLv(sl) {
-  let lv = 1; DUNGEONS.forEach((D, i) => DIFFS.forEach((f, j) => { if (sl.dg[D.id][f.id].c > 0) lv = Math.max(lv, i * 3 + j + 1); }));
+  let lv = 1; DUNGEONS.forEach((D, i) => DIFFS.forEach((f, j) => { if (!f.rift && sl.dg[D.id][f.id].c > 0) lv = Math.max(lv, i * 3 + j + 1); }));   // 균열은 안 셈 (균열 장비는 균열에서만)
   if (sl.tower) lv = Math.max(lv, 1 + Math.floor(sl.tower * .6));
   return clamp(lv, 1, 15);
 }

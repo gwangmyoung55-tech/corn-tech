@@ -30,6 +30,7 @@ function cleanSlot(o, cls) {
   if (!o || !o.dg) { if (c.clears || c.best) dg.forest.n = { c: c.clears, best: c.best }; }
   c.dg = dg;
   c.tower = int(c.tower, 0, 999);
+  c.rsh = int(c.rsh, 0, 1e6);   // 균열 조각 (2장-2b)
   const sc = {}; for (const k of ['atk', 'def', 'gain']) if (c.scr && c.scr[k]) sc[k] = true; c.scr = sc;   // 사 둔 출정 주문서   // 도전의 탑 최고 층
   // 예전 대장간(무기 · 갑옷 전체 강화)에 쓴 골드는 돌려줘요 — 이제는 낀 장비 하나하나를 강화해요
   if (c.wpn > 0 || c.arm > 0) { let g = 0; for (const k of ['wpn', 'arm']) for (let i = 0; i < c[k]; i++) g += gearCost(i, k); c.gold += g; c.refund = (c.refund || 0) + g; c.wpn = c.arm = 0; }
@@ -101,6 +102,12 @@ const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다
 function lockReason(sl, D, fi) {
   if (D.need && !DIFFS.some(f => dgRec(sl, D.need, f.id).c > 0)) return `${DUNGEONS.find(x => x.id === D.need).name}을(를) 먼저 깨야 해요`;
+  if (DIFFS[fi] && DIFFS[fi].rift) {   // 균열: 숲은 Lv40 + 용암 지옥, 나머지는 앞 던전 균열 (열린 것만)
+    if (!RIFT_OPEN.includes(D.id)) return `${D.name} 균열은 준비 중이에요`;
+    const i = DUNGEONS.indexOf(D);
+    if (i === 0) return sl.lv < RIFT_LV || !dgRec(sl, 'lava', 'x').c ? `Lv${RIFT_LV} + 용암 심연 지옥을 깨야 해요` : '';
+    return dgRec(sl, DUNGEONS[i - 1].id, DIFFS[fi].id).c ? '' : `${DUNGEONS[i - 1].name} 균열을 먼저 깨야 해요`;
+  }
   if (fi > 0 && !dgRec(sl, D.id, DIFFS[fi - 1].id).c) return `${D.name} ${DIFFS[fi - 1].name}을(를) 먼저 깨야 해요`;
   return '';
 }

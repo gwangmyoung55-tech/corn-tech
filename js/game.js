@@ -220,7 +220,7 @@ function dropLoot(e) {
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : e.elite ? 4 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
-  const ng = boss ? (diffIdx() === 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
+  const ng = boss ? (diffIdx() >= 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
   const myth = ng > 0 && Math.random() < mythRoll(e);   // 신화 (2장-2a): 첫 장비가 신화로
   for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), i === 0 && myth ? 5 : rollRarity(dropW(boss ? 'boss' : e.elite ? 'elite' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
@@ -279,7 +279,7 @@ function finish() {
   if (RANKS.indexOf(rank) > RANKS.indexOf(rec.best)) { rec.best = rank; G.result.newBest = true; }
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;
   const nx = DUNGEONS.find(D => D.need === DUNGEON.id); if (nx && rec.c === 1 && DIFF.id === 'n') G.result.unlock = nx.name;
-  if (rec.c === 1 && DIFF.id !== 'x') G.result.unlockD = `${DUNGEON.name} ${DIFFS[DIFFS.indexOf(DIFF) + 1].name}`;
+  { const fi = DIFFS.indexOf(DIFF); if (rec.c === 1 && DIFFS[fi + 1] && !lockReason(sl, DUNGEON, fi + 1)) G.result.unlockD = `${DUNGEON.name} ${DIFFS[fi + 1].name}`; }
   bank(bonus);
   if (G.daily) dailyFinish(G.result);   // 오늘의 던전 점수 (quest.js)
   recFinish(G.result);   // 최고 콤보 · 안 맞고 · SSS → 업적 (records.js)
@@ -955,7 +955,7 @@ function thornBurst(p) {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 40, vx: Math.cos(a) * 300, vy: Math.sin(a) * 200, life: .25, max: .25, c: '#ffa53a', len: 10 }); }
 }
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
-const XP_DG = [1, 1.5, 2.1, 2.8, 3.6], XP_DF = [1, 1.6, 2.4];
+const XP_DG = [1, 1.5, 2.1, 2.8, 3.6], XP_DF = [1, 1.6, 2.4, 3.4];
 const xpMul = () => G && G.tower ? (XP_DG[towerTier(G.tower.f)] || 1) * (1 + .04 * G.tower.f) : (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
 const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (e.elite ? 3 : e.small ? .3 : 1)));
 function gainXp(n) {

@@ -491,7 +491,7 @@ function drawEnemy(e, cam, t) {
 // 아직 못 깬 방은 어두워요: 주인공 둘레만 밝고, 방을 깨면 서서히 환해져요 (난이도가 높을수록 더 어둡게)
 function drawDark(cam, dt) {
   if (!G || (DUNGEON.special && !G.tower)) return;
-  const want = G.room.cleared || G.room.boss ? 0 : towerRule('dark') ? .88 : G.tower ? .5 : [.5, .6, .7][diffIdx()];
+  const want = G.room.cleared || G.room.boss ? 0 : towerRule('dark') ? .88 : G.tower ? .5 : [.5, .6, .7, .78][diffIdx()];
   G.dark = (G.dark ?? want) + (want - (G.dark ?? want)) * Math.min(1, dt * (want > (G.dark ?? 0) ? 6 : 1.5));
   if (G.dark < .01) return;
   const p = G.p, x = p.x - cam, y = p.y - p.z - 50, g = ctx.createRadialGradient(x, y, 90, x, y, 520);

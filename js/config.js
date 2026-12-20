@@ -107,7 +107,9 @@ const MON = { hp: 1.5, dmg: 1.5 };
 const DIFFS = [
   { id: 'n', name: '보통', hp: 1, dmg: 1, spd: 1, gold: 1, col: '#7fe08a', rooms: 5, extra: 0, elite: [0, 0, 1, 2.2], bossGuard: 0 },
   { id: 'h', name: '어려움', hp: 1.7, dmg: 1.5, spd: 1.25, gold: 1.7, col: '#ffb05a', rooms: 6, extra: 1, elite: [.45, 0, 1, 2.6], bossGuard: 0 },
-  { id: 'x', name: '지옥', hp: 2.6, dmg: 2.2, spd: 1.5, gold: 2.6, col: '#ff5a4a', rooms: 7, extra: 2, elite: [1, .4, 2, 3], bossGuard: 1 }
+  { id: 'x', name: '지옥', hp: 2.6, dmg: 2.2, spd: 1.5, gold: 2.6, col: '#ff5a4a', rooms: 7, extra: 2, elite: [1, .4, 2, 3], bossGuard: 1 },
+  // 2장-2b 균열: Lv40부터 · 균열 몬스터(r_)가 공통 두뇌(brain.js)로 움직여요 · 잠금은 save.js lockReason(fi 3)
+  { id: 'r', name: '균열', hp: 4.2, dmg: 3.2, spd: 1.6, gold: 3.6, col: '#b05aff', rooms: 7, extra: 2, elite: [1, .7, 2, 3.4], bossGuard: 2, rift: true }
 ];
 // 정예 몬스터 특성 (몸에 그 색 기운이 돌고, 머리 위에 이름이 떠요)
 const AFFIX = {

@@ -75,7 +75,7 @@ function townItems() {
       buy() { s.scr[q.id] = true; return `${q.name}을 샀어요 — 다음 판에 효과가 나요`; } })));
   const f = DIFFS[TOWN.diff];
   return [...DUNGEONS.map((D, i) => {
-    const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');
+    const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.filter(q => !q.rift || dgRec(s, D.id, q.id).c).map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');   // 균열 기록은 깬 뒤에만
     return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || `권장 무기 강화 +${Math.min(EN_MAX, D.rec + TOWN.diff * 2)}   ·   ${rec}` };
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
     desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];

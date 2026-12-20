@@ -108,6 +108,7 @@ function selRecord(s) {
   let n = 0, deep = null;
   for (const D of DUNGEONS) for (const f of DIFFS) { const k = s.dg[D.id][f.id].c; n += k; if (k > 0) deep = { D, f }; }   // 뒤 던전 · 높은 난이도가 이겨요
   if (deep) { let f = null; for (const q of DIFFS) if (s.dg[deep.D.id][q.id].c > 0) f = q; deep.f = f; }
+  for (const D of DUNGEONS) for (const f of DIFFS) if (f.rift && s.dg[D.id][f.id].c > 0) deep = { D, f };   // 균열을 깼으면 균열이 가장 깊어요
   const T = titleOf(s);
   return {
     title: T ? T.n : '', star: !!(T && T.star),   // 달고 있는 칭호 (records.js)
