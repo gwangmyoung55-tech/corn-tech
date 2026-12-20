@@ -71,7 +71,21 @@ const ETYPES = {
             look: { rock: '#e07a80', rockS: '#a8505a', rockH: '#ffb0b4', glow: '#7ff0ff' } },
   priestess: { name: '심해의 무녀', boss: true, ai: 'boss', aqua: true, hp: 6000, speed: 74, r: 1.3, wind: .6, rec: .65, reach: 124, dmg: 45, slam: 48, gold: [2000, 2000],
             moves: { shock: 'fwd', rockfall: 3, fallKind: 'geyser', summon: 'jelly' }, shockRow: 'cast',
-            look: { pal: { skin: '#a0e0f0', sh: '#6ab0c8', hi: '#d0f8ff', cloth: '#1a4a7a', clothS: '#10304e' }, hat: 'wizard', weapon: 'staff' } }
+            look: { pal: { skin: '#a0e0f0', sh: '#6ab0c8', hi: '#d0f8ff', cloth: '#1a4a7a', clothS: '#10304e' }, hat: 'wizard', weapon: 'staff' } },
+  // 폭풍 첨탑 (2장 ④) · gale: 돌풍에 안 밀리고 낙뢰도 안 맞음 · fixed: 자리에서 안 움직임 · soar: 돌진 준비 동안 하늘로 솟음 (storm.js)
+  harpy:  { name: '하피 궁수', ai: 'sling', proj: 'arrow', gale: true, hp: 360, speed: 92, r: .74, wind: .55, rec: .55, keep: 360, dmg: 25, gold: [80, 120],
+            skin: { base: 'archer', hue: '#c89a5a', a: .7, lift: 'rgba(255,240,210,.14)' }, look: { pal: { skin: '#e0c090', sh: '#b08a5a', hi: '#fff0c8', cloth: '#6a4a8a', clothS: '#4a3260' }, hat: 'hood', weapon: 'bow' } },
+  sprite: { name: '번개 정령', ai: 'mage', zone: 'bolt', float: true, gale: true, hp: 460, speed: 70, r: .72, wind: .7, rec: .8, keep: 320, dmg: 36, gold: [85, 125],
+            skin: { base: 'mage', hue: '#ffe84a', a: .75, lift: 'rgba(255,255,220,.2)' }, look: { pal: { skin: '#fff0a0', sh: '#d0c060', hi: '#ffffe0', cloth: '#3a5aaa', clothS: '#26407a' }, hat: 'wizard', weapon: 'staff' } },
+  windknight: { name: '바람 기사', ai: 'shield', guard: true, windPush: 2.6, hp: 650, speed: 66, r: .82, wind: .5, rec: .5, reach: 70, dmg: 29, turn: .5, gold: [85, 125],
+            skin: { base: 'knight', hue: '#7ad0ff', a: .7, lift: 'rgba(220,245,255,.14)' }, look: { pal: { skin: '#8ab0c8', sh: '#5a7a96', hi: '#c0e0f4', cloth: '#3a5a7a', clothS: '#26405a' }, hat: 'knight', armor: '#6a8aa8', shield: true, weapon: 'sword' } },
+  turret: { name: '돌 포탑', ai: 'sling', draw: 'golem', proj: 'rock', fixed: true, armor: true, deathRock: 5, hp: 800, speed: 0, r: .9, wind: .8, rec: .9, keep: 0, dmg: 30, gold: [90, 130],
+            skin: { base: 'golem', hue: '#8a9ab8', a: .8, lift: 'rgba(220,230,255,.14)' }, look: { rock: '#7a8296', rockS: '#545a6a', rockH: '#a8b0c4', glow: '#ffe84a' } },
+  griffon: { name: '그리폰', ai: 'boar', draw: 'boar', soar: true, hp: 500, speed: 104, r: .86, rec: 1.4, dmg: 30, charge: { speed: 900, dur: .8, prep: .9 }, gold: [90, 130],
+            skin: { base: 'boar', hue: '#d8a84a', a: .8, lift: 'rgba(255,240,200,.16)' } },
+  titan:  { name: '폭풍 거신', boss: true, ai: 'boss', gale: true, hp: 7500, speed: 72, r: 1.45, wind: .6, rec: .65, reach: 132, dmg: 52, slam: 56, gold: [2400, 2400],
+            moves: { leap: true, shock: 'both', rockfall: 3, fallKind: 'bolt', summon: 'sprite' }, shockRow: 'wave',
+            skin: { base: 'darkknight', hue: '#6ab0ff', a: .75, lift: 'rgba(220,240,255,.2)' }, look: { pal: { skin: '#8aa8c8', sh: '#5a7896', hi: '#c0daf0', cloth: '#1a2a4a', clothS: '#101a30' }, hat: 'knight', armor: '#3a4a6a', weapon: 'greatsword', cape: ['#2a3a7a', '#4a6ad0'], pauldron: true } }
 };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
@@ -121,7 +135,15 @@ const DUNGEONS = [
     { id: 't3', gx: 2, gy: 0, w: 1400, water: [[480, 900, 312, 392]], foes: [['crab', 320], ['coralgolem', 700], ['fishman', 950], ['jelly', 1180]] },
     { id: 't4', gx: 1, gy: 1, w: 1500, water: [[200, 460], [900, 1200]], current: [[460, 900, -1, 1]], foes: [['shark', 520], ['crab', 820], ['coralgolem', 1050], ['shark', 1300]] },
     { id: 't5', gx: 2, gy: 1, w: 1500, water: [[420, 1080, 400, 470]], current: [[200, 420, 1, 1.2], [1080, 1350, -1, 1.2]], foes: [['jelly', 300], ['fishman', 600], ['shark', 900], ['crab', 1000], ['jelly', 1200], ['coralgolem', 1350]] },
-    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, water: [[160, 360], [1140, 1340]], foes: [['priestess', 1050]] }] }
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, water: [[160, 360], [1140, 1340]], foes: [['priestess', 1050]] }] },
+  // 2장 ④ 폭풍 첨탑: gust 돌풍 간격(초) · bolt 낙뢰 간격(초) (storm.js)
+  { id: 'spire', name: '폭풍 첨탑', boss: 'titan', gold: 6.5, rec: 15, need: 'temple', lv: 34, glv: [30, 32, 34], bgFrom: 'fort', bgTint: ['rgba(90,130,220,.55)', 'rgba(10,20,50,.2)'], tint: ['rgba(80,120,200,.55)', 'rgba(10,15,40,.3)'], rooms: [
+    { id: 's1', gx: 0, gy: 0, w: 1300, gust: 7, foes: [['harpy', 700], ['windknight', 900], ['harpy', 1150]] },
+    { id: 's2', gx: 1, gy: 0, w: 1500, gust: 6, bolt: 4, foes: [['windknight', 520], ['sprite', 800], ['turret', 1100], ['harpy', 1320]] },
+    { id: 's3', gx: 2, gy: 0, w: 1400, bolt: 3.2, foes: [['turret', 380], ['griffon', 700], ['windknight', 950], ['sprite', 1180]] },
+    { id: 's4', gx: 1, gy: 1, w: 1500, gust: 5.5, foes: [['griffon', 520], ['harpy', 820], ['turret', 1050], ['griffon', 1300]] },
+    { id: 's5', gx: 2, gy: 1, w: 1500, gust: 6, bolt: 3.6, foes: [['sprite', 300], ['windknight', 600], ['griffon', 900], ['harpy', 1000], ['sprite', 1200], ['turret', 1350]] },
+    { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, gust: 8, foes: [['titan', 1050]] }] }
 ];
 // 몬스터 전체 세기: 모든 던전 · 난이도 · 보스 · 도전의 탑에 한꺼번에 곱해요 (9-9에서 1.5배로 올림)
 const MON = { hp: 1.5, dmg: 1.5 };

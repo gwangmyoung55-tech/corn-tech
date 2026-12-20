@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 // save.js보다 먼저 읽혀요 (저장 정리 normRec가 업적 id · 도감 id로 거르니까). 맨 위에서는 SAVE를 건드리지 않아요.
 /* ───────── 이야기 키 (본 장면은 slot.sto) ───────── */
-const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss'];
+const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss', 'spire_in', 'spire_boss'];
 /* ───────── 몬스터 도감: 던전별 줄 (처음 나오는 던전 기준) ───────── */
 const BOOK = [
   { d: 'forest', t: ['gob', 'sling', 'boar', 'shield', 'boss'] },
@@ -11,6 +11,7 @@ const BOOK = [
   { d: 'ice', t: ['frostgob', 'icethrower', 'wolf', 'yeti', 'icemage', 'icelord'] },
   { d: 'lava', t: ['flamegob', 'magmabomber', 'hound', 'firemage', 'magmagolem', 'flamelord'] },
   { d: 'temple', t: ['fishman', 'jelly', 'crab', 'shark', 'coralgolem', 'priestess'] },   // 2장 ③ 가라앉은 신전
+  { d: 'spire', t: ['harpy', 'sprite', 'windknight', 'turret', 'griffon', 'titan'] },   // 2장 ④ 폭풍 첨탑
   { d: 'forest', rift: true, t: ['r_gob', 'r_sling', 'r_boar', 'r_shield', 'r_boss'] },   // 2장-2b 균열 숲 (균열 줄은 도감 둘째 쪽)
   { d: 'mine', rift: true, t: ['r_miner', 'r_bomber', 'r_golem', 'r_rockking'] },
   { d: 'fort', rift: true, t: ['r_knight', 'r_archer', 'r_mage', 'r_darkknight'] },
@@ -118,6 +119,7 @@ const ACH = [
   { id: 'dg_ice', cat: '던전', n: '얼어붙은 숨', d: '얼음 동굴을 깨요', r: { gold: 5000 }, ok: () => dgClear('ice', ANYF) },
   { id: 'dg_lava', cat: '던전', n: '심연을 건너', d: '용암 심연을 깨요', r: { gold: 10000 }, title: '심연을 건넌 자', ok: () => dgClear('lava', ANYF) },
   { id: 'dg_temple', cat: '던전', n: '물의 봉인', d: '가라앉은 신전을 깨요', r: { gold: 14000 }, title: '물을 가른 자', ok: () => dgClear('temple', ANYF) },
+  { id: 'dg_spire', cat: '던전', n: '바람의 봉인', d: '폭풍 첨탑을 깨요', r: { gold: 18000 }, title: '바람을 걷는 자', ok: () => dgClear('spire', ANYF) },
   { id: 'df_hard', cat: '던전', n: '강철 심장', d: '던전 5곳을 모두 어려움으로 깨요', r: { ess: 30 }, title: '강철 심장', ok: upTo(() => dgN(HARDF), 5), prog: pr(() => dgN(HARDF), 5) },
   { id: 'df_hell1', cat: '던전', n: '지옥의 첫발', d: '아무 던전이나 지옥으로 깨요', r: { ess: 20 }, ok: upTo(() => dgN(['x']), 1) },
   { id: 'df_hell', cat: '던전', n: '지옥 정복자', d: '던전 5곳을 모두 지옥으로 깨요', r: { ess: 80 }, title: '지옥 정복자', star: true, ok: upTo(() => dgN(['x']), 5), prog: pr(() => dgN(['x']), 5) },
@@ -407,4 +409,22 @@ Object.assign(ETIPS, {
   shark: '돌격 상어 — 지느러미만 보이면 곧 튀어나와요, 줄을 바꿔 피하세요',
   coralgolem: '산호 골렘 — 쓰러질 때 산호 조각이 튀어요 · 물 밖으로 끌어내세요',
   priestess: '심해의 무녀 — 밀물이 오면 위쪽으로! 소용돌이는 구르기로 빠져나와요'
+});
+
+// 2장 ④ 폭풍 첨탑
+Object.assign(BOOK_TXT, {
+  harpy: '첨탑 꼭대기에 둥지를 튼 하피. 돌풍을 타고 멀리서 화살을 쏴요.',
+  sprite: '번개가 뭉쳐 생긴 정령. 바닥에 벼락을 불러요.',
+  windknight: '바람을 두른 기사. 찌르기에 맞으면 멀리 날아가요.',
+  turret: '첨탑 벽에 박힌 돌 포탑. 움직이지 않고 돌을 쏴요.',
+  griffon: '하늘을 나는 사자 독수리. 높이 솟았다가 내리꽂아요.',
+  titan: '첨탑 꼭대기에서 바람의 봉인을 지켜 온 거신.'
+});
+Object.assign(ETIPS, {
+  harpy: '하피 궁수 — 돌풍을 안 받아요. 바람이 불 땐 화살이 빨라져요',
+  sprite: '번개 정령 — 바닥이 노랗게 빛나면 곧 벼락! 벼락은 다른 적도 맞혀요',
+  windknight: '바람 기사 — 앞은 막혀요. 찌르기에 맞으면 멀리 밀려나요',
+  turret: '돌 포탑 — 움직이지 않아요. 줄을 바꿔 피하고 다가가 부수세요',
+  griffon: '그리폰 — 솟은 동안은 못 때려요. 내리꽂은 뒤 쉬는 틈을 노리세요',
+  titan: '폭풍 거신 — 폭풍의 눈이 열리면 거신 곁 원 안으로! 회오리는 구르기로'
 });

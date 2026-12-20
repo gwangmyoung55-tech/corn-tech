@@ -173,7 +173,7 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : n > 9 && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : (n > 9 || (n > 8 && TOWN.tab === DG_TAB)) && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   if (TOWN.ham) { forgeKey('atk'); return; }

@@ -256,7 +256,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('set', async () => {
     await check('set', () => {
       const o = [];
-      if (SET_KEYS.length !== 6 || SET_KEYS.includes('hunt') || RSET_KEYS.join() !== 'hunt,rrock,rexec,rfrost,rinf') o.push('keys');
+      if (SET_KEYS.length !== 7 || SET_KEYS.includes('hunt') || RSET_KEYS.join() !== 'hunt,rrock,rexec,rfrost,rinf') o.push('keys');
       if (!SETS.hunt || !SETS.hunt.b6) o.push('def');
       T.go('aren', 3, 0); for (let i = 0; i < 20; i++) if (makeGear(32, 4, 'aren').set !== 'hunt') { o.push('rift set drop'); break; }
       T.go('aren', 2, 0); for (let i = 0; i < 20; i++) if (makeGear(9, 4, 'aren').set !== 'gale') { o.push('hell set drop'); break; }

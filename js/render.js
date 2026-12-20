@@ -474,7 +474,8 @@ function drawEnemy(e, cam, t) {
     drawFin(e, cam, t); return;
   }
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
-  const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
+  if (e.soarH > 0 && !e.dead) drawSoarShadow(e, cam);   // 솟은 그리폰: 땅 그림자 (storm.js)
+  const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z - (e.soarH > 0 ? e.soarH : 0) + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
   if (e.state === 'blinkOut' || e.state === 'rblink') alpha *= clamp(1 - e.st / (e.state === 'rblink' ? .5 : .35), 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); if (e.state === 'rburrow') alpha *= clamp(1 - e.st / .3, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
@@ -878,9 +879,9 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115, 45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
-  drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); riftTrailDraw(cam, t);
+  drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); drawStorm(cam, t); riftTrailDraw(cam, t);
   for (const z of G.zones) {
-    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
+    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
     if (!z.done) {
       ctx.save(); ctx.fillStyle = `rgba(${col},.18)`; ctx.strokeStyle = `rgba(${col},${.5 + .4 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, z.y, z.r, z.r * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

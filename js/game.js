@@ -184,6 +184,7 @@ function enterRoom(r, via) {
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
   waterRoom(r);   // 신전 물웅덩이 · 해류 (water.js)
+  stormRoom(r);   // 첨탑 돌풍 · 낙뢰 (storm.js)
   G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.smoke = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
@@ -858,6 +859,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (airNow) dmg *= Math.max(.5, 1 - .03 * e.jug);              // 띄우기 보정: 오래 띄울수록 약해진다
   if (e.root > 0 && e.vulnK) dmg *= 1 + e.vulnK;                  // 덩굴 화살 Lv5: 묶인 적은 더 아프다
   if (e.markT > 0) dmg *= 1 + MARK.k;                             // 특성 표식: 더 아프다
+  dmg *= stormTailK(dir);                                         // 폭풍 4세트: 뒤바람 피해 +15% (storm.js)
   dmg *= crabBackK(e, dir);                                        // 게 방패병: 등 뒤는 더 아프다 (water.js)
   const gs = GS();
   if (boss) dmg *= 1 + gs.boss / 100;
@@ -969,7 +971,7 @@ function thornBurst(p) {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.parts.push({ wx: p.x, wy: p.y - 40, vx: Math.cos(a) * 300, vy: Math.sin(a) * 200, life: .25, max: .25, c: '#ffa53a', len: 10 }); }
 }
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
-const XP_DG = [1, 1.5, 2.1, 2.8, 3.6, 4.6], XP_DF = [1, 1.6, 2.4, 3.4];
+const XP_DG = [1, 1.5, 2.1, 2.8, 3.6, 4.6, 5.8], XP_DF = [1, 1.6, 2.4, 3.4];
 const xpMul = () => G && G.tower ? (XP_DG[towerTier(G.tower.f)] || 1) * (1 + .04 * G.tower.f) : (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
 const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (e.elite ? 3 : e.small ? .3 : 1)));
 function gainXp(n) {
@@ -990,6 +992,8 @@ function levelUp(lv) {
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
   coralBurst(e);   // 산호 골렘: 산호 조각 (water.js)
+  rockBurst(e);    // 돌 포탑: 돌 조각 (storm.js)
+  if (e.t === 'titan') stormClearBoss();   // 거신이 쓰러지면 돌풍 · 회오리 · 폭풍의 눈도 끝
   if (e.t === 'priestess') waterClearBoss();   // 무녀가 쓰러지면 밀물 · 소용돌이도 끝
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; sfx('edie'); dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
@@ -1110,7 +1114,7 @@ function hurtPlayer(dmg, dir, down) {
   }
   p.move = null; p.vy = 0; p.chain = 0;
   if (down || p.hp <= 0) { p.state = 'down'; p.st = 0; p.vx = dir * 260; p.vz = Math.max(p.vz, 380); }
-  else { p.state = 'hurt'; p.st = 0; p.stunT = .32; p.vx = dir * 200; }
+  else { p.state = 'hurt'; p.st = 0; p.stunT = .32; p.vx = dir * 200; windPushK(p, dir); }   // 바람 기사 찌르기는 크게 밀려요 (storm.js)
   sfx('hurt'); if (p.hp > 0) voice('hurt'); return true;
 }
 
@@ -1180,6 +1184,7 @@ function toIdle(e) { e.state = 'idle'; e.st = 0; e.vx = 0; e.relift = false; }
 function updateEnemy(e, dt) {
   const d = ETYPES[e.t], p = G.p;
   aquaTick(e, dt);   // 신전: 상어 숨기 · 물 위 회복 (water.js)
+  stormTick(e, dt);  // 첨탑: 포탑 고정 · 그리폰 내려앉기 (storm.js)
   // 덩굴에 묶임: 일반 적은 꼼짝 못 하고, 보스는 느려진다
   if (e.rootOff !== undefined && !(e.root > 0)) e.rootOff += dt; // 풀린 덩굴이 부서지는 시간
   if (e.root > 0 && !e.dead) {
@@ -1243,7 +1248,7 @@ function updateEnemy(e, dt) {
       }
       break;
     }
-    case 'prep': e.vx = 0; sharkDive(e); if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
+    case 'prep': e.vx = 0; sharkDive(e); griffonSoar(e); if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
     case 'charge': {
       e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1) * sharkK(e); e.walking = true;
       if (!e.hitDone && !e.fake && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; statP(d); }
@@ -1300,6 +1305,7 @@ const PHASES = {
   r_rockking: [{ at: .7, name: '땅 가르기', k: 'fissure' }, { at: .4, name: '낙석 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'multiLeap', frenzy: true }],
   r_darkknight: [{ at: .7, name: '받아치기 자세', k: 'parry' }, { at: .4, name: '삼연 검기', k: 'triWave' }, { at: .15, name: '균열 폭주', k: 'blink', frenzy: true }],
   r_icelord:  [{ at: .7, name: '얼음 거울', k: 'mirrorWall' }, { at: .4, name: '고드름 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'iceRing', frenzy: true }],
+  titan:      [{ at: .7, name: '번개 기둥', k: 'boltLine' }, { at: .4, name: '회오리', k: 'tornado' }, { at: .15, name: '폭풍의 눈', k: 'eye' }],   // 폭풍 거신 (storm.js)
   priestess:  [{ at: .7, name: '물기둥', k: 'geyser' }, { at: .4, name: '밀물', k: 'tide' }, { at: .15, name: '소용돌이', k: 'whirl' }],   // 심해의 무녀 (water.js)
   r_flamelord: [{ at: .7, name: '균열 화산', k: 'volcano' }, { at: .4, name: '용암 해일', k: 'lavaTide' }, { at: .15, name: '균열 폭주', k: 'flameMarch', frenzy: true }]
 };
@@ -1324,6 +1330,9 @@ function startPattern(e, d, k) {
   else if (k === 'geyser') geyserMarch(e, d);
   else if (k === 'tide') tideStart(e, d);
   else if (k === 'whirl') whirlStart(e, d);
+  else if (k === 'boltLine') boltLine(e, d);
+  else if (k === 'tornado') tornadoStart(e, d);
+  else if (k === 'eye') eyeStart(e, d);
   else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;
@@ -1429,14 +1438,14 @@ function updateZones(dt) {
     z.t += dt;
     if (!z.done && z.t >= z.delay) {
       z.done = true; G.shake = Math.max(G.shake, z.kind === 'rock' || z.kind === 'icicle' ? 5 : 4); sfx(z.kind === 'magic' || z.kind === 'ice' ? 'flash' : 'heavy');
-      sparks(z.x, z.y - 10, 1, true, z.kind === 'magic' ? '#c58cff' : COLD(z.kind) ? '#cfeeff' : '#ffb04a'); dust(z.x, z.y, 8);
+      sparks(z.x, z.y - 10, 1, true, z.kind === 'magic' ? '#c58cff' : z.kind === 'bolt' ? '#fff8b0' : COLD(z.kind) ? '#cfeeff' : '#ffb04a'); dust(z.x, z.y, 8);
       const dx = (p.x - z.x) / z.r, dy = (p.y - z.y) / (z.r * .45);
-      if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle' && z.kind !== 'erupt')) statP(z);
+      if (dx * dx + dy * dy < 1 && p.z < 60 && hurtPlayer(z.dmg, Math.sign(p.x - z.x) || 1, z.kind !== 'icicle' && z.kind !== 'erupt' && z.kind !== 'bolt')) statP(z);
       if (z.kind === 'ice') iceSpot(z.x, z.y, z.r * 1.05, 6);
       if (z.kind === 'shock') waterShock(z);   // 해파리 번개가 물에 닿으면 감전 (water.js)
       if (FIRE(z.kind)) lavaSpot(z.x, z.y, z.r * (z.kind === 'erupt' ? .8 : .9), z.kind === 'erupt' ? 3.5 : 4.5);
-      if (z.kind === 'icicle' || z.kind === 'erupt') for (const e of G.enemies) { // 고드름 · 용암 분출은 적도 맞힌다 (보스 · 불 속성 적은 빼고)
-        if (e.dead || isBoss(e) || e.z > 60 || (z.kind === 'erupt' && ETYPES[e.t].fire)) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
+      if (z.kind === 'icicle' || z.kind === 'erupt' || z.kind === 'bolt') for (const e of G.enemies) { // 낙뢰도 적을 맞혀요 (gale 적 빼고) // 고드름 · 용암 분출은 적도 맞힌다 (보스 · 불 속성 적은 빼고)
+        if (e.dead || isBoss(e) || e.z > 60 || (z.kind === 'erupt' && ETYPES[e.t].fire) || (z.kind === 'bolt' && (ETYPES[e.t].gale || e.inv))) continue; const ex = (e.x - z.x) / (z.r + 10), ey = (e.y - z.y) / ((z.r + 10) * .45);
         if (ex * ex + ey * ey < 1) hitEnemy(e, ICICLE_M(), Math.sign(e.x - z.x) || 1, 1);
       }
     }
@@ -1572,7 +1581,7 @@ function step(dt) {
   if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updateStorm(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;

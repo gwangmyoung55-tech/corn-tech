@@ -153,7 +153,8 @@ function updateBossWater(dt) {
     }
   }
   if (wh) {
-    wh.t += dt; if (wh.t >= WHIRL.dur) { G.whirl = null; return; }
+    wh.t += dt; if (wh.t >= (wh.dur || WHIRL.dur)) { G.whirl = null; return; }
+    if (wh.vx) wh.x = clamp(wh.x + wh.vx * dt, 40, RW - 40);   // 폭풍 거신 회오리: 가로질러 가요 (storm.js)
     const dx = wh.x - p.x, dy = wh.y - p.y, inR = (dx / WHIRL.r) ** 2 + (dy / (WHIRL.r * .45)) ** 2 < 1;
     if (inR && p.z <= 0 && p.state !== 'dodge' && p.state !== 'dead') {
       const dist = Math.hypot(dx, dy) || 1, mv = Math.min(dist, WHIRL.pull * dt);
@@ -173,12 +174,12 @@ function drawBossWater(cam, t) {
     for (let x = 0; x <= W; x += 10) { const yy = y + Math.sin((x + cam) * .04 + t * 5) * 3; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
   }
   if (wh) {
-    const x = wh.x - cam, a = Math.min(1, wh.t / .3, (WHIRL.dur - wh.t) / .4);
-    if (EFXS.e_whirl && imgReady('efx')) {   // 그림: 바닥에 누운 소용돌이가 돌아요 (끄는 범위 지름에 맞춰요)
+    const x = wh.x - cam, a = Math.min(1, wh.t / .3, ((wh.dur || WHIRL.dur) - wh.t) / .4);
+    if (!wh.storm && EFXS.e_whirl && imgReady('efx')) {   // 그림: 바닥에 누운 소용돌이가 돌아요 (끄는 범위 지름에 맞춰요) · 거신 회오리는 선으로
       const F = EFXS.e_whirl, f = Math.floor(t * 10) % F.length; ctx.restore();
       drawFx('e_whirl', f, x, wh.y, { sx: WHIRL.r * 2 / F[f][2], sy: WHIRL.r * .9 / F[f][3], alpha: a * .9 }); return;
     }
-    ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(170,235,255,.75)'; ctx.lineWidth = 3;
+    ctx.globalAlpha = a; ctx.strokeStyle = wh.storm ? 'rgba(225,235,250,.8)' : 'rgba(170,235,255,.75)'; ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const s = k / 40, ang = s * Math.PI * 3 + t * 4 + i * Math.PI / 2, rr = WHIRL.r * (1 - s * .85);
       const px = x + Math.cos(ang) * rr, py = wh.y + Math.sin(ang) * rr * .45; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
     ctx.fillStyle = 'rgba(20,60,110,.45)'; ctx.beginPath(); ctx.ellipse(x, wh.y, WHIRL.r * WHIRL.core, WHIRL.r * WHIRL.core * .45, 0, 0, Math.PI * 2); ctx.fill();

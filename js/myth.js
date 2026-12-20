@@ -16,7 +16,7 @@ const myMoving = p => G.playT - (p.walkAt ?? -9) < .35;
 
 /* ───────── 동작 시작 · 빠르기 ───────── */
 function mythStart(p, m) {
-  p.frostDone = false;
+  p.frostDone = false; p.stormDone = false;
   // 과부하: 스킬을 쓰기 전 MP가 70% 이상이면 (trySkill이 MP를 먼저 빼서 되돌려 봐요)
   if (m.skill && hasU('surge') && p.mp + (m.mp || 0) >= CFG.player.mp * MY.surgeMp) p.dmgMul *= 1 + MY.surgeK;
 }
@@ -87,6 +87,7 @@ function mythAfterHit(e, m, dir, mul, crit) {
   }
   if (hasM('m_venom') && basic && e.hp > 0) poisonE(e, { n: 1, dur: 4, dmg: 3 }, mul);   // 독 칼날
   // 서리 4세트: 평타 동작이 4번 맞을 때마다 얼음 파편 3개
+  stormSetHit(e, basic);   // 폭풍 6세트: 평타 8번마다 낙뢰 (storm.js)
   if (setN('frost') >= 4 && basic && !p.frostDone) { p.frostDone = true; p.frostN = (p.frostN || 0) + 1; if (p.frostN % 4 === 0) frostShards(e, dir); }
   if (setN('blaze') >= 4 && m.skill && !m.tick && e.hp > 0) { if (!(e.burnT > 0)) e.burnTk = .5; e.burnT = MY.blazeT; e.burnMul = atkMul(); }   // 업화 4세트: 화상
   if (hasU('echo') && own && m.skill && !m.echoU && Math.random() < MY.echoP) G.echo.push({ t: .14, e, dir, mul: mul * MY.echoK, m: { ...m, echoU: true, clone: true, echo: undefined }, fx: 'cut' });   // 메아리
