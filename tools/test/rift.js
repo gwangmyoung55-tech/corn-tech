@@ -107,7 +107,8 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (!(R.r_boss && R.r_boss.boss && R.r_boss.name === '균열 고블린 대장')) o.push('boss');
       if (Math.abs(R.r_gob.r - R.gob.r * 1.12) > .001 || R.r_gob.base !== 'gob') o.push('r/base');
       if (!(ESHEETS.r_gob && SHEETS.e_r_gob === ESHEETS.r_gob && ESHEETS.r_boar.attack && ESHEETS.r_boss.slam)) o.push('own sheet');   // 숲 균열은 새 그림
-      if (ESHEETS.r_miner || SHEETS.e_r_miner !== SHEETS.e_miner) o.push('borrow sheet');   // 그림이 아직 없는 균열 몬스터는 원래 그림을 빌려요
+      if (!(ESHEETS.r_miner && SHEETS.e_r_miner === ESHEETS.r_miner && ESHEETS.r_miner.burrow && ESHEETS.r_golem.charge && ESHEETS.r_mage.heal && ESHEETS.r_rockking.pound && ESHEETS.r_darkknight.parry)) o.push('mine/fort sheet');   // 광산 · 성채 균열도 새 그림
+      for (const k in R) if (R[k].rift && !ESHEETS[k] && SHEETS['e_' + k] !== ESHEETS[R[k].base]) o.push('borrow sheet ' + k);   // 그림이 아직 없는 균열 몬스터는 원래 그림을 빌려요
       T.go('aren', 3, 0); const ids = G.rooms.flatMap(r => r.foes.map(f => f[0]));
       if (!ids.every(t => t.startsWith('r_'))) o.push('rift rooms ' + ids.filter(t => !t.startsWith('r_')));
       const bossR = G.rooms.find(r => r.boss); if (bossR.foes[0][0] !== 'r_boss') o.push('boss room ' + bossR.foes[0][0]);

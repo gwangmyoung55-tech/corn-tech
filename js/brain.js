@@ -162,7 +162,7 @@ function riftCombo(e, d) {
 /* ───────── 2단계 보스: 땅 가르기 · 받아치기 자세 ───────── */
 function riftFissure(e, d) {   // 내 줄을 따라 바닥 균열이 이어지고 차례로 터져요
   const p = tgtOf(e), dir = Math.sign(p.x - e.x) || e.face; e.face = dir; e.vx = 0; e.st = 0; e.atkCd = 2.6;
-  for (let i = 0; i < RB.fissN; i++) castZone(e.x + dir * (70 + i * RB.fissStep), e.y + (p.y - e.y) * Math.min(1, (i + 1) / 5), 40, RB.fissDelay + i * .06, Math.round(d.dmg * .8), 'rift');
+  for (let i = 0; i < RB.fissN; i++) { castZone(e.x + dir * (70 + i * RB.fissStep), e.y + (p.y - e.y) * Math.min(1, (i + 1) / 5), 40, RB.fissDelay + i * .06, Math.round(d.dmg * .8), 'rift'); G.zones[G.zones.length - 1].fis = 1; }
   e.state = 'rec'; e.recRow = 'attack'; G.shake = Math.max(G.shake, 10); pxSpawn('quake', 0, e.x, e.y + 4, .8); sfx('heavy'); say(e, '땅이 갈라진다!');
   return true;
 }
