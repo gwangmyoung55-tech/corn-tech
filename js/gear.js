@@ -92,16 +92,18 @@ const SETS = {
   wall:  { name: '철벽', dg: 'mine',   b2: '받는 피해 감소 +8%',              b4: 'HP 50% 아래면 받는 피해 -20% · 피해 +15%', st2: { def: 8 } },
   chain: { name: '연격', dg: 'fort',   b2: '치명타 확률 +8%',                 b4: '연계 피해 보너스가 두 배 (최대 +60%)', st2: { crit: 8 } },
   frost: { name: '서리', dg: 'ice',    b2: '평타 피해 +10%',                  b4: '평타 4번째가 맞으면 얼음 파편 3개 · 맞은 적 1초 느려짐', st2: { basic: 10 } },
-  blaze: { name: '업화', dg: 'lava',   b2: '스킬 피해 +8%',                   b4: '스킬이 맞으면 화상 · 화상 걸린 적에게 피해 +15%', st2: { skill: 8 } }
+  blaze: { name: '업화', dg: 'lava',   b2: '스킬 피해 +8%',                   b4: '스킬이 맞으면 화상 · 화상 걸린 적에게 피해 +15%', st2: { skill: 8 } },
+  // 2장-2b 균열 세트 (그 던전 균열에서만 · 2 · 4 · 6세트). 효과 코드는 game.js(newGame · startDodge) · brain.js(riftHitMul)
+  hunt:  { name: '사냥 본능', dg: 'forest', rift: true, b2: '이동 속도 +8% · 회피 쿨타임 -15%', b4: '적 등 뒤를 때리면 피해 +30%', b6: '회피한 뒤 2초 안의 첫 공격이 적 등 뒤로 순간이동해 강타 (회피 한 번에 한 번)', st2: { spd: 8 } }
 };
-const SET_KEYS = Object.keys(SETS);
+const SET_KEYS = Object.keys(SETS).filter(k => !SETS[k].rift), RSET_KEYS = Object.keys(SETS).filter(k => SETS[k].rift);   // 예전 세트 5개 · 균열 세트
 // 세트는 절반 확률로 아직 없는 칸을 고른다 (가방 · 착용 모두 확인)
 function smartSlot(ch) {
   const st = setOfDungeon(), sl = ch === CH.id ? slot() : null; if (!sl || Math.random() < .5) return pick(GSLOTS);
   const have = new Set([...Object.values(sl.eq), ...sl.bag].filter(g => g && g.set === st).map(g => g.s)), miss = GSLOTS.filter(k => !have.has(k));
   return miss.length ? pick(miss) : pick(GSLOTS);
 }
-const setOfDungeon = () => { const D = typeof DUNGEON !== 'undefined' && DUNGEON; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
+const setOfDungeon = () => { const D = typeof DUNGEON !== 'undefined' && DUNGEON; if (D && isRift()) return RSET_KEYS.find(k => SETS[k].dg === D.id) || RSET_KEYS[0]; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
 /* ───────── 옵션 ───────── */
 // 단계 Ⅰ (아이템 Lv1~3) · Ⅱ (Lv4~6) · Ⅲ (Lv7~15) · Ⅳ (Lv16~30) · Ⅴ (Lv31~40): [최소, 최대]
 const GOPT = {

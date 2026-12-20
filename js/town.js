@@ -578,12 +578,13 @@ function gearCard(g, x, y, w, h, title, cmp) {
     wrap(`◆ ${S.name} 세트 (${n}개 착용)`, '#5ae07a', `bold 12px ${FONT}`);
     wrap(`2세트: ${S.b2}`, n >= 2 ? '#bfffd0' : '#6f8580', `12px ${FONT}`);
     wrap(`4세트: ${S.b4}`, n >= 4 ? '#bfffd0' : '#6f8580', `12px ${FONT}`);
+    if (S.b6) wrap(`6세트: ${S.b6}`, n >= 6 ? '#bfffd0' : '#6f8580', `12px ${FONT}`);   // 균열 세트
   }
   if (cmp) {
     // 바꾼 뒤 전체 능력치 (세트 개수 · 상한까지 반영)를 지금과 비교
     const sl = slot(), a = gearStats({ eq: { ...sl.eq, [g.s]: g } }), b = gearStats(sl), cx = x + w / 2 + 14, rows = [], st = [];
-    const tier = n => n >= 4 ? 4 : n >= 2 ? 2 : 0;
-    for (const k of SET_KEYS) { const ta = tier(a.sets[k] || 0), tb = tier(b.sets[k] || 0); if (ta !== tb) rows.push([ta > tb, ta > tb ? `◆ ${SETS[k].name} ${ta}세트 켜짐` : `◆ ${SETS[k].name} ${tb}세트 꺼짐`]); }
+    const tier = (n, k) => n >= 6 && SETS[k].b6 ? 6 : n >= 4 ? 4 : n >= 2 ? 2 : 0;
+    for (const k of Object.keys(SETS)) { const ta = tier(a.sets[k] || 0, k), tb = tier(b.sets[k] || 0, k); if (ta !== tb) rows.push([ta > tb, ta > tb ? `◆ ${SETS[k].name} ${ta}세트 켜짐` : `◆ ${SETS[k].name} ${tb}세트 꺼짐`]); }
     for (const u of a.ux) if (!b.ux.includes(u)) rows.push([true, `★ ${UNIQ[u].name} 얻음`]);
     for (const u of b.ux) if (!a.ux.includes(u)) rows.push([false, `★ ${UNIQ[u].name} 잃음`]);
     if (a.myth !== b.myth) { if (a.myth) rows.push([true, `✦ ${MYTH_ALL[a.myth].name} 얻음`]); if (b.myth) rows.push([false, `✦ ${MYTH_ALL[b.myth].name} 잃음`]); }
@@ -599,7 +600,7 @@ function drawGearTab(t) {
   const sl = slot(), cur = gAt(TOWN.gc), inBag = TOWN.gc >= NEQ;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
   ctx.fillText('착용', TP.x + 4, GL.eqY - 8);
-  const gsNow = gearStats(sl), setTxt = Object.entries(gsNow.sets).filter(([, n]) => n >= 2).map(([k, n]) => `${SETS[k].name} ${n >= 4 ? 4 : 2}세트`).concat(gsNow.ux.map(u => '★' + UNIQ[u].name)).concat(gsNow.myth ? ['✦' + MYTH_ALL[gsNow.myth].name] : []).join(' · ');
+  const gsNow = gearStats(sl), setTxt = Object.entries(gsNow.sets).filter(([, n]) => n >= 2).map(([k, n]) => `${SETS[k].name} ${n >= 6 && SETS[k].b6 ? 6 : n >= 4 ? 4 : 2}세트`).concat(gsNow.ux.map(u => '★' + UNIQ[u].name)).concat(gsNow.myth ? ['✦' + MYTH_ALL[gsNow.myth].name] : []).join(' · ');
   if (setTxt) { ctx.textAlign = 'right'; ctx.fillStyle = gsNow.myth ? '#ff8a90' : '#5ae07a'; fitText(setTxt, TP.x + TP.w - 4, GL.eqY - 8, TP.w - 44, 12, 9, true); }
   GSLOTS.forEach((k, i) => gearSlotBox(sl.eq[k], gCell(i), TOWN.gc === i, t, GSLOT[k].name));
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = sl.bag.length >= BAG_MAX ? '#ff8a7a' : '#cfe0d8';
