@@ -4,7 +4,7 @@
 /* ───────── 숫자 한 곳 ───────── */
 // 균열 장비 레벨 (그 던전 균열에서 ±1) · 열린 균열 (2 · 3단계에서 늘려요). RIFT_LV(= LV_MAX)는 gear.js에 있어요
 const RIFT_GLV = { forest: 32, mine: 34, fort: 36, ice: 38, lava: 40 };
-const RIFT_OPEN = ['forest', 'mine', 'fort'];
+const RIFT_OPEN = ['forest', 'mine', 'fort', 'ice', 'lava'];
 const isRift = () => typeof DIFF !== 'undefined' && !!(DIFF && DIFF.rift);
 /* ───────── 균열 몬스터: 예전 몬스터가 "자라면서 균열에 물든" 모습 하나 ───────── */
 // 새 그림(ESHEETS.r_<id>)이 오기 전엔 원래 그림을 크게(×1.12) · 보랏빛으로 물들여 쓰고 아우라를 둘러요 (riftfx.js)
@@ -25,7 +25,20 @@ const RIFT_MON = {
   archer: { name: '균열 궁수', rmove: 'volley' },
   mage:   { name: '균열 주술사', rmove: 'heal' },
   rockking:   { name: '균열 골렘 왕', rmove: 'fissure' },
-  darkknight: { name: '균열 흑철 기사단장', rmove: 'parry' }
+  darkknight: { name: '균열 흑철 기사단장', rmove: 'parry' },
+  // ── 3단계 얼음 · 용암 ──
+  frostgob:    { name: '균열 서리 고블린', rmove: 'slide', charge: { speed: 600, dur: .45, prep: .45 } },
+  icethrower:  { name: '균열 얼음 투척병', rmove: 'cage' },
+  wolf:        { name: '균열 서리 늑대', rmove: 'howl' },
+  yeti:        { name: '균열 설인', rmove: 'frost' },
+  icemage:     { name: '균열 빙결 주술사', rmove: 'armor' },
+  flamegob:    { name: '균열 불꽃 고블린', rmove: 'blast' },
+  magmabomber: { name: '균열 용암 폭탄병', rmove: 'lavabomb' },
+  hound:       { name: '균열 화염 사냥개', rmove: 'pounce' },
+  firemage:    { name: '균열 화염 주술사', rmove: 'meteor' },
+  magmagolem:  { name: '균열 용암 골렘', rmove: 'vent' },
+  icelord:     { name: '균열 서리 거인 왕', rmove: 'mirror' },
+  flamelord:   { name: '균열 화염 군주', rmove: 'volcano' }
 };
 for (const id in RIFT_MON) {
   const o = ETYPES[id], m = RIFT_MON[id];
@@ -33,7 +46,7 @@ for (const id in RIFT_MON) {
     gold: o.gold.map(v => Math.round(v * 1.4)), skin: { base: id, ...RIFT_SKIN }, ...(o.moves ? { moves: { ...o.moves, summon: RIFT_MON[o.moves.summon] ? 'r_' + o.moves.summon : 'r_gob' } } : {}) };
 }
 // 균열 보스 (마을 배너 · 도감 · 단계)
-DUNGEONS[0].rboss = 'r_boss'; DUNGEONS[1].rboss = 'r_rockking'; DUNGEONS[2].rboss = 'r_darkknight';
+DUNGEONS[0].rboss = 'r_boss'; DUNGEONS[1].rboss = 'r_rockking'; DUNGEONS[2].rboss = 'r_darkknight'; DUNGEONS[3].rboss = 'r_icelord'; DUNGEONS[4].rboss = 'r_flamelord';
 const riftId = t => isRift() && ETYPES['r_' + t] ? 'r_' + t : t;
 /* ───────── 균열 정예 특성 (균열에서만) — 균열 정예 = 균열 특성 1개 + 예전 AFFIX 1~2개 ───────── */
 const RAFFIX = {

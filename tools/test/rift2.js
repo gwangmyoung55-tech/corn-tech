@@ -41,7 +41,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       s.dg.forest.r.c = 1; if (lockReason(s, DUNGEONS[1], 3) !== '') o.push('mine closed ' + lockReason(s, DUNGEONS[1], 3));
       if (!lockReason(s, DUNGEONS[2], 3).includes('버려진 광산 균열')) o.push('fort before mine ' + lockReason(s, DUNGEONS[2], 3));
       s.dg.mine.r.c = 1; if (lockReason(s, DUNGEONS[2], 3) !== '') o.push('fort closed');
-      if (!lockReason(s, DUNGEONS[3], 3).includes('준비 중')) o.push('ice open');
+      if (!lockReason(s, DUNGEONS[3], 3).includes('흑철 성채 균열')) o.push('ice not after fort ' + lockReason(s, DUNGEONS[3], 3));
       for (const dg of [1, 2]) {
         TOWN.dg = dg; TOWN.diff = 3; newGame(); TALK = null; G.tut = null;
         const ids = G.rooms.flatMap(r => (r.foes || []).map(f => f[0]));
@@ -206,7 +206,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('book', async () => {
     await check('book', () => {
       const o = [];
-      if (BOOK_IDS.length !== 38 || BOOK_PGN !== 5 || BOOKL.cell !== 62) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
+      if (BOOK_IDS.length !== 50 || BOOK_PGN !== 5 || BOOKL.cell !== 62) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
       for (const t of BOOK_IDS.filter(t => t.startsWith('r_'))) if (!BOOK_TXT[t] || !ETIPS[t]) o.push('text ' + t);
       const i = BOOK_IDS.indexOf('r_miner'), q = bookCell(i); if (q.pg !== 1 || q.y !== BOOKL.gy + 1 * (BOOKL.cell + BOOKL.gap)) o.push('cell ' + JSON.stringify(q));
       const j = BOOK_IDS.indexOf('r_gob'); REC.bi = j; pressed.clear(); pressed.add('up'); bookInput(); pressed.clear();

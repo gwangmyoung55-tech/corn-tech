@@ -97,7 +97,9 @@ const SETS = {
   // 2장-2b 균열 세트 (그 던전 균열에서만 · 2 · 4 · 6세트). 효과 코드는 game.js(newGame · startDodge) · brain.js(riftHitMul)
   hunt:  { name: '사냥 본능', dg: 'forest', rift: true, b2: '이동 속도 +8% · 회피 쿨타임 -15%', b4: '적 등 뒤를 때리면 피해 +30%', b6: '회피한 뒤 2초 안의 첫 공격이 적 등 뒤로 순간이동해 강타 (회피 한 번에 한 번)', st2: { spd: 8 } },
   rrock: { name: '균열 바위', dg: 'mine', rift: true, b2: '받는 피해 감소 +8%', b4: '맞을 때마다 균열 갑옷 1겹 (최대 5, 6초 안 맞으면 빠짐) · 겹마다 받는 피해 -4%', b6: '갑옷이 5겹이면 다음 스킬이 지진 (둘레 큰 충격, 갑옷을 다 써요)', st2: { def: 8 } },
-  rexec: { name: '처형자', dg: 'fort', rift: true, b2: '치명타 확률 +8%', b4: 'HP 30% 아래 적에게 피해 +40% · 처치하면 스킬 쿨타임 -1초', b6: '처치하면 다음 공격이 꼭 치명타', st2: { crit: 8 } }
+  rexec: { name: '처형자', dg: 'fort', rift: true, b2: '치명타 확률 +8%', b4: 'HP 30% 아래 적에게 피해 +40% · 처치하면 스킬 쿨타임 -1초', b6: '처치하면 다음 공격이 꼭 치명타', st2: { crit: 8 } },
+  rfrost: { name: '절대영도', dg: 'ice', rift: true, b2: '평타 피해 +10%', b4: '평타로 때릴 때마다 냉기 1, 5개면 얼어붙어요 (보스는 짧게, 느려져요)', b6: '언 적을 때리면 얼음이 깨지며 둘레로 얼음 파편', st2: { basic: 10 } },
+  rinf:   { name: '균열 업화', dg: 'lava', rift: true, b2: '스킬 피해 +8%', b4: '스킬마다 HP 3%를 쓰고 스킬 피해 +35%', b6: 'HP가 절반 아래면 공격이 지나간 자리에 용암 줄 (적이 타요)', st2: { skill: 8 } }
 };
 const SET_KEYS = Object.keys(SETS).filter(k => !SETS[k].rift), RSET_KEYS = Object.keys(SETS).filter(k => SETS[k].rift);   // 예전 세트 5개 · 균열 세트
 // 세트는 절반 확률로 아직 없는 칸을 고른다 (가방 · 착용 모두 확인)

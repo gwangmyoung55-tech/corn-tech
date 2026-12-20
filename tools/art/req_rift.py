@@ -163,6 +163,85 @@ FXS2 = [
    "3 violet light and black rock shards bursting up out of the crack, 4 the burst breaking apart, 5 a few fading shards over a dark crack, "
    "exactly 5 frames in a single horizontal row, evenly spaced with clear gaps, all frames on the same ground line, the effect only.\n" + FX_END),
 ]
+# ───────── 3단계: 얼음 동굴 · 용암 심연 (원래 얼음 · 용암 색은 그대로 두고 보라 균열을 더해요) ─────────
+MOBS3 = [
+  ('frostgob', '균열 얼음 · 기본 적', '균열 서리 고블린', '원래 서리 고블린이 자란 모습. 얼음 위를 미끄러져 달려들어요(새 줄 "charge").',
+   'e_r_frostgob.png',
+   enemy_prompt('a frost goblin grown older and taller, pale icy-blue skin, a fur-trimmed dark blue vest crusted with frost, an ice-crusted club split by a glowing violet crack, icicles on the shoulders.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 raise the club, 2 club high over the shoulder, 3 swing down hard, 4 club low in front after the hit, 5 pull back, 6 return to stance.'),
+                 ('charge', 4, 'a low sliding tackle to the right on one knee, the club held forward, a 4-frame sliding loop with ice chips at the feet.'), HURT])),
+  ('icethrower', '균열 얼음 · 원거리', '균열 얼음 투척병', '원래 얼음 투척병이 자란 모습. 내 둘레에 고드름을 떨어뜨려요.',
+   'e_r_icethrower.png',
+   enemy_prompt('a goblin ice thrower grown older, pale icy-blue skin, a hooded fur cloak with thin violet cracks, a sack of jagged ice chunks glowing violet inside.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 take an ice chunk from the sack, 2 raise it high over the head, 3 pull the arm far back, 4 throw it upward to the right, hand now empty, 5 follow-through, 6 return to stance.'), HURT])),
+  ('wolf', '균열 얼음 · 돌진', '균열 서리 늑대', '원래 서리 늑대가 자란 모습. 울부짖어 무리를 함께 달려들게 해요(새 줄 "roar").',
+   'e_r_wolf.png',
+   enemy_prompt('a large frost wolf grown bigger, thick white-and-pale-blue fur with jagged violet crystal shards growing along the spine, glowing violet eyes, icy breath.',
+                'about 1.12 times bigger than the original wolf in the attached image: a four-legged animal about 1.5 times wider than tall.',
+                [('idle', 4, 'a subtle breathing idle loop standing on four legs.'), ('walk', 6, 'a trotting walk cycle loop toward the right.'),
+                 ('charge', 6, 'a full-speed running loop toward the right, body stretched low.'),
+                 ('roar', 4, '1 lower the head, 2 raise the head high howling at the sky, 3 howling, 4 return to stance.'), HURT])),
+  ('yeti', '균열 얼음 · 단단한 적', '균열 설인', '원래 설인이 자란 모습. 발을 굴러 둘레를 꽁꽁 얼려요.',
+   'e_r_yeti.png',
+   enemy_prompt('a hulking yeti grown bigger, shaggy white fur, pale blue skin on the face and hands, jagged violet ice crystals growing out of the shoulders and back, huge fists.',
+                'about 1.12 times bigger than the original yeti in the attached image.',
+                [IDLE, WALK, ('attack', 6, '1 raise both fists, 2 lean back, 3 stomp one foot down hard with the fists smashed toward the ground, 4 low after the hit, 5 rising, 6 return to stance.'), HURT])),
+  ('icemage', '균열 얼음 · 마법', '균열 빙결 주술사', '원래 빙결 주술사가 자란 모습. 동료에게 얼음 갑옷을 입혀요.',
+   'e_r_icemage.png',
+   enemy_prompt('a hunched old goblin frost shaman grown older, pale icy-blue skin, a long dark blue robe torn with glowing violet cracks, a pointed hat crusted with frost, a staff topped with a floating violet-blue ice crystal.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 raise the staff with both hands, 2 staff high, 3 chanting with the free hand stretched forward, 4 thrust the staff toward the right, 5 hold the pose, 6 return to stance.'), HURT])),
+  ('flamegob', '균열 용암 · 기본 적', '균열 불꽃 고블린', '원래 불꽃 고블린이 자란 모습. 다 죽어 가면 몸이 부풀어 달려와 터져요(새 줄 "blast").',
+   'e_r_flamegob.png',
+   enemy_prompt('a fire goblin grown older and taller, orange-red skin, a scorched leather vest, a burning club split by a glowing violet crack, small flames on the shoulders.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 raise the club, 2 club high over the shoulder, 3 swing down hard, 4 club low in front after the hit, 5 pull back, 6 return to stance.'),
+                 ('blast', 4, 'running toward the right with the arms flailing, the body swollen and glowing bright orange and violet from inside, cracks of light all over the skin, a 4-frame running loop.'), HURT])),
+  ('magmabomber', '균열 용암 · 원거리', '균열 용암 폭탄병', '원래 용암 폭탄병이 자란 모습. 커다란 용암 폭탄을 던져 바닥을 용암으로 덮어요.',
+   'e_r_magmabomber.png',
+   enemy_prompt('a goblin magma bomber grown older, orange-red skin, a scorched miner helmet, a thick fireproof apron, one big round magma bomb glowing orange with violet cracks.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 lift the big bomb with both hands, 2 raise it over the head, 3 lean far back, 4 heave it forward to the right, hands now empty, 5 follow-through, 6 return to stance.'), HURT])),
+  ('hound', '균열 용암 · 돌진', '균열 화염 사냥개', '원래 화염 사냥개가 자란 모습. 높이 뛰어올라 덮쳐요(새 줄 "pounce").',
+   'e_r_hound.png',
+   enemy_prompt('a large fire hound grown bigger, black scorched hide with glowing orange cracks and violet crystal shards along the spine, a flaming mane, glowing violet eyes.',
+                'about 1.12 times bigger than the original hound in the attached image: a four-legged animal about 1.5 times wider than tall.',
+                [('idle', 4, 'a subtle breathing idle loop standing on four legs.'), ('walk', 6, 'a trotting walk cycle loop toward the right.'),
+                 ('charge', 6, 'a full-speed running loop toward the right, body stretched low.'),
+                 ('pounce', 4, '1 crouch low ready to jump, 2 leaping up and forward with the front paws reaching right, 3 diving down with the jaws open, 4 landing with the front paws slammed on the ground.'), HURT])),
+  ('firemage', '균열 용암 · 마법', '균열 화염 주술사', '원래 화염 주술사가 자란 모습. 하늘에서 큰 불덩이를 떨어뜨려요.',
+   'e_r_firemage.png',
+   enemy_prompt('a hunched old goblin fire shaman grown older, orange-red skin, a long crimson robe torn with glowing violet cracks, a pointed hat with a smoldering tip, a staff topped with a floating violet-orange flame crystal.', BIG,
+                [IDLE, WALK, ('attack', 6, '1 raise the staff with both hands, 2 staff high pointing at the sky, 3 both arms raised calling down fire, 4 thrust the staff toward the right, 5 hold the pose, 6 return to stance.'), HURT])),
+  ('magmagolem', '균열 용암 · 단단한 적', '균열 용암 골렘', '원래 용암 골렘이 자란 모습. 주먹으로 땅을 쳐 내 쪽으로 용암을 줄지어 솟게 해요.',
+   'e_r_magmagolem.png',
+   enemy_prompt('a hulking magma golem grown bigger, black cooled-lava rock plates with glowing orange magma between them and bright violet cracks, a glowing core in the chest, huge rock fists.',
+                'about 1.12 times bigger than the original golem in the attached image.',
+                [IDLE, WALK, ('attack', 6, '1 raise the right fist high, 2 lean back, 3 punch the fist down into the ground in front, 4 fist on the ground after the hit, 5 rising, 6 return to stance.'), HURT])),
+]
+BOSSES3 = [
+  ('icelord', '균열 얼음 · 보스', '균열 서리 거인 왕', '원래 서리 거인 왕이 자란 모습. 1단계 얼음 거울(화살 · 공격을 막는 얼음 벽) · 2단계 고드름 비 · 3단계 폭주 얼음 감옥.',
+   'e_r_icelord.png',
+   enemy_prompt('a colossal frost giant king grown bigger, pale blue skin, a long white beard of icicles, heavy armor of blue ice split by glowing violet cracks, a crown of jagged violet ice crystals, a huge ice club.',
+                'about 1.12 times bigger than the original boss in the attached image.',
+                [IDLE, WALK,
+                 ('attack', 6, '1 raise the ice club over the right shoulder, 2 wind-up, 3 huge swing forward, 4 follow-through low, 5 pull back, 6 return to stance.'),
+                 ('slam', 6, '1 crouch, 2 leap up with the club raised overhead, 3 highest point, 4 falling, 5 landing with the club smashed into the ground, 6 rising.'),
+                 ('pound', 6, '1 raise the free hand high, 2 the palm open toward the sky calling ice down, 3 slam the palm forward, 4 hold, 5 lower the hand, 6 return to stance.'),
+                 ('roar', 4, '1 lean back, 2 roar with the arms spread wide, 3 roar, 4 return to stance.'), HURT])),
+  ('flamelord', '균열 용암 · 보스', '균열 화염 군주', '원래 화염 군주가 자란 모습. 1단계 균열 화산(발밑부터 용암이 점점 넓어짐) · 2단계 용암 해일 · 3단계 폭주 불기둥 행진.',
+   'e_r_flamelord.png',
+   enemy_prompt('a towering fire lord grown bigger, a body of black volcanic rock with bright orange magma veins and glowing violet rift cracks, a crown of violet-and-orange flames, a huge flaming greatsword split by a violet crack.',
+                'about 1.12 times bigger than the original boss in the attached image.',
+                [IDLE, WALK,
+                 ('attack', 6, '1 raise the greatsword over the right shoulder, 2 wind-up, 3 huge horizontal slash forward, 4 follow-through with the blade low, 5 pull back, 6 return to stance.'),
+                 ('slam', 6, '1 crouch, 2 leap up with the sword raised overhead, 3 highest point, 4 falling, 5 landing with the sword driven into the ground, 6 pulling the sword out.'),
+                 ('charge', 4, 'a 4-frame running loop leaning far forward, the greatsword held low behind the body.'),
+                 ('wave', 6, '1 raise the sword high, 2 sword overhead, 3 slash straight down to the ground in front, 4 blade touching the ground, 5 lift the sword, 6 return to stance.'),
+                 ('roar', 4, '1 lean back, 2 roar with the arms spread wide and the sword held out, 3 roar, 4 return to stance.'), HURT])),
+]
+FXS3 = [
+  ('얼음 거울', 4, '균열 서리 거인 왕이 세우는 얼음 벽 · 화살과 공격을 막아요', 'fx_rift_mirror.png',
+   FX_HEAD + "a tall thin wall of clear pale-blue ice standing upright (about 4 times taller than wide), smooth and shiny like a mirror with violet cracks along the edges, "
+   "white glints sliding across the surface: a 4-frame shimmering loop, exactly 4 frames in a single horizontal row, evenly spaced with clear gaps, all frames on the same ground line, the effect only.\n" + FX_END),
+]
 ST = {
   1: dict(mobs=MOBS1, bosses=[BOSS1], fxs=FXS1, title='고블린 숲 · 균열', tag='균열 1단계', date='2026-12-20', shots=[('참고_균열숲_화면.png', '/tmp/db-test/rift/battle.png', '지금 균열 숲')],
           lead="지옥 위 4번째 난이도 '균열'이 생겼어요. 지금은 원래 몬스터 그림을 조금 크게(×1.12) 하고 보라로 물들인 다음 아우라를 덧그려서 쓰고 있어요.",
@@ -171,11 +250,15 @@ ST = {
           shots=[('참고_균열광산_화면.png', '/tmp/db-test/rift2/mine.png', '지금 광산 균열'), ('참고_균열성채_화면.png', '/tmp/db-test/rift2/fort.png', '지금 성채 균열')],
           lead="광산 · 성채에도 균열이 열렸어요. 고블린 · 투석병 · 멧돼지 · 방패병은 1단계 그림(숲 균열)을 같이 쓰니까 이번에는 광산 · 성채에만 나오는 몬스터와 보스만 받아요.",
           extra='새 행동 때문에 원래 없던 줄을 몇 개 더 받아요: 균열 광부 <b>"burrow"</b>(땅파기) · 균열 골렘 <b>"charge"</b>(굴러오기) · 균열 주술사 <b>"heal"</b>(치유) · 균열 흑철 기사단장 <b>"parry"</b>(받아치기 자세).'),
+  3: dict(mobs=MOBS3, bosses=BOSSES3, fxs=FXS3, title='얼음 동굴 · 용암 심연 균열', tag='균열 3단계', date='2026-12-20',
+          shots=[('참고_균열얼음_화면.png', '/tmp/db-test/rift3/ice.png', '지금 얼음 균열'), ('참고_균열용암_화면.png', '/tmp/db-test/rift3/lava.png', '지금 용암 균열')],
+          lead="얼음 동굴 · 용암 심연에도 균열이 열렸어요. 원래 얼음(파랑) · 용암(주황) 색은 그대로 두고, 그 위에 보라 균열이 스민 모습으로 그려 주세요.",
+          extra='새 행동 때문에 원래 없던 줄을 몇 개 더 받아요: 균열 서리 고블린 <b>"charge"</b>(미끄러지기) · 균열 서리 늑대 <b>"roar"</b>(울부짖기) · 균열 불꽃 고블린 <b>"blast"</b>(부풀어 달려오기) · 균열 화염 사냥개 <b>"pounce"</b>(덮치기).')
 }
 MOBS, BOSSES, FXS = ST[STAGE]['mobs'], ST[STAGE]['bosses'], ST[STAGE]['fxs']
 SAVES = [m[4] for m in MOBS + BOSSES] + [f[3] for f in FXS]
 KO = {'idle': '대기', 'walk': '걷기', 'attack': '공격', 'charge': '돌진', 'hurt': '피격·다운', 'slam': '점프 내려찍기', 'roar': '포효', 'pound': '두 주먹 찍기', 'wave': '바닥 검기',
-      'burrow': '땅파기', 'heal': '치유', 'parry': '받아치기 자세'}
+      'burrow': '땅파기', 'heal': '치유', 'parry': '받아치기 자세', 'blast': '부풀어 달려오기', 'pounce': '덮치기'}
 if __name__ == '__main__' and sys.argv[1] == '--check': check(sys.argv[2])
 
 if __name__ == '__main__':

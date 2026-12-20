@@ -12,7 +12,9 @@ const BOOK = [
   { d: 'lava', t: ['flamegob', 'magmabomber', 'hound', 'firemage', 'magmagolem', 'flamelord'] },
   { d: 'forest', rift: true, t: ['r_gob', 'r_sling', 'r_boar', 'r_shield', 'r_boss'] },   // 2장-2b 균열 숲 (균열 줄은 도감 둘째 쪽)
   { d: 'mine', rift: true, t: ['r_miner', 'r_bomber', 'r_golem', 'r_rockking'] },
-  { d: 'fort', rift: true, t: ['r_knight', 'r_archer', 'r_mage', 'r_darkknight'] }
+  { d: 'fort', rift: true, t: ['r_knight', 'r_archer', 'r_mage', 'r_darkknight'] },
+  { d: 'ice', rift: true, t: ['r_frostgob', 'r_icethrower', 'r_wolf', 'r_yeti', 'r_icemage', 'r_icelord'] },
+  { d: 'lava', rift: true, t: ['r_flamegob', 'r_magmabomber', 'r_hound', 'r_firemage', 'r_magmagolem', 'r_flamelord'] }
 ];
 const BOOK_IDS = BOOK.flatMap(r => r.t);
 const BOOK_TXT = {
@@ -53,7 +55,19 @@ const BOOK_TXT = {
   r_knight: '균열에 물든 성채 기사. 한 번 막아도 곧바로 두 번째 칼이 와요.',
   r_archer: '세 줄로 화살을 쏘아 위아래로 빠질 곳을 줄여요.',
   r_mage: '다친 동료에게 치유의 빛을 보내요. 먼저 끊어야 해요.',
-  r_darkknight: '균열의 기사단장. 칼을 세우고 기다렸다가 받아쳐요.'
+  r_darkknight: '균열의 기사단장. 칼을 세우고 기다렸다가 받아쳐요.',
+  r_frostgob: '얼음 위를 미끄러져 달려들고, 지나간 자리를 얼려요.',
+  r_icethrower: '고드름으로 둘레를 막고, 가운데는 조금 늦게 떨어뜨려요.',
+  r_wolf: '울부짖어 무리를 부르면 늑대들이 차례로 달려들어요.',
+  r_yeti: '발을 굴러 둘레를 꽁꽁 얼려요. 가까이 오래 있으면 위험해요.',
+  r_icemage: '동료에게 얼음 갑옷을 입혀요. 세 번 때리면 깨져요.',
+  r_icelord: '균열을 삼킨 서리 거인 왕. 얼음 거울로 화살과 공격을 막아요.',
+  r_flamegob: '쓰러지기 직전이 되면 몸이 부풀어 달려와 터져요.',
+  r_magmabomber: '커다란 용암 폭탄을 던져 바닥을 용암으로 덮어요.',
+  r_hound: '높이 뛰어올라 표시한 자리에 덮쳐요.',
+  r_firemage: '하늘에서 큰 불덩이를 떨어뜨려요. 붉은 원 밖으로!',
+  r_magmagolem: '주먹으로 땅을 쳐 내 쪽으로 용암을 줄지어 솟게 해요.',
+  r_flamelord: '균열의 불을 품은 화염 군주. 발밑부터 용암이 점점 넓어져요.'
 };
 // 처음 만날 때 뜨는 도움말 (game.js enterRoom) — 도감 '공략'에도 써요
 const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
@@ -69,7 +83,13 @@ const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하�
   r_miner: '균열 광부 — 발밑에 원이 생기면 비켜요 · 땅속에 있는 동안은 안 맞아요', r_bomber: '균열 폭탄병 — 원 3개가 나란히 생겨요 · 위아래로 빠져요',
   r_golem: '균열 골렘 — ↗ 번쩍이면 굴러와요 · 옆 줄로 비켜요', r_knight: '균열 기사 — 첫 칼 뒤에 다시 번쩍이면 두 번째 칼 · 물러섰다 쳐요',
   r_archer: '균열 궁수 — ◎ 세 줄 화살 · 구르기로 넘어요', r_mage: '균열 주술사 — ✚ 초록 선이 보이면 주술사를 때려 끊어요',
-  r_rockking: '균열 골렘 왕 — 땅 가르기는 줄지어 터져요 · 줄 밖으로 비켜요', r_darkknight: '균열 흑철 기사단장 — ◆ 푸른 테가 보이면 때리지 말고 기다려요' };
+  r_rockking: '균열 골렘 왕 — 땅 가르기는 줄지어 터져요 · 줄 밖으로 비켜요', r_darkknight: '균열 흑철 기사단장 — ◆ 푸른 테가 보이면 때리지 말고 기다려요',
+  r_frostgob: '균열 서리 고블린 — 미끄러져 온 자리는 빙판이에요 · 옆 줄로', r_icethrower: '균열 얼음 투척병 — ◎ 둘레에 고드름이 먼저, 가운데는 늦게 · 기다렸다 빠져요',
+  r_wolf: '균열 서리 늑대 — ⚑ 울부짖으면 무리가 차례로 달려와요', r_yeti: '균열 설인 — 발 구르기 큰 원 · 멀리 빠져요',
+  r_icemage: '균열 빙결 주술사 — ◆ 푸른 테 = 얼음 갑옷 (3번 때리면 깨져요)', r_icelord: '균열 서리 거인 왕 — 얼음 거울 너머는 안 맞아요 · 벽을 넘어가서 때려요',
+  r_flamegob: '균열 불꽃 고블린 — 번쩍이며 달려오면 먼저 쓰러뜨리거나 멀리', r_magmabomber: '균열 용암 폭탄병 — ◎ 큰 폭탄은 용암을 남겨요',
+  r_hound: '균열 화염 사냥개 — ↗ 표시한 자리로 덮쳐요 · 원 밖으로', r_firemage: '균열 화염 주술사 — ◎ 큰 불덩이 · 붉은 원 밖으로',
+  r_magmagolem: '균열 용암 골렘 — 줄지어 솟는 용암 · 위아래로 비켜요', r_flamelord: '균열 화염 군주 — 용암이 넓어지면 가장자리를 피해 멀리' };
 // 별: 일반 10 · 50 · 200마리, 보스 1 · 10 · 50번. 처음 채우면 보상 (SAVE.bstar로 한 번만)
 const BSTAR_N = { mob: [10, 50, 200], boss: [1, 10, 50] };
 const BSTAR_R = [{ gold: 500 }, { gold: 2000 }, { ess: 10 }];

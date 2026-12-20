@@ -38,8 +38,10 @@ function riftRoomFx(cam, t) {
 /* ───────── 신호 · 선 · 틈 · 폭주 테두리 (drawWorldUI에서, 선명한 해상도) ───────── */
 const SIG_COL = { '↗': '#ffb05a', '◆': '#9fd3ff', '◎': '#ff6a8a', '⚑': '#ffcf5a' };
 function riftSignals(cam, t) {
-  if (!G || !isRift()) return;
+  if (!G) return;
+  riftSetFx(cam, t); if (!isRift()) return;
   ctx.save();
+  riftWallDraw(cam, t);
   for (const e of G.enemies) {   // 균열 방패 선 · 보스 부하 선
     if (e.dead) continue;
     const a = e.wardBy && !e.wardBy.dead ? e.wardBy : null, r = ETYPES[e.t].r;
@@ -48,6 +50,7 @@ function riftSignals(cam, t) {
     if (e.minions) for (const m of e.minions) if (!m.dead) { ctx.strokeStyle = `rgba(190,90,255,${.45 + .3 * Math.sin(t * 10 + m.x)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.x - cam, e.y - e.z - 70 * r); ctx.lineTo(m.x - cam, m.y - m.z - 40 * ETYPES[m.t].r); ctx.stroke(); }
     if (e.state === 'rheal' && e.healTo && !e.healTo.dead) { const h = e.healTo, k = clamp(e.st / RB.healT, 0, 1);   // 균열 주술사 치유: 초록 선이 점점 굵어져요
       ctx.strokeStyle = `rgba(120,255,150,${.4 + .4 * k})`; ctx.lineWidth = 2 + 3 * k; ctx.beginPath(); ctx.moveTo(e.x - cam, e.y - e.z - 60 * r); ctx.lineTo(h.x - cam, h.y - h.z - 50 * ETYPES[h.t].r); ctx.stroke(); }
+    if (e.iceArm > 0) { ctx.strokeStyle = `rgba(170,225,255,${.55 + .3 * Math.sin(t * 10)})`; ctx.lineWidth = 2 + e.iceArm; ctx.beginPath(); ctx.ellipse(e.x - cam, e.y - e.z - 50 * r, 40 * r, 60 * r, 0, 0, Math.PI * 2); ctx.stroke(); }   // 얼음 갑옷: 두께 = 남은 횟수
     if (e.state === 'rparry') { ctx.strokeStyle = `rgba(160,210,255,${.5 + .35 * Math.sin(t * 16)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x - cam, e.y - e.z - 55 * r, 46 * r, 64 * r, 0, 0, Math.PI * 2); ctx.stroke(); }   // 받아치기 자세: 푸른 테
     if (e.mirrorT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(e.x - cam, e.y - 50 * r, 4, e.x - cam, e.y - 50 * r, 70 * r); g.addColorStop(0, `rgba(240,245,255,${.35 + .25 * Math.sin(t * 20)})`); g.addColorStop(1, 'rgba(200,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(e.x - cam - 80 * r, e.y - 130 * r, 160 * r, 150 * r); ctx.restore(); }
   }
@@ -80,6 +83,42 @@ function riftSignals(cam, t) {
   if (G.riftFrenzy) {   // 폭주: 화면 테두리 보라
     const k = .55 + .35 * Math.sin(t * 6); ctx.strokeStyle = `rgba(176,90,255,${k})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
     ctx.strokeStyle = `rgba(60,0,90,${k * .6})`; ctx.lineWidth = 3; ctx.strokeRect(10, 10, W - 20, H - 20);
+  }
+  ctx.restore();
+}
+
+/* ───────── 3단계: 얼음 거울 · 언 적 · 용암 줄 ───────── */
+function riftWallDraw(cam, t) {   // 바닥을 가로지르는 얼음 벽 (사라질 땐 흐려져요)
+  const w = G.rwall; if (!w) return;
+  const x = w.x - cam, a = Math.min(1, w.t / .25, (w.dur - w.t) / .4), y0 = CFG.floorTop - 150, y1 = CFG.floorBot + 12;
+  if (EFXS.e_rift_mirror && imgReady('efx')) { const F = EFXS.e_rift_mirror, f = Math.floor(t * 8) % F.length; drawFx('e_rift_mirror', f, x, y1, { sx: (y1 - y0) / (F[f][3] / SC), alpha: a * .9 }); return; }
+  ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+  const g = ctx.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, 'rgba(160,215,255,.08)'); g.addColorStop(.5, 'rgba(225,245,255,.55)'); g.addColorStop(1, 'rgba(160,215,255,.08)');
+  ctx.fillStyle = g; ctx.fillRect(x - 16, y0, 32, y1 - y0);
+  ctx.strokeStyle = 'rgba(235,250,255,.9)'; ctx.lineWidth = 2; ctx.strokeRect(x - 16, y0, 32, y1 - y0);
+  for (let i = 0; i < 6; i++) { const k = (t * .6 + i / 6) % 1, yy = y1 - k * (y1 - y0); ctx.globalAlpha = clamp(a, 0, 1) * Math.sin(k * Math.PI) * .9; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 10 + (i % 3) * 8, yy, 3, 10); }
+  ctx.restore();
+}
+function riftSetFx(cam, t) {      // 언 적: 푸른 얼음 덮개 (세트는 균열 밖에서도 써요)
+  for (const e of G.enemies) {
+    if (!(e.frozT > 0) || e.dead) continue; const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z;
+    ctx.save(); ctx.globalAlpha = .45 + .15 * Math.sin(t * 8);
+    ctx.fillStyle = 'rgba(170,225,255,.55)'; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 26 * r, y); ctx.lineTo(x - 30 * r, y - 50 * r); ctx.lineTo(x - 10 * r, y - 92 * r); ctx.lineTo(x + 16 * r, y - 86 * r); ctx.lineTo(x + 30 * r, y - 44 * r); ctx.lineTo(x + 24 * r, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  for (const e of G.enemies) if (!e.dead && e.frost > 0 && setN('rfrost') >= 4) {   // 냉기 칸: 머리 위 작은 점
+    const r = ETYPES[e.t].r; for (let i = 0; i < RB.frozN; i++) { ctx.fillStyle = i < e.frost ? '#9fe0ff' : 'rgba(255,255,255,.18)'; ctx.fillRect(e.x - cam - 20 + i * 8, e.y - e.z - 104 * r, 6, 4); }
+  }
+}
+function riftTrailDraw(cam, t) {  // 균열 업화 6: 바닥에 남은 용암 줄 (그림 위 · 적 아래)
+  if (!G.rtrail || !G.rtrail.length) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const q of G.rtrail) {
+    const a = Math.min(1, q.t / .1, (RB.trailT - q.t) / .5), x = q.x - cam;
+    const g = ctx.createRadialGradient(x, q.y, 2, x, q.y, 50); g.addColorStop(0, `rgba(255,150,60,${.5 * a})`); g.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, q.y, 50, 20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(255,${200 + Math.floor(40 * Math.sin(t * 9 + q.x))},120,${.6 * a})`; ctx.fillRect(x - 30, q.y - 2, 60, 3);
   }
   ctx.restore();
 }

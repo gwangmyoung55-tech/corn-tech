@@ -59,7 +59,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       s.lv = 39; const a = lockReason(s, DUNGEONS[0], 3); if (a !== 'Lv40 + 용암 심연 지옥을 깨야 해요') o.push('lv39 ' + a);
       s.lv = 40; s.dg.lava.x.c = 0; if (!lockReason(s, DUNGEONS[0], 3)) o.push('no lava hell but open');
       s.dg.lava.x.c = 1; if (lockReason(s, DUNGEONS[0], 3) !== '') o.push('lv40 closed ' + lockReason(s, DUNGEONS[0], 3));
-      s.dg.forest.r.c = 1; const m = lockReason(s, DUNGEONS[1], 3); if (m !== '') o.push('mine ' + m); if (!lockReason(s, DUNGEONS[3], 3).includes('준비 중')) o.push('ice open');   // 2단계: 광산 · 성채 열림
+      s.dg.forest.r.c = 1; const m = lockReason(s, DUNGEONS[1], 3); if (m !== '') o.push('mine ' + m); if (!lockReason(s, DUNGEONS[3], 3).includes('흑철 성채 균열')) o.push('ice open');   // 2단계: 광산 · 성채 열림
       s.dg.forest.r.c = 0;
       if (lockReason(s, DUNGEONS[0], 2) !== '' || lockReason(s, DUNGEONS[4], 1) !== '') o.push('old locks changed');
       // 마을에서 잠긴 균열로 들어가기
@@ -75,7 +75,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       if (DIFFS.length !== 4 || DIFFS[3].id !== 'r' || !DIFFS[3].rift || DIFFS[3].name !== '균열') o.push('DIFFS ' + JSON.stringify(DIFFS[3]));
       if (DIFFS.slice(0, 3).map(f => f.hp).join() !== '1,1.7,2.6' || DIFFS.slice(0, 3).map(f => f.dmg).join() !== '1,1.5,2.2') o.push('old diffs changed');
       if (!(GLV_MAX === LV_MAX && RIFT_LV === LV_MAX)) o.push('one place');
-      if (RIFT_GLV.forest !== 32 || RIFT_GLV.lava !== 40 || RIFT_OPEN.join() !== 'forest,mine,fort') o.push('RIFT_GLV/OPEN');
+      if (RIFT_GLV.forest !== 32 || RIFT_GLV.lava !== 40 || RIFT_OPEN.join() !== 'forest,mine,fort,ice,lava') o.push('RIFT_GLV/OPEN');
       if (XP_DF.length !== 4 || XP_DF.slice(0, 3).join() !== '1,1.6,2.4') o.push('XP_DF ' + XP_DF);
       return o;
     });
@@ -256,7 +256,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('set', async () => {
     await check('set', () => {
       const o = [];
-      if (SET_KEYS.length !== 5 || SET_KEYS.includes('hunt') || RSET_KEYS.join() !== 'hunt,rrock,rexec') o.push('keys');
+      if (SET_KEYS.length !== 5 || SET_KEYS.includes('hunt') || RSET_KEYS.join() !== 'hunt,rrock,rexec,rfrost,rinf') o.push('keys');
       if (!SETS.hunt || !SETS.hunt.b6) o.push('def');
       T.go('aren', 3, 0); for (let i = 0; i < 20; i++) if (makeGear(32, 4, 'aren').set !== 'hunt') { o.push('rift set drop'); break; }
       T.go('aren', 2, 0); for (let i = 0; i < 20; i++) if (makeGear(9, 4, 'aren').set !== 'gale') { o.push('hell set drop'); break; }
@@ -315,7 +315,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       const o = [];
       T.lv40('aren'); goTown(); TOWN.tab = DG_TAB;
       for (let d = 0; d < 4; d++) { TOWN.diff = d; const L = townItems(); for (const it of L) if (!it.desc) o.push('no desc ' + it.name); }
-      TOWN.diff = 3; const L = townItems(); if (L[1].desc.indexOf('고블린 숲 균열') < 0) o.push('mine rift desc ' + L[1].desc); if (L[3].desc.indexOf('준비 중') < 0) o.push('ice rift desc ' + L[3].desc);
+      TOWN.diff = 3; const L = townItems(); if (L[1].desc.indexOf('고블린 숲 균열') < 0) o.push('mine rift desc ' + L[1].desc); if (L[3].desc.indexOf('흑철 성채 균열') < 0) o.push('ice rift desc ' + L[3].desc);
       const dr = L.find(q => q.diffRow); if (dr.lv !== '균열') o.push('diff row ' + dr.lv);
       TOWN.diff = 0; return o;
     });

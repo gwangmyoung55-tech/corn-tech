@@ -52,7 +52,10 @@ const coverOf = e => nearOf(e, riftAlive().filter(o => o !== e && o.role === 'ra
 const BSK = {
   gob: [
     { k: 'jab', cd: 1.1, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 ? (c.busy ? 1.4 : 1) : 0 },
-    { k: 'lunge', cd: 3, sc: (e, c, d) => d.charge && c.adx > 140 && c.adx < 330 && c.ady < 26 ? (c.back ? 1.5 : 1) * (d.rmove === 'roll' ? 1.3 : 1) : 0 },
+    { k: 'lunge', cd: 3, sc: (e, c, d) => d.charge && c.adx > 140 && c.adx < 330 && c.ady < 26 ? (c.back ? 1.5 : 1) * (d.rmove === 'roll' || d.rmove === 'slide' ? 1.3 : 1) : 0 },
+    { k: 'frost', cd: 5, sc: (e, c, d) => d.rmove === 'frost' && c.adx < 200 && c.ady < 60 ? 1.4 : 0 },
+    { k: 'vent', cd: 5, sc: (e, c, d) => d.rmove === 'vent' && c.adx > 120 && c.adx < 520 && c.ady < 80 ? 1.2 : 0 },
+    { k: 'blast', cd: 99, sc: (e, c, d) => d.rmove === 'blast' && c.hpK < RB.blastHp && c.adx < 520 ? 4 : 0 },
     { k: 'burrow', cd: 6, sc: (e, c, d) => d.rmove === 'burrow' && c.adx > 120 && c.adx < 520 ? 1.1 : 0 },
     { k: 'pincer', cd: 6, sc: (e, c) => c.adx < 300 && tokUsed(e) + 2 <= tokCap() && pincerMate(e) ? .9 : 0 }],
   sling: [
@@ -60,10 +63,14 @@ const BSK = {
     { k: 'predict', cd: 4, sc: (e, c) => c.adx < 560 && c.dodged ? 1.6 : 0 },
     { k: 'hop', cd: 3, sc: (e, c) => c.adx < 120 ? 1.4 : 0 },
     { k: 'scatter', cd: 5, sc: (e, c, d) => d.rmove === 'scatter' && c.adx < 560 ? 1.2 : 0 },
-    { k: 'volley', cd: 4.5, sc: (e, c, d) => d.rmove === 'volley' && c.adx < 620 && c.ady < 40 ? 1.2 : 0 }],
+    { k: 'volley', cd: 4.5, sc: (e, c, d) => d.rmove === 'volley' && c.adx < 620 && c.ady < 40 ? 1.2 : 0 },
+    { k: 'cage', cd: 6, sc: (e, c, d) => d.rmove === 'cage' && c.adx < 560 ? 1.2 : 0 },
+    { k: 'lavabomb', cd: 5.5, sc: (e, c, d) => d.rmove === 'lavabomb' && c.adx < 560 ? 1.2 : 0 }],
   boar: [
     { k: 'charge', cd: 2.8, sc: (e, c) => c.adx > 110 && c.adx < 640 && c.ady < 24 ? 1 : 0 },
-    { k: 'stomp', cd: 2, sc: (e, c) => c.adx < 90 && c.ady < 24 ? 1.2 : 0 }],
+    { k: 'stomp', cd: 2, sc: (e, c) => c.adx < 90 && c.ady < 24 ? 1.2 : 0 },
+    { k: 'howl', cd: 9, sc: (e, c, d) => d.rmove === 'howl' && c.adx < 640 && packOf(e).length ? 1.3 : 0 },
+    { k: 'pounce', cd: 4.5, sc: (e, c, d) => d.rmove === 'pounce' && c.adx > 150 && c.adx < 420 ? 1.3 : 0 }],
   shield: [
     { k: 'bash', cd: 1.6, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 && Math.sign(c.dx) === e.face ? 1 : 0 },
     { k: 'shove', cd: 4, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 && c.hz ? 1.5 : 0 },
@@ -72,7 +79,9 @@ const BSK = {
   mage: [
     { k: 'cast', cd: 2.4, sc: (e, c) => c.adx < 560 && c.ady < 40 ? 1 : 0 },
     { k: 'hop', cd: 3, sc: (e, c) => c.adx < 120 ? 1.2 : 0 },
-    { k: 'heal', cd: 6, sc: (e, c, d) => d.rmove === 'heal' && healTo(e) ? 1.8 : 0 }],
+    { k: 'heal', cd: 6, sc: (e, c, d) => d.rmove === 'heal' && healTo(e) ? 1.8 : 0 },
+    { k: 'armor', cd: 7, sc: (e, c, d) => d.rmove === 'armor' && armorTo(e) ? 1.6 : 0 },
+    { k: 'meteor', cd: 7, sc: (e, c, d) => d.rmove === 'meteor' && c.adx < 600 ? 1.1 : 0 }],
   boss: [
     { k: 'slam', cd: 1.2, sc: (e, c, d) => c.adx < d.reach && c.ady < 40 ? (c.busy ? 1.5 : 1) : 0 },
     { k: 'charge', cd: 3, sc: (e, c, d) => d.charge && c.adx > 200 && c.ady < 28 ? .8 : 0 },
@@ -127,12 +136,38 @@ function brainDo(e, k, c) {
     }
     case 'volley': windUp(e, d); e.volleyQ = true; mark(e, '◎', d.wind); break;   // 세 줄 화살 (riftThrow)
     case 'combo': windUp(e, d); e.combo = 1; break;                                   // 두 번 베기 (riftCombo)
+    // ── 3단계 얼음 · 용암 ──
+    case 'frost': castZone(e.x, e.y, RB.frostR, 1, Math.round(d.dmg * 1.2), 'ice', d.chill); e.state = 'rec'; e.st = -.7; e.recRow = 'attack'; tell(e, 1); say(e, '얼어붙어라!'); sfx('charge'); break;   // 설인: 둘레 큰 원 → 빙판
+    case 'vent': {   // 용암 골렘: 내 쪽으로 줄지어 솟는 분출
+      const dir = Math.sign(c.dx) || e.face;
+      for (let i = 0; i < RB.ventN; i++) castZone(e.x + dir * (80 + i * 85), e.y + c.dy * Math.min(1, (i + 1) / 3), 46, .7 + i * .12, Math.round(d.dmg * .8), 'erupt');
+      e.state = 'rec'; e.recRow = 'attack'; G.shake = Math.max(G.shake, 6); sfx('heavy'); say(e, '터져라!'); break;
+    }
+    case 'blast': e.state = 'rblast'; tell(e, RB.blastT); mark(e, '◎', RB.blastT); say(e, '같이 타 버리자!'); sfx('charge'); break;   // 불꽃 고블린: 부풀어 달려와 터져요
+    case 'cage': {   // 얼음 투척병: 둘레 4곳에 고드름 → 늦게 가운데 (가만히 있다가 빠지기)
+      for (const [ox, oy] of [[-100, 0], [100, 0], [0, -52], [0, 52]]) castZone(p.x + ox, p.y + oy, 46, 1, d.dmg, 'icicle');
+      castZone(p.x, p.y, 46, 1.7, d.dmg, 'icicle'); mark(e, '◎', 1.7); say(e, '꼼짝 마!'); e.state = 'rec'; e.recRow = 'attack'; sfx('swing'); break;
+    }
+    case 'lavabomb': castZone(p.x + (p.vx || 0) * .4, p.y, RB.bombR, 1.2, Math.round(d.dmg * 1.4), 'magma'); mark(e, '◎', 1.2); say(e, '용암 맛 좀 봐라!'); e.state = 'rec'; e.recRow = 'attack'; sfx('swing'); break;
+    case 'howl': {   // 서리 늑대: 울부짖으면 무리가 차례로 함께 돌진
+      packOf(e).forEach((o, i) => { o.rushQ = .45 + i * .3; }); mark(e, '⚑', 1.2); say(e, '아우우우!'); e.state = 'rec'; e.st = -.4; e.recRow = 'roar'; sfx('roar'); break;
+    }
+    case 'pounce': { const to = { x: clamp(p.x, 40, RW - 40), y: p.y }; e.pFrom = { x: e.x, y: e.y }; e.pTo = to; e.state = 'rpounce';
+      castZone(to.x, to.y, 64, RB.pounceT, Math.round(d.dmg * 1.2), 'fire'); mark(e, '↗', RB.pounceT); sfx('swing'); break; }   // 화염 사냥개: 뛰어올라 덮쳐요
+    case 'armor': { const a = armorTo(e); a.iceArm = RB.armorN; mark(a, '◆', 2); say(e, '얼음이여, 지켜라!'); e.state = 'rec'; e.recRow = 'attack'; sfx('flash');
+      G.nums.push({ wx: a.x, wy: a.y - a.z - 110 * ETYPES[a.t].r, v: '얼음 갑옷', t: 0, c: '#9fd3ff', small: true }); break; }
+    case 'meteor': castZone(p.x, p.y, RB.meteorR, 1.6, Math.round(d.dmg * 2), 'erupt'); mark(e, '◎', 1.6); tell(e, 1.2); say(e, '하늘에서 불이!'); e.state = 'rec'; e.st = -1; e.recRow = 'attack'; sfx('charge'); break;
     case 'heal': { const a = healTo(e); e.state = 'rheal'; e.healTo = a; mark(e, '✚', RB.healT); tell(e, RB.healT); say(e, '치유의 빛을!'); break; }
   }
 }
 /* ───────── 2단계 숫자 · 새 행동 (광산 · 성채) ───────── */
 const RB = { burrowT: 1.1, healT: 1, healK: .25, healHp: .6, healR: 420, parryT: 1.6, parryK: 1.3, parryR: 200, fissN: 12, fissStep: 58, fissDelay: .8,
   armMax: 5, armK: .04, armT: 6, quakeK: 3, execHp: .3, execK: 1.4, execCd: 1 };
+const RB3 = { frostR: 150, ventN: 5, blastHp: .35, blastT: 2, blastR: 110, bombR: 95, pounceT: .75, armorN: 3, armorK: .4, meteorR: 130,
+  wallT: 5, volcN: 6, volcStep: .9, frozN: 5, frozT: 1.5, frozB: .5, shardK: 2.5, infCost: .03, infK: 1.35, trailT: 2.5, trailK: .5 };
+Object.assign(RB, RB3);
+const packOf = e => riftAlive().filter(o => o !== e && !ETYPES[o.t].boss && ETYPES[o.t].ai === 'boar' && Math.abs(o.x - e.x) < 600);
+const armorTo = e => nearOf(e, riftAlive().filter(o => o !== e && !ETYPES[o.t].boss && !(o.iceArm > 0) && Math.abs(o.x - e.x) < 420));
 const healTo = e => nearOf(e, riftAlive().filter(o => o !== e && !ETYPES[o.t].boss && o.hp < o.maxHp * RB.healHp && Math.abs(o.x - e.x) < RB.healR));
 function riftBurrow(e, dt) {   // updateEnemy 'rburrow'
   e.vx = 0; e.inv = Math.max(e.inv || 0, .05); if (Math.random() < .2) dust(e.x, e.y, 1);
@@ -189,10 +224,11 @@ function riftHurt(p, dmg) {    // hurtPlayer: 균열 바위 4 — 갑옷 겹만�
   return dmg;
 }
 function riftSetUpdate(p, dt) {   // updatePlayer: 6초 안 맞으면 한 겹씩 빠져요
+  riftSetTick(p, dt);
   if (p.rArm > 0) { p.rArmT = (p.rArmT ?? RB.armT) - dt; if (p.rArmT <= 0) { p.rArm--; p.rArmT = 1.5; } }
 }
 function riftMove(m) {            // startMove: 균열 바위 6 — 5겹이면 이 스킬이 지진
-  const p = G.p;
+  const p = G.p; riftInfCost(m);
   if (!m.skill || setN('rrock') < 6 || (p.rArm || 0) < RB.armMax) return;
   p.rArm = 0; G.shake = Math.max(G.shake, 12); sfx('heavy');
   aoe(p.x, p.y, { dmg: MY_U * RB.quakeK, rx: 230, ry: 70, lift: 320, kb: 200, col: '#b48aff' }, atkMul(), { myth: true });
@@ -205,6 +241,94 @@ function riftExecKill() {         // kill: 처형자 4 · 6
   const p = G.p; if (!p) return;
   if (setN('rexec') >= 4) for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - RB.execCd);
   if (setN('rexec') >= 6) p.execCrit = true;
+}
+/* ───────── 3단계 새 상태 (얼음 · 용암) ───────── */
+function riftPounce(e, dt) {   // updateEnemy 'rpounce': 포물선으로 날아 표시한 자리에 내려앉아요
+  const k = clamp(e.st / RB.pounceT, 0, 1), a = e.pFrom || e, b = e.pTo || e; e.vx = 0;
+  e.x = a.x + (b.x - a.x) * k; e.y = a.y + (b.y - a.y) * k; e.z = Math.sin(k * Math.PI) * 130; e.face = b.x >= a.x ? 1 : -1;
+  if (k >= 1) { e.z = 0; e.state = 'rec'; e.st = 0; e.recRow = 'attack'; dust(e.x, e.y, 6); }
+}
+function riftBlast(e, dt) {    // updateEnemy 'rblast': 달려와 터져요 (먼저 쓰러뜨리면 안 터져요)
+  const d = ETYPES[e.t], p = tgtOf(e), dx = p.x - e.x, dy = p.y - e.y; e.face = dx >= 0 ? 1 : -1;
+  e.vx = e.face * d.speed * 1.5; e.y += clamp(dy, -1, 1) * Math.min(Math.abs(dy), 90 * dt);
+  if (Math.random() < .4) G.parts.push({ wx: e.x + rand(-14, 14), wy: e.y - rand(20, 60), vx: rand(-30, 30), vy: rand(-160, -60), life: .4, max: .4, c: '#ff8a3a', len: 5 });
+  if (e.st < RB.blastT && Math.hypot(dx, dy * 2) > 60) return;
+  e.vx = 0; castZone(e.x, e.y, RB.blastR, .05, Math.round(d.dmg * 2), 'erupt'); e.hp = 0; kill(e, e.face);
+}
+/* ───────── 3단계 보스: 얼음 거울 · 균열 화산 ───────── */
+function riftMirror(e, d) {   // 나와 보스 사이에 얼음 벽: 화살은 튕겨 나오고, 벽 너머 적은 맞지 않아요 (넘어가서 때리기)
+  const p = tgtOf(e); if (Math.abs(p.x - e.x) < 110) return false;
+  G.rwall = { x: (e.x + p.x) / 2, t: 0, dur: RB.wallT, own: e, dmg: Math.round(d.dmg * .5) };
+  e.state = 'rec'; e.st = 0; e.recRow = 'attack'; e.atkCd = 2.2; say(e, '얼음 거울이여!'); sfx('flash'); G.shake = Math.max(G.shake, 6); return true;
+}
+function riftVolcano(e, d) {  // 보스 자리부터 용암이 점점 넓어져요 (가장자리에서 분출)
+  G.rvolc = { x: e.x, y: e.y, t: 0, n: 0, dmg: Math.round(d.dmg * .6) };
+  e.state = 'rec'; e.st = 0; e.recRow = 'attack'; e.atkCd = 2.4; say(e, '대지여, 타올라라!'); sfx('heavy'); G.shake = Math.max(G.shake, 10); return true;
+}
+// 벽 · 화산 매 프레임 (riftUpdate)
+function riftBossFx(dt) {
+  const w = G.rwall;
+  if (w) {
+    w.t += dt; if (w.t > w.dur || !w.own || w.own.dead) G.rwall = null;
+    else for (const pr of G.projs) {
+      if (pr.own !== 'p' || pr.kind === 'fall' || pr.kind === 'up' || pr.life <= 0) { pr.wx0 = undefined; continue; }
+      if (pr.wx0 !== undefined && Math.sign(pr.x - w.x) !== Math.sign(pr.wx0 - w.x)) {   // 벽을 넘으려 하면 되돌아와요
+        pr.life = 0; G.projs.push({ own: 'e', kind: 'arrow', x: w.x - Math.sign(pr.vx) * 8, y: pr.y, z: pr.z || 46, vx: -Math.sign(pr.vx) * 520, life: 1.2, dmg: w.dmg, rot: 0 });
+        sparks(w.x, pr.y - 40, -Math.sign(pr.vx), false, '#dff4ff'); sfx('block');
+      } else pr.wx0 = pr.x;
+    }
+  }
+  const v = G.rvolc;
+  if (v) {
+    v.t += dt;
+    if (v.t >= (v.n + 1) * RB.volcStep) {
+      v.n++; const R = 50 + v.n * 34;   // 한 웅덩이를 키워요 (웅덩이 수 제한에 안 걸리게)
+      if (!v.q || !G.lava.includes(v.q)) { v.q = { x: v.x, y: v.y, r: R, life: 9, t: 0, seed: Math.floor(v.x) }; (G.lava = G.lava || []).push(v.q); } else { v.q.r = R; v.q.life = Math.max(v.q.life, v.q.t + 6); delete v.q._fb; }
+      for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2; castZone(v.x + Math.cos(a) * R * 1.3, v.y + Math.sin(a) * R * .5, 40, .6, v.dmg, 'erupt'); }
+      G.shake = Math.max(G.shake, 4); if (v.n >= RB.volcN) G.rvolc = null;
+    }
+  }
+}
+// hitEnemy: 얼음 거울 너머의 적은 맞지 않아요
+function riftWallBlock(e, m) {
+  const w = G.rwall; if (!w || Math.sign(e.x - w.x) === Math.sign(G.p.x - w.x)) return false;
+  if (!m.tick && !(w.msgT > G.playT)) { w.msgT = G.playT + .5; G.nums.push({ wx: w.x, wy: e.y - 110, v: '얼음 거울!', t: 0, c: '#dff4ff', small: true }); sparks(w.x, e.y - 40, 1, false, '#dff4ff'); sfx('block'); }
+  return true;
+}
+/* ───────── 3단계 세트: 절대영도 · 균열 업화 ───────── */
+const isBasic = m => !m.skill && !m.tick && !m.myth && !m.clone;
+function riftSetHit(e, m, dmg) {   // riftHitMul 앞부분
+  const p = G.p, boss = !!ETYPES[e.t].boss;
+  if (setN('rfrost') >= 6 && e.frozT > 0 && !m.tick && !m.myth) {   // 6: 언 적을 깨면 얼음 파편
+    e.frozT = 0; e.frost = 0; dmg *= 1.3; G.nums.push({ wx: e.x, wy: e.y - e.z - 120 * ETYPES[e.t].r, v: '얼음 파편!', t: 0, c: '#bfe6ff', small: true });
+    aoe(e.x, e.y, { dmg: MY_U * RB.shardK, rx: 170, ry: 55, kb: 150, lift: 120, col: '#bfe6ff' }, atkMul(), { myth: true });
+  } else if (setN('rfrost') >= 4 && isBasic(m) && !e.dead) {   // 4: 평타마다 냉기, 5개면 얼어붙어요
+    e.frost = (e.frost || 0) + 1;
+    if (e.frost >= RB.frozN) { e.frost = 0; e.frozT = boss ? RB.frozB : RB.frozT; e.frozQ = true; if (boss) e.slowT = Math.max(e.slowT || 0, 2); sfx('flash'); }
+  }
+  if (setN('rinf') >= 4 && m.skill && !m.tick) dmg *= RB.infK;   // 업화 4: 스킬 피해
+  if (setN('rinf') >= 6 && p.hp < CFG.player.hp / 2 && !m.tick && !m.myth && G.playT - (p.trailAt || -9) > .12) {   // 업화 6: 지나간 자리에 용암 줄
+    p.trailAt = G.playT; (G.rtrail = G.rtrail || []).push({ x: e.x, y: e.y, t: 0, hitT: 0 });
+  }
+  return dmg;
+}
+function riftSetTick(p, dt) {      // riftSetUpdate 뒷부분: 언 적 붙잡기 · 용암 줄
+  for (const e of G.enemies) {
+    if (!(e.frozT > 0)) continue; e.frozT -= dt; if (e.dead) { e.frozT = 0; continue; }
+    if (!ETYPES[e.t].boss && e.z <= 0 && (e.frozQ || !['hurt', 'down', 'getup', 'air', 'held'].includes(e.state))) { e.state = 'hurt'; e.st = 0; e.stunT = e.frozT; e.vx = 0; }
+    e.frozQ = false;
+  }
+  if (!G.rtrail) return;
+  for (const q of G.rtrail) {
+    q.t += dt; q.hitT -= dt; if (q.hitT > 0) continue; q.hitT = .5;
+    for (const e of G.enemies) if (!e.dead && !e.fake && e.z < 40 && Math.abs(e.x - q.x) < 46 && Math.abs(e.y - q.y) < 24) hitEnemy(e, { dmg: MY_U * RB.trailK * atkMul(), kb: 0, stun: 0, tick: true, myth: true }, 1);
+  }
+  G.rtrail = G.rtrail.filter(q => q.t < RB.trailT);
+}
+function riftInfCost(m) {          // startMove: 업화 4 — 스킬마다 HP 3%
+  const p = G.p; if (!m.skill || setN('rinf') < 4) return;
+  const n = Math.round(CFG.player.hp * RB.infCost); p.hp = Math.max(1, p.hp - n);
+  G.nums.push({ wx: p.x, wy: p.y - p.z - 100, v: '-' + n, t: 0, c: '#ff7a3a', small: true });
 }
 /* ───────── 움직임: 지형(용암 · 빙판)을 피해 걸어요 ───────── */
 function brainWalk(e, tx, ty, sp, dt) {
@@ -304,13 +428,14 @@ function riftUpdate(dt) {
     if (e.mk) { e.mk.t -= dt; if (e.mk.t <= 0) e.mk = null; }
     if (e.tellT > 0) e.tellT -= dt;
     if (e.cmdK && G.playT > (e.cmdUntil || 0)) e.cmdK = 1;
+    if (e.state === 'charge' && ETYPES[e.t].rmove === 'slide' && !e.dead && (e.slideT = (e.slideT || 0) - dt) <= 0) { e.slideT = .12; iceSpot(e.x, e.y, 38, 4); }   // 서리 고블린: 미끄러진 자리는 빙판
     if (e.rushQ > 0 && !e.dead) { e.rushQ -= dt; if (e.rushQ <= 0 && ['idle', 'enter', 'rec'].includes(e.state)) startRush(e); }
   }
-  habitUpdate(dt);
+  riftBossFx(dt); habitUpdate(dt);
 }
 // 방에 들어갈 때: 신호 비우기 · 균열 방패 잇기
 function riftRoom() {
-  G.sigs = []; G.rifts = []; G.riftFrenzy = false;
+  G.sigs = []; G.rifts = []; G.riftFrenzy = false; G.rwall = null; G.rvolc = null;
   for (const e of G.enemies) if (hasAf(e, 'ward')) {
     const a = nearOf(e, G.enemies.filter(o => o !== e && !o.dead && !o.elite && !o.wardBy && !ETYPES[o.t].boss));
     if (a) a.wardBy = e;
@@ -353,6 +478,8 @@ function riftReflect(v) {
 /* ───────── hitEnemy 훅: 균열 세트 · 균열 방패 · 보스 부하 · 반사 ───────── */
 function riftHitMul(e, m, dir, dmg) {
   const p = G.p, d = ETYPES[e.t];
+  dmg = riftSetHit(e, m, dmg);
+  if (e.iceArm > 0 && !m.tick) { dmg *= RB.armorK; if (--e.iceArm <= 0) { G.nums.push({ wx: e.x, wy: e.y - e.z - 110 * d.r, v: '갑옷 깨짐!', t: 0, c: '#9fd3ff', small: true }); sparks(e.x, e.y - 40 * d.r, 1, true, '#cfeeff'); sfx('block'); } }
   if (setN('hunt') >= 6 && p.huntT > 0 && !p.huntUsed && !m.tick && !m.myth) {   // 사냥 본능 6: 등 뒤로 순간이동해 강타
     p.huntUsed = true; p.x = clamp(e.x - e.face * 50, 30, RW - 30); p.y = e.y; p.face = e.face;
     pxSpawn('poof', 0, p.x, p.y, SC * .8); G.nums.push({ wx: e.x, wy: e.y - e.z - 120 * d.r, v: '사냥!', t: 0, c: '#9fff7a', small: true });

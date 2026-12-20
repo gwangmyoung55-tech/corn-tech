@@ -1,5 +1,5 @@
-// 2장-2b: 균열 숲 · 광산 · 성채를 캐릭터 하나씩 오래 돌리기 — 오류 · 멈춘 적 · 공격 차례 넘침 · NaN이 없어야 해요
-// node tools/test/riftfuzz.js [방마다 누를 횟수=45]
+// 2장-2b: 균열 숲 · 광산 · 성채 · 얼음 · 용암을 캐릭터 하나씩 오래 돌리기 — 오류 · 멈춘 적 · 공격 차례 넘침 · NaN이 없어야 해요
+// node tools/test/riftfuzz.js [방마다 누를 횟수=45] [던전 번호들=0,1,2,3,4] (시간 제한 때문에 0,1,2 · 3,4로 나눠 돌려요)
 const { chromium } = require('playwright'); const fs = require('fs');
 const HTML = '/home/user/dungeon-breaker/_fuzz.html';
 fs.writeFileSync(HTML, fs.readFileSync('/home/user/dungeon-breaker/index.html', 'utf8'));
@@ -10,7 +10,8 @@ const N = +(process.argv[2] || 45);
   const W = ms => pg.waitForTimeout(ms), ev = (f, a) => pg.evaluate(f, a);
   await pg.goto('file://' + HTML); await ev(() => { localStorage.clear(); localStorage.setItem('db_test_seed', '1'); }); await pg.reload(); await W(600); await pg.focus('#game');
   const keys = ['KeyZ', 'KeyZ', 'KeyX', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyC', 'Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyQ'];
-  for (const [ch, dg, set] of [['aren', 0, 'hunt'], ['mujin', 1, 'rrock'], ['serin', 2, 'rexec']]) {
+  const DGS = (process.argv[3] || '0,1,2,3,4').split(',').map(Number);   // 던전 고르기: node riftfuzz.js 45 3,4
+  for (const [ch, dg, set] of [['aren', 0, 'hunt'], ['mujin', 1, 'rrock'], ['serin', 2, 'rexec'], ['aren', 3, 'rfrost'], ['mujin', 4, 'rinf']].filter(q => DGS.includes(q[1]))) {
     await ev(([ch, dg, set]) => {
       useSlot(SAVE.slots.findIndex(s => s.cls === ch)); const s = slot(); s.lv = 40; s.scr = {}; s.eq = {};
       for (const D of DUNGEONS) for (const f of ['n', 'h', 'x']) s.dg[D.id][f].c = Math.max(1, s.dg[D.id][f].c);

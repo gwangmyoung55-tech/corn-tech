@@ -461,6 +461,8 @@ function enemyFrame0(e, t) {
     case 'rburrow': return Rw.burrow ? S('burrow', 0, 2, st / .3) : ['hurt', 3];   // 새 그림 줄이 오면 그걸 써요
     case 'rheal': return Rw.heal ? L('heal', 8) : ['attack', 1];
     case 'rparry': return Rw.parry ? L('parry', 6) : ['attack', 0];
+    case 'rpounce': return Rw.pounce ? S('pounce', 0, Rw.pounce.length - 1, st / RB.pounceT) : Rw.charge ? ['charge', 2] : ['walk', 1];
+    case 'rblast': return Rw.blast ? L('blast', 14) : L('walk', 20);
   }
   return ['idle', 0];
 }
@@ -479,7 +481,7 @@ function drawEnemy(e, cam, t) {
     ctx.restore();
   }
   const rd = ETYPES[e.t].rift; if (rd && !e.dead) riftAura(e, x, y, r, t);   // 균열 아우라 (riftfx.js)
-  const tl = e.tellT > 0 && Math.floor(t * 12) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
+  const tl = (e.tellT > 0 || e.state === 'rblast') && Math.floor(t * (e.state === 'rblast' ? 18 : 12)) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha * (e.fake ? .92 : 1), e.flash > 0 || tl, null, 0, rd && !ESHEETS[e.t] ? RIFT_K : 1);
   else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
@@ -869,7 +871,7 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115, 45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
-  drawIce(cam, t); drawLava(cam, t);
+  drawIce(cam, t); drawLava(cam, t); riftTrailDraw(cam, t);
   for (const z of G.zones) {
     const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : '255,70,40';
     if (!z.done) {

@@ -451,7 +451,7 @@ function updatePlayer(dt) {
       if (runReq) { p.running = runReq; runReq = 0; }
       if (p.running && ix !== p.running) p.running = 0;
       p.vx = ix * P.speed * (p.running ? P.runMul : 1) * chk; p.vy = iy * P.depthSpeed * chk; if (ix) p.face = ix;
-      if (slip) { const a = 1 - Math.exp(-ICE_FRICTION * dt); p.vx = p.ivx + (p.vx - p.ivx) * a; p.vy = p.ivy + (p.vy - p.ivy) * a; } // 빙판: 바로 서지 못하고 미끄러진다
+      if (slip) { const a = 1 - Math.exp(-ICE_FRICTION * dt); const ix = p.ivx || 0, iy = p.ivy || 0; p.vx = ix + ((p.vx || 0) - ix) * a; p.vy = iy + ((p.vy || 0) - iy) * a; } // 빙판: 바로 서지 못하고 미끄러진다
       p.state = (ix || iy) ? 'walk' : 'idle';
       if (p.bufSk && trySkill(p.bufSk)) { p.running = 0; break; }
       if (p.bufAtk > 0 || (jobIs('xbow') && keys.has('atk') && p.ammo > 0 && !keys.has('down'))) {   // 석궁: 누르고 있으면 장전이 끝나는 대로 다시 쏜다
@@ -842,6 +842,7 @@ function bossBreak(e, dir) {
 function hitEnemy(e, m, dir, mul = 1) {
   if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
   if (riftParry(e, m)) return;          // 균열 흑철 기사단장 받아치기 자세 (brain.js)
+  if (riftWallBlock(e, m)) return;      // 균열 서리 거인 왕 얼음 거울: 벽 너머 적은 안 맞아요
   const d = ETYPES[e.t], boss = !!d.boss, r = d.r, strong = !!(m.heavy || m.skill) && !m.tick, lift = m.lift || 0;
   const guard = d.guard && !m.pierceGuard && dir === -e.face && e.z <= 0 && ['idle', 'enter', 'wind', 'act', 'rec'].includes(e.state);
   if (guard && lift <= 0) {
@@ -1270,6 +1271,8 @@ function updateEnemy(e, dt) {
     case 'rblink': riftBlink(e, dt); break;
     case 'rburrow': riftBurrow(e, dt); break;   // 균열 광부: 땅파기
     case 'rheal': riftHeal(e, dt); break;       // 균열 주술사: 치유
+    case 'rpounce': riftPounce(e, dt); break;   // 균열 화염 사냥개: 덮치기
+    case 'rblast': riftBlast(e, dt); break;     // 균열 불꽃 고블린: 자폭
     case 'rparry': riftParryUpd(e, dt); break;  // 균열 흑철 기사단장: 받아치기 자세     // 균열 정예: 차원 도약
     case 'blinkIn': e.vx = 0; if (e.st >= .28) { e.state = 'wind'; e.st = 0; e.fastWind = true; } break;
     case 'roar': e.vx = 0; if (e.st >= 1 && e.phaseRoar) { e.phaseRoar = false; toIdle(e); e.atkCd = 0; break; }
@@ -1289,7 +1292,9 @@ const PHASES = {
   // 균열 보스 3단계 (70 · 40 · 15%): 단계마다 부하를 부르고 15%는 폭주 (brain.js riftPhase)
   r_boss:     [{ at: .7, name: '분신 돌진', k: 'cloneCharge' }, { at: .4, name: '연속 돌진', k: 'multiCharge' }, { at: .15, name: '균열 폭주', k: 'spin', frenzy: true }],
   r_rockking: [{ at: .7, name: '땅 가르기', k: 'fissure' }, { at: .4, name: '낙석 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'multiLeap', frenzy: true }],
-  r_darkknight: [{ at: .7, name: '받아치기 자세', k: 'parry' }, { at: .4, name: '삼연 검기', k: 'triWave' }, { at: .15, name: '균열 폭주', k: 'blink', frenzy: true }]
+  r_darkknight: [{ at: .7, name: '받아치기 자세', k: 'parry' }, { at: .4, name: '삼연 검기', k: 'triWave' }, { at: .15, name: '균열 폭주', k: 'blink', frenzy: true }],
+  r_icelord:  [{ at: .7, name: '얼음 거울', k: 'mirrorWall' }, { at: .4, name: '고드름 비', k: 'rockRain' }, { at: .15, name: '균열 폭주', k: 'iceRing', frenzy: true }],
+  r_flamelord: [{ at: .7, name: '균열 화산', k: 'volcano' }, { at: .4, name: '용암 해일', k: 'lavaTide' }, { at: .15, name: '균열 폭주', k: 'flameMarch', frenzy: true }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
 function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.march = false; e.tide = false; e.fastWind = false; }
@@ -1307,6 +1312,8 @@ function startPattern(e, d, k) {
   else if (k === 'cloneCharge') { if (!cloneCharge(e, d)) return false; }
   else if (k === 'fissure') riftFissure(e, d);
   else if (k === 'parry') riftParryStart(e);
+  else if (k === 'mirrorWall') { if (!riftMirror(e, d)) return false; }
+  else if (k === 'volcano') riftVolcano(e, d);
   else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;
