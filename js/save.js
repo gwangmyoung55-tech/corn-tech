@@ -169,14 +169,14 @@ function heroFrame(p, t) {
   return ['idle', 0];
 }
 // 그림 한 장을 발 위치(x, y: 게임 좌표)에 그린다. 그림자는 게임이 따로 깐다.
-function drawHeroSprite(id, f, x, y, face, alpha, white, ghosts, ice) {
+function drawHeroSprite(id, f, x, y, face, alpha, white, ghosts, ice, k = 1) {   // k: 그림 배율 (균열 몬스터 ×1.12)
   const [sx, sy, w, h, ax, ay] = SHEETS[id][f[0]][f[1]], img = white && WHITES[id] ? WHITES[id] : IMGS[id];
   const px = Math.round(x * SC) + SHX, py = Math.round(y * SC) + SHY;
   wctx.save(); wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.imageSmoothingEnabled = false;
   const one = (dx, a, im = img) => {
     wctx.globalAlpha = alpha * a;
-    if (face > 0) wctx.drawImage(im, sx, sy, w, h, px + dx - ax, py - ay, w, h);
-    else { wctx.save(); wctx.translate(px + dx, py); wctx.scale(-1, 1); wctx.drawImage(im, sx, sy, w, h, -ax, -ay, w, h); wctx.restore(); }
+    if (face > 0) wctx.drawImage(im, sx, sy, w, h, px + dx - ax * k, py - ay * k, w * k, h * k);
+    else { wctx.save(); wctx.translate(px + dx, py); wctx.scale(-1, 1); wctx.drawImage(im, sx, sy, w, h, -ax * k, -ay * k, w * k, h * k); wctx.restore(); }
   };
   if (ghosts) for (const g of ghosts) one(Math.round(g.dx * SC), g.a);
   one(0, 1);

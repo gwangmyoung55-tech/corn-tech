@@ -87,6 +87,7 @@ function genCells(n) {
   return null;
 }
 function genRooms(D) {
+  if (isRift()) D = { ...D, rooms: D.rooms.map(r => ({ ...r, foes: r.foes.map(f => [riftId(f[0]), ...f.slice(1)]) })) };   // 균열: 같은 방 · 균열 몬스터 (rift.js)
   const tpl = D.rooms.filter(r => !r.boss), bossT = D.rooms.find(r => r.boss), n = DIFF.rooms;
   const L = genCells(n + 1); if (!L) return D.rooms.map(r => ({ ...r }));
   // 첫 방은 늘 1번 방(쉬운 방), 나머지는 섞고, 모자라면 뒤집어서 한 번 더 써요
@@ -196,7 +197,7 @@ function enterRoom(r, via) {
     const ne = G.enemies.filter(e => e.elite).length;
     if (ne && !r.boss) { G.bannerText = ne > 1 ? `정예 몬스터 ${ne}마리!` : `정예 몬스터 — ${G.enemies.find(e => e.elite).elite.map(k => AFFIX[k].n).join(' · ')}`; G.waveBanner = 1.4; }
     if (ne && !G.seenElite) { G.seenElite = true; (G.tipQ = G.tipQ || []).push('정예 몬스터 — 체력이 많고 특성이 있어요 · 쓰러뜨리면 장비를 꼭 떨궈요'); }
-    if (r.boss) { G.bannerText = 'BOSS · ' + ETYPES[DUNGEON.boss].name; G.waveBanner = 1.8; }
+    if (r.boss) { G.bannerText = 'BOSS · ' + ETYPES[isRift() && DUNGEON.rboss || DUNGEON.boss].name; G.waveBanner = 1.8; }
     G.seen = G.seen || new Set();
     G.tipQ = G.tipQ || [];
     if (!DUNGEON.special && !G.daily) for (const [t] of r.foes) if (!G.seen.has(t)) { G.seen.add(t); if (ETIPS[t]) G.tipQ.push(ETIPS[t]); }

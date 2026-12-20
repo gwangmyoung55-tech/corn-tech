@@ -32,6 +32,7 @@ function frame(now) {
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
+  if (scene === 'game' && G && isRift()) riftRoomFx(cam, t);   // 균열 방 분위기 (riftfx.js)
   if (scene === 'town') drawTownWorld(t);
   else if (G && scene === 'game') { drawDoors(cam, t); drawWorld(cam, t); }
   // 2) 도트 화면을 창 크기로 키우기 (픽셀이 번지지 않게)

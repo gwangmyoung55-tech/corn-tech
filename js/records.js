@@ -9,7 +9,8 @@ const BOOK = [
   { d: 'mine', t: ['miner', 'bomber', 'golem', 'rockking'] },
   { d: 'fort', t: ['knight', 'archer', 'mage', 'darkknight'] },
   { d: 'ice', t: ['frostgob', 'icethrower', 'wolf', 'yeti', 'icemage', 'icelord'] },
-  { d: 'lava', t: ['flamegob', 'magmabomber', 'hound', 'firemage', 'magmagolem', 'flamelord'] }
+  { d: 'lava', t: ['flamegob', 'magmabomber', 'hound', 'firemage', 'magmagolem', 'flamelord'] },
+  { d: 'forest', rift: true, t: ['r_gob', 'r_sling', 'r_boar', 'r_shield', 'r_boss'] }   // 2장-2b 균열 숲
 ];
 const BOOK_IDS = BOOK.flatMap(r => r.t);
 const BOOK_TXT = {
@@ -37,7 +38,12 @@ const BOOK_TXT = {
   hound: '불꽃을 두른 사냥개. 지나간 자리도 뜨거워요.',
   firemage: '불기둥을 불러내는 심연의 주술사예요.',
   magmagolem: '녹은 바위로 된 골렘. 쓰러진 자리에 용암이 남아요.',
-  flamelord: '심연 맨 아래에서 깨어난 불의 주인. 모든 일의 시작이에요.'
+  flamelord: '심연 맨 아래에서 깨어난 불의 주인. 모든 일의 시작이에요.',
+  r_gob: '균열에 물들어 몸집이 커진 고블린. 둘이 짝을 지어 앞뒤로 덤벼요.',
+  r_sling: '피하는 버릇을 읽고 그 앞에 미리 돌을 던져요.',
+  r_boar: '돌진 끝에서 발을 구르고 한 번 꺾어 다시 달려요.',
+  r_shield: '동료 앞을 막아서서 화살과 원거리 기술을 받아내요.',
+  r_boss: '균열의 힘을 삼킨 우두머리. 분신을 거느리고 부하를 불러내요.'
 };
 // 처음 만날 때 뜨는 도움말 (game.js enterRoom) — 도감 '공략'에도 써요
 const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하세요', boar: '멧돼지 — 위아래로 줄을 바꿔 돌진을 피하세요', shield: '방패병 — 뒤를 치거나 띄우는 공격으로 깨세요',
@@ -46,7 +52,10 @@ const ETIPS = { sling: '투석 고블린 — 돌은 점프나 회피로 피하�
   darkknight: '흑철 기사단장 — 검기는 점프로, 돌진은 줄을 바꿔 피하세요',
   frostgob: '얼음 동굴 — 빙판 위에선 미끄러져요 · 맞으면 냉기로 느려져요', wolf: '서리 늑대 — 돌진이 빨라요 · 줄을 바꿔 피하세요',
   icethrower: '얼음 투척병 — 빗나간 얼음은 바닥에 빙판을 만들어요', icemage: '빙결 주술사 — 마법진이 터진 자리는 빙판이 돼요',
-  yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요' };
+  yeti: '설인 — 빙판에서 띄우거나 날리면 멀리 미끄러져요', icelord: '서리 거인 왕 — 고드름 그림자 밖으로! 적도 고드름에 맞아요',
+  r_gob: '균열 고블린 — 앞뒤로 끼어 쳐요 · 벽을 등지고 한쪽부터', r_sling: '균열 투석병 — ◎이 보이면 피한 쪽 앞에 돌이 떨어져요 · 피하는 방향을 바꿔요',
+  r_boar: '균열 멧돼지 — 발을 구르면 한 번 꺾어 다시 달려요', r_shield: '균열 방패병 — ◆ 동료를 막아 줘요 · 뒤로 돌아 깨세요',
+  r_boss: '균열 고블린 대장 — 분신 돌진은 그림자가 있는 진짜만 아파요 · 부하가 있으면 덜 아파해요' };
 // 별: 일반 10 · 50 · 200마리, 보스 1 · 10 · 50번. 처음 채우면 보상 (SAVE.bstar로 한 번만)
 const BSTAR_N = { mob: [10, 50, 200], boss: [1, 10, 50] };
 const BSTAR_R = [{ gold: 500 }, { gold: 2000 }, { ess: 10 }];
@@ -251,7 +260,8 @@ function drawAchList(t) {
   recHelp('↑↓ 고르기  ·  Enter 칭호 달기 / 떼기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
 }
 /* ───────── 기록 → 도감: 왼쪽 격자(던전별 줄) · 오른쪽 자세히 ───────── */
-const BOOKL = { gx: 108, gy: 172, cell: 62, gap: 4, lx: 26, dx: 516, dy: 166, dw: 418, dh: 334 };
+const BOOKL = { gx: 108, gy: 172, cell: Math.min(62, Math.floor(330 / BOOK.length) - 4), gap: 4,   // 줄이 늘면 칸이 작아져요 (균열 숲 줄)
+  lx: 26, dx: 516, dy: 166, dw: 418, dh: 334 };
 const bookPos = i => { let n = 0; for (let r = 0; r < BOOK.length; r++) { if (i < n + BOOK[r].t.length) return { r, c: i - n }; n += BOOK[r].t.length; } return { r: 0, c: 0 }; };
 const bookIdx = (r, c) => BOOK.slice(0, r).reduce((a, q) => a + q.t.length, 0) + c;
 const bookCell = i => { const { r, c } = bookPos(i), L = BOOKL; return { x: L.gx + c * (L.cell + L.gap), y: L.gy + r * (L.cell + L.gap), s: L.cell }; };
@@ -291,7 +301,7 @@ function drawBook(t) {
   // 격자
   BOOK.forEach((row, r) => {
     const y = L.gy + r * (L.cell + L.gap);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#b9aed0'; fitText(dgName(row.d), L.lx, y + L.cell / 2 + 5, L.gx - L.lx - 8, 12, 10, true);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#b9aed0'; fitText(dgName(row.d) + (row.rift ? ' 균열' : ''), L.lx, y + L.cell / 2 + 5, L.gx - L.lx - 8, 12, 10, true);
   });
   BOOK_IDS.forEach((id, i) => {
     const q = bookCell(i), on = i === REC.bi, n = SAVE.book[id] || 0, boss = ETYPES[id].boss;
@@ -310,7 +320,7 @@ function drawBook(t) {
   drawFoe(id, x + 87, y + 148, 136, 128, !seen);
   const tx = x + 176, tw = L.dw - 176 - 14;
   ctx.textAlign = 'left'; ctx.fillStyle = seen ? (boss ? '#ffb09a' : '#f4fbf6') : '#8f86a3'; fitText(seen ? E.name : '???', tx, y + 36, tw, 21, 14, true);
-  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText(`사는 곳  ${dgName(BOOK[bookPos(REC.bi).r].d)}${boss ? '  ·  보스' : ''}`, tx, y + 60);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText(`사는 곳  ${dgName(BOOK[bookPos(REC.bi).r].d)}${BOOK[bookPos(REC.bi).r].rift ? ' 균열' : ''}${boss ? '  ·  보스' : ''}`, tx, y + 60);
   ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`쓰러뜨림 ${n.toLocaleString('en-US')}`, tx, y + 86);
   ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(starTxt(st), tx, y + 114);
   const goal = BSTAR_N[boss ? 'boss' : 'mob'];

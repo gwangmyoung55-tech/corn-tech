@@ -470,7 +470,9 @@ function drawEnemy(e, cam, t) {
     ctx.globalAlpha = .55 + .4 * pul; ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y + 2, 34 * r, 9 * r, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
-  if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha, e.flash > 0);
+  const rd = ETYPES[e.t].rift; if (rd && !e.dead) riftAura(e, x, y, r, t);   // 균열 아우라 (riftfx.js)
+  const tl = e.tellT > 0 && Math.floor(t * 12) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
+  if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha * (e.fake ? .92 : 1), e.flash > 0 || tl, null, 0, rd && !ESHEETS[e.t] ? RIFT_K : 1);
   else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
     const lying = (e.state === 'down' || e.state === 'getup' && e.st < .15 || (e.dead && e.z <= 0));
