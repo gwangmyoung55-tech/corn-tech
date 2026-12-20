@@ -60,7 +60,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - 시험은 하나씩 따로 돌려요 (한 명령에 다 묶으면 10분 시간 제한에 걸려요).
 - `gear2` 장비 확장(7칸 · 신화 · 세트 · 전설) · `mythfuzz` 신화 힘 마구 누르기
 - `rmap` 무작위 지도 · 안개 · 정예
-- `rift` 균열 (부분만: `node tools/test/rift.js save,lock,diff,drop,mon,brain,habit,elite,boss,set,shard,ui,shots`, 캡처 /tmp/db-test/rift/) · `rift2` 균열 2단계 광산 · 성채 (부분만: `node tools/test/rift2.js open,mon,burrow,scatter,roll,combo,volley,heal,boss,set,shop,book,shots`, 캡처 /tmp/db-test/rift2/) · `rift3` 균열 3단계 얼음 · 용암 · `riftfuzz` 균열 다섯 던전 오래 돌리기 (`[방마다 누를 횟수=45] [던전 번호들]`, `45 0,1,2` · `45 3,4`로 나눠서, `ERR []`)
+- `rift` 균열 (부분만: `node tools/test/rift.js save,lock,diff,drop,mon,brain,habit,elite,boss,set,shard,ui,shots`, 캡처 /tmp/db-test/rift/) · `rift2` 균열 2단계 광산 · 성채 (부분만: `node tools/test/rift2.js open,mon,burrow,scatter,roll,combo,volley,heal,boss,set,shop,book,shots`, 캡처 /tmp/db-test/rift2/) · `rift3` 균열 3단계 얼음 · 용암 · `temple` 가라앉은 신전 · `riftfuzz` 균열 다섯 던전 오래 돌리기 (`[방마다 누를 횟수=45] [던전 번호들]`, `45 0,1,2` · `45 3,4`로 나눠서, `ERR []`)
 - `polish` 화면 다듬기: 끝 화면 글자 겹침 · 보스 막대 vs 위 HTML 버튼(픽셀 비교) · 마을 창 글자 잘림 · 겹침 · 새 캐릭터 첫 탭 (부분만: `node tools/test/polish.js end,boss,town,tab`). 캔버스 픽셀을 읽으려고 `--allow-file-access-from-files`로 띄워요.
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - `tutbk` 조작 안내 · 저장 백업 (부분만: `node tools/test/tutbk.js save,tut,bk`)
@@ -87,7 +87,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 
 ## 지금 상태 (2026-12-20)
 - 캐릭터 3명(아렌 · 무진 · 세린) × 전직 갈래 2개 = 6갈래. 모든 갈래의 스킬 그림 · 각성 컷인이 들어갔어요.
-- 던전 5곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 · **용암 심연**(9-1, 난이도 보통 · 어려움 · 지옥).
+- 던전 6곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 · **용암 심연**(9-1, 난이도 보통 · 어려움 · 지옥) · **가라앉은 신전**(12-7).
 - 9-1 용암 심연: 용암 웅덩이(`lava`) · 화상(`burn`, `burnP`) · 용암 분출(`vent`, 영역 `erupt`) · 적 5종 + 화염 군주(`PHASES.flamelord`: 불기둥 행진 · 용암 해일). 테스트 `node tools/test/lava.js`.
   9-3에서 그림을 넣었어요: `img/e_<적>.png` · `img/bg_lava_*.png` · `efx.png` 아래 줄(`e_magma` · `e_erupt` · `e_firemagic` · `e_lavawave`). 스크립트 `tools/art/build93.py <그림 폴더> <저장소>` (scipy 필요: `pip install scipy`). 다시 돌릴 땐 efx.png · sheets.js를 커밋된 9-2 상태에서 시작해도 되고, 스크립트가 예전 효과 줄을 지우고 다시 붙여요.
 - 9-2 그림 요청서: `docs/던전브레이커_9-2_용암심연_그림_요청서.pdf` (13장: 배경 3 · 적 5 · 보스 1 · 효과 4 — fx_enemy_magma · erupt · firemagic · lavawave). 만든 스크립트 `tools/art/req92.py`, 배경 참고 `art/ref/참고_용암심연_화면.png`.
@@ -157,5 +157,8 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   그림 요청서 `docs/던전브레이커_균열3_얼음용암_그림_요청서.pdf`(`python3 tools/art/req_rift.py <저장소> <pdf> 3`, 13장: `e_r_frostgob/icethrower/wolf/yeti/icemage/flamegob/magmabomber/hound/firemage/magmagolem/icelord/flamelord.png` + `fx_rift_mirror.png`). 새 줄 frostgob `charge` · wolf `roar` · flamegob `blast` · hound `pounce`는 오면 render.js가 바로 써요.
   같이 고친 것: 빙판 위 첫 프레임에 주인공 위치가 NaN이 되던 문제(game.js `p.ivx` 기본값).
   **그림 13장 넣음(12-20):** 원본 `art/rift3_src/`, 스크립트 `python3 tools/art/build_rift3.py art/rift3_src . <확인 폴더>` (build_rift2.py와 같은 방식: 대기 키 = 원래 적 × 1.12, 진한 자홍 키 · 핵 메우기 · 반짝이 지우기) → `img/e_r_<적>.png` 12장 + efx.png `e_rift_mirror`(자홍 배경 4칸, 높이 200도트 · 바닥 기준, 오른쪽 아래 반짝이는 분홍빛만 지움 — riftfx.js `riftWallDraw`가 벽 높이에 맞춰 그려요). 이제 균열 몬스터 25종(RIFT_MON 전부) 모두 새 그림이에요.
-- 다음 할 일: ③ 가라앉은 신전. 균열 숫자는 놀아 보고 맞춰요.
+- 12-7: **2장 ③ 가라앉은 신전**(12-20) — 설계 `docs/superpowers/specs/2026-12-20-sunken-temple-design.md`, 계획 `docs/superpowers/plans/2026-12-20-sunken-temple.md`. `DUNGEONS[5]` `temple`(`need: 'lava'`, `lv` 30 안내만 → 마을 줄 `dgRowDesc`, 장비 레벨 `glv` [26, 28, 30] → `itemLv`, `XP_DG` 6칸째). 균열은 "준비 중"(`RIFT_OPEN`에 없음).
+  `js/water.js`(riftfx 다음): 물 `WATER` · `G.water`(방 `water`) · `G.cur`(방 `current` [x0, x1, 방향, 세기]) · `waterRoom` · `onWater`(밀물 포함) · `waterK`/`waterDodgeK`/`waterEK`(주인공 이동 · 구르기 · 적 `eSpd`) · `updateWater`(해류 · 화상/냉기 끔 · 감전 `tickShock`) · `drawWater`(물 그림 `FLOOR_DATA.water`가 있으면 그림). 적: `aqua` 물 속성 · `float` 해파리 · 감전 `waterShock`(updateZones 'shock') · 게 `crabBackK`(hitEnemy) · 상어 `sharkDive`(prep 동안 `e.inv` + `e.diveT`, `drawFin`) · 산호 `coralBurst`(kill) · 회복 `aquaTick`(updateEnemy 맨 앞). 보스 `PHASES.priestess` 물기둥 `geyserMarch` → 밀물 `tideStart`(`G.tide`) → 소용돌이 `whirlStart`(`G.whirl`), `waterClearBoss`(방 바꿀 때 · 무녀 kill). 세트 `SETS.tide` 「심해」(`tideHurtK` hurtPlayer · `tideDodgeWave` 구르기 끝). 이야기 `temple_in` · `temple_boss`(`STORY_KEYS` 13개), 도감 신전 줄(56마리), 업적 `dg_temple`(35개), 음악 `SONGS.temple`.
+  그림 전: 적은 빌린 몸 + `skin` 물들임, 배경은 `bgFrom: 'ice'` + `bgTint`(배경만 청록). **그림이 오면** 적은 `ESHEETS.<적>`으로 붙이고 skin을 지워요 · 배경 `bg_temple_*`이 오면 `bgFrom` · `bgTint`를 지워요 · 무녀 `shockRow`를 'cast'로 · 물 바닥은 `floor_build.py`에 water 종류. 요청서 `docs/던전브레이커_2장_가라앉은신전_그림_요청서.pdf`(`python3 tools/art/req_temple.py <저장소> <pdf>` · `--check`, 15장). 시험 `node tools/test/temple.js` (부분: open,data,save,water,jump,current,flip,shock,crab,shark,coral,regen,phase,tide,whirl,tidegone,story,book,set,ach,music,fuzz,shots · 캡처 /tmp/db-test/temple/).
+- 다음 할 일: 신전 그림이 오면 넣기. 그 뒤 ④ 폭풍 첨탑. 균열 · 신전 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

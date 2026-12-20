@@ -109,3 +109,9 @@
 - [ ] `rm -f _fuzz.html` → 커밋 → `git push origin dungeon-breaker`(거부되면 fetch · rebase · 시험 다시).
 - [ ] 아티팩트: get_artifact → list_files 해시 비교 → 바뀐 게임 파일만 publish_files.
 - [ ] 사용자에게 한국어로 보고 + 요청서 PDF 보내기.
+
+---
+## 결과 (2026-12-20)
+- Task 1~7 끝. 시험 `temple` 23부분 `ERRORS []`, 옛 시험 records · quest · rift · rift2 · rift3 · lava · rmap · tower · polish · gear2 · shop · phase `ERRORS []`, riftfuzz `45 0,1,2` · `45 3,4` `ERR []`(3,4는 한 번 "aren tok over 35" → 다시 두 번 통과).
+- 옛 시험 숫자 맞춤: 이야기 키 13 · 도감 56(1쪽 6줄, 칸 51) · 보통 세트 6 · 업적 35.
+- 판단: 화면 날씨는 뺌(거품 종류 없음) · 배경은 얼음 동굴 + `bgTint`(그림 오면 지움).
