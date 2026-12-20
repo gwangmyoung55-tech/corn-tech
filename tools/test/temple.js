@@ -121,11 +121,11 @@ const PARTS = (process.argv[2] || ALL).split(',');
   });
   await part('crab', async () => {
     await check('crab', () => {
-      const o = [], p = T.tg(); G.water = []; T.noCrit();
+      const o = [], p = T.tg(); G.water = []; T.noCrit(); const r0 = Math.random; Math.random = () => .5;
       const a = T.foe('crab', 100); a.face = -1; a.state = 'idle'; const h0 = a.hp; hitEnemy(a, { ...T.hit, dmg: 100 }, 1, 1); if (a.hp !== h0) o.push('앞에서 안 막힘');
       const b = T.foe('crab', 100); b.face = 1; b.state = 'idle'; const h1 = b.hp; hitEnemy(b, { ...T.hit, dmg: 100 }, 1, 1);
       const c = T.foe('gob', 100); c.state = 'idle'; const h2 = c.hp; hitEnemy(c, { ...T.hit, dmg: 100 }, 1, 1);
-      const kb = (h1 - b.hp) / (h2 - c.hp); if (!(kb > 1.3 && kb < 1.7)) o.push('등 뒤 피해 배율 ' + kb.toFixed(2));
+      Math.random = r0; const kb = (h1 - b.hp) / (h2 - c.hp); if (!(kb > 1.3 && kb < 1.7)) o.push('등 뒤 피해 배율 ' + kb.toFixed(2));
       return o;
     });
   });
