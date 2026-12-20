@@ -28,6 +28,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
 | `js/quest.js` | 의뢰판(`QK` · `qEvent` · 도장) · 오늘의 던전(`startDaily` · `DRULES`) · 마을 '의뢰' 탭 (records.js 다음) |
 | `js/opt.js` · `js/music.js` | 설정 메뉴(`OPT`, `db_opt`) · 배경음악(`SONGS`, `sceneSong()`) |
+| `js/rift.js` · `js/brain.js` · `js/riftfx.js` | 균열 난이도: 숫자 · 몬스터 · 정예 특성 · 조각(config 다음) / 공통 두뇌 `tgtOf(e)` · 버릇 · 보스(myth 다음) / 아우라 · 신호 그리기(floor 다음) |
 | `js/floor.js` · `js/floor_data.js` | 바닥 함정 그림(용암 · 빙판) 굽기 · 그리기, 조각 좌표 |
 | `img/` | 아틀라스 PNG, 배경, 컷인(`cut_<캐릭터>[_<갈래>].png`) |
 | `docs/` | Gemini 그림 요청서 PDF |
@@ -59,6 +60,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - 시험은 하나씩 따로 돌려요 (한 명령에 다 묶으면 10분 시간 제한에 걸려요).
 - `gear2` 장비 확장(7칸 · 신화 · 세트 · 전설) · `mythfuzz` 신화 힘 마구 누르기
 - `rmap` 무작위 지도 · 안개 · 정예
+- `rift` 균열 (부분만: `node tools/test/rift.js save,lock,diff,drop,mon,brain,habit,elite,boss,set,shard,ui,shots`, 캡처 /tmp/db-test/rift/) · `riftfuzz` 균열 숲 오래 돌리기 (`[방마다 누를 횟수=45]`, `ERR []`)
 - `polish` 화면 다듬기: 끝 화면 글자 겹침 · 보스 막대 vs 위 HTML 버튼(픽셀 비교) · 마을 창 글자 잘림 · 겹침 · 새 캐릭터 첫 탭 (부분만: `node tools/test/polish.js end,boss,town,tab`). 캔버스 픽셀을 읽으려고 `--allow-file-access-from-files`로 띄워요.
 - `slots` 캐릭터 칸 · 만들기 · 지우기 · 설정 · 음악
 - `tutbk` 조작 안내 · 저장 백업 (부분만: `node tools/test/tutbk.js save,tut,bk`)
@@ -83,7 +85,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 게시: 아티팩트 slug `93588397-3e69-40ab-b2bb-816ea8bf37c2` (제목 "던전 브레이커", 나만 보기). `get_artifact`로 지금 버전을 확인하고 `publish_files`로 **바뀐 게임 파일만** 올려요 (tools/ · docs/ · art/는 올리지 않아요).
 - 그 다음 사용자에게 한국어로 짧게 보고해요.
 
-## 지금 상태 (2026-12-17)
+## 지금 상태 (2026-12-20)
 - 캐릭터 3명(아렌 · 무진 · 세린) × 전직 갈래 2개 = 6갈래. 모든 갈래의 스킬 그림 · 각성 컷인이 들어갔어요.
 - 던전 5곳: 고블린 숲 · 버려진 광산 · 흑철 성채 · 얼음 동굴 · **용암 심연**(9-1, 난이도 보통 · 어려움 · 지옥).
 - 9-1 용암 심연: 용암 웅덩이(`lava`) · 화상(`burn`, `burnP`) · 용암 분출(`vent`, 영역 `erupt`) · 적 5종 + 화염 군주(`PHASES.flamelord`: 불기둥 행진 · 용암 해일). 테스트 `node tools/test/lava.js`.
@@ -134,5 +136,11 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   gear.js: 칸 7개(`GSLOTS` + `glove` 치명 피해 · `belt` HP, `EN_BONUS` 둘 다), 이름 단계 5개(`GNAME`), 옵션 단계 5개(`GOPT.t` Ⅳ ≈ Ⅲ×1.4 · Ⅴ ≈ ×1.8, `tierOf` 16~30 · 31~40, `GLV_MAX` 40 — `itemLv` · `boxLv` 상한 15는 그대로), 등급 `RARITY[5]` 신화(`R_SCORE` 5 · `ESS_R` 28), 신화 힘 `MYTH[ch]` 6개씩 · `MYTH_ALL` · 장비 `it.m`, `gearStats().myth`(칸 순서 첫 신화, 부서지면 꺼짐) · `.mythOff`, `hasM(id)`, 드롭 `MYTH_DROP` · `mythRoll(e)`(dropLoot 첫 장비), 세트 `frost`(얼음) · `blaze`(용암), 전설 `UNIQ` 16개.
   `js/myth.js`(game.js 다음): 전투 훅 — `mythStart` · `mythSpd`(updateMove 속도) · `mythMoveK` · `mythChainEnd`/`mythChainNext`(피의 춤 연계 유지) · `mythAct`(타격 칸 시작) · `mythEnd`(endParts) · `mythLand` · `mythHit`(피해 배수) · `mythAfterHit` · `mythDodge` · `mythJust` · `mythKill` · `mythRoom`(수호 보호막 `p.shield`) · `mythHurt` · `mythAfterHurt`(불굴) · `mythArrows`(갈래 화살 · 바람 걸음) · `mythUpdate`(잔상 · 그림자 동료 · 매 · 화상 `e.burnT` · 느림 `e.slowT` → `eSpd`). 숫자는 `MY`(공격력 100% = `MY_U` 20 × atkMul). 효과가 만든 타격은 `m.myth`(다른 효과를 다시 안 부름). 그림자 동료 분신은 `mySk`(스킬만 따라 함), 떠도는 검 `myB`, 매 `myH`.
   town.js: 장비 탭 `NEQ` 7칸(0~6 착용 · 7~30 가방, 칸 54px), 카드 "✦ 힘: 설명"(꺼지면 회색 + 이유), 비교 ✦ 얻음/잃음. 대장간 10줄(`tpRow` n>9 → 줄 33px · 글자 작게). 업적 32번째 `myth1` '신화의 주인'(`SAVE.stats.myth`). 시험 `node tools/test/gear2.js` (부분: save,slots,tier,mythic,one,drop,ach,powers,sets,uniq,ui,forge,shots · 캡처 /tmp/db-test/gear2/) · `node tools/test/mythfuzz.js [횟수]`(힘 18개 마구 누르기).
-- 다음 할 일: 2장 ②b 균열 — **설계 문서 완성(12-20, 대화로 모든 부분 합의 · 문서 검토는 새 대화에서)** `docs/superpowers/specs/2026-12-20-rift-design.md`. 순서 '나': 1단계 뼈대(4번째 난이도 · Lv40 잠금 · 장비 Lv32~40 · 균열 조각 · 신화 6%) + 공통 두뇌(`js/brain.js`, `tgtOf(e)`) + 숲 균열(몬스터 4 · 보스 3단계 · 정예 특성 6 · 사냥 본능 세트) + 숲 그림 요청서 → 2단계 광산 · 성채 → 3단계 얼음 · 용암. 지금 할 것: superpowers:writing-plans로 **1단계 계획**부터. 그다음 새 던전 요청서. 온라인 파티는 그 뒤에 다시 이야기해요.
+- 12-3: **2장 ②b 균열 1단계**(12-20) — 설계 `docs/superpowers/specs/2026-12-20-rift-design.md`, 계획 `docs/superpowers/plans/2026-12-20-rift-stage1.md`.
+  뼈대: `DIFFS[3]` 균열(`rift: true`, 저장 `sl.dg[dg].r`) · `isRift()` · 잠금 `lockReason`(Lv`RIFT_LV` + 용암 지옥, 그다음은 앞 던전 균열, `RIFT_OPEN`에 없으면 "준비 중") · 장비 `RIFT_GLV`(숲 32 ~ 용암 40, `itemLv` ±1) · `DROP_W` · `GEAR_DROP_D` 4칸째 · 신화 `MYTH_DROP.riftBoss/riftElite` · 균열 조각 `RSH`(랭크 · 정예 → `G.rsh` → `slot.rsh`) · 잡화점 `riftShopRows`/`rshBuy`(60조각 = 균열 세트 1개, 칸 고르기 `TOWN.rsSlot`).
+  `js/rift.js`: `RIFT_MON`(원래 적 → `ETYPES['r_'+id]`, ×`RIFT_K` 1.12 · `rmove`) · `riftId` · `RAFFIX` 6개(`afOf(k)`가 AFFIX/RAFFIX 둘 다 찾음) · `RSH`. 몬스터 그림은 아직 원래 그림 + `RIFT_SKIN` 물들임 + `riftAura` — 새 그림이 오면 `ESHEETS.r_<적>`이 생기고 ×1.12는 빠져요.
+  `js/brain.js`: `tgtOf(e)`(온라인 대비 — 적 코드에서 `G.p` 직접 쓰지 말 것) · 공격 차례 `tokCap`/`tokUsed`(`RIFT_TOK` 2, 지휘관 +1) · 역할 `brainRoles` · 기술 점수 `BSK`/`brainPick`(무게 무작위) · 지형 피하기 `brainWalk` · 신호 `say`/`mark`/`tell` · 버릇 `HABIT`/`habitPot`/`habitDodge`/`habitUpdate` · 정예 `riftElite`/`riftBlink`/`riftReflect` · 피해 `riftHitMul` · 보스 `riftPhase`/`cloneCharge`/`fakePop`(`PHASES.r_boss`). game.js `think()`는 `d.rift`면 `brainThink`로 넘겨요.
+  세트 「사냥 본능」 `SETS.hunt`(첫 6세트 `b6`, `RSET_KEYS`, 균열에서만 나옴) · 도감 균열 줄(`BOOK`에 `rift: true`, 30마리) · 업적 33 · 34번째 `rift1` · `rset6` · 의뢰 `clear_rift`. 그림 요청서 `docs/던전브레이커_균열1_숲_그림_요청서.pdf`(`python3 tools/art/req_rift.py <저장소> <pdf>` · `--check`, 원래 모습 참고 `art/ref/균열_원래_<적>.png`) — 8장: `e_r_gob/sling/boar/shield/boss.png`(멧돼지는 앞발 찍기 `attack` 줄 추가) · `fx_rift_aura/gate/seed.png`.
+  `enemyFrame`은 줄이 없거나 칸이 모자라면 맞춰 줘요(균열 몬스터는 원래 안 하던 동작도 해서). 알려진 한계: 도감 줄이 늘면 칸이 작아져요(2단계에서 쪽 나누기) · 균열 숫자는 시작값이라 놀아 보고 맞춰요.
+- 다음 할 일: **균열 2단계** — 광산 · 성채 균열(몬스터 · 보스 · 균열 세트 `RIFT_OPEN` 늘리기 · 그림 요청서). 숲 균열 그림이 오면 그때그때 넣어요. 그 뒤 3단계 얼음 · 용암, 그다음 ③ 가라앉은 신전.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
