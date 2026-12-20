@@ -37,6 +37,7 @@ const QK = {
   draw: { t: q => `스킬 뽑기 ${q.need}번`, need: [1, 10], ev: 'draw', hit: (q, o) => o.n || 1 },
   awk: { t: q => `각성기 ${q.need}번 쓰기`, need: [2], ev: 'awk', hit: () => 1 },
   dis: { t: q => `장비 분해 ${q.need}개`, need: [3], ev: 'dis', hit: (q, o) => o.n || 1 },
+  clear_rift: { t: () => '아무 균열 클리어', need: [1], ok: sl => qOpenF(sl, 3), w: .4, ev: 'clear', hit: () => isRift() ? 1 : 0 },   // w: 뽑힐 무게 (낮게)
 };
 const qText = q => QK[q.k] ? QK[q.k].t(q) : '?';
 /* ───────── 저장 정리 ───────── */
@@ -57,7 +58,7 @@ function cleanDailySlot(d) {
 /* ───────── 뽑기 ───────── */
 // 그 날짜 씨앗으로 3개 (같은 종류 안 겹침). 던전 의뢰는 지금 캐릭터가 연 던전에서만
 function qRoll(day, sl = slot()) {
-  const R = rng(seedOf('quest' + day)), open = qOpenDg(sl), pool = Object.keys(QK).filter(k => !QK[k].ok || QK[k].ok(sl));
+  const R = rng(seedOf('quest' + day)), R2 = rng(seedOf('qw' + day)), open = qOpenDg(sl), pool = Object.keys(QK).filter(k => (!QK[k].ok || QK[k].ok(sl)) && (!QK[k].w || R2() < QK[k].w));   // 무게(w)는 따로 굴려요 (다른 의뢰 굴림은 그대로)
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, 3).map(k => {
     const K = QK[k], q = { k, need: K.need[Math.floor(R() * K.need.length)], got: 0, done: 0 };

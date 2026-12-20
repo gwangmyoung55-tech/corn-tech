@@ -296,6 +296,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       T.lv40('serin'); goTown(); TOWN.tab = 2; const L = townItems(); if (L.length !== n0 + 2) o.push('shop rows ' + n0 + ' → ' + L.length);
       const ri = L.findIndex(q => q.rsRow); TOWN.idx = ri; const s0 = TOWN.rsSlot || 0; townBuy(); if ((TOWN.rsSlot || 0) !== (s0 + 1) % 7) o.push('rsRow cycle');
       // 업적
+      SAVE.slots.forEach(q => DUNGEONS.forEach(D => { q.dg[D.id].r = { c: 0, best: '' }; }));   // 위에서 깬 균열 기록 지우기
       const A = id => ACH.find(a => a.id === id); if (!A('rift1') || !A('rset6')) o.push('ach'); else { if (A('rift1').ok()) o.push('rift1 early'); slot().dg.forest.r.c = 1; if (!A('rift1').ok()) o.push('rift1'); slot().dg.forest.r.c = 0; }
       // 의뢰
       if (!QK.clear_rift) o.push('QK'); else {

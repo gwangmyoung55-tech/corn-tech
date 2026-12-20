@@ -108,7 +108,10 @@ const ACH = [
   { id: 'book13', cat: '수집', n: '도감 절반', d: '도감 13종', r: { gold: 3000 }, ok: upTo(bookN, 13), prog: pr(bookN, 13) },
   { id: 'book25', cat: '수집', n: '몬스터 박사', d: '도감 25종 모두', r: { ess: 50 }, title: '몬스터 박사', star: true, ok: upTo(bookN, 25), prog: pr(bookN, 25) },
   { id: 'stamp30', cat: '성장', n: '성실한 모험가', d: '의뢰 도장 30개 모으기', r: { ess: 30 }, title: '성실한 모험가', ok: () => !!SAVE.daily && SAVE.daily.stamps >= 30, prog: pr(() => SAVE.daily ? SAVE.daily.stamps : 0, 30) },
-  { id: 'myth1', cat: '수집', n: '신화의 주인', d: '신화 장비를 처음 얻어요', r: { ess: 30 }, title: '신화의 주인', star: true, ok: upTo(() => ST('myth'), 1) }
+  { id: 'myth1', cat: '수집', n: '신화의 주인', d: '신화 장비를 처음 얻어요', r: { ess: 30 }, title: '신화의 주인', star: true, ok: upTo(() => ST('myth'), 1) },
+  // 2장-2b 균열
+  { id: 'rift1', cat: '던전', n: '균열을 걷는 자', d: '아무 균열이나 깨요', r: { ess: 50 }, title: '균열을 걷는 자', ok: () => dgN(['r']) >= 1 },
+  { id: 'rset6', cat: '수집', n: '균열 세트 완성', d: '균열 세트 6개를 한꺼번에 껴요', r: { ess: 40 }, ok: () => SAVE.slots.some(s => RSET_KEYS.some(k => (gearStats(s).sets[k] || 0) >= 6)) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
 const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : `정수 +${r.ess}`;

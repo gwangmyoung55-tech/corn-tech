@@ -72,7 +72,7 @@ function townItems() {
         return [`${b.name}에서 ${RARITY[g.r].name} ${g.n}!`, RARITY[g.r].col, 'box'];
       } })), SCROLLS.map(q => ({ name: q.name, scroll: q, nameCol: q.col, cost: scrollPrice(q, s), max: !!s.scr[q.id], right: s.scr[q.id] ? ['준비됨', '#9fffe0'] : null,
       desc: s.scr[q.id] ? `${q.d} — 다음에 들어갈 때 써요` : q.d,
-      buy() { s.scr[q.id] = true; return `${q.name}을 샀어요 — 다음 판에 효과가 나요`; } })));
+      buy() { s.scr[q.id] = true; return `${q.name}을 샀어요 — 다음 판에 효과가 나요`; } })), riftShopRows(s));
   const f = DIFFS[TOWN.diff];
   return [...DUNGEONS.map((D, i) => {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.filter(q => !q.rift || dgRec(s, D.id, q.id).c).map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');   // 균열 기록은 깬 뒤에만
@@ -80,8 +80,22 @@ function townItems() {
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
     desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
+// 잡화점 균열 세트 2줄: 균열 숲이 열렸거나 조각이 있을 때만 (칸 고르기 · 맞추기)
+function riftShopRows(s) {
+  if (lockReason(s, DUNGEONS[0], 3) && !(s.rsh > 0)) return [];
+  const sk = GSLOTS[TOWN.rsSlot || 0], dg = riftShopDg(s), k = RSET_KEYS.find(q => SETS[q].dg === dg) || RSET_KEYS[0], ok = s.rsh >= RSH.cost;
+  return [{ name: '균열 세트 칸', rsRow: true, lv: GSLOT[sk].name, lvCol: '#c89cff', right: ['◀ ▶', '#c89cff'], desc: 'Z로 칸을 바꿔요 · 아래 줄에서 그 칸의 균열 세트를 맞춰요' },
+    { name: '균열 세트 맞추기', rsBuy: true, nameCol: '#c89cff', lv: `조각 ${s.rsh} / ${RSH.cost}`, lvCol: ok ? '#c89cff' : '#7f8f88', right: [ok ? 'Enter ▶' : '모자라요', ok ? '#c89cff' : '#7f8f88'],
+      desc: `${SETS[k].name} ${GSLOT[sk].name} 1개 · 장비 Lv${RIFT_GLV[dg]} · 균열 조각 ${RSH.cost}개 (균열 클리어 · 정예에서 얻어요)` }];
+}
 function townBuy() {
   const it = townItems()[TOWN.idx]; if (!it) return;
+  if (it.rsRow) { TOWN.rsSlot = ((TOWN.rsSlot || 0) + 1) % GSLOTS.length; sfx('coin'); return; }
+  if (it.rsBuy) {
+    const s = slot(); if (s.bag.length >= BAG_MAX) { townSay('가방이 가득 찼어요 — 장비 탭에서 정리해요', '#ff8a7a'); sfx('deny'); return; }
+    if (s.rsh < RSH.cost) { townSay(`균열 조각이 ${RSH.cost - s.rsh}개 모자라요`, '#ff8a7a'); sfx('deny'); return; }
+    const g = rshBuy(s, riftShopDg(s), GSLOTS[TOWN.rsSlot || 0]); writeSave(); townSay(`${g.n}을(를) 맞췄어요!`, RARITY[4].col); sfx('open'); achCheck(); return;
+  }
   if (it.diffRow) { TOWN.diff = (TOWN.diff + 1) % DIFFS.length; sfx('coin'); return; }
   if (it.protRow) { const P = PROT[it.protRow]; TOWN.prot[it.protRow] = !TOWN.prot[it.protRow]; townSay(TOWN.prot[it.protRow] ? `${P.name}를 켰어요 — +${P.from}부터 강화할 때 써요` : `${P.name}를 껐어요`, '#9fe8ff'); sfx('coin'); return; }
   if (it.blessRow) { TOWN.bless = !TOWN.bless; townSay(TOWN.bless ? '강화 축복을 켰어요 — 성공률이 오르고 골드가 두 배로 들어요' : '강화 축복을 껐어요', '#ffd84a'); sfx('coin'); return; }

@@ -38,3 +38,12 @@ const RAFFIX = {
 const afOf = k => AFFIX[k] || RAFFIX[k] || { n: k, c: '#ffffff', d: '' };
 /* ───────── 균열 조각: 클리어 랭크마다 · 정예마다. 잡화점에서 조각 cost개로 그 던전 균열 세트 한 개 ───────── */
 const RSH = { rank: { SSS: 8, SS: 7, S: 6, A: 5, B: 4, C: 3, D: 3 }, elite: 1, cost: 60 };
+/* ───────── 균열 세트 맞추기 (잡화점): 조각 RSH.cost개 → 고른 칸의 그 던전 균열 세트 한 개 (장비 Lv = RIFT_GLV) ───────── */
+// 세트는 깬 균열 중 가장 뒤 던전 (없으면 숲)
+const riftShopDg = sl => (DUNGEONS.filter(D => RIFT_OPEN.includes(D.id) && sl.dg[D.id].r && sl.dg[D.id].r.c > 0).pop() || DUNGEONS[0]).id;
+function rshBuy(sl, dg, sk) {
+  if (!sl || (sl.rsh || 0) < RSH.cost || sl.bag.length >= BAG_MAX || !GSLOT[sk]) return null;
+  const k = RSET_KEYS.find(q => SETS[q].dg === dg) || RSET_KEYS[0], g = makeGear(RIFT_GLV[dg] || GLV_MAX, 4, sl.cls, sk);
+  g.set = k; g.n = `${SETS[k].name}의 ${sk === 'wpn' ? WPN_NAME[sl.cls] : GNAME[sk][Math.min(4, tierOf(g.lv))]}`;
+  sl.rsh -= RSH.cost; sl.bag.push(g); return g;
+}
