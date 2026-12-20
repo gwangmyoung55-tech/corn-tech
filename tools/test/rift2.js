@@ -206,11 +206,11 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('book', async () => {
     await check('book', () => {
       const o = [];
-      if (BOOK_IDS.length !== 50 || BOOK_PGN !== 5 || BOOKL.cell !== 62) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
+      if (BOOK_IDS.length !== 56 || BOOK_PGN !== 6 || BOOKL.cell !== 51) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
       for (const t of BOOK_IDS.filter(t => t.startsWith('r_'))) if (!BOOK_TXT[t] || !ETIPS[t]) o.push('text ' + t);
       const i = BOOK_IDS.indexOf('r_miner'), q = bookCell(i); if (q.pg !== 1 || q.y !== BOOKL.gy + 1 * (BOOKL.cell + BOOKL.gap)) o.push('cell ' + JSON.stringify(q));
       const j = BOOK_IDS.indexOf('r_gob'); REC.bi = j; pressed.clear(); pressed.add('up'); bookInput(); pressed.clear();
-      if (bookPg(bookPos(REC.bi).r) !== 0 || BOOK[bookPos(REC.bi).r].d !== 'lava') o.push('up to page0 ' + REC.bi);
+      if (bookPg(bookPos(REC.bi).r) !== 0 || BOOK[bookPos(REC.bi).r].d !== 'temple') o.push('up to page0 ' + REC.bi);
       for (const r of BOOK) { const last = bookCell(bookIdx(BOOK.indexOf(r), r.t.length - 1)); if (last.x + last.s > BOOKL.dx - 4 || last.y + last.s > BOOKL.gy + 334) o.push('overflow ' + r.d); }
       return o;
     });

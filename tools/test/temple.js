@@ -14,6 +14,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await pg.click('#game', { position: { x: 5, y: 5 } }); await W(200);
   const part = async (n, f) => { if (!PARTS.includes(n)) return; try { await f(); } catch (e) { fail(n + ': ' + e.message.split('\n')[0]); } };
   const check = async (n, f, a) => { const o = await ev(f, a); for (const m of o) fail(n + ': ' + m); };
+  const setupT = async () => {
   await ev(() => {
     window.T = {
       idx: cls => SAVE.slots.findIndex(s => s.cls === cls),
@@ -39,6 +40,9 @@ const PARTS = (process.argv[2] || ALL).split(',');
     T.tg = (cls = 'aren', diff = 0) => { const p = T.go(cls, diff, T.TI()); return p; };
     T.pool = (x0, x1, y0, y1) => { const q = { x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: 1, shockT: 0, warnT: 0 }; G.water = [q]; return q; };
   });
+
+  };
+  await setupT();
 
   await part('open', async () => {
     await check('open', () => {
@@ -208,6 +212,49 @@ const PARTS = (process.argv[2] || ALL).split(',');
   });
   await part('music', async () => {
     await check('music', () => { const o = []; T.tg(); G.room = G.rooms[0]; if (sceneSong() !== 'temple') o.push('음악 ' + sceneSong()); return o; });
+  });
+
+  // 오래 돌리기: 신전 보통(아렌 · 심해 세트) · 지옥(세린)을 방마다 마구 누르기 (FUZZN=방마다 누를 횟수, 기본 45)
+  await part('fuzz', async () => {
+    const N = +(process.env.FUZZN || 45), keys = ['KeyZ', 'KeyZ', 'KeyX', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyC', 'Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyQ'];
+    for (const [ch, diff, set] of [['aren', 0, 'tide'], ['serin', 2, '']]) {
+      await ev(([ch, diff, set]) => {
+        useSlot(T.idx(ch)); const s = slot(); s.lv = 34; s.scr = {}; s.eq = {}; s.dg.lava.n.c = 1;
+        for (const k of ['wpn', 'head', 'body', 'feet', 'glove', 'belt']) { const g = makeGear(28, 4, ch, k); if (set) g.set = set; s.eq[k] = g; }
+        TOWN.dg = T.TI(); TOWN.diff = diff; newGame(); TALK = null; G.tut = null; G.p.awk = 100;
+        window.RF = { stuck: [], nan: [], pnan: 0 }; const step0 = window.step;
+        window.step = function (dt) { step0(dt); if (!G || G.mode !== 'play') return;
+          if (![G.p.x, G.p.y].every(Number.isFinite)) RF.pnan++;
+          for (const e of G.enemies) { if (e.dead) continue;
+            if (![e.x, e.y, e.hp, e.z || 0].every(Number.isFinite)) RF.nan.length < 5 && RF.nan.push(e.t + ' ' + e.state);
+            if (e._rs !== e.state) { e._rs = e.state; e._rt = 0; } else e._rt = (e._rt || 0) + dt;
+            if (e.state !== 'idle' && e.state !== 'walk' && e._rt > 8 && !e._rr) { e._rr = 1; RF.stuck.push(e.t + ' ' + e.state); } } };
+      }, [ch, diff, set]);
+      let rooms = 0;
+      for (let r = 0; r < 9; r++) {
+        for (let i = 0; i < N; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; await pg.keyboard.down(k); await W(40 + Math.random() * 100); await pg.keyboard.up(k);
+          if (i % 8 === 0) await ev(() => { if (!G) return; G.p.cds = {}; G.p.mp = 999; G.p.hp = Math.max(G.p.hp, CFG.player.hp * .6); G.p.dead = false; if (G.mode === 'over') G.mode = 'play'; }); }
+        const next = await ev(() => { if (!G || G.mode !== 'play') return 'end';
+          G.enemies.forEach(e => { if (!e.dead) { e.hp = 0; kill(e); } }); G.room.cleared = true;
+          const n = G.rooms.find(q => !q.visited && !q.boss) || G.rooms.find(q => !q.visited); if (!n) return 'end'; enterRoom(n); G.trans = 0; return n.id; });
+        if (next === 'end') break; rooms++;
+      }
+      const info = await ev(() => ({ ...RF, tide: !!G.tide, whirl: !!G.whirl }));
+      console.log(ch, diff, 'rooms', rooms, JSON.stringify(info));
+      if (info.stuck.length) fail(ch + ' stuck ' + info.stuck.join('|')); if (info.nan.length) fail(ch + ' NaN ' + info.nan.join('|')); if (info.pnan) fail(ch + ' 주인공 NaN');
+      if (rooms < 5) fail(ch + ' 방을 다 못 돎 ' + rooms);
+      await ev(() => { goTown && goTown(); }); await pg.reload(); await W(500); await pg.click('#game', { position: { x: 5, y: 5 } });
+      await setupT();
+    }
+  });
+  await part('shots', async () => {
+    const shot = async (n, f) => { await ev(f); await W(120); await pg.screenshot({ path: OUT + n + '.png' }); };
+    await shot('1_water', () => { const p = T.tg(); TALK = null; enterRoom(G.rooms.find(r => r.id === 't5') || G.rooms[1]); G.trans = 0; G.enemies = []; p.x = 700; G.cam = 300; T.foe('fishman', 120); T.foe('jelly', 260, -30); const s = T.foe('shark', -200); s.state = 'prep'; s.st = 0; T.foe('crab', 300, 30); T.foe('coralgolem', -320); T.run(.15); });
+    await shot('2_shock', () => { const q = G.water[0]; q.shockT = 1; q.hitP = true; q.hitE = new Set(G.enemies); q.sdmg = 1; G.p.x = (q.x0 + q.x1) / 2; T.run(.05); });
+    await shot('3_tide', () => { const p = T.tg(); const e = T.foe('priestess', 300); e.atkCd = 99; tideStart(e, ETYPES.priestess); T.run(1.5, () => { T.god(); e.atkCd = 99; }); });
+    await shot('4_whirl', () => { G.tide = null; const e = G.enemies[0]; whirlStart(e, ETYPES.priestess); T.run(.8, () => { T.god(); e.atkCd = 99; }); });
+    await shot('5_geyser', () => { G.whirl = null; const e = G.enemies[0]; geyserMarch(e, ETYPES.priestess); T.run(.5, () => { T.god(); e.atkCd = 99; }); });
+    await shot('6_town', () => { goTown(); TALK = null; useSlot(T.idx('aren')); slot().dg.lava.n.c = 1; TOWN.tab = DG_TAB; TOWN.idx = T.TI(); TOWN.dg = T.TI(); });
   });
 
   // PARTS_MORE

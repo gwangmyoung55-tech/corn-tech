@@ -114,8 +114,8 @@ const DUNGEONS = [
     { id: 'l5', gx: 2, gy: 1, w: 1500, lava: [[420, 1080, 400, 470]], vent: 4, foes: [['firemage', 300], ['flamegob', 600], ['hound', 900], ['flamegob', 1000], ['firemage', 1200], ['magmabomber', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] },
   // 가라앉은 신전 (2장 ③): water = 물웅덩이 [x 시작, x 끝, (y 위, y 아래)] — 느려지고 화상 · 냉기가 꺼져요 · current = 해류 [x 시작, x 끝, 방향, 세기 배수]
-  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom 그림이 오기 전엔 얼음 동굴 배경을 물들여 빌려 써요
-  { id: 'temple', name: '가라앉은 신전', boss: 'priestess', gold: 5.2, rec: 14, need: 'lava', lv: 30, glv: [26, 28, 30], bgFrom: 'ice', tint: ['rgba(40,170,190,.55)', 'rgba(0,25,45,.3)'], rooms: [
+  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom · bgTint 그림이 오기 전엔 얼음 동굴 배경을 청록으로 물들여 빌려 써요 (bg_temple_* 그림이 오면 둘 다 지워요)
+  { id: 'temple', name: '가라앉은 신전', boss: 'priestess', gold: 5.2, rec: 14, need: 'lava', lv: 30, glv: [26, 28, 30], bgFrom: 'ice', bgTint: ['rgba(30,190,180,.6)', 'rgba(0,40,60,.16)'], tint: ['rgba(40,170,190,.55)', 'rgba(0,25,45,.3)'], rooms: [
     { id: 't1', gx: 0, gy: 0, w: 1300, water: [[380, 600]], foes: [['fishman', 600], ['fishman', 840], ['jelly', 1150]] },
     { id: 't2', gx: 1, gy: 0, w: 1500, water: [[300, 520], [960, 1180, 306, 380]], current: [[560, 900, 1, 1]], foes: [['fishman', 520], ['shark', 800], ['crab', 1050], ['jelly', 1320]] },
     { id: 't3', gx: 2, gy: 0, w: 1400, water: [[480, 900, 312, 392]], foes: [['crab', 320], ['coralgolem', 700], ['fishman', 950], ['jelly', 1180]] },

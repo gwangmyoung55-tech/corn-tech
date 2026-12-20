@@ -128,7 +128,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('ach', async () => {
     await check('ach', () => {
       const o = [];
-      if (ACH.length !== 34) o.push('ACH ' + ACH.length);   // 2장-2b 균열 업적 2개 더함
+      if (ACH.length !== 35) o.push('ACH ' + ACH.length);   // 2장-2b 균열 업적 2개 · 신전 1개 더함
       const a = achOf('myth1'); if (!a || a.title !== '신화의 주인' || a.r.ess !== 30) o.push('myth1 def');
       delete SAVE.ach.myth1; SAVE.stats.myth = 0; achCheck(); if (SAVE.ach.myth1) o.push('unlocked early');
       T.go('aren', {}); const g = T.mk('acc', 'm_wave', 'aren'); pickGear({ g }); if (!SAVE.ach.myth1) o.push('pick mythic no ach');
@@ -181,7 +181,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('sets', async () => {
     await check('sets', () => {
       const o = [], S = set => Object.fromEntries(['wpn', 'head', 'body', 'feet'].map(k => { const g = makeGear(10, 4, 'aren', k); g.set = set; return [k, g]; }));
-      if (SETS.frost.dg !== 'ice' || SETS.blaze.dg !== 'lava' || SET_KEYS.length !== 5) o.push('defs');
+      if (SETS.frost.dg !== 'ice' || SETS.blaze.dg !== 'lava' || SET_KEYS.length !== 6) o.push('defs');
       let p = T.go('aren', S('frost')); if (G.gs.basic < 10) o.push('frost 2 basic');
       const e = T.foe(60), e2 = T.foe(120); let h = e2.hp;
       for (let i = 0; i < 4; i++) { p.frostDone = false; hitEnemy(e, T.basic, 1, 1); }
