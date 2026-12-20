@@ -32,3 +32,45 @@ function riftRoomFx(cam, t) {
   }
   ctx.restore();
 }
+/* ───────── 신호 · 선 · 틈 · 폭주 테두리 (drawWorldUI에서, 선명한 해상도) ───────── */
+const SIG_COL = { '↗': '#ffb05a', '◆': '#9fd3ff', '◎': '#ff6a8a', '⚑': '#ffcf5a' };
+function riftSignals(cam, t) {
+  if (!G || !isRift()) return;
+  ctx.save();
+  for (const e of G.enemies) {   // 균열 방패 선 · 보스 부하 선
+    if (e.dead) continue;
+    const a = e.wardBy && !e.wardBy.dead ? e.wardBy : null, r = ETYPES[e.t].r;
+    if (a) { ctx.strokeStyle = `rgba(160,120,255,${.55 + .3 * Math.sin(t * 8)})`; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(a.x - cam, a.y - a.z - 50 * ETYPES[a.t].r); ctx.lineTo(e.x - cam, e.y - e.z - 50 * r); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(190,160,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x - cam, e.y - e.z - 50 * r, 36 * r, 56 * r, 0, 0, Math.PI * 2); ctx.stroke(); }
+    if (e.minions) for (const m of e.minions) if (!m.dead) { ctx.strokeStyle = `rgba(190,90,255,${.45 + .3 * Math.sin(t * 10 + m.x)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.x - cam, e.y - e.z - 70 * r); ctx.lineTo(m.x - cam, m.y - m.z - 40 * ETYPES[m.t].r); ctx.stroke(); }
+    if (e.mirrorT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(e.x - cam, e.y - 50 * r, 4, e.x - cam, e.y - 50 * r, 70 * r); g.addColorStop(0, `rgba(240,245,255,${.35 + .25 * Math.sin(t * 20)})`); g.addColorStop(1, 'rgba(200,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(e.x - cam - 80 * r, e.y - 130 * r, 160 * r, 150 * r); ctx.restore(); }
+  }
+  for (const q of G.rifts || []) {   // 차원 도약 · 소환 틈: 세로로 갈라지는 보라 틈
+    const k = Math.min(1, q.t / Math.max(.1, q.dur)), x = q.x - cam, h = (q.gate ? 110 : 80) * (.3 + .7 * k), a = q.t > q.dur ? 1 - (q.t - q.dur) / .3 : 1;
+    ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, q.y - h / 2, 2, x, q.y - h / 2, h * .7); g.addColorStop(0, 'rgba(200,110,255,.6)'); g.addColorStop(1, 'rgba(120,40,220,0)'); ctx.fillStyle = g; ctx.fillRect(x - h, q.y - h * 1.2, h * 2, h * 1.4);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#12001c'; ctx.beginPath(); ctx.moveTo(x, q.y - h); ctx.lineTo(x + 7 * k + 2, q.y - h / 2); ctx.lineTo(x, q.y); ctx.lineTo(x - 7 * k - 2, q.y - h / 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#d9a8ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  }
+  ctx.textAlign = 'center';
+  for (const e of G.enemies) if (!e.dead && e.mk) {   // 머리 위 표시 ↗ ◆ ◎ ⚑
+    const r = ETYPES[e.t].r, y = e.y - e.z - (e.elite ? 140 : 112) * r, bob = Math.sin(t * 8) * 2;
+    ctx.font = `bold 22px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(e.mk.icon, e.x - cam, y + bob); ctx.fillStyle = SIG_COL[e.mk.icon] || '#fff'; ctx.fillText(e.mk.icon, e.x - cam, y + bob);
+  }
+  for (const q of G.sigs || []) {   // 말풍선 (0.8초)
+    const e = q.e, r = ETYPES[e.t].r, a = Math.min(1, (q.dur - q.t) / .15, q.t / .08);
+    ctx.font = `bold 13px ${FONT}`; const w = ctx.measureText(q.txt).width + 16, x = clamp(e.x - cam, w / 2 + 4, W - w / 2 - 4), y = e.y - e.z - (e.elite ? 162 : 132) * r - 6;
+    ctx.globalAlpha = clamp(a, 0, 1); rr(x - w / 2, y - 16, w, 22, 8, 'rgba(14,6,24,.88)'); ctx.strokeStyle = '#b05aff'; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2 + .5, y - 15.5, w - 1, 21);
+    ctx.fillStyle = 'rgba(14,6,24,.88)'; ctx.beginPath(); ctx.moveTo(e.x - cam - 5, y + 6); ctx.lineTo(e.x - cam + 5, y + 6); ctx.lineTo(e.x - cam, y + 12); ctx.fill();
+    ctx.fillStyle = '#f4eaff'; ctx.fillText(q.txt, x, y); ctx.globalAlpha = 1;
+  }
+  // 사냥꾼이 버릇을 노리는 중: 주인공 머리 위 ◎
+  const p = G.p; if (G.habit && G.enemies.some(o => !o.dead && hasAf(o, 'hunter')) && (G.habit.bait > G.playT || G.playT - G.habit.pot < 1.5)) {
+    ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('◎', p.x - cam, p.y - p.z - 128); ctx.fillStyle = '#ff6a8a'; ctx.fillText('◎', p.x - cam, p.y - p.z - 128);
+  }
+  if (G.riftFrenzy) {   // 폭주: 화면 테두리 보라
+    const k = .55 + .35 * Math.sin(t * 6); ctx.strokeStyle = `rgba(176,90,255,${k})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+    ctx.strokeStyle = `rgba(60,0,90,${k * .6})`; ctx.lineWidth = 3; ctx.strokeRect(10, 10, W - 20, H - 20);
+  }
+  ctx.restore();
+}

@@ -9,7 +9,7 @@ function newGame(dg) {
   scene = 'game'; paused = false; useSlot(SAVE.cur); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
-  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if (gs.ux.includes('fleet')) P0.dodgeCd *= MY.fleet; if (jobIs('heavy')) P0.speed *= .92;
+  P0.hp = Math.round(P0.hp * hpMul()); P0.mp = Math.round(P0.mp + gs.mp); P0.mpRegen *= 1 + gs.mpr / 100; P0.speed *= (1 + gs.spd / 100) * (1 + enSum(slot()).spd / 100); if ((gs.sets.gale || 0) >= 2) P0.dodgeCd *= .8; if ((gs.sets.hunt || 0) >= 2) P0.dodgeCd *= .85; if (gs.ux.includes('fleet')) P0.dodgeCd *= MY.fleet; if (jobIs('heavy')) P0.speed *= .92;
   G = { mode: 'play', banked: false, playT: 0, endT: 0, gap: -1, waveBanner: 0, bannerText: '', enemies: [], projs: [], fx: [], nums: [], parts: [], items: [], stuck: [], zones: [], pz: [], echo: [], efx: [],
         hitstop: 0, shake: 0, camX: 0, slowT: 0, jdFlash: 0, awk: null, awkFx: [], combo: 0, comboT: 0, maxCombo: 0, comboPop: 0, hitsTaken: 0, flashRed: 0, denyK: null, denyT: 0, result: null,
         rooms: (DUNGEON.special === 'tower' ? [{ id: 't0', gx: TOWER_FROM - 1, gy: 0, w: 1300, foes: [], towerNext: true }] : DUNGEON.special ? DUNGEON.rooms.map(r => ({ ...r })) : DAILY_NEXT ? withSeed(DAILY_NEXT.seed, () => genRooms(DUNGEON)) : genRooms(DUNGEON)).map(r => ({ ...r, cleared: false, visited: false })), room: null, trans: null, doorLock: 0, gold: 0, msg: '', msgT: 0, gs, loot: [], ens: enSum(slot()) };
@@ -17,7 +17,7 @@ function newGame(dg) {
           hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, cds: { A: 0, S: 0, D: 0, F: 0 }, dodgeCd: 0, airUsed: false, stunT: 0, running: 0, jit: 0,
           bufAtk: 0, bufSk: null, bufSkT: 0, bufJump: 0, bufDodge: 0, dmgMul: 1, cdMax: { A: 1, S: 1, D: 1, F: 1 }, potCd: 0, awk: 0, jd: 0, jdUsed: false,
           chain: 0, hitAny: false, tpN: 0, tpHit: null, tpDone: false, ammo: XB_AMMO, reloadT: 0, powerAmmo: 0, lastShot: 0 };
-  G.traps = [];
+  G.traps = []; G.habit = newHabit(); G.rsh = 0;   // 균열: 버릇 기록 · 이번 판 조각
   if (DAILY_NEXT) G.daily = { day: DAILY_NEXT.day, rules: DAILY_NEXT.rules.slice() };   // 오늘의 던전 (quest.js)
   // 출정 주문서: 던전 · 탑에 들어갈 때 다 써요 (체험 · 시험은 안 씀)
   { const sl = slot(); G.scr = {}; if (!DUNGEON.special || DUNGEON.special === 'tower') { G.scr = { ...sl.scr }; sl.scr = {}; writeSave(); } }
@@ -98,7 +98,7 @@ function genRooms(D) {
   rooms.push({ ...bossT, gx: L.boss.x, gy: L.boss.y });
   // 난이도: 적 더 넣기 · 정예 정하기
   const pick = a => a[Math.floor(Math.random() * a.length)], [eP, eP2, eN] = DIFF.elite;
-  const affixes = () => shuffle(Object.keys(AFFIX)).slice(0, eN);
+  const affixes = () => isRift() ? riftAffixes() : shuffle(Object.keys(AFFIX)).slice(0, eN);
   for (const r of rooms) {
     if (r.boss) {
       r.foes = r.foes.slice();
@@ -111,7 +111,7 @@ function genRooms(D) {
 }
 // 난이도대로 적을 더 넣고 정예를 정한다 (more: 더 넣을 적 수 · moreElite: 정예 하나 더)
 function decorateRoom(r, more = 0, moreElite = 0) {
-  const pick = a => a[Math.floor(Math.random() * a.length)], [eP, eP2, eN] = DIFF.elite, affixes = () => shuffle(Object.keys(AFFIX)).slice(0, eN);
+  const pick = a => a[Math.floor(Math.random() * a.length)], [eP, eP2, eN] = DIFF.elite, affixes = () => isRift() ? riftAffixes() : shuffle(Object.keys(AFFIX)).slice(0, eN);
   const types = r.foes.map(f => f[0]), foes = r.foes.map(f => [f[0], f[1]]);
   for (let i = 0; i < DIFF.extra + more; i++) foes.push([pick(types), Math.round(rand(260, r.w - 160))]);
   const ne = Math.min(foes.length, (Math.random() < eP ? 1 : 0) + (Math.random() < eP2 ? 1 : 0) + moreElite);
@@ -167,9 +167,10 @@ function makeElite(e, affs) {
   return e;
 }
 // 정예 속도 배수: 질풍 · 광폭(체력 절반 아래)
-const eSpd = e => (e.slowT > 0 ? SLOW_K : 1) * (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1);
+const eSpd = e => (e.slowT > 0 ? SLOW_K : 1) * (hasAf(e, 'swift') ? 1.35 : 1) * (e.raged ? 1.3 : 1) * (towerRule('swift') ? 1.3 : 1) * (e.cmdK || 1);
 function updateElite(e, dt) {
   if (hasAf(e, 'regen') && G.playT - (e.lastHit || 0) > 2 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .05 * dt); e.regenT = (e.regenT || 0) + dt; }
+  if (e.elite.some(k => RAFFIX[k])) riftElite(e, dt);   // 균열 정예 특성 (brain.js)
   if (hasAf(e, 'rage') && !e.raged && e.hp < e.maxHp * .5) { e.raged = true; G.nums.push({ wx: e.x, wy: e.y - 120 * ETYPES[e.t].r, v: '광폭!', t: 0, c: '#ff5a3a', small: true }); sfx('roar'); }
 }
 const roomAt = (gx, gy) => G.rooms.find(r => r.gx === gx && r.gy === gy);
@@ -195,7 +196,7 @@ function enterRoom(r, via) {
       G.enemies.push(e);
     }
     const ne = G.enemies.filter(e => e.elite).length;
-    if (ne && !r.boss) { G.bannerText = ne > 1 ? `정예 몬스터 ${ne}마리!` : `정예 몬스터 — ${G.enemies.find(e => e.elite).elite.map(k => AFFIX[k].n).join(' · ')}`; G.waveBanner = 1.4; }
+    if (ne && !r.boss) { G.bannerText = ne > 1 ? `정예 몬스터 ${ne}마리!` : `정예 몬스터 — ${G.enemies.find(e => e.elite).elite.map(k => afOf(k).n).join(' · ')}`; G.waveBanner = 1.4; }
     if (ne && !G.seenElite) { G.seenElite = true; (G.tipQ = G.tipQ || []).push('정예 몬스터 — 체력이 많고 특성이 있어요 · 쓰러뜨리면 장비를 꼭 떨궈요'); }
     if (r.boss) { G.bannerText = 'BOSS · ' + ETYPES[isRift() && DUNGEON.rboss || DUNGEON.boss].name; G.waveBanner = 1.8; }
     G.seen = G.seen || new Set();
@@ -204,6 +205,7 @@ function enterRoom(r, via) {
   }
   G.doorLock = .5; G.gap = -1; G.msgT = 0;
   mythRoom(p);   // 수호 보호막 · 늦은 효과 비우기 (myth.js)
+  if (isRift()) riftRoom();   // 균열 방패 잇기 · 신호 비우기
   G.camX = clamp(p.x - W / 2, 0, RW - W);
 }
 function tryDoors() {
@@ -263,7 +265,7 @@ function sweepGear() {
 // 클리어 상자: 랭크가 높을수록 좋은 장비가 잘 나온다
 // [일반, 희귀, 영웅, 전설, 세트]
 const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9, 0, 1], A: [30, 48, 17, 2, 3], S: [10, 46, 33, 5, 6], SS: [0, 40, 40, 9, 11], SSS: [0, 25, 47, 13, 15] };
-function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp * (d.dummy ? 1 : MON.hp) * (!d.dummy && ruleOn('tough') ? 1.4 : 1)); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: false, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
+function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp * (d.dummy ? 1 : MON.hp) * (!d.dummy && ruleOn('tough') ? 1.4 : 1)); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: !!d.rift, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
   if (DUNGEON.special === 'exam') return finishExam();
   G.mode = 'clear'; G.endT = 0;
@@ -281,6 +283,7 @@ function finish() {
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;
   const nx = DUNGEONS.find(D => D.need === DUNGEON.id); if (nx && rec.c === 1 && DIFF.id === 'n') G.result.unlock = nx.name;
   { const fi = DIFFS.indexOf(DIFF); if (rec.c === 1 && DIFFS[fi + 1] && !lockReason(sl, DUNGEON, fi + 1)) G.result.unlockD = `${DUNGEON.name} ${DIFFS[fi + 1].name}`; }
+  if (isRift()) { G.rsh = (G.rsh || 0) + RSH.rank[rank]; G.result.rsh = G.rsh; }   // 균열 조각: 랭크 + 정예 (bank에서 넣어요)
   bank(bonus);
   if (G.daily) dailyFinish(G.result);   // 오늘의 던전 점수 (quest.js)
   recFinish(G.result);   // 최고 콤보 · 안 맞고 · SSS → 업적 (records.js)
@@ -291,7 +294,7 @@ function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('di
 // 이번 판에 주운 골드를 캐릭터 지갑에 넣는다 (한 판에 한 번만)
 function bank(bonus = 0) {
   if (!G || G.banked) return; G.banked = true; sweepGear();
-  slot().gold += Math.round((G.gold + bonus) * (hasScr('gain') ? 1.3 : 1)); writeSave();   // 풍요의 주문서: 골드 +30%
+  slot().gold += Math.round((G.gold + bonus) * (hasScr('gain') ? 1.3 : 1)); if (G.rsh) slot().rsh += G.rsh; writeSave();   // 풍요의 주문서: 골드 +30%
 }
 
 /* ───────── 플레이어 ───────── */
@@ -423,11 +426,13 @@ function startDodge() {
   const p = G.p;
   p.state = 'dodge'; p.st = 0; p.jdUsed = false; p.vx = -p.face * 560; p.vy = 0; p.inv = .32; p.dodgeCd = CFG.player.dodgeCd; sfx('dodge');
   if (setN('gale') >= 4) p.galeT = 2;
+  if (setN('hunt') >= 6) { p.huntT = 2; p.huntUsed = false; }   // 사냥 본능 6세트
+  habitDodge(-p.face);   // 균열: 회피 버릇 (brain.js)
   mythDodge(p);
 }
 function updatePlayer(dt) {
   const p = G.p, P = CFG.player, can = G.mode === 'play';
-  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.airCd = Math.max(0, (p.airCd || 0) - dt); if (p.z <= 0 && p.state !== 'move') { p.airSkUsed = false; if (p.state !== 'jump') p.jcSk = false; } p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
+  p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.airCd = Math.max(0, (p.airCd || 0) - dt); if (p.z <= 0 && p.state !== 'move') { p.airSkUsed = false; if (p.state !== 'jump') p.jcSk = false; } p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.huntT = Math.max(0, (p.huntT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
   if (pressed.has('awk') && can) tryAwk();
   for (const t of ['hp', 'mp']) if (pressed.has(POT[t].key) && can) usePotion(t);
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
@@ -487,7 +492,7 @@ function usePotion(t) {
   if (p.state === 'dead' || p.potCd > 0) return;
   if (ruleOn('nopot')) { G.denyK = P.key; G.denyT = .4; G.msg = G.tower ? '갈증의 층 — 물약을 못 써요' : '갈증 — 물약을 못 써요'; G.msgT = 1.4; sfx('deny'); return; }
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
-  if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1; G.potUsed = true;
+  if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1; G.potUsed = true; habitPot();
   const v = Math.round(max * P.heal * (1 + GS().pot / 100)); p[t] = Math.min(max, p[t] + v);
   if (hasU('brew')) { p.brewT = 5; G.nums.push({ wx: p.x, wy: p.y - 116, v: '독한 물약! 피해 +20%', t: 0, c: '#ffa53a', small: true }); } sfx('potion');
   G.nums.push({ wx: p.x, wy: p.y - 90, v: '+' + v, t: 0, c: t === 'hp' ? '#7dff8a' : '#8fd0ff' });
@@ -833,6 +838,7 @@ function bossBreak(e, dir) {
   pxSpawn('burst', 3, e.x, e.y - e.z - 50 * r, SC * .55);
 }
 function hitEnemy(e, m, dir, mul = 1) {
+  if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
   const d = ETYPES[e.t], boss = !!d.boss, r = d.r, strong = !!(m.heavy || m.skill) && !m.tick, lift = m.lift || 0;
   const guard = d.guard && !m.pierceGuard && dir === -e.face && e.z <= 0 && ['idle', 'enter', 'wind', 'act', 'rec'].includes(e.state);
   if (guard && lift <= 0) {
@@ -860,6 +866,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   const crit = shade || m.critSure || Math.random() * 100 < critRate() + (airNow && gs.ux.includes('sky') ? 20 : 0);                    // 치명타
   if (crit) dmg *= 1 + critDmg() / 100;
   dmg = mythHit(e, m, dmg);   // 일섬 · 저격 · 땅울림 · 업화 (myth.js)
+  dmg = riftHitMul(e, m, dir, dmg);   // 사냥 본능 · 균열 방패 · 보스 부하 · 반사 (brain.js)
   if (hasAf(e, 'iron')) dmg *= .65;
   if (towerRule('glass')) dmg *= 1.5;
   if (hasScr('atk')) dmg *= 1.15;                                    // 힘의 주문서
@@ -984,6 +991,7 @@ function kill(e, dir) {
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
   else if (ruleOn('boom') && !e.small) castZone(e.x, e.y, 46, .7, 14, 'bomb');   // 오늘의 던전 '폭발'
   mythKill(e);   // 독의 숲 · 피의 흥분 (myth.js)
+  riftKill(e);   // 균열 씨앗 · 방패 풀기 · 조각 (brain.js)
   recKill(e);   // 도감 · 업적 (records.js)
 }
 /* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
@@ -1189,18 +1197,19 @@ function updateEnemy(e, dt) {
     if (P && e.hp < e.maxHp * P.at) {
       e.phase = ph + 1; clearPattern(e); e.state = 'roar'; e.st = 0; e.phaseRoar = true; e.inv = 1; e.vx = 0; e.forceP = P.k;
       G.msg = `${d.name} ${ph + 2}단계 — ${P.name}!`; G.msgT = 2.4; G.shake = 10; sfx('roar');
+      if (d.rift) { popFakes(e); riftPhase(e, P, ph + 1); }   // 균열 보스: 부하 · 폭주 (brain.js)
     }
   }
   switch (e.state) {
     case 'enter': e.face = dx >= 0 ? 1 : -1; walkTo(e, p.x - Math.sign(dx) * 90, p.y + e.yOff, d.speed * 1.2, dt); if (e.st > .7) toIdle(e); break;
     case 'idle': think(e, d, dx, dy, adx, dt, alive, enr); break;
-    case 'wind': e.vx = 0; if (e.st >= (e.fastWind ? .3 : d.wind * (enr ? .7 : 1))) { e.state = 'act'; e.st = 0; e.hitDone = false; e.fastWind = false; } break;
+    case 'wind': e.vx = 0; if (e.st >= (e.fastWind ? .3 : d.wind * (enr ? .7 : 1) * (e.windMul || 1))) { e.state = 'act'; e.st = 0; e.hitDone = false; e.fastWind = false; e.windMul = 1; } break;
     case 'act':
       if (!e.hitDone) {
         e.hitDone = true;
         if (d.ai === 'sling') throwProj(e, d);
         else if (d.ai === 'mage') { castZone(p.x + p.vx * .35, p.y, 62, .9, d.dmg, d.zone || 'magic', d.chill); sfx('wave'); }
-        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.face, boss || d.armor)) statP(d); if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
+        else { const ddx = (p.x - e.x) * e.face; if (ddx > -10 && ddx < d.reach && Math.abs(dy) < CFG.depthTol * (boss ? 1.6 : 1) && p.z < 70 && hurtPlayer(d.dmg, e.shoveDir || e.face, boss || d.armor || !!e.shoveDir)) statP(d); e.shoveDir = 0; if (boss) { G.shake = Math.max(G.shake, 4); sfx('heavy'); } }
       }
       if (e.st >= .12) { e.state = 'rec'; e.st = 0; e.recRow = 'attack'; }
       break;
@@ -1226,13 +1235,15 @@ function updateEnemy(e, dt) {
     case 'prep': e.vx = 0; if (Math.random() < .3) dust(e.x - e.face * 12, e.y, 1); if (e.st >= d.charge.prep * (enr ? .7 : 1)) { e.state = 'charge'; e.st = 0; e.hitDone = false; sfx('charge'); } break;
     case 'charge': {
       e.vx = e.face * d.charge.speed * (enr ? 1.15 : 1); e.walking = true;
-      if (!e.hitDone && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; statP(d); }
+      if (!e.hitDone && !e.fake && Math.abs(p.x - e.x) < 30 * Math.max(1, d.r) && Math.abs(dy) < CFG.depthTol * (boss ? 1.5 : 1) && p.z < 45 && hurtPlayer(boss ? d.dmg * 1.2 : d.dmg, e.face, true)) { e.hitDone = true; statP(d); }
       if (Math.random() < .5) dust(e.x - e.face * 22, e.y, 1);
       if (d.trail && (e.trT = (e.trT || 0) - dt) <= 0) { e.trT = .14; lavaSpot(e.x - e.face * 24, e.y, 30, 2.4); } // 화염 사냥개: 달린 자리에 불길
       if (e.x <= 24 || e.x >= RW - 24) { e.chargeLeft = 0; e.vx = -e.face * 120; e.state = 'hurt'; e.st = 0; e.stunT = boss ? .9 : 1.4; e.dazed = e.stunT; G.shake = Math.max(G.shake, 7); sfx('thud'); dust(e.x, e.y, 10); }
       else if (e.st >= d.charge.dur) {
         if (e.chargeLeft > 0) { e.chargeLeft--; e.state = 'prep'; e.st = d.charge.prep * (enr ? .7 : 1) - .3; e.vx = 0; e.face = p.x >= e.x ? 1 : -1; } // 연속 돌진
-        else { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; }
+        else if (e.fake) fakePop(e);   // 분신 돌진의 가짜는 끝나면 사라져요
+        else if (d.rmove === 'turn' && !e.turned) riftTurn(e, d);   // 균열 멧돼지: 한 번 꺾어 다시
+        else { e.state = 'rec'; e.st = 0; e.vx = 0; e.recRow = 'attack'; e.turned = false; if (d.rift && d.boss) popFakes(e); }
       }
       break;
     }
@@ -1251,6 +1262,8 @@ function updateEnemy(e, dt) {
       const s = p.face || 1; e.x = clamp(p.x - s * 95, 40, RW - 40); e.y = p.y; e.face = p.x >= e.x ? 1 : -1;
       e.state = 'blinkIn'; e.st = 0; pxSpawn('poof', 0, e.x, e.y, SC * .9); sfx('flash');
     } break;
+    case 'rrush': brainRush(e, d, dt); break;   // 균열: 버릇 노리기 몰아치기
+    case 'rblink': riftBlink(e, dt); break;     // 균열 정예: 차원 도약
     case 'blinkIn': e.vx = 0; if (e.st >= .28) { e.state = 'wind'; e.st = 0; e.fastWind = true; } break;
     case 'roar': e.vx = 0; if (e.st >= 1 && e.phaseRoar) { e.phaseRoar = false; toIdle(e); e.atkCd = 0; break; }
       if (e.st >= 1) { for (const s of [1, -1]) G.enemies.push(makeEnemy(d.moves.summon, clamp(p.x + s * 520, 60, RW - 60), rand(CFG.floorTop + 20, CFG.floorBot - 10))); toIdle(e); } break;
@@ -1265,7 +1278,9 @@ const PHASES = {
   darkknight: [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
   icelord:    [{ at: .7, name: '고드름 비', k: 'rockRain' },     { at: .3, name: '얼음 감옥', k: 'iceRing' }],
   flamelord:  [{ at: .7, name: '불기둥 행진', k: 'flameMarch' }, { at: .3, name: '용암 해일', k: 'lavaTide' }],
-  examiner:   [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }]
+  examiner:   [{ at: .7, name: '삼연 검기', k: 'triWave' },    { at: .3, name: '그림자 베기', k: 'blink' }],
+  // 균열 보스 3단계 (70 · 40 · 15%): 단계마다 부하를 부르고 15%는 폭주 (brain.js riftPhase)
+  r_boss:     [{ at: .7, name: '분신 돌진', k: 'cloneCharge' }, { at: .4, name: '연속 돌진', k: 'multiCharge' }, { at: .15, name: '균열 폭주', k: 'spin', frenzy: true }]
 };
 const PAT_STATES = ['spinPrep', 'spin', 'rainPrep', 'blinkOut', 'blinkIn'];
 function clearPattern(e) { e.chargeLeft = 0; e.leapLeft = 0; e.blinkLeft = 0; e.tri = false; e.ring = false; e.march = false; e.tide = false; e.fastWind = false; }
@@ -1280,6 +1295,7 @@ function startPattern(e, d, k) {
   else if (k === 'blink') { blinkOut(e); e.blinkLeft = 1; e.atkCd = 2.8; }
   else if (k === 'iceRing') { e.state = 'rainPrep'; e.ring = true; e.atkCd = 3; sfx('charge'); }
   else if (k === 'flameMarch') { e.state = 'rainPrep'; e.march = true; e.atkCd = 2.8; sfx('charge'); }
+  else if (k === 'cloneCharge') { if (!cloneCharge(e, d)) return false; }
   else if (k === 'lavaTide') { e.state = 'shockPrep'; e.tide = true; e.atkCd = 3.2; sfx('charge'); }
   else return false;
   return true;
@@ -1317,6 +1333,7 @@ function think(e, d, dx, dy, adx, dt, alive, enr) {
     if (!((e.wanderT -= dt) > 0)) { e.wanderT = 1; e.wanderD = Math.random() < .5 ? -1 : 1; }
     e.face = e.wanderD; e.vx = e.wanderD * d.speed * .4; e.walking = true; return;
   }
+  if (d.rift) return brainThink(e, d, dt);   // 균열 몬스터: 공통 두뇌 (brain.js)
   if (d.ai === 'gob') {
     if (adx < d.reach && Math.abs(dy) < 18) {
       e.vx = 0;
@@ -1522,6 +1539,7 @@ function step(dt) {
   if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt); mythUpdate(dt);
+  if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
   updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);

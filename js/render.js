@@ -453,6 +453,7 @@ function enemyFrame(e, t) {
     case 'held': return ['hurt', 1];
     case 'blinkOut': return ['idle', 0];
     case 'blinkIn': return ['attack', 0];
+    case 'rrush': return L('walk', 18);
   }
   return ['idle', 0];
 }
@@ -460,10 +461,10 @@ function drawEnemy(e, cam, t) {
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
-  if (e.state === 'blinkOut') alpha *= clamp(1 - e.st / .35, 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); // 그림자 베기: 사라졌다 나타남
+  if (e.state === 'blinkOut' || e.state === 'rblink') alpha *= clamp(1 - e.st / (e.state === 'rblink' ? .5 : .35), 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
   if (e.elite && !e.dead) {   // 정예: 발밑 고리 + 특성 색 기운
-    const c = AFFIX[e.elite[0]].c, c2 = AFFIX[e.elite[e.elite.length - 1]].c, pul = .5 + .5 * Math.sin(t * 5 + e.x * .01);
+    const c = afOf(e.elite[0]).c, c2 = afOf(e.elite[e.elite.length - 1]).c, pul = .5 + .5 * Math.sin(t * 5 + e.x * .01);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(x, y - 44 * r, 6, x, y - 44 * r, 78 * r); g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00');
     ctx.fillStyle = g; ctx.fillRect(x - 80 * r, y - 124 * r, 160 * r, 150 * r);
@@ -505,11 +506,12 @@ function drawWorldUI(cam, t) {
   const p = G.p;
   for (const e of G.enemies) if (e.elite && !e.dead) {   // 정예 이름표
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z - 106 * r;
-    ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; const s = `정예 ${ETYPES[e.t].name || ''}`;
+    ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; const s = `정예 ${ETYPES[e.t].name || ''}`;   // 균열 특성도 afOf로
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(s, x, y); ctx.fillStyle = '#ffd84a'; ctx.fillText(s, x, y);
-    ctx.font = `bold 11px ${FONT}`; const a = e.elite.map(k => AFFIX[k].n).join(' · ');
-    ctx.strokeText(a, x, y - 15); ctx.fillStyle = AFFIX[e.elite[0]].c; ctx.fillText(a, x, y - 15);
+    ctx.font = `bold 11px ${FONT}`; const a = e.elite.map(k => afOf(k).n).join(' · ');
+    ctx.strokeText(a, x, y - 15); ctx.fillStyle = afOf(e.elite[0]).c; ctx.fillText(a, x, y - 15);
   }
+  riftSignals(cam, t);   // 균열: 말풍선 · 머리 표시 · 선 · 틈 · 폭주 (riftfx.js)
   for (const it of G.items) if (it.k === 'gear' && it.z <= 0 && it.t > .3) {
     const R = RARITY[it.g.r]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
     const nm = (it.g.ch === CH.id ? '' : CHARS[it.g.ch].name + ' 몫 · ') + it.g.n; ctx.strokeText(nm, it.x - cam, it.y - 34); ctx.fillStyle = R.col; ctx.fillText(nm, it.x - cam, it.y - 34);
@@ -862,7 +864,7 @@ function drawWorld(cam, t) {
   }
   drawIce(cam, t); drawLava(cam, t);
   for (const z of G.zones) {
-    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : '255,70,40';
+    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : '255,70,40';
     if (!z.done) {
       ctx.save(); ctx.fillStyle = `rgba(${col},.18)`; ctx.strokeStyle = `rgba(${col},${.5 + .4 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, z.y, z.r, z.r * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -904,7 +906,7 @@ function drawWorld(cam, t) {
   const shadow = (x, y, z, r) => { const s = 1 - Math.min(z, 220) / 440; ell(x - cam, y, 24 * r * s, 7 * r * s, 'rgba(0,0,0,.38)'); };
   shadow(p.x, p.y, p.z, CFG.PS);
   for (const it of G.items) shadow(it.x, it.y, it.z, .35);
-  for (const e of G.enemies) if (!(e.dead && e.deadT > 1)) shadow(e.x, e.y, e.z, ETYPES[e.t].r);
+  for (const e of G.enemies) if (!(e.dead && e.deadT > 1) && !e.fake) shadow(e.x, e.y, e.z, ETYPES[e.t].r);
   for (const q of G.projs) if (!(q.delay > 0) && q.kind !== 'up') shadow(q.x, q.y, Math.max(0, q.z), q.kind === 'fall' ? .3 : .5);
   const list = [{ y: p.y, d: () => drawPlayer(p, cam, t) }];
   for (const e of G.enemies) list.push({ y: e.y, d: () => drawEnemy(e, cam, t) });

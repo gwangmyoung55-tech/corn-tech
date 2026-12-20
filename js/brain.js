@@ -1,0 +1,314 @@
+// 던전 브레이커 — 2장-2b 균열 몬스터 공통 두뇌: 목표 · 공격 차례 · 역할 · 기술 점수 · 숲 균열 새 행동 · 지형 · 신호 ·
+//   버릇 노리기(G.habit) · 균열 정예 특성 · 균열 보스(3단계 · 부하 · 분신 돌진) · 균열 세트 전투 훅
+// myth.js 다음에 읽혀요. 균열 몬스터(d.rift)만 이 두뇌를 써요 — think() 맨 앞에서 brainThink로 갈라요. 지옥 이하는 그대로.
+// 온라인 규칙: 적이 쫓는 주인공은 tgtOf(e) 한 곳에서만 정해요 (이 파일의 적 코드에서 G.p를 직접 쓰지 않아요).
+/* ───────── 누구를 노릴지 ───────── */
+function tgtOf(e) { return G.p; }
+/* ───────── 숫자 (빌더가 다듬는 곳) ───────── */
+const RIFT_TOK = 2;                                   // 동시에 덤비는 근접 균열 적 (지휘관이 있으면 +1)
+const ATK_ST = ['wind', 'act', 'prep', 'charge', 'rrush', 'slamPrep', 'leap'];
+const HABIT = { potDelay: .4, dodgeN: 3, dodgeWin: 3, baitT: 4, baitWind: 1.8, airT: 2.5 };
+const HABIT_HUNT = { ...HABIT, potDelay: .25, dodgeN: 2 };   // 사냥꾼 특성이 살아 있으면
+const SAY_MAX = 2, SAY_GAP = 4, SAY_DUR = .8;
+/* ───────── 도우미 ───────── */
+const riftOn = o => o && !o.dead && !o.fake && ETYPES[o.t].rift;
+const riftAlive = () => G.enemies.filter(riftOn);
+const isMeleeR = o => o.role !== 'ranged' && !ETYPES[o.t].boss;
+const tokCap = () => RIFT_TOK + (G.enemies.some(o => !o.dead && hasAf(o, 'cmd')) ? 1 : 0);
+const tokUsed = ex => G.enemies.filter(o => o !== ex && riftOn(o) && isMeleeR(o) && (ATK_ST.includes(o.state) || o.tokRes)).length;
+const habitK = () => G.enemies.some(o => !o.dead && hasAf(o, 'hunter')) ? HABIT_HUNT : HABIT;
+const nearOf = (e, L) => L.slice().sort((a, b) => Math.abs(a.x - e.x) + Math.abs(a.y - e.y) - Math.abs(b.x - e.x) - Math.abs(b.y - e.y))[0];
+/* ───────── 신호: 말풍선 · 머리 위 표시 · 공격 전 번쩍임 (그리기는 riftfx.js) ───────── */
+function say(e, txt) {
+  G.sigs = G.sigs || []; G.sayAt = G.sayAt || {};
+  if (G.playT - (G.sayAt[txt] ?? -99) < SAY_GAP || G.sigs.length >= SAY_MAX) return false;
+  G.sayAt[txt] = G.playT; G.sigs.push({ e, txt, t: 0, dur: SAY_DUR }); return true;
+}
+function mark(e, icon, dur) { e.mk = { icon, t: dur }; }
+function tell(e, dur) { e.tellT = Math.max(e.tellT || 0, dur); }
+/* ───────── 역할: 막는 놈(front) · 돌아가는 놈(flank) · 원거리(ranged) · 노리는 놈(lurk) ───────── */
+function brainRoles() {
+  const L = riftAlive().filter(o => !ETYPES[o.t].boss);
+  for (const o of L) { const ai = ETYPES[o.t].ai; o.role = ai === 'sling' || ai === 'mage' ? 'ranged' : ai === 'boar' ? 'lurk' : 'front'; if (o.orbit === undefined) o.orbit = Math.random() * Math.PI * 2; }
+  const F = L.filter(o => o.role === 'front').sort((a, b) => (ETYPES[b.t].ai === 'shield') - (ETYPES[a.t].ai === 'shield'));   // 방패병이 앞에 남아요
+  F.forEach((o, i) => { if (i % 2) o.role = 'flank'; });
+  for (const o of G.enemies) if (riftOn(o) && ETYPES[o.t].boss) o.role = 'boss';
+}
+/* ───────── 상황 읽기 ───────── */
+function brainCtx(e) {
+  const p = tgtOf(e), dx = p.x - e.x, dy = p.y - e.y;
+  return { p, dx, dy, adx: Math.abs(dx), ady: Math.abs(dy), back: (e.x - p.x) * p.face < 0, hpK: e.hp / e.maxHp, busy: ['move', 'hurt', 'down', 'getup'].includes(p.state),
+    dodged: G.habit && G.playT - (G.habit.lastDodge ?? -99) < 3, ranged: CH && CH.id === 'serin', hz: hazardDir(p) };
+}
+// 둘레(260) 용암 · 빙판 쪽 (밀치기 방향). 없으면 0
+function hazardDir(p) {
+  let best = 0, bd = 260;
+  for (const q of [...(G.lava || []), ...(G.ice || [])]) { if (p.y < q.y0 - 40 || p.y > q.y1 + 40) continue; const cx = (q.x0 + q.x1) / 2, d = Math.max(0, Math.abs(cx - p.x) - (q.x1 - q.x0) / 2); if (d < bd && d > 0) { bd = d; best = Math.sign(cx - p.x); } }
+  return best;
+}
+const pincerMate = e => nearOf(e, riftAlive().filter(o => o !== e && o.t === e.t && Math.abs(o.x - e.x) < 300 && !ATK_ST.includes(o.state) && !(o.flankT > 0)));
+const coverOf = e => nearOf(e, riftAlive().filter(o => o !== e && o.role === 'ranged' && Math.abs(o.x - e.x) < 600));
+/* ───────── 기술 (몬스터 ai마다 2~4개): sc = 점수, cd = 쿨타임(초). 무게 = 점수 × 쿨 다 됨 × (방금 쓴 것 ×.4) ───────── */
+const BSK = {
+  gob: [
+    { k: 'jab', cd: 1.1, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 ? (c.busy ? 1.4 : 1) : 0 },
+    { k: 'lunge', cd: 3, sc: (e, c) => c.adx > 140 && c.adx < 330 && c.ady < 26 ? (c.back ? 1.5 : 1) : 0 },
+    { k: 'pincer', cd: 6, sc: (e, c) => c.adx < 300 && tokUsed(e) + 2 <= tokCap() && pincerMate(e) ? .9 : 0 }],
+  sling: [
+    { k: 'throw', cd: 2.2, sc: (e, c) => c.adx < 560 && c.ady < 40 ? 1 : 0 },
+    { k: 'predict', cd: 4, sc: (e, c) => c.adx < 560 && c.dodged ? 1.6 : 0 },
+    { k: 'hop', cd: 3, sc: (e, c) => c.adx < 120 ? 1.4 : 0 }],
+  boar: [
+    { k: 'charge', cd: 2.8, sc: (e, c) => c.adx > 110 && c.adx < 640 && c.ady < 24 ? 1 : 0 },
+    { k: 'stomp', cd: 2, sc: (e, c) => c.adx < 90 && c.ady < 24 ? 1.2 : 0 }],
+  shield: [
+    { k: 'bash', cd: 1.6, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 && Math.sign(c.dx) === e.face ? 1 : 0 },
+    { k: 'shove', cd: 4, sc: (e, c, d) => c.adx < d.reach && c.ady < 20 && c.hz ? 1.5 : 0 },
+    { k: 'cover', cd: 4, sc: (e, c) => coverOf(e) && c.adx > 90 ? (c.ranged || G.playT - (G.lastShot ?? -99) < 2 ? 1.2 : .4) : 0 }],
+  mage: [
+    { k: 'cast', cd: 2.4, sc: (e, c) => c.adx < 560 && c.ady < 40 ? 1 : 0 },
+    { k: 'hop', cd: 3, sc: (e, c) => c.adx < 120 ? 1.2 : 0 }],
+  boss: [
+    { k: 'slam', cd: 1.2, sc: (e, c, d) => c.adx < d.reach && c.ady < 40 ? (c.busy ? 1.5 : 1) : 0 },
+    { k: 'charge', cd: 3, sc: (e, c, d) => d.charge && c.adx > 200 && c.ady < 28 ? .8 : 0 },
+    { k: 'leap', cd: 3, sc: (e, c, d) => d.moves && d.moves.leap && c.adx > 150 ? (c.adx > 220 ? .7 : .3) : 0 },
+    { k: 'shock', cd: 3, sc: (e, c, d) => d.moves && d.moves.shock && c.adx > 140 ? .5 : 0 }]
+};
+function brainPick(e, c) {
+  const d = ETYPES[e.t], L = BSK[d.ai] || [], cd = e.cdK || (e.cdK = {}); let tot = 0;
+  const w = L.map(s => { let v = (cd[s.k] ?? -99) > G.playT ? 0 : Math.max(0, s.sc(e, c, d)); if (s.k === e.lastK) v *= .4; tot += v; return v; });
+  if (tot <= 0) return null;
+  let x = Math.random() * tot; for (let i = 0; i < L.length; i++) { x -= w[i]; if (x < 0 && w[i] > 0) return L[i].k; }
+  return null;
+}
+// 공격 준비 (회피 남발이면 준비를 길게 · 번쩍임도 길게)
+function windUp(e, d) {
+  e.state = 'wind'; e.st = 0; e.vx = 0; e.tokRes = false;
+  e.windMul = G.habit && G.habit.bait > G.playT ? HABIT.baitWind : 1; tell(e, d.wind * e.windMul);
+}
+function brainDo(e, k, c) {
+  const d = ETYPES[e.t], s = (BSK[d.ai] || []).find(q => q.k === k), p = c.p;
+  e.cdK = e.cdK || {}; if (s) e.cdK[k] = G.playT + s.cd; e.lastK = k; e.vx = 0; e.st = 0;
+  if (e.role !== 'boss' || k !== 'cover') e.face = c.dx >= 0 ? 1 : -1;
+  e.atkCd = (d.boss ? 1.4 : 1 + Math.random() * .9) * (G.riftFrenzy && d.boss ? .6 : 1);
+  switch (k) {
+    case 'jab': case 'bash': case 'stomp': case 'slam': case 'throw': case 'cast': windUp(e, d); break;
+    case 'shove': windUp(e, d); e.shoveDir = c.hz; say(e, '밀어 버려!'); break;
+    case 'lunge': case 'charge': e.state = 'prep'; tell(e, d.charge.prep); if (k === 'charge') mark(e, '↗', d.charge.prep); break;
+    case 'leap': e.state = 'slamPrep'; tell(e, .45); break;
+    case 'shock': e.state = 'shockPrep'; tell(e, .6); sfx('charge'); break;
+    case 'hop': e.hopT = .4; e.state = 'idle'; break;
+    case 'pincer': {   // 협공: 나는 앞에서, 짝은 등 뒤로 돌아가 함께 (둘 다 차례를 받아요)
+      const m = pincerMate(e); windUp(e, d);
+      if (m) { m.flankT = 1.6; m.tokRes = true; m.role = 'flank'; say(e, Math.random() < .5 ? '협공!' : '뒤로 돌아!'); }
+      break;
+    }
+    case 'predict': {   // 예측 투석: 방금 피한 쪽 앞에 미리 (◎)
+      const dir = (G.habit && G.habit.lastDodgeDir) || -p.face;
+      castZone(p.x + dir * 110, p.y, 50, .85, d.dmg, 'rock'); mark(e, '◎', .9); e.state = 'rec'; e.recRow = 'attack'; sfx('swing');
+      break;
+    }
+    case 'cover': e.coverT = 2.5; mark(e, '◆', 2.5); say(e, '내 뒤로!'); e.state = 'idle'; break;
+  }
+}
+/* ───────── 움직임: 지형(용암 · 빙판)을 피해 걸어요 ───────── */
+function brainWalk(e, tx, ty, sp, dt) {
+  const d = ETYPES[e.t], bad = (x, y) => (!d.fire && onLava(x, y)) || onIce(x, y);
+  tx = clamp(tx, 30, RW - 30); ty = clamp(ty, CFG.floorTop, CFG.floorBot);
+  const sx = Math.abs(tx - e.x) > 6 ? Math.sign(tx - e.x) : 0, sy = Math.abs(ty - e.y) > 3 ? Math.sign(ty - e.y) : 0;
+  if (bad(e.x, e.y)) { walkTo(e, tx, ty, sp, dt); return; }   // 이미 밟고 있으면 그냥 빠져나가요
+  if (sx && bad(e.x + sx * 44, e.y)) {
+    for (const oy of [-70, 70, -140, 140]) { const y2 = clamp(e.y + oy, CFG.floorTop, CFG.floorBot); if (!bad(e.x + sx * 44, y2) && !bad(e.x, y2) && !bad(e.x, (e.y + y2) / 2)) { walkTo(e, e.x, y2, sp, dt); return; } }
+    e.vx = 0; e.walking = false; return;
+  }
+  if (sy && bad(e.x + sx * 10, e.y + sy * 24)) ty = e.y;
+  walkTo(e, tx, ty, sp, dt);
+}
+function brainMove(e, d, c, tok, dt) {
+  const p = c.p, s = Math.sign(c.dx) || 1;
+  if (e.role === 'ranged') { const want = clamp(p.x - s * (d.keep || 280), 40, RW - 40); if (Math.abs(e.x - want) > 40 || c.ady > 14) brainWalk(e, want, p.y, d.speed, dt); else e.vx = 0; return; }
+  if (!tok) {   // 차례가 없으면 둘레를 돌며 기회를 봐요
+    e.orbit = (e.orbit || 0) + dt * .7 * (e.role === 'flank' ? -1 : 1);
+    brainWalk(e, p.x + Math.cos(e.orbit) * 190, p.y + Math.sin(e.orbit) * 55, d.speed * .9, dt); return;
+  }
+  if (e.role === 'lurk') { brainWalk(e, clamp(p.x - s * 280, 40, RW - 40), p.y, d.speed, dt); return; }
+  if (e.role === 'flank') { brainWalk(e, clamp(p.x - p.face * 60, 40, RW - 40), p.y, d.speed * 1.15, dt); return; }
+  brainWalk(e, p.x - s * (d.reach || 60) * .8, p.y, d.speed, dt);
+}
+/* ───────── 두뇌 (think 대신) ───────── */
+function brainThink(e, d, dt) {
+  if (e.fake) { fakePop(e); return; }
+  if (e.role === undefined) brainRoles();
+  if (d.boss) return brainBoss(e, d, dt);
+  const c = brainCtx(e), p = c.p;
+  if (e.hopT > 0) { e.hopT -= dt; brainWalk(e, e.x - Math.sign(c.dx) * 220, e.y, d.speed * 2.4, dt); return; }
+  // HP 25% 아래: 원거리 동료 뒤로 한 번 물러나요
+  if (!e.fled && c.hpK < .25 && !ETYPES[e.t].boss) { const a = coverOf(e); if (a) { e.fled = true; e.fleeT = 2; say(e, '살려 줘!'); } }
+  if (e.fleeT > 0) { e.fleeT -= dt; const a = coverOf(e); if (a) { brainWalk(e, a.x - Math.sign(p.x - a.x) * 60, a.y, d.speed * 1.2, dt); return; } e.fleeT = 0; }
+  // 엄호: 원거리 동료와 주인공 사이에 서요 (◆)
+  if (e.coverT > 0) {
+    e.coverT -= dt; const a = coverOf(e);
+    if (a) { brainWalk(e, a.x + Math.sign(p.x - a.x) * 70, a.y + (p.y - a.y) * .4, d.speed * 1.4, dt); e.face = p.x >= e.x ? 1 : -1; if (e.mk) e.mk.t = Math.max(e.mk.t, .2);
+      if (c.adx < d.reach && c.ady < 20 && e.atkCd <= 0 && tokUsed(e) < tokCap()) brainDo(e, 'bash', c); return; }
+    e.coverT = 0;
+  }
+  // 협공 짝: 등 뒤로 돌아가서 함께 쳐요
+  if (e.flankT > 0) {
+    e.flankT -= dt; const tx = clamp(p.x - p.face * 70, 40, RW - 40);
+    brainWalk(e, tx, p.y, d.speed * 1.5, dt);
+    if ((Math.abs(e.x - tx) < 24 && c.ady < 20) || e.flankT <= 0) { e.flankT = 0; e.face = p.x >= e.x ? 1 : -1; if (c.adx < (d.reach || 60) + 30) windUp(e, d); e.tokRes = false; }
+    return;
+  }
+  const tok = !isMeleeR(e) || tokUsed(e) < tokCap();
+  if (e.atkCd <= 0 && tok) { const k = brainPick(e, c); if (k) { brainDo(e, k, c); return; } }
+  brainMove(e, d, c, tok, dt);
+}
+/* ───────── 꺾어 돌진 (균열 멧돼지): 돌진 끝에서 발을 구르고(↗) 한 번 더 ───────── */
+function riftTurn(e, d) {
+  const p = tgtOf(e); e.turned = true; e.state = 'prep'; e.st = Math.max(0, d.charge.prep - .35); e.vx = 0; e.face = p.x >= e.x ? 1 : -1;
+  mark(e, '↗', .5); tell(e, .35); dust(e.x, e.y, 6); sfx('thud');
+}
+/* ───────── 몰아치기 (버릇 노리기): 빠르게 달려들어 곧바로 친다 ───────── */
+function startRush(e) {
+  const d = ETYPES[e.t], p = tgtOf(e); e.rushed = true; e.rushQ = 0; e.face = p.x >= e.x ? 1 : -1; e.vx = 0; e.st = 0;
+  if (d.ai === 'sling' || d.ai === 'mage') { windUp(e, d); e.fastWind = true; return; }
+  if (d.ai === 'boar' && d.charge) { e.state = 'prep'; e.st = Math.max(0, d.charge.prep - .25); mark(e, '↗', .4); return; }
+  e.state = 'rrush'; mark(e, '↗', .6);
+}
+function brainRush(e, d, dt) {
+  const p = tgtOf(e), dx = p.x - e.x, r = d.reach || 60;
+  e.face = dx >= 0 ? 1 : -1; walkTo(e, p.x - e.face * r * .7, p.y, d.speed * 3, dt); e.walking = true;
+  if ((Math.abs(dx) < r && Math.abs(p.y - e.y) < 20) || e.st > .7) { e.state = 'wind'; e.st = 0; e.vx = 0; e.fastWind = true; }
+}
+// 버릇을 노릴 적: 가깝고 · 쉬고 있고 · 차례가 있는 균열 적
+function punisher(ex, maxD = 600) {
+  const L = riftAlive().filter(o => o !== ex && ['idle', 'enter', 'rec'].includes(o.state) && !(o.rushQ > 0) && Math.abs(o.x - tgtOf(o).x) < maxD && (!isMeleeR(o) || tokUsed(o) < tokCap()));
+  return L.length ? nearOf(tgtOf(L[0]), L) : null;
+}
+/* ───────── 버릇 노리기 (G.habit) — 주인공 쪽 훅 (usePotion · startDodge) ───────── */
+const newHabit = () => ({ pot: -99, potDone: true, dodges: [], lastDodge: -99, lastDodgeDir: 0, bait: 0 });
+function habitPot() { if (!isRift() || !G.habit) return; G.habit.pot = G.playT; G.habit.potDone = false; }
+function habitDodge(dir) {
+  if (!isRift() || !G.habit) return; const H = G.habit, K = habitK();
+  H.lastDodge = G.playT; H.lastDodgeDir = dir; H.dodges = H.dodges.filter(t => G.playT - t < K.dodgeWin); H.dodges.push(G.playT);
+  if (H.dodges.length >= K.dodgeN && !(H.bait > G.playT)) { H.bait = G.playT + K.baitT; const e = nearOf(tgtOf({}), riftAlive()); if (e) say(e, '또 피하네?'); }
+}
+function habitUpdate(dt) {
+  const H = G.habit; if (!H) return; const K = habitK();
+  if (!H.potDone) { H.potDone = true; const e = punisher(null); if (e) { say(e, '지금이다!'); e.rushQ = K.potDelay; } }
+  for (const o of riftAlive()) {   // 오래 띄우기: 동료가 끊으러 와요
+    if (o.state === 'air' || o.z > 0) o.airT = (o.airT || 0) + dt; else { o.airT = 0; o.airSaved = false; }
+    if (o.airT > K.airT && !o.airSaved) { o.airSaved = true; const h = punisher(o, 900); if (h) { say(h, '놔줘!'); startRush(h); } }
+  }
+}
+/* ───────── 매 프레임 (step에서, 균열일 때만) ───────── */
+function riftUpdate(dt) {
+  if (G.sigs) { for (const q of G.sigs) q.t += dt; G.sigs = G.sigs.filter(q => q.t < q.dur && !(q.e.dead && q.e.deadT > .3)); }
+  if (G.rifts) { for (const q of G.rifts) q.t += dt; G.rifts = G.rifts.filter(q => q.t < q.dur + .3); }
+  for (const e of G.enemies) {
+    if (e.mk) { e.mk.t -= dt; if (e.mk.t <= 0) e.mk = null; }
+    if (e.tellT > 0) e.tellT -= dt;
+    if (e.cmdK && G.playT > (e.cmdUntil || 0)) e.cmdK = 1;
+    if (e.rushQ > 0 && !e.dead) { e.rushQ -= dt; if (e.rushQ <= 0 && ['idle', 'enter', 'rec'].includes(e.state)) startRush(e); }
+  }
+  habitUpdate(dt);
+}
+// 방에 들어갈 때: 신호 비우기 · 균열 방패 잇기
+function riftRoom() {
+  G.sigs = []; G.rifts = []; G.riftFrenzy = false;
+  for (const e of G.enemies) if (hasAf(e, 'ward')) {
+    const a = nearOf(e, G.enemies.filter(o => o !== e && !o.dead && !o.elite && !o.wardBy && !ETYPES[o.t].boss));
+    if (a) a.wardBy = e;
+  }
+}
+/* ───────── 균열 정예 특성 (RAFFIX, rift.js) ───────── */
+function riftAffixes() { return [pick(Object.keys(RAFFIX)), ...shuffle(Object.keys(AFFIX)).slice(0, 1 + (Math.random() < .5 ? 1 : 0))]; }
+function riftElite(e, dt) {
+  const p = tgtOf(e), adx = Math.abs(p.x - e.x);
+  if (hasAf(e, 'blink')) {   // 차원 도약: 보라 틈이 먼저 열리고 등 뒤로
+    if (e.blinkT === undefined) e.blinkT = rand(5, 7);
+    if (e.state === 'idle' && adx < 420) e.blinkT -= dt;
+    if (e.blinkT <= 0 && e.state === 'idle' && (!isMeleeR(e) || tokUsed(e) < tokCap())) {
+      const x = clamp(p.x - p.face * 90, 40, RW - 40); e.blinkTo = { x, y: p.y }; (G.rifts = G.rifts || []).push({ x, y: p.y, t: 0, dur: .5 });
+      e.state = 'rblink'; e.st = 0; e.vx = 0; e.tokRes = true; e.blinkT = rand(5, 7); sfx('flash');
+    }
+  }
+  if (hasAf(e, 'cmd')) {   // 지휘관: ⚑ · 둘레 동료가 빨라지고 8초마다 함께 몰아쳐요
+    if (!e.mk || e.mk.icon !== '⚑') mark(e, '⚑', 1); else e.mk.t = Math.max(e.mk.t, .3);
+    for (const o of G.enemies) if (o !== e && riftOn(o) && Math.abs(o.x - e.x) < 300) { o.cmdK = 1.15; o.cmdUntil = G.playT + .2; }
+    e.cmdT = (e.cmdT ?? 3) - dt;
+    if (e.cmdT <= 0) { e.cmdT = 8; say(e, '돌격!'); for (const o of G.enemies) if (o !== e && riftOn(o) && Math.abs(o.x - e.x) < 300) o.atkCd = 0; }
+  }
+  if (hasAf(e, 'mirror')) {   // 반사: 3초 쉬고 1.5초 은빛
+    if (e.mirrorT > 0) { e.mirrorT -= dt; if (e.mirrorT <= 0) e.mirrorRest = 3; }
+    else { e.mirrorRest = (e.mirrorRest ?? 2) - dt; if (e.mirrorRest <= 0) { e.mirrorT = 1.5; sfx('flash'); } }
+  }
+}
+function riftBlink(e, dt) {   // updateEnemy 'rblink'
+  e.vx = 0; if (e.st < .5) return;
+  const p = tgtOf(e), q = e.blinkTo || { x: e.x, y: e.y }; e.x = q.x; e.y = q.y; e.face = p.x >= e.x ? 1 : -1;
+  pxSpawn('poof', 0, e.x, e.y, SC * .9); windUp(e, ETYPES[e.t]); e.fastWind = true;
+}
+// 반사된 피해: 주인공이 바로 깎여요 (넉백 없음 · 쓰러지진 않음)
+function riftReflect(v) {
+  const p = G.p, n = Math.max(1, Math.round(Math.min(v, CFG.player.hp * .06)));
+  if (p.state === 'dead' || p.inv > 0) return; p.hp = Math.max(1, p.hp - n);
+  G.nums.push({ wx: p.x, wy: p.y - p.z - 96, v: `반사 ${n}`, t: 0, c: '#e8eef8', small: true }); G.flashRed = .25;
+}
+/* ───────── hitEnemy 훅: 균열 세트 · 균열 방패 · 보스 부하 · 반사 ───────── */
+function riftHitMul(e, m, dir, dmg) {
+  const p = G.p, d = ETYPES[e.t];
+  if (setN('hunt') >= 6 && p.huntT > 0 && !p.huntUsed && !m.tick && !m.myth) {   // 사냥 본능 6: 등 뒤로 순간이동해 강타
+    p.huntUsed = true; p.x = clamp(e.x - e.face * 50, 30, RW - 30); p.y = e.y; p.face = e.face;
+    pxSpawn('poof', 0, p.x, p.y, SC * .8); G.nums.push({ wx: e.x, wy: e.y - e.z - 120 * d.r, v: '사냥!', t: 0, c: '#9fff7a', small: true });
+    dmg *= 1.8 * (setN('hunt') >= 4 ? 1.3 : 1);
+  } else if (setN('hunt') >= 4 && dir === e.face) dmg *= 1.3;   // 사냥 본능 4: 등 뒤
+  if (!d.rift) return dmg;
+  if (e.wardBy && !e.wardBy.dead) dmg *= .3;
+  if (e.minions && e.minions.some(o => !o.dead)) dmg *= .7;
+  if (e.mirrorT > 0 && !m.tick) { dmg *= .5; riftReflect(dmg * .1); }
+  return dmg;
+}
+/* ───────── kill 훅: 씨앗 · 방패 풀기 · 조각 ───────── */
+function riftKill(e) {
+  for (const o of G.enemies) if (o.wardBy === e) o.wardBy = null;
+  if (!isRift()) return;
+  if (hasAf(e, 'seed')) castZone(e.x, e.y, 90, 2, Math.round(ETYPES[e.t].dmg * 1.5), 'rift');
+  if (e.elite && !e.small) G.rsh = (G.rsh || 0) + RSH.elite;
+}
+/* ───────── 균열 보스: 똑똑한 기술 고르기 · 단계마다 부하 · 분신 돌진 · 폭주 ───────── */
+function brainBoss(e, d, dt) {
+  const c = brainCtx(e), p = c.p, PH = PHASES[e.t], ph = e.phase || 0;
+  if (e.forceP) { const k = e.forceP; e.forceP = null; if (startPattern(e, d, k)) return; }
+  if (e.atkCd <= 0) {
+    if (PH && ph >= 1 && Math.random() < .015) { const k = PH[Math.floor(Math.random() * Math.min(ph, PH.length))].k; if (startPattern(e, d, k)) { if (G.riftFrenzy) e.atkCd *= .6; return; } }
+    const k = brainPick(e, c); if (k) { brainDo(e, k, c); return; }
+  }
+  brainWalk(e, p.x - (Math.sign(c.dx) || 1) * 110, p.y, d.speed * (G.riftFrenzy ? 1.3 : 1), dt);
+}
+// 단계가 바뀔 때 (updateEnemy): 틈을 열어 부하 1~2 · 15%는 폭주
+function riftPhase(e, P, n) {
+  const pool = Object.keys(ETYPES).filter(k => ETYPES[k].rift && !ETYPES[k].boss && DUNGEON.rooms.some(r => r.foes.some(f => 'r_' + f[0] === k)));
+  const p = tgtOf(e); e.minions = (e.minions || []).filter(o => !o.dead);
+  for (let i = 0; i < (n <= 1 ? 1 : 2) && pool.length; i++) {
+    const x = clamp(e.x + (i ? -1 : 1) * 200, 60, RW - 60), y = clamp(p.y + (i ? 40 : -40), CFG.floorTop + 10, CFG.floorBot - 10);
+    const m = makeEnemy(pick(pool), x, y); m.state = 'enter'; m.st = 0; m.summon = true; G.enemies.push(m); e.minions.push(m);
+    (G.rifts = G.rifts || []).push({ x, y, t: 0, dur: .6, gate: true }); pxSpawn('poof', 0, x, y, SC);
+  }
+  for (const o of G.enemies) if (riftOn(o)) o.role = undefined;
+  if (e.minions.length) say(e, '나와라, 균열의 졸개들!');
+  if (P.frenzy) { G.riftFrenzy = true; G.shake = 14; }
+}
+// 분신 돌진: 진짜 하나 + 가짜 둘이 다른 줄에서 함께 뛰어듦 (진짜만 그림자 · 가짜는 아프지 않아요)
+function cloneCharge(e, d) {
+  const p = tgtOf(e); if (Math.abs(p.x - e.x) < 120 || !d.charge) return false;
+  e.face = p.x >= e.x ? 1 : -1; e.state = 'prep'; e.st = 0; e.vx = 0; e.chargeLeft = 0; e.atkCd = 3; tell(e, d.charge.prep);
+  const ys = [-60, 60, -120, 120].map(o => e.y + o).filter(y => y >= CFG.floorTop + 2 && y <= CFG.floorBot - 2).slice(0, 2);
+  for (const y of ys) { const f = makeEnemy(e.t, e.x, y); Object.assign(f, { fake: true, hp: 1, maxHp: 1, state: 'prep', st: 0, face: e.face, role: 'boss', summoned: true, real: e, phase: 99, brk: 1e9 }); G.enemies.push(f); }
+  say(e, '어느 게 진짜일까?'); sfx('charge'); return true;
+}
+function fakePop(e) {
+  if (e.dead) return; e.dead = true; e.deadT = 1.5; e.hp = 0; e.vx = 0;
+  pxSpawn('poof', 0, e.x, e.y - e.z, SC * .9); sfx('flash');
+}
+const popFakes = real => { for (const o of G.enemies) if (o.fake && o.real === real) fakePop(o); };

@@ -226,20 +226,20 @@ const PARTS = (process.argv[2] || ALL).split(',');
       e.hp = e.maxHp * .69; T.run(.3, T.god); if (e.phase !== 1) o.push('phase1 ' + e.phase);
       if (!(e.minions && e.minions.length >= 1 && e.minions.every(m => m.t.startsWith('r_')))) o.push('minions ' + (e.minions && e.minions.length));
       if (!G.msg.includes('2단계')) o.push('msg ' + G.msg);
-      e.state = 'idle'; e.inv = 0; let h0 = e.hp; hitEnemy(e, T.hit, 1); const d1 = h0 - e.hp; if (!T.near(d1, 700, .15)) o.push('minion guard ' + d1);
+      e.brk = 1e9; e.state = 'idle'; e.inv = 0; let h0 = e.hp; hitEnemy(e, T.hit, 1); const d1 = h0 - e.hp; if (!T.near(d1, 700, .15)) o.push('minion guard ' + d1);
       for (const m of e.minions) { m.hp = 1; m.inv = 0; hitEnemy(m, T.hit, 1); }
-      e.state = 'idle'; e.inv = 0; h0 = e.hp; hitEnemy(e, T.hit, 1); if (!T.near(h0 - e.hp, 1000, .15)) o.push('no guard ' + (h0 - e.hp));
+      e.brk = 1e9; e.brokenT = 0; e.state = 'idle'; e.inv = 0; h0 = e.hp; hitEnemy(e, T.hit, 1); if (!T.near(h0 - e.hp, 1000, .15)) o.push('no guard ' + (h0 - e.hp));
       // 분신 돌진
-      G.enemies = G.enemies.filter(q => q === e); e.state = 'idle'; e.st = 0; e.x = p.x + 400; e.y = DOOR_Y;
+      G.enemies = G.enemies.filter(q => q === e); e.forceP = null; e.state = 'idle'; e.st = 0; e.x = p.x + 400; e.y = DOOR_Y;
       const it0 = G.items.length, bk0 = SAVE.book.r_boss || 0;
       if (!cloneCharge(e, ETYPES.r_boss)) o.push('cloneCharge false');
       const fakes = G.enemies.filter(q => q.fake); if (fakes.length !== 2 || new Set([e.y, ...fakes.map(q => Math.round(q.y))]).size !== 3) o.push('fakes ' + fakes.length);
       hitEnemy(fakes[0], T.hit, 1); if (!fakes[0].dead) o.push('fake not popped');
       T.run(3, T.god); if (G.enemies.some(q => q.fake && !q.dead)) o.push('fakes left');
       if (G.items.length !== it0 || (SAVE.book.r_boss || 0) !== bk0) o.push('fake reward');
-      e.hp = e.maxHp * .39; e.state = 'idle'; T.run(.3, T.god); if (e.phase !== 2) o.push('phase2 ' + e.phase);
+      e.hp = e.maxHp * .39; e.z = 0; e.vz = 0; e.brokenT = 0; e.state = 'idle'; T.run(.3, T.god); if (e.phase !== 2) o.push('phase2 ' + e.phase);
       for (const m of G.enemies) if (m !== e) { m.hp = 1; m.inv = 0; hitEnemy(m, T.hit, 1); }
-      e.hp = e.maxHp * .14; e.state = 'idle'; T.run(.3, T.god); if (e.phase !== 3 || !G.riftFrenzy) o.push('phase3 ' + e.phase + ' ' + G.riftFrenzy);
+      e.hp = e.maxHp * .14; e.z = 0; e.vz = 0; e.brokenT = 0; e.state = 'idle'; T.run(.3, T.god); if (e.phase !== 3 || !G.riftFrenzy) o.push('phase3 ' + e.phase + ' ' + G.riftFrenzy);
       // 기술 고르기
       G.enemies = G.enemies.filter(q => q === e); e.phase = 3; e.forceP = null; e.state = 'idle'; e.cdK = {}; e.x = p.x + 400; e.y = p.y;
       let k = brainPick(e, brainCtx(e)); if (!['charge', 'leap'].includes(k)) o.push('far boss pick ' + k);
@@ -265,7 +265,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       const four = { wpn: H('wpn'), head: H('head'), body: H('body'), feet: H('feet') };
       let p = T.go('aren', 3, 0, four); T.noCrit(); let e = T.foe('r_gob', 60); e.hp = e.maxHp = 1e7; e.face = -1;
       const dmgOf = (dir) => { const out = []; for (let i = 0; i < 40; i++) { e.state = 'idle'; e.inv = 0; const h = e.hp; hitEnemy(e, { ...T.hit, dmg: 100 }, dir); out.push(h - e.hp); } return out.reduce((a, b) => a + b) / out.length; };
-      const front = dmgOf(-1), back = dmgOf(1); if (!T.near(back / front, 1.3, .06)) o.push('4set back ' + (back / front).toFixed(2));
+      const front = dmgOf(1), back = dmgOf(-1);   // dir === e.face 가 등 뒤 if (!T.near(back / front, 1.3, .06)) o.push('4set back ' + (back / front).toFixed(2));
       const six = { ...four, acc: H('acc'), glove: H('glove'), belt: makeGear(32, 5, 'aren', 'belt') };
       p = T.go('aren', 3, 0, six); T.noCrit(); if (setN('hunt') !== 6 || !hasM(six.belt.m)) o.push('6set+myth ' + setN('hunt'));
       e = T.foe('r_gob', 120); e.hp = e.maxHp = 1e7; e.face = -1; p.dodgeCd = 0; startDodge(); if (p.huntT !== 2) o.push('huntT ' + p.huntT);
