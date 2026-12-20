@@ -12,7 +12,7 @@ function waterRoom(r) {
   if (typeof waterClearBoss === 'function') waterClearBoss();
 }
 const pWet = p => p.z <= 0 && p.state !== 'dead' && onWater(p.x, p.y);
-const tideSetOn = n => typeof setCount === 'function' && setCount('tide') >= n;
+const tideSetOn = n => setN('tide') >= n;
 // 주인공 이동 · 구르기 배수 (점프 중이면 물 규칙 없음, 심해 4세트는 안 느려짐)
 const waterK = p => pWet(p) && !tideSetOn(4) ? WATER.slow : 1;
 const waterDodgeK = p => pWet(p) && !tideSetOn(4) ? WATER.dodge : 1;
@@ -173,4 +173,13 @@ function drawBossWater(cam, t) {
     ctx.fillStyle = 'rgba(20,60,110,.45)'; ctx.beginPath(); ctx.ellipse(x, wh.y, WHIRL.r * WHIRL.core, WHIRL.r * WHIRL.core * .45, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+}
+
+/* ───────── 세트 「심해」: 4 물 위 받는 피해 -20% · 6 구르기 끝 물결 ───────── */
+const tideHurtK = p => tideSetOn(4) && pWet(p) ? .8 : 1;
+function tideDodgeWave(p) {
+  if (!tideSetOn(6)) return;
+  const m = GRAB_M(Math.round(MY_U * 1.2 * atkMul()), { kb: 260, lift: 0, stun: .4, stop: .04, shake: 3, heavy: false });
+  for (const e of G.enemies) { if (e.dead || e.z > 60) continue; const dx = (e.x - p.x) / 120, dy = (e.y - p.y) / 54; if (dx * dx + dy * dy < 1) hitEnemy(e, m, Math.sign(e.x - p.x) || 1, 1); }
+  sparks(p.x, p.y - 10, 1, true, '#bff4ff'); dust(p.x, p.y, 10); sfx('wave');
 }

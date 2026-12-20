@@ -473,7 +473,7 @@ function updatePlayer(dt) {
       break;
     case 'move': updateMove(p, dt); break;
     case 'grab': updateGrab(p, dt); break;
-    case 'dodge': p.vx *= Math.exp(-(slip ? 1.5 : 5) * dt); if (p.st >= .34) p.state = 'idle'; break;
+    case 'dodge': p.vx *= Math.exp(-(slip ? 1.5 : 5) * dt); if (p.st >= .34) { p.state = 'idle'; tideDodgeWave(p); } break;
     case 'hurt': p.vx *= Math.exp(-(slip ? 2 : 8) * dt); if (p.st >= p.stunT) p.state = 'idle'; break;
     case 'down': p.vx *= Math.exp(-(slip ? 1.5 : 5) * dt); if (p.z <= 0 && p.st >= .9) { if (p.hp <= 0) gameOver(); else { p.state = 'getup'; p.st = 0; p.inv = 1; } } break;
     case 'getup': p.vx = 0; if (p.st >= .4) { p.state = G.mode === 'clear' ? 'victory' : 'idle'; p.st = 0; } break;
@@ -1096,6 +1096,7 @@ function hurtPlayer(dmg, dir, down) {
   if (towerRule('glass')) dmg *= 1.5;
   dmg *= MON.dmg;   // 몬스터 전체 세기 (config.js)
   if (hasScr('def')) dmg *= .85;   // 수호의 주문서
+  dmg *= tideHurtK(p);   // 심해 4세트: 물 위 받는 피해 -20% (water.js)
   dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
   if (hasU('thorn')) thornBurst(p);
   dmg = riftHurt(p, dmg);   // 균열 바위 4세트 (brain.js)

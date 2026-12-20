@@ -177,6 +177,39 @@ const PARTS = (process.argv[2] || ALL).split(',');
     });
   });
 
+  await part('story', async () => {
+    await check('story', () => {
+      const o = []; for (const c of ['aren', 'mujin', 'serin']) { useSlot(T.idx(c)); const s = slot(); s.sto = s.sto.filter(k => !k.startsWith('temple')); s.dg.lava.n.c = 1;
+        TOWN.dg = T.TI(); TOWN.diff = 0; newGame(); if (!TALK || !s.sto.includes('temple_in')) o.push(c + ' 신전 이야기 안 뜸'); TALK = null;
+        const L = storyLines(s, 'temple_boss'); if (!L || !L.length) o.push(c + ' 보스 이야기 없음'); }
+      if (!STORY_KEYS.includes('temple_in') || !STORY_KEYS.includes('temple_boss')) o.push('STORY_KEYS');
+      return o;
+    });
+  });
+  await part('book', async () => {
+    await check('book', () => { const o = [], row = BOOK.find(r => r.d === 'temple' && !r.rift);
+      if (!row || row.t.length !== 6) o.push('도감 신전 줄'); else for (const k of row.t) { if (!BOOK_TXT[k]) o.push('BOOK_TXT ' + k); if (!ETIPS[k]) o.push('ETIPS ' + k); } return o; });
+  });
+  await part('set', async () => {
+    await check('set', () => {
+      const o = []; if (!SETS.tide || SETS.tide.dg !== 'temple' || !SETS.tide.b6) return ['SETS.tide 없음'];
+      const p = T.tg(); G.cur = []; T.pool(0, 1500); p.x = 600; const s = slot(); s.eq = {};
+      GSLOTS.slice(0, 6).forEach((k, i) => { s.eq[k] = { k, b: 1, o: [], set: 'tide', r: 4, lv: 26 }; }); G.gs = gearStats(s);
+      if (setN('tide') !== 6) o.push('세트 개수 ' + setN('tide'));
+      if (waterK(p) !== 1) o.push('4세트인데 물에서 느려짐'); if (tideHurtK(p) !== .8) o.push('4세트 물 위 받는 피해 ' + tideHurtK(p));
+      const e = T.foe('gob', -60); e.state = 'idle'; e.atkCd = 99; const h = e.hp; p.face = 1; startDodge(); T.run(.5, () => { e.atkCd = 99; });
+      if (!(e.hp < h)) o.push('6세트 구르기 물결이 안 맞힘');
+      return o;
+    });
+  });
+  await part('ach', async () => {
+    await check('ach', () => { const o = [], a = ACH.find(a => a.id === 'dg_temple'); if (!a) return ['업적 없음'];
+      useSlot(T.idx('aren')); slot().dg.temple.n.c = 1; delete SAVE.ach.dg_temple; achCheck(); if (!SAVE.ach.dg_temple) o.push('신전 깨도 업적 안 줌'); return o; });
+  });
+  await part('music', async () => {
+    await check('music', () => { const o = []; T.tg(); G.room = G.rooms[0]; if (sceneSong() !== 'temple') o.push('음악 ' + sceneSong()); return o; });
+  });
+
   // PARTS_MORE
 
   await b.close(); try { fs.unlinkSync('/home/user/dungeon-breaker/_fuzz.html'); } catch (e) {}

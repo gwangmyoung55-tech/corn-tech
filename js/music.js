@@ -12,6 +12,7 @@ const SONGS = {
   fort: { bpm: 132, root: 48, sc: 'min', prog: [0, 0, 5, 6, 3, 5, 4, 4], lead: 'square', bass: 'sawtooth', bassP: 'eighth', drum: 'march', arp: 0, pad: 1, seed: 71, busy: .65 },
   ice: { bpm: 100, root: 59, sc: 'min', prog: [0, 5, 2, 6, 0, 3, 5, 4], lead: 'sine', bass: 'triangle', bassP: 'long', drum: 'soft', arp: 2, pad: 1, seed: 83, busy: .5 },
   lava: { bpm: 144, root: 50, sc: 'hmin', prog: [0, 0, 5, 4, 0, 3, 5, 4], lead: 'sawtooth', bass: 'sawtooth', bassP: 'drive', drum: 'beat', arp: 0, pad: 0, seed: 97, busy: .8 },
+  temple: { bpm: 92, root: 52, sc: 'min', prog: [0, 3, 5, 4, 0, 6, 5, 4], lead: 'triangle', bass: 'sine', bassP: 'eighth', drum: 'beat', arp: 1, pad: 1, seed: 113, busy: .55 },
   boss: { bpm: 156, root: 49, sc: 'hmin', prog: [0, 5, 0, 4, 0, 5, 3, 4], lead: 'square', bass: 'sawtooth', bassP: 'drive', drum: 'boss', arp: 1, pad: 0, seed: 131, busy: .85 },
 };
 const DRUMS = {   // 16칸 무늬: k 큰북 · s 작은북 · h 심벌
