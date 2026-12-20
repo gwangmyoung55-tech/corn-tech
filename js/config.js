@@ -62,16 +62,16 @@ const ETYPES = {
   fishman: { name: '어인 창병', ai: 'gob', aqua: true, hp: 420, speed: 96, r: .78, wind: .48, rec: .45, reach: 100, dmg: 23, gold: [60, 100],
             skin: { base: 'gob', hue: '#2ac8b0', a: .75, lift: 'rgba(200,255,240,.12)' }, look: { pal: { skin: '#5ac8b0', sh: '#3a9a86', hi: '#8ae8d0', cloth: '#2a4a6a', clothS: '#1c3048' }, weapon: 'club' } },
   jelly:  { name: '해파리 주술사', ai: 'mage', aqua: true, float: true, zone: 'shock', hp: 370, speed: 64, r: .74, wind: .7, rec: .8, keep: 320, dmg: 30, gold: [70, 110],
-            skin: { base: 'mage', hue: '#ff7ad8', a: .75, lift: 'rgba(255,220,250,.16)' }, look: { pal: { skin: '#f0a0e0', sh: '#c070b0', hi: '#ffd0f4', cloth: '#6a3a8a', clothS: '#4a2a60' }, hat: 'wizard', weapon: 'staff' } },
+            look: { pal: { skin: '#f0a0e0', sh: '#c070b0', hi: '#ffd0f4', cloth: '#6a3a8a', clothS: '#4a2a60' }, hat: 'wizard', weapon: 'staff' } },
   crab:   { name: '게 방패병', ai: 'shield', aqua: true, guard: true, backK: 1.5, hp: 520, speed: 60, r: .8, wind: .5, rec: .5, reach: 64, dmg: 24, turn: .5, gold: [70, 110],
-            skin: { base: 'shield', hue: '#ff7a3a', a: .8, lift: 'rgba(255,220,190,.12)' }, look: { pal: { skin: '#e07a4a', sh: '#a8502a', hi: '#ffa070', cloth: '#8a3a1a', clothS: '#602610' }, hat: 'helm', armor: '#c05a2a', shield: true } },
+            look: { pal: { skin: '#e07a4a', sh: '#a8502a', hi: '#ffa070', cloth: '#8a3a1a', clothS: '#602610' }, hat: 'helm', armor: '#c05a2a', shield: true } },
   shark:  { name: '돌격 상어', ai: 'boar', draw: 'boar', aqua: true, dive: true, hp: 400, speed: 100, r: .8, rec: .7, dmg: 25, charge: { speed: 800, dur: 1.0, prep: .8 }, gold: [70, 110],
-            skin: { base: 'boar', hue: '#4a6ab8', a: .85, lift: 'rgba(200,220,255,.14)' } },
+            },
   coralgolem: { name: '산호 골렘', ai: 'gob', draw: 'golem', aqua: true, armor: true, deathCoral: 6, regen: .02, hp: 990, speed: 56, r: 1.0, wind: .72, rec: .7, reach: 86, dmg: 34, gold: [90, 140],
-            skin: { base: 'golem', hue: '#ff6a7a', a: .85, lift: 'rgba(255,220,225,.2)' }, look: { rock: '#e07a80', rockS: '#a8505a', rockH: '#ffb0b4', glow: '#7ff0ff' } },
+            look: { rock: '#e07a80', rockS: '#a8505a', rockH: '#ffb0b4', glow: '#7ff0ff' } },
   priestess: { name: '심해의 무녀', boss: true, ai: 'boss', aqua: true, hp: 6000, speed: 74, r: 1.3, wind: .6, rec: .65, reach: 124, dmg: 45, slam: 48, gold: [2000, 2000],
-            moves: { shock: 'fwd', rockfall: 3, fallKind: 'geyser', summon: 'jelly' }, shockRow: 'attack',
-            skin: { base: 'mage', hue: '#3ae0ff', a: .8, lift: 'rgba(210,250,255,.2)' }, look: { pal: { skin: '#a0e0f0', sh: '#6ab0c8', hi: '#d0f8ff', cloth: '#1a4a7a', clothS: '#10304e' }, hat: 'wizard', weapon: 'staff' } }
+            moves: { shock: 'fwd', rockfall: 3, fallKind: 'geyser', summon: 'jelly' }, shockRow: 'cast',
+            look: { pal: { skin: '#a0e0f0', sh: '#6ab0c8', hi: '#d0f8ff', cloth: '#1a4a7a', clothS: '#10304e' }, hat: 'wizard', weapon: 'staff' } }
 };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
@@ -114,8 +114,8 @@ const DUNGEONS = [
     { id: 'l5', gx: 2, gy: 1, w: 1500, lava: [[420, 1080, 400, 470]], vent: 4, foes: [['firemage', 300], ['flamegob', 600], ['hound', 900], ['flamegob', 1000], ['firemage', 1200], ['magmabomber', 1350]] },
     { id: 'boss', gx: 3, gy: 1, w: 1500, boss: true, lava: [[160, 330], [1170, 1340]], vent: 6, foes: [['flamelord', 1050]] }] },
   // 가라앉은 신전 (2장 ③): water = 물웅덩이 [x 시작, x 끝, (y 위, y 아래)] — 느려지고 화상 · 냉기가 꺼져요 · current = 해류 [x 시작, x 끝, 방향, 세기 배수]
-  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom · bgTint 그림이 오기 전엔 얼음 동굴 배경을 청록으로 물들여 빌려 써요 (bg_temple_* 그림이 오면 둘 다 지워요)
-  { id: 'temple', name: '가라앉은 신전', boss: 'priestess', gold: 5.2, rec: 14, need: 'lava', lv: 30, glv: [26, 28, 30], bgFrom: 'ice', bgTint: ['rgba(30,190,180,.6)', 'rgba(0,40,60,.16)'], tint: ['rgba(40,170,190,.55)', 'rgba(0,25,45,.3)'], rooms: [
+  // lv 권장 레벨(안내만) · glv 장비 레벨 [보통, 어려움, 지옥] · bgFrom · bgTint: 배경 그림이 없는 던전이 남의 배경을 물들여 빌려 써요 (신전은 bg_temple_* 그림이 와서 지웠어요)
+  { id: 'temple', name: '가라앉은 신전', boss: 'priestess', gold: 5.2, rec: 14, need: 'lava', lv: 30, glv: [26, 28, 30], tint: ['rgba(40,170,190,.55)', 'rgba(0,25,45,.3)'], rooms: [
     { id: 't1', gx: 0, gy: 0, w: 1300, water: [[380, 600]], foes: [['fishman', 600], ['fishman', 840], ['jelly', 1150]] },
     { id: 't2', gx: 1, gy: 0, w: 1500, water: [[300, 520], [960, 1180, 306, 380]], current: [[560, 900, 1, 1]], foes: [['fishman', 520], ['shark', 800], ['crab', 1050], ['jelly', 1320]] },
     { id: 't3', gx: 2, gy: 0, w: 1400, water: [[480, 900, 312, 392]], foes: [['crab', 320], ['coralgolem', 700], ['fishman', 950], ['jelly', 1180]] },

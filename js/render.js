@@ -449,7 +449,8 @@ function enemyFrame0(e, t) {
     case 'leap': return S('slam', 1, 3, st / .75);
     case 'shockPrep': return S(d.shockRow, 0, 1, st / (.6 * slow));
     case 'prep': return !Rw.charge ? ['attack', 0] : Rw.charge.length > 4 ? S('charge', 0, 1, st / d.charge.prep) : ['charge', 0];
-    case 'charge': return !Rw.charge ? L('walk', 16) : Rw.charge.length > 4 ? ['charge', 2 + Math.floor(t * 12) % 4] : L('charge', 12);
+    case 'charge': if (Rw.dive && d.dive && st < .12) return ['dive', 3];   // 돌격 상어: 땅에서 튀어나오는 칸
+      return !Rw.charge ? L('walk', 16) : Rw.charge.length > 4 ? ['charge', 2 + Math.floor(t * 12) % 4] : L('charge', 12);
     case 'roar': return S('roar', 0, Rw.roar.length - 1, st);
     case 'spinPrep': return S('attack', 0, 2, st / .6);
     case 'spin': return ['attack', 3 + Math.floor(t * 16) % 3];
@@ -467,7 +468,11 @@ function enemyFrame0(e, t) {
   return ['idle', 0];
 }
 function drawEnemy(e, cam, t) {
-  if (e.diveT > 0 && !e.dead) { drawFin(e, cam, t); return; }   // 숨은 돌격 상어: 지느러미만 (water.js)
+  if (e.diveT > 0 && !e.dead) {   // 숨은 돌격 상어: 그림이 있으면 'dive' 줄(웅크림 → 반쯤 잠김 → 지느러미만), 없으면 도형 지느러미 (water.js)
+    const Rw = SHEETS['e_' + e.t], pr = ETYPES[e.t].charge.prep;
+    if (Rw && Rw.dive && imgReady('e_' + e.t)) { const k = 1 - e.diveT / pr; drawHeroSprite('e_' + e.t, ['dive', k < .2 ? 0 : k < .4 ? 1 : 2], e.x - cam, e.y, e.face, 1, e.flash > 0, null, 0, 1); return; }
+    drawFin(e, cam, t); return;
+  }
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z + (air ? (Math.random() - .5) * amp : 0);
   let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
@@ -841,7 +846,7 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'bomb' && imgReady('efx')) drawFx('e_bomb', Math.floor(t * 12) % 2, x, y);
     else if (q.kind === 'arrow' && imgReady('efx')) drawFx('e_arrow', 0, x, y, { face: f });
     else if (q.kind === 'wave' && q.lava && EFXS.e_lavawave && imgReady('efx')) drawFx('e_lavawave', Math.floor(t * 10) % 3, x, q.y + 6, { face: f });
-    else if (q.kind === 'wave' && q.fx && imgReady('efx')) drawFx(q.fx, Math.floor(t * 14) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : { face: f });
+    else if (q.kind === 'wave' && q.fx && EFXS[q.fx] && imgReady('efx')) drawFx(q.fx, Math.floor(t * (q.fx === 'e_twave' ? 8 : 14)) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : q.big ? { face: f, sx: 1.6, sy: 2.2 } : { face: f });
     else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
     else if (q.kind === 'coral') { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 14); poly('#ff7a8a', [[0, -9], [6, 0], [0, 9], [-6, 0]]); poly('#ffd0d6', [[0, -5], [3, 0], [0, 3]]); ctx.restore(); }
@@ -888,6 +893,7 @@ function drawWorld(cam, t) {
       if (z.kind === 'erupt' && im && EFXS.e_erupt) drawFx('e_erupt', 0, x, z.y + 4, { sx: z.r / 46, alpha: Math.min(1, k * 1.6) }); // 땅이 갈라지며 빛나요
       if (z.kind === 'fire' && im && EFXS.e_firemagic) { const f = Math.min(2, Math.floor(k * 3)), F = EFXS.e_firemagic[f]; drawFx('e_firemagic', f, x, z.y, { sx: z.r * 2 / 88, ay: F[3] - 23, alpha: .55 + .45 * k }); }
       if (z.kind === 'erupt' || z.kind === 'fire') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const ph = (t * 2.2 + i * .25) % 1; ctx.fillStyle = `rgba(255,${150 + i * 20},60,${.6 * k * (1 - ph)})`; ctx.fillRect(x + (hash(z.x + i) - .5) * z.r * 1.4, z.y - 4 - ph * 30 * k, 3, 3); } ctx.restore(); } // 땅 밑에서 불똥이 올라와요
+      if (z.kind === 'geyser' && im && EFXS.e_geyser) drawFx('e_geyser', 0, x, z.y + 2, { sx: z.r / 50, alpha: .35 + .65 * k });   // 물기둥: 바닥에서 물이 끓어요
       if (z.fis && im && EFXS.e_rift_fissure) drawFx('e_rift_fissure', k < .55 ? 0 : 1, x, z.y + 2, { sx: z.r / 40, alpha: Math.min(1, k * 1.8) });   // 균열 골렘 왕 땅 가르기: 금이 벌어져요
       else if (z.kind === 'rift' && im && EFXS.e_rift_seed) drawFx('e_rift_seed', k < .6 ? 0 : 1, x, z.y + 6, { sx: z.r / 90, alpha: .5 + .5 * k });   // 균열 씨앗 · 흩뿌리기: 땅의 금이 점점 밝아져요
       if (z.kind === 'icicle') { if (im) drawFx('e_icicle', 0, x, z.y - (1 - k * k) * 420, { sx: z.r / 44, alpha: Math.min(1, k * 3) }); else drawIcicle(x, z.y - (1 - k * k) * 420, z.r / 44, Math.min(1, k * 3)); }
@@ -909,7 +915,11 @@ function drawWorld(cam, t) {
       ctx.strokeStyle = 'rgba(230,248,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, z.y, z.r * (.6 + k2 * .7), z.r * .45 * (.6 + k2 * .7), 0, 0, Math.PI * 2); ctx.stroke();
       for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + z.x, d = 10 + k2 * 46; poly(i % 2 ? '#bfe6ff' : '#ffffff', [[x + Math.cos(a) * d, z.y - 14 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d + 5, z.y - 10 - Math.sin(a) * d * .7 + k2 * k2 * 30], [x + Math.cos(a) * d, z.y - 4 - Math.sin(a) * d * .7 + k2 * k2 * 30]]); }
       ctx.restore();
-    } else if (imgReady('efx')) {
+    } else if (imgReady('efx') && (z.kind === 'geyser' && EFXS.e_geyser || z.kind === 'shock' && EFXS.e_tshock)) {   // 그림: 물기둥이 솟았다 흩어지고 · 번개가 땅에 튀어요
+      const k2 = (z.t - z.delay) / .35;
+      if (z.kind === 'geyser') drawFx('e_geyser', 1 + Math.min(3, Math.floor(k2 * 4)), x, z.y + 4, { sx: z.r / 50 });
+      else drawFx('e_tshock', Math.min(3, Math.floor(k2 * 4)), x, z.y + 2, { sx: z.r * 2 / 90, add: true });
+  } else if (imgReady('efx')) {
       const k2 = (z.t - z.delay) / .35;
       if (z.kind === 'magic') drawFx('e_magic', 3, x, z.y, { ay: EFXS.e_magic[3][3] - 17, add: true, alpha: 1 - k2 });
       else if (z.kind === 'rock') drawFx('e_rock', 1 + Math.min(2, Math.floor(k2 * 3)), x, z.y + 4);

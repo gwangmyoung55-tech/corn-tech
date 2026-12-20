@@ -1447,7 +1447,7 @@ function updateZones(dt) {
 function bossShock(e, d) {
   G.shake = Math.max(G.shake, 10); sfx('heavy'); sfx('thud'); dust(e.x, e.y, 16); pxSpawn('land', 0, e.x, e.y + 2, SC * .8);
   const dirs = d.moves.shock === 'both' ? [1, -1] : [e.face];
-  for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', fx: d.moves.shock === 'both' ? 'e_shock' : 'e_wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
+  for (const s of dirs) G.projs.push({ own: 'e', kind: 'wave', fx: d.aqua ? 'e_twave' : d.moves.shock === 'both' ? 'e_shock' : 'e_wave', x: e.x + s * 50, y: e.y, z: 0, vx: s * 470, life: 2.2, dmg: Math.round(d.dmg * .8), rot: 0 });
   for (let i = 0; i < (d.moves.rockfall || 0); i++) {
     const x = i ? G.p.x + rand(-240, 240) : G.p.x, y = i ? rand(CFG.floorTop + 10, CFG.floorBot - 10) : G.p.y;
     castZone(x, y, 50, .9 + i * .18, Math.round(d.dmg * .7), d.moves.fallKind || 'rock');

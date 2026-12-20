@@ -44,9 +44,16 @@ function drawWater(cam, t) {
       ctx.fillStyle = shock ? 'rgba(170,230,255,.62)' : 'rgba(40,150,190,.5)'; ctx.fillRect(x, by, bw, bh);
       ctx.strokeStyle = 'rgba(190,245,255,.55)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, by + 1, bw - 2, bh - 2);
     }
+    if (fr) { ctx.save(); floorInner('water', q, fr, cam); ctx.clip(); }   // 그림이 있으면 물결은 돌 테두리 안쪽에만
     ctx.strokeStyle = 'rgba(220,250,255,.45)'; ctx.lineWidth = 1.5;   // 물결 (그림 위에도)
     for (let yy = by + 10; yy < by + bh - 6; yy += 16) { ctx.beginPath(); for (let xx = 4; xx < bw - 4; xx += 8) { const yv = yy + Math.sin((xx + bx) * .05 + t * 2.4 + yy) * 2; xx === 4 ? ctx.moveTo(x + xx, yv) : ctx.lineTo(x + xx, yv); } ctx.stroke(); }
+    if (fr) ctx.restore();
     if (warn && Math.floor(t * 16) % 2) { ctx.fillStyle = 'rgba(255,255,160,.35)'; ctx.fillRect(x, by, bw, bh); }
+    if (shock && EFXS.e_tshock && imgReady('efx')) {   // 그림: 번개가 웅덩이 위를 따라 튀어요
+      ctx.restore(); const n = Math.max(1, Math.round(bw / 80));
+      for (let i = 0; i < n; i++) drawFx('e_tshock', Math.floor(t * 14 + i * 1.7) % 4, x + bw * (i + .5) / n, by + bh * (.35 + .4 * ((i * 7) % 3) / 2), { sx: bw / n / 86, add: true, alpha: .9 });
+      ctx.save(); continue;
+    }
     if (shock) { ctx.strokeStyle = 'rgba(255,255,200,.9)'; ctx.lineWidth = 2; for (let i = 0; i < 5; i++) { ctx.beginPath(); let px = x + Math.random() * bw, py = by + Math.random() * bh; ctx.moveTo(px, py); for (let k = 0; k < 3; k++) { px += rand(-18, 18); py += rand(-8, 8); ctx.lineTo(px, py); } ctx.stroke(); } }
   }
   // 해류 띠: 흘러가는 줄무늬
@@ -141,7 +148,7 @@ function updateBossWater(dt) {
     tide.t += dt; tide.on = tide.t >= TIDE.warn && tide.t < TIDE.warn + TIDE.dur;
     if (tide.t >= TIDE.warn + TIDE.dur) {   // 끝에 큰 파도가 한 번 지나가요
       const x = tide.dir > 0 ? 20 : RW - 20;
-      G.projs.push({ own: 'e', kind: 'wave', x, y: (CFG.floorTop + CFG.floorBot) / 2, z: 0, vx: tide.dir * TIDE.wave, life: RW / TIDE.wave + .2, dmg: tide.dmg, rot: 0, big: true });
+      G.projs.push({ own: 'e', kind: 'wave', fx: 'e_twave', x, y: (CFG.floorTop + CFG.floorBot) / 2, z: 0, vx: tide.dir * TIDE.wave, life: RW / TIDE.wave + .2, dmg: tide.dmg, rot: 0, big: true });
       G.tide = null; G.shake = Math.max(G.shake, 6); sfx('heavy');
     }
   }
@@ -167,6 +174,10 @@ function drawBossWater(cam, t) {
   }
   if (wh) {
     const x = wh.x - cam, a = Math.min(1, wh.t / .3, (WHIRL.dur - wh.t) / .4);
+    if (EFXS.e_whirl && imgReady('efx')) {   // 그림: 바닥에 누운 소용돌이가 돌아요 (끄는 범위 지름에 맞춰요)
+      const F = EFXS.e_whirl, f = Math.floor(t * 10) % F.length; ctx.restore();
+      drawFx('e_whirl', f, x, wh.y, { sx: WHIRL.r * 2 / F[f][2], sy: WHIRL.r * .9 / F[f][3], alpha: a * .9 }); return;
+    }
     ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(170,235,255,.75)'; ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let k = 0; k <= 40; k++) { const s = k / 40, ang = s * Math.PI * 3 + t * 4 + i * Math.PI / 2, rr = WHIRL.r * (1 - s * .85);
       const px = x + Math.cos(ang) * rr, py = wh.y + Math.sin(ang) * rr * .45; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }

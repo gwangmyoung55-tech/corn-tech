@@ -1,5 +1,6 @@
 # ⑨ 바닥 함정 그림 넣기: Gemini 그림 4장(자홍 배경) → img/floor.png(조각 모음) + js/floor_data.js(좌표 · 자를 칸)
-# python3 tools/art/floor_build.py <그림 폴더> <저장소> <확인 폴더>
+# python3 tools/art/floor_build.py <그림 폴더> <저장소> <확인 폴더> [물 그림 폴더]
+#   물 그림 폴더(12-7 신전): water_long.png · water_round.png — 주면 water 종류도 만들어요 (보통 art/temple_src)
 #   그림 폴더: floor_lava_long.png · floor_lava_round.png · floor_ice_long.png · floor_ice_round.png
 # 조각 (종류마다): rim(테두리 + 안쪽 빛 띠) · mask(모양 틀, 흰색) · pat(안쪽 무늬, 이음매 자르기 짜깁기라 그냥 되풀이해도 이음매 없음) · round(폭 48 · 80 · 120)
 # 자를 칸: L · R = 양 끝 조각 폭, b0..b1 = 세로로 되풀이할 가운데 줄 (js/floor.js의 floorSlice가 써요)
@@ -10,6 +11,9 @@ from PIL import Image
 from scipy import ndimage
 
 SRC, REPO, CHK = sys.argv[1], sys.argv[2], sys.argv[3]
+WSRC = sys.argv[4] if len(sys.argv) > 4 else None
+KINDS = {'lava': (SRC, 'floor_lava_{}.png'), 'ice': (SRC, 'floor_ice_{}.png')}
+if WSRC: KINDS['water'] = (WSRC, 'water_{}.png')
 S = 1 / 6                      # 원본 → 도트(640×360 격자) 배율
 ROUND_W = [48, 80, 120]        # 둥근 그림 폭(도트)
 ROUND_AR = 2.22                # 게임 타원 r × 0.45r
@@ -23,9 +27,10 @@ os.makedirs(CHK, exist_ok=True)
 def lum(a): return (a[..., 0] * 3 + a[..., 1] * 6 + a[..., 2]) / 10
 
 
-def cut(name):
+def cut(kind, part):
     """자홍 빼기 → 가장 큰 덩어리(✦ 표시 · 작은 반짝이 빠짐) → 구멍 메우기 → 3px 깎기(번짐) → bbox"""
-    a = np.asarray(Image.open(os.path.join(SRC, name)).convert('RGB')).astype(np.float32)
+    d, pat_ = KINDS[kind]
+    a = np.asarray(Image.open(os.path.join(d, pat_.format(part))).convert('RGB')).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     fg = np.sqrt((r - 255) ** 2 + g ** 2 + (b - 255) ** 2) > 110
     lab, n = ndimage.label(fg)
@@ -50,7 +55,8 @@ def rim_of(kind, im):
     a = im[..., :3].astype(int); op = im[..., 3] > 0
     mx, mn, L = a.max(-1), a.min(-1), lum(a)
     if kind == 'lava': cls = ((mx - mn) < 70) & (L < 120) | (L < 60)
-    else: cls = (mn > 190) & ((a[..., 2] - a[..., 0]) < 45)
+    elif kind == 'ice': cls = (mn > 190) & ((a[..., 2] - a[..., 0]) < 45)
+    else: cls = ~(((a[..., 2] - a[..., 0]) > 55) & ((a[..., 1] - a[..., 0]) > 35))   # 물: 청록 물이 아닌 것 = 돌 · 이끼 테두리
     cls &= op
     opp, clp = np.pad(op, 2), np.pad(cls, 2); out = ~opp      # 그림 끝 줄도 '바깥'과 맞닿게 2px 둘러싸기
     lab, _ = ndimage.label(clp | out)
@@ -120,7 +126,7 @@ def pattern(kind, im, rim, L, R):
     src = im[y0:y1, L:w - R, :3]; sh, sw = src.shape[:2]
     ph = max(6, sh - 3 if kind == 'lava' else sh * 2 // 3); pw = 2 * ph + 8
     cand = [(y, x) for y in range(0, sh - ph + 1) for x in range(0, sw - pw + 1, 2)]
-    if kind == 'ice':
+    if kind != 'lava':
         means = np.array([lum(src[y:y + ph, x:x + pw].astype(float)).mean() for y, x in cand])
         cand = [c for c, m in zip(cand, means) if abs(m - np.median(means)) < means.std() * .6]
     rng = np.random.default_rng(9)
@@ -135,8 +141,8 @@ def pattern(kind, im, rim, L, R):
 
 
 pieces, data, chk = [], {}, []
-for kind in ['lava', 'ice']:
-    a, fg = cut(f'floor_{kind}_long.png')
+for kind in KINDS:
+    a, fg = cut(kind, 'long')
     H, Wd = fg.shape; w, h = round(Wd * S), round(H * S)
     im = shrink(a, fg, w, h); op = im[..., 3] > 0
     core = rim_of(kind, im)                                       # 돌 · 눈 테두리
@@ -149,7 +155,7 @@ for kind in ['lava', 'ice']:
     rim_im = im.copy(); rim_im[~rim] = 0
     mask = np.zeros_like(im); mask[op] = 255
     rounds = []
-    ra, rfg = cut(f'floor_{kind}_round.png')
+    ra, rfg = cut(kind, 'round')
     for rw in ROUND_W:
         rounds.append(shrink(ra, rfg, rw, round(rw / ROUND_AR)))
     inner = op & ~rim; t0, t1 = clear_rows(rim, op, L, R)         # 움직임 효과를 가둘 안쪽 (테두리 두께: 왼 · 오 · 위 · 아래)
@@ -169,7 +175,7 @@ for kind, key, p in pieces:
     else: data[kind][key] = r
     y += ph + 1
 Image.fromarray(atlas, 'RGBA').save(os.path.join(REPO, 'img/floor.png'), optimize=True)
-out = {'img': 'img/floor.png', 'lava': data['lava'], 'ice': data['ice']}
+out = {'img': 'img/floor.png', **data}
 with open(os.path.join(REPO, 'js/floor_data.js'), 'w') as f:
     f.write('// ⑨ 바닥 함정 그림 조각 좌표 · 자를 칸 — 만든 스크립트: tools/art/floor_build.py (손으로 고치지 말 것)\n')
     f.write('const FLOOR_DATA = ' + json.dumps(out, separators=(',', ':')) + ';\n')
