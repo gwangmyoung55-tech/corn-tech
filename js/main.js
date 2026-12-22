@@ -34,7 +34,7 @@ function frame(now) {
   }
   if (scene === 'game' && G && isRift()) riftRoomFx(cam, t);   // 균열 방 분위기 (riftfx.js)
   if (scene === 'town') drawTownWorld(t);
-  else if (G && scene === 'game') { drawDoors(cam, t); drawWorld(cam, t); }
+  else if (G && scene === 'game') drawWorld(cam, t);
   // 2) 도트 화면을 창 크기로 키우기 (픽셀이 번지지 않게)
   ctx = mctx; mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.imageSmoothingEnabled = false;
   mctx.drawImage(wcv, 0, 0, cv.width, cv.height);

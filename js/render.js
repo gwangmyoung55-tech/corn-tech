@@ -618,48 +618,7 @@ function drawAwk(cam, t) {
     ctx.restore();
   }
 }
-/* ───────── 그리기: 문과 떨어진 아이템 ───────── */
-function arch(x, base, w, h, open, boss, t) {
-  const top = base - h + w / 2;
-  ctx.fillStyle = '#3c463f'; ctx.beginPath(); ctx.moveTo(x - w / 2 - 11, base); ctx.lineTo(x - w / 2 - 11, top); ctx.arc(x, top, w / 2 + 11, Math.PI, 0); ctx.lineTo(x + w / 2 + 11, base); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { const yy = base - i * (h / 4); ctx.beginPath(); ctx.moveTo(x - w / 2 - 11, yy); ctx.lineTo(x - w / 2, yy); ctx.moveTo(x + w / 2, yy); ctx.lineTo(x + w / 2 + 11, yy); ctx.stroke(); }
-  ctx.save(); ctx.beginPath(); ctx.moveTo(x - w / 2, base); ctx.lineTo(x - w / 2, top); ctx.arc(x, top, w / 2, Math.PI, 0); ctx.lineTo(x + w / 2, base); ctx.closePath(); ctx.clip();
-  if (open) {
-    const g = ctx.createRadialGradient(x, base - h * .45, 4, x, base - h * .45, h * .7);
-    g.addColorStop(0, boss ? '#ffd0a0' : '#e6fff6'); g.addColorStop(.35, boss ? '#ff5a32' : '#3fe0b8'); g.addColorStop(1, boss ? '#4a0d08' : '#06352c');
-    ctx.fillStyle = g; ctx.fillRect(x - w, base - h - 10, w * 2, h + 10);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x, base - h * .45, w * (.18 + i * .12), h * (.2 + i * .1), t * (1.5 + i) , 0, Math.PI * 1.2); ctx.stroke(); }
-  } else {
-    ctx.fillStyle = '#070b09'; ctx.fillRect(x - w, base - h - 10, w * 2, h + 10);
-    ctx.fillStyle = '#6b4626'; for (let bx = x - w / 2 + 8; bx < x + w / 2; bx += 13) ctx.fillRect(bx, base - h, 5, h);
-    ctx.fillRect(x - w / 2, base - h * .62, w, 6); ctx.fillRect(x - w / 2, base - h * .25, w, 6);
-  }
-  ctx.restore();
-  if (boss) { circ(x, top - w / 2 - 2, 9, '#e9e2cf'); ctx.fillStyle = '#1a0c05'; ctx.fillRect(x - 5, top - w / 2 - 5, 3, 4); ctx.fillRect(x + 2, top - w / 2 - 5, 3, 4); }
-}
-function drawDoors(cam, t) {
-  const r = G.room, d0 = doorsOf(r), open = r.cleared, bob = Math.sin(t * 5) * 4;
-  // 보스방 문은 한 번 들어가 본 뒤에야 붉게 보여요 (어느 방이 보스방인지 모르게)
-  const d = {}; for (const k in d0) d[k] = d0[k] && { ...d0[k], boss: d0[k].boss && d0[k].visited };
-  const hint = (x, y, dir) => {
-    if (!open) return;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(dir); ctx.fillStyle = '#ffd98a'; ctx.globalAlpha = .7 + .3 * Math.sin(t * 6);
-    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -9); ctx.lineTo(-6, 9); ctx.fill(); ctx.restore();
-  };
-  const edge = (x, y) => { if (!open || (x > -10 && x < W + 10)) return; const left = x < 0; hint(left ? 26 + bob : W - 26 - bob, y, left ? Math.PI : 0); };
-  if (d.L) edge(34 - cam, DOOR_Y - 60); if (d.R) edge(RW - 34 - cam, DOOR_Y - 60); if (d.U) edge(RW / 2 - cam, CFG.floorTop - 40); if (d.D) edge(RW / 2 - cam, CFG.floorBot - 30);
-  if (d.U) { const x = RW / 2 - cam; arch(x, CFG.floorTop + 2, 64, 94, open, d.U.boss, t); hint(x, CFG.floorTop - 108 + bob, -Math.PI / 2); }
-  if (d.L) { const x = 34 - cam; arch(x, DOOR_Y + 22, 56, 104, open, d.L.boss, t); hint(x + 4 + bob, DOOR_Y - 120, Math.PI); }
-  if (d.R) { const x = RW - 34 - cam; arch(x, DOOR_Y + 22, 56, 104, open, d.R.boss, t); hint(x - 4 - bob, DOOR_Y - 120, 0); }
-  if (d.D) {
-    const x = RW / 2 - cam, y = CFG.floorBot + 4, boss = d.D.boss;
-    ell(x, y, 62, 13, '#2c332e'); ell(x, y, 50, 9, open ? (boss ? '#ff5a32' : '#3fe0b8') : '#070b09');
-    if (open) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ell(x, y - 2, 34, 6, 'rgba(230,255,246,.5)'); ctx.restore(); }
-    else { ctx.fillStyle = '#6b4626'; for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * 16 - 3, y - 8, 6, 16); }
-    hint(x, y - 30 - bob, Math.PI / 2);
-  }
-}
+/* ───────── 그리기: 떨어진 아이템 (문은 door.js) ───────── */
 function drawItem(it, cam, t) {
   const x = it.x - cam, y = it.y - it.z - (it.z <= 0 ? 4 + Math.sin(t * 5 + it.x) * 2 : 4);
   if (it.k === 'gear') {
@@ -883,6 +842,7 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
   drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); drawStorm(cam, t); riftTrailDraw(cam, t);
+  drawDoors(cam, t);   // 문은 바닥 장판 위 · 캐릭터 아래 (door.js)
   for (const z of G.zones) {
     const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
     if (!z.done) {
