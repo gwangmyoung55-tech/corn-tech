@@ -150,7 +150,7 @@ function qDo(i) {
 function questInput() {
   qEnsure();
   for (let i = 0; i < Q_SUBS.length; i++) if (pressed.has(Q_SUBS[i][1])) { if (QST.sub !== i) { QST.sub = i; sfx('coin'); } return; }
-  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { goSelect(); return; }
+  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { townBack(); return; }
   if (pressed.has('left') || pressed.has('right')) { setTab(TOWN.tab + (pressed.has('left') ? -1 : 1)); return; }
   const go = pressed.has('atk') || pressed.has('start');
   if (QST.sub === 0) {

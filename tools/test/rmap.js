@@ -40,7 +40,7 @@ fs.writeFileSync('/home/user/dungeon-breaker/_fuzz.html', src);
   // 특성 하나씩: 강철 피해 감소, 분열, 재생, 광폭
   const af = await pg.evaluate(() => {
     const o = {}, mk = a => { const e = makeElite(makeEnemy('gob', 700, 400), [a]); G.enemies.push(e); return e; };
-    const m = { dmg: 100, stop: 0 };
+    const m = { dmg: 100, stop: 0, kb: 0, lift: 0, stun: 0, shake: 0 }; G.gs.crit = -999;   // 치명타가 섞이면 iron 비교가 흔들려요
     let e = mk('iron'), h0 = e.hp; hitEnemy(e, m, 1); o.iron = h0 - e.hp;
     e = mk('swift'); h0 = e.hp; hitEnemy(e, m, 1); o.plain = h0 - e.hp;
     e = mk('split'); const n0 = G.enemies.length; kill(e, 1); o.split = G.enemies.length - n0;

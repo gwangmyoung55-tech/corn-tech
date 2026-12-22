@@ -41,6 +41,7 @@ const { chromium } = require('playwright');
   // 마을로 들어가기 → 이름 표시 · 다시 고르기 화면
   await pg.evaluate(() => { sel = 0; }); await key(pg, 'Enter'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => scene === 'town' && CH.id === 'mujin' && heroName() === '번개손 Q'), 'enter town');
+  ok(await pg.evaluate(() => TALK && TALK.lines[0].who === 'kong' && TALK.lines[0].text.includes('번개손 Q')), 'kong hello'); await pg.evaluate(() => { TALK = null; });   // 새 캐릭터는 콩이가 이름을 물어요 (village.js)
   await pg.screenshot({ path: S + 'slots_town.png' });
   // 설정: O로 열기, 배경음악 줄이기, 흔들림 끄기
   await key(pg, 'KeyO'); await pg.waitForTimeout(100);

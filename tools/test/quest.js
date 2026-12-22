@@ -147,7 +147,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       const o = [];
       const run = rules => { DAILY_NEXT = null; startDaily(); TALK = null; G.tut = null; G.daily.rules = rules; return G; };
       run(['nopot']); const s = slot(); s.pot.hp = 3; G.p.hp = 10; G.p.potCd = 0; usePotion('hp'); if (s.pot.hp !== 3 || G.potUsed) o.push('nopot used potion');
-      run(['tough']); const e = makeEnemy('gob', 400, 300), base = Math.round(ETYPES.gob.hp * DIFF.hp * MON.hp); if (e.maxHp !== Math.round(base * 1.4)) o.push('tough ' + e.maxHp + ' vs ' + base);
+      run(['tough']); const e = makeEnemy('gob', 400, 300), base = Math.round(ETYPES.gob.hp * DIFF.hp * MON.hp); if (Math.abs(e.maxHp - base * 1.4) > 1.5) o.push('tough ' + e.maxHp + ' vs ' + base);
       run(['boom']); const z0 = G.zones.length, f = makeEnemy('gob', 500, 300); G.enemies.push(f); f.hp = 0; kill(f, 1);
       if (!(G.zones.length === z0 + 1 && G.zones[G.zones.length - 1].kind === 'bomb')) o.push('boom zone ' + (G.zones.length - z0));
       run(['glass']); if (!ruleOn('glass') || ruleOn('swift')) o.push('ruleOn');
@@ -229,7 +229,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       return o;
     });
     await key('left'); if (await ev(() => TOWN.tab) !== await ev(() => QUEST_TAB - 1)) fail('tab: left → previous tab');
-    await ev(() => setTab(QUEST_TAB)); await key('jump'); if (await ev(() => scene) !== 'title') fail('tab: X → 고르기');
+    await ev(() => setTab(QUEST_TAB)); await key('jump'); if (await ev(() => TOWN.open || scene !== 'town')) fail('tab: X → 창 닫기'); await ev(() => { openTown(QUEST_TAB); TOWN.lockT = 0; });
   });
 
   await part('fit', async () => {

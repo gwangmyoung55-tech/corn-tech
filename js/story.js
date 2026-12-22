@@ -108,7 +108,8 @@ function talkInput(dt) {
   if (pressed.has('esc')) { talkEnd(); return; }
   if (pressed.has('start') || pressed.has('atk') || pressed.has('dodge')) talkNext();
 }
-function talkClick() { if (TALK) talkNext(); }
+const TSKIP = { x: TB.x + TB.w - 128, y: TB.y - 42, w: 128, h: 34 };   // 건너뛰기 단추 (휴대폰은 Esc가 없어요)
+function talkClick(lx, ly) { if (!TALK) return; if (lx !== undefined && vHit(TSKIP, lx, ly)) { talkEnd(); return; } talkNext(); }
 // 얼굴 자리 (컷인 그림 폭 · 높이에 대한 비율) — 그림마다 한 번 재어 둔 값
 const CUT_FACE = { aren: [.711, .30], aren_heavy: [.566, .29], aren_wind: [.602, .247], mujin: [.572, .267], mujin_frenzy: [.59, .31], mujin_shade: [.576, .213], serin: [.488, .28], serin_bow: [.423, .303], serin_xbow: [.39, .203] };
 const imOk = im => !!im && im.complete && im.naturalWidth > 0;
@@ -123,7 +124,7 @@ function drawCutFace(sl, x, y, s) {
 const heroCol = sl => { const b = jobOf(sl.cls, sl.job); return b ? b.color : CHARS[sl.cls].color; };
 function drawTalk(t) {
   if (!TALK) return; const L = TALK.lines[TALK.i]; if (!L) return;
-  const sl = TALK.sl, hero = L.who === 'h' && sl, col = hero ? heroCol(sl) : '#8f86a3';
+  const sl = TALK.sl, me = L.who === 'h' && sl, folk = FOLK[L.who], hero = me || folk, col = me ? heroCol(sl) : folk ? folk.col : '#8f86a3';   // who: 'n' 해설 · 'h' 주인공 · 주민 id (folk.js)
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fillRect(0, 0, W, H);
   rr(TB.x, TB.y, TB.w, TB.h, 14, 'rgba(8,12,18,.95)');
@@ -131,10 +132,12 @@ function drawTalk(t) {
   let tx = TB.x + 30, tw = TB.w - 60, ty = TB.y + 56, center = !hero;
   if (hero) {
     const P = { x: TB.x + 14, y: TB.y + 11, s: 128 };
-    rr(P.x, P.y, P.s, P.s, 10, 'rgba(255,255,255,.06)'); drawCutFace(sl, P.x, P.y, P.s);
+    rr(P.x, P.y, P.s, P.s, 10, 'rgba(255,255,255,.06)'); if (folk) drawFolkFace(L.who, P.x, P.y, P.s, t); else drawCutFace(sl, P.x, P.y, P.s);
     tx = P.x + P.s + 20; tw = TB.x + TB.w - 24 - tx; ty = TB.y + 68;
-    ctx.textAlign = 'left'; ctx.fillStyle = col; fitText(sl.name, tx, TB.y + 36, 260, 18, 13, true);
+    ctx.textAlign = 'left'; ctx.fillStyle = col; fitText(folk ? `${folk.n} · ${folk.job}` : sl.name, tx, TB.y + 36, 260, 18, 13, true);
+
   }
+  vBtn(TSKIP, '건너뛰기 ▶▶');
   ctx.textAlign = 'right'; ctx.font = `11px ${FONT}`; ctx.fillStyle = '#6f7a86'; ctx.fillText(`${TALK.i + 1} / ${TALK.lines.length}   Enter 다음 · Esc 건너뛰기`, TB.x + TB.w - 18, TB.y + 22);
   // 글: 줄바꿈은 다 나온 글 기준으로 정해 두고, 지금까지 나온 글자만 그려요
   ctx.font = `16px ${FONT}`; ctx.fillStyle = hero ? '#f4fbf6' : '#c9d2dd';

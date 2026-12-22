@@ -20,7 +20,7 @@ const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], 
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
 function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
 // 아직 한 번도 깨지 않은 캐릭터는 던전 탭 · 첫 던전 · 보통부터 보여 줘요 (빈 대장간 대신)
-function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } goTown(); }
+function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } VT.want = slot().clears || slot().vil.kong !== undefined ? 'inn' : 'new'; goTown(); }
 function openCreate() {
   if (SAVE.slots.length >= SLOT_MAX) { selSay(`캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요. 하나를 지우고 만들어요`); sfx('deny'); return; }
   SEL.mode = 'create'; SEL.cls = 0; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');

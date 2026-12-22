@@ -228,7 +228,7 @@ const ACH_CAT_COL = { 던전: '#ff8a6a', 전투: '#ffb05a', 성장: '#9fe0b0', �
 const recScroll = () => { REC.as = clamp(REC.as, Math.max(0, REC.ai - RECL.rows + 1), Math.min(REC.ai, ACH.length - RECL.rows)); };
 function recInput() {
   for (let i = 0; i < REC_SUBS.length; i++) if (pressed.has(REC_SUBS[i][1])) { if (REC.sub !== i) { REC.sub = i; sfx('coin'); } return; }
-  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { goSelect(); return; }
+  if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) { townBack(); return; }
   if (REC.sub === 0) {
     if (pressed.has('left') || pressed.has('right')) { setTab(TOWN.tab + (pressed.has('left') ? -1 : 1)); return; }
     const n = ACH.length;

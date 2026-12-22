@@ -172,7 +172,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       REC.as = 0; townClick(L.x + 200, L.listY + L.rowH * 3 + 10); if (REC.ai !== 3) o.push('click row ' + REC.ai);
       return o;
     });
-    await key('jump'); if (await ev(() => scene) !== 'title') fail('tab: X → 고르기 화면');
+    await key('jump'); if (await ev(() => TOWN.open || scene !== 'town')) fail('tab: X → 창 닫기'); await ev(() => { openTown(REC_TAB); TOWN.lockT = 0; });
     await ev(() => { goTown(); setTab(REC_TAB); });
   });
 
@@ -405,7 +405,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       for (const [i, q] of lines.entries()) {
         await ev(q => { talkStart([q], null); TALK.c = 999; }, q);
         const T = await logTexts('drawTalk');
-        for (const x of T) if (x.l < TB.x + 4 || x.r > TB.x + TB.w - 4 || x.y < TB.y || x.y > TB.y + TB.h) fail(`fittalk: ${cls} #${i} "${x.s}" ${x.l | 0}..${x.r | 0} y${x.y | 0}`);
+        for (const x of T) if (!x.s.startsWith('건너뛰기') && (x.l < TB.x + 4 || x.r > TB.x + TB.w - 4 || x.y < TB.y || x.y > TB.y + TB.h)) fail(`fittalk: ${cls} #${i} "${x.s}" ${x.l | 0}..${x.r | 0} y${x.y | 0}`);
         const body = T.map(x => x.s).join('').replace(/\s/g, '');
         if (!body.includes(q.text.replace(/\s/g, '').slice(-6))) fail(`fittalk: ${cls} #${i} text cut "${q.text}"`);
       }

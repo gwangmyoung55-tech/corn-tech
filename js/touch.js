@@ -14,6 +14,7 @@
       <button data-k="A" class="sk s1">A</button><button data-k="S" class="sk s2">S</button>
       <button data-k="D" class="sk s3">D</button><button data-k="F" class="sk s4">F</button>
       <button data-k="awk" class="sk awk">각성</button>
+      <button data-k="menu" class="mid vm">메뉴</button>
     </div>
     <div class="top"><button data-k="Q" class="sm">Q 체력</button><button data-k="W" class="sm">W 마력</button><button data-k="pause" class="sm">일시정지</button></div>
     <div class="menu"><button data-k="pause">계속하기</button><button data-k="start">마을로</button><button data-k="restart">다시 시작</button><button data-k="char">캐릭터 바꾸기</button><button data-k="opt">설정</button></div>
@@ -49,21 +50,28 @@
     const l = Math.min(R, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
     knob.style.transform = `translate(${Math.cos(a) * l}px, ${Math.sin(a) * l}px)`;
   };
+  let tap = null;   // 마을에서 스틱 자리를 톡 누르면 그 자리를 누른 것으로 (주민 · 문)
   stick.addEventListener('pointerdown', ev => {
+    tap = { x: ev.clientX, y: ev.clientY, t: performance.now() };
     ev.preventDefault(); sid = ev.pointerId; stick.setPointerCapture(sid);
     const r = stick.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY;
     base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('on');
     setDir(0, 0);
   });
   stick.addEventListener('pointermove', ev => { if (ev.pointerId === sid) setDir(ev.clientX - ox, ev.clientY - oy); });
-  const release = ev => { if (ev.pointerId !== sid) return; sid = null; far = 0; for (const d of DIRS) up(d); knob.style.transform = ''; base.classList.remove('on'); base.style.left = ''; base.style.top = ''; };
+  const release = ev => { if (ev.pointerId !== sid) return; sid = null;
+    if (ev.type === 'pointerup' && tap && scene === 'town' && !TOWN.open && !TALK && performance.now() - tap.t < 260 && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 9) { const r = cv.getBoundingClientRect(); villageClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
+    tap = null; far = 0; for (const d of DIRS) up(d); knob.style.transform = ''; base.classList.remove('on'); base.style.left = ''; base.style.top = ''; };
   stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release); stick.addEventListener('lostpointercapture', release);
   // 화면에 따라 보이기: 던전 안에서만, 일시정지면 메뉴
   let shown = isTouch;
   addEventListener('touchstart', () => { shown = true; }, { passive: true, once: true });
   const tick = () => {
     const inGame = shown && scene === 'game' && G;
-    pad.classList.toggle('show', !!inGame && !OPT_OPEN);
+    const inVil = shown && scene === 'town' && !TOWN.open && !VT.ask;   // 걷는 마을: 스틱 · 말 걸기 · 메뉴만
+    pad.classList.toggle('show', !!(inGame || inVil) && !OPT_OPEN && !TALK);
+    pad.classList.toggle('town', !!inVil);
+    const ab = pad.querySelector('.big'), at = inVil ? (!VT.near ? '…' : VT.near.folk ? '말 걸기' : VT.near.to === 'street' ? '나가기' : VT.near.to ? '들어가기' : '보기') : '공격'; if (ab.textContent !== at) ab.textContent = at;
     pad.classList.toggle('paused', !!(inGame && !OPT_OPEN && (paused || (G.mode !== 'play'))));
     pad.classList.toggle('over', !!(inGame && G.mode !== 'play'));
     pad.classList.toggle('portrait', shown && innerHeight > innerWidth);

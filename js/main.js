@@ -41,7 +41,7 @@ function frame(now) {
   // 3) 글자·HUD는 선명한 해상도로
   mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
-  else if (scene === 'town') { drawTown(t); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
+  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
   else if (scene === 'ending') drawEnding(t);
   else {
     drawDark(cam, dt);
@@ -55,13 +55,14 @@ function frame(now) {
   drawAchToast(t);   // 업적 · 도감 별 알림 (records.js) — 어느 화면에서든
   if (OPT_OPEN) drawOpt(t);
   musicWant(soundOn ? sceneSong() : '');
-  requestAnimationFrame(frame);
+  drawErrBox();
+  requestAnimationFrame(safeFrame);
 }
 cv.addEventListener('pointerdown', ev => {
   cv.focus(); hasFocus = true; audioInit();
   const r = cv.getBoundingClientRect(), lx = (ev.clientX - r.left) / r.width * W, ly = (ev.clientY - r.top) / r.height * H;
   if (OPT_OPEN) optClick(lx, ly);
-  else if (TALK) talkClick();
+  else if (TALK) talkClick(lx, ly);
   else if (scene === 'ending') endingClick();
   else if (scene === 'title') selectClick(lx, ly);
   else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
@@ -79,4 +80,48 @@ fsb.addEventListener('click', async () => {
   cv.focus(); hasFocus = true;
 });
 document.addEventListener('fullscreenchange', () => { fsb.textContent = document.fullscreenElement ? '창 모드' : '전체 화면'; });
-requestAnimationFrame(frame);
+/* ───────── 오류 지킴이: 한 곳에서 오류가 나도 게임이 멈추지 않게, 오류 내용을 화면 왼쪽 위에 띄워요 ─────────
+   예전엔 오류 하나가 나면 다음 화면을 예약하지 못해 게임이 그대로 굳었어요. 이 문구를 캡처해 주면 원인을 바로 찾을 수 있어요 */
+const ERRS = { list: [], showT: 0 };
+function errWhere(e) {
+  const m = String((e && e.stack) || '').match(/js\/([\w.]+\.js):(\d+)/);
+  return m ? `${m[1]}:${m[2]}` : '';
+}
+function reportErr(e, from) {
+  const msg = String((e && e.message) || e || '알 수 없는 오류'), at = errWhere(e);
+  let where = '';
+  try { where = scene === 'game' && G ? (G.tower ? `탑 ${G.tower.f}층` : DUNGEON ? DUNGEON.name : '') + (G.p ? ` · ${G.p.state}${G.p.move ? '/' + G.p.move : ''}` : '') : scene; } catch (x) {}
+  const key = msg + at, old = ERRS.list.find(q => q.key === key);
+  if (old) old.n++; else ERRS.list.unshift({ key, msg, at, where, from: from || '', n: 1, time: new Date().toLocaleTimeString() });
+  ERRS.list.length = Math.min(ERRS.list.length, 3); ERRS.showT = 15;
+  try { localStorage.setItem('db_lastErr', JSON.stringify(ERRS.list)); } catch (x) {}
+  console.error('[던전 브레이커 오류]', where, e);
+}
+function drawErrBox() {
+  if (!ERRS.list.length || ERRS.showT <= 0) return;
+  ERRS.showT -= 1 / 60;
+  const c = mctx, k = cv.width / 960, lines = [];
+  ERRS.list.forEach(q => { lines.push(`⚠ 오류${q.n > 1 ? ` ×${q.n}` : ''} · ${q.time} · ${q.where}`); lines.push(`   ${q.msg}${q.at ? `  (${q.at})` : ''}`); });
+  lines.push('이 화면을 캡처해서 알려 주세요 · 게임은 계속돼요');
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;
+  c.font = `${Math.round(12 * k)}px ${typeof FONT !== 'undefined' ? FONT : 'sans-serif'}`; c.textAlign = 'left'; c.textBaseline = 'top';
+  const lh = Math.round(16 * k), pad = Math.round(8 * k), w = Math.min(cv.width - 2 * pad, Math.max(...lines.map(l => c.measureText(l).width)) + 2 * pad);
+  c.fillStyle = 'rgba(40,0,0,.86)'; c.fillRect(pad, pad, w, lines.length * lh + pad * 2);
+  lines.forEach((l, i) => { c.fillStyle = i === lines.length - 1 ? '#ffd2a0' : l.startsWith('⚠') ? '#ff8a7a' : '#fff'; c.fillText(l, pad * 2, pad * 2 + i * lh); });
+  c.restore();
+}
+const TEST_SEED = (() => { try { return !!localStorage.getItem('db_test_seed'); } catch (x) { return false; } })();
+function safeFrame(now) {
+  try { frame(now); }
+  catch (e) {
+    reportErr(e, 'frame');
+    if (TEST_SEED) setTimeout(() => { throw e; });   // 시험(tools/test)에서는 오류가 숨지 않게 그대로 알려요
+    for (const c of [wctx, mctx]) { try { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.filter = 'none'; } catch (x) {} }
+    ctx = mctx; if (G && G.trans && !(G.trans.t >= 0)) G.trans = null;
+    try { drawErrBox(); } catch (x) {}
+    requestAnimationFrame(safeFrame);
+  }
+}
+addEventListener('error', ev => reportErr(ev.error || ev.message, 'event'));
+addEventListener('unhandledrejection', ev => reportErr(ev.reason, 'promise'));
+requestAnimationFrame(safeFrame);

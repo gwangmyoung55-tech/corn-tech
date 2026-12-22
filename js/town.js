@@ -7,7 +7,7 @@ const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, QUEST_TAB = 7, NT = TA
 const fullTab = tab => tab === GEAR_TAB || tab === REC_TAB || tab === QUEST_TAB;   // 건물 · 간판 없이 화면을 넓게 쓰는 탭 (기록 탭은 records.js)
 const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건물을 같이 써요
 function goTown() {
-  bank();
+  bank(); const back = !!G, won = back && G.mode === 'clear';
   if (G && G.ending) { G.ending = false; startEnding(false); return; }   // 용암 심연을 처음 깼으면 엔딩부터 (story.js)
   scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
@@ -18,6 +18,7 @@ function goTown() {
   G = null;
   qEnsure(); giftTry();   // 날짜가 바뀌었으면 새 의뢰 · 미룬 도장 선물 (quest.js)
   achCheck();   // 마을에 들어올 때도 업적을 살펴요 (레벨 · 전직 · 예전 기록)
+  villageStart(VT.want || (back ? 'gate' : 'inn'), won); VT.want = '';   // 걷는 마을 (village.js)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
@@ -157,10 +158,12 @@ function townInput(dt) {
   TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.lockT > 0) { TOWN.lockT -= dt; return; }   // 이야기 · 엔딩을 막 끝냈을 때 잠깐 (story.js)
+  if (!TOWN.open) { villageInput(dt); return; }   // 창이 닫혀 있으면 걸어 다녀요 (village.js)
   if (TOWN.towerAsk) { towerAskInput(); return; }
   if (TOWN.ham) { forgeInput(dt); return; }
   if (TOWN.gres) { gresInput(dt); return; }
   if (TOWN.skAsk) { skAskInput(); return; }
+  if (pressed.has('menu')) { closeTown(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (TOWN.tab === REC_TAB) { recInput(); return; }
   if (TOWN.tab === QUEST_TAB) { questInput(); return; }   // quest.js
@@ -169,23 +172,24 @@ function townInput(dt) {
   if (pressed.has('up')) TOWN.idx = (TOWN.idx + n - 1) % n;
   if (pressed.has('down')) TOWN.idx = (TOWN.idx + 1) % n;
   if (pressed.has('atk') || pressed.has('start')) townBuy();
-  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) goSelect();
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) townBack();
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
 const tpRow = n => n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : (n > 9 || (n > 8 && TOWN.tab === DG_TAB)) && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
+  if (!TOWN.open) { villageClick(lx, ly); return; }
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
   if (TOWN.ham) { forgeKey('atk'); return; }
   if (TOWN.gres) { gresKey('atk'); return; }
   if (TOWN.skAsk) { skAskClick(lx, ly); return; }
+  if (vHit(VMB, lx, ly)) { closeTown(); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
   if (TOWN.tab === REC_TAB) { if (recClick(lx, ly)) return; }
   if (TOWN.tab === QUEST_TAB) { if (questClick(lx, ly)) return; }
   const items = townItems();
   const R = tpRow(items.length); for (let i = 0; i < items.length; i++) { const y = TP.itemY + i * (R.h + R.g); if (lx >= TP.x && lx < TP.x + TP.w && ly >= y && ly < y + R.h) { if (TOWN.idx === i) townBuy(); else TOWN.idx = i; return; } }
-  if (ly > 500 && lx < 220) goSelect();
 }
 // 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
 const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(bgImg);
@@ -193,6 +197,7 @@ const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(b
 const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
 const townRect = i => { const im = TOWN_IMG[i], w = im.width / SC, h = im.height / SC; return { x: 240 - w / 2, y: 414 - h, w, h }; };
 function drawTownWorld(t) {
+  if (!TOWN.open) { drawVillage(t); return; }
   const bx = 240, by = 318, tab = bIdx(TOWN.tab), im = TOWN_IMG[tab];
   if (fullTab(tab)) { ctx.fillStyle = 'rgba(6,16,20,.6)'; ctx.fillRect(0, 0, W, H); return; }
   if (im.complete && im.naturalWidth) {
@@ -337,6 +342,7 @@ function drawSkAsk() {
 }
 // 뽑기 결과: 카드 1장 또는 10장(5×2)
 function drawTown(t) {
+  if (!TOWN.open) { drawVillageUI(t); return; }
   const s = slot(), items = townItems();
   // 왼쪽 위: 캐릭터 정보
   { const T = titleOf(s); if (T) { ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const tt = `${T.star ? '★ ' : ''}「${T.n}」`; ctx.strokeText(tt, 24, 17); ctx.fillStyle = '#ffd24a'; ctx.fillText(tt, 24, 17); } }   // 칭호 (records.js)
@@ -415,8 +421,8 @@ function drawTown(t) {
     bigText(TOWN.msg, TP.x + TP.w / 2, TOWN.tab === 1 || TOWN.tab === JOB_TAB ? 470 : townItems().length > 9 ? 499 : townItems().length > 5 ? 486 : 440, 18, TOWN.msgC, '#06201a'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
-  const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 캐릭터 고르기   ·   O 설정';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2, 514); ctx.fillText(help, W / 2, 514);
+  const help = '← → 가게   ·   ↑ ↓ 고르기   ·   Z / Enter 사기·입장   ·   X 닫기   ·   C 캐릭터 고르기';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; if (!(TOWN.msgT > 0 && items.length > 9)) { ctx.strokeText(help, W / 2, 514); ctx.fillText(help, W / 2, 514); }   // 줄이 많으면 알림 자리와 겹쳐요
 }
 
 
@@ -534,7 +540,7 @@ function gearInput() {
   else if (pressed.has('S')) gearSell();
   else if (pressed.has('D')) rfOpen();
   else if (pressed.has('F')) gearBulk();
-  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) goSelect();
+  else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) townBack();
 }
 function gearClick(lx, ly) {
   if (TOWN.rf) { rfClick(lx, ly); return true; }
@@ -641,8 +647,8 @@ function drawGearTab(t) {
   if (TOWN.rf) drawRefine(t);
   if (TOWN.msgT > 0) { ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center'; bigText(TOWN.msg, 240, 494, 17, TOWN.msgC, '#06201a'); ctx.restore(); }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
-  const help = '방향키 고르기 (끝에서 ← → 가게)  ·  Z 장착  ·  A 잠금  ·  S 분해  ·  D 재련  ·  F 일괄 분해 (일반·희귀)  ·  X 캐릭터';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2, 524); ctx.fillText(help, W / 2, 524);
+  const help = '방향키 고르기 (끝에서 ← → 가게)  ·  Z 장착  ·  A 잠금  ·  S 분해  ·  D 재련  ·  F 일괄 분해 (일반·희귀)  ·  X 닫기';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2 + 62, 524); ctx.fillText(help, W / 2 + 62, 524);
 }
 
 // 던전 줄 설명: 권장 레벨(2장 새 던전) · 권장 강화 · 기록

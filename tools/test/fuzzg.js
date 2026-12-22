@@ -17,7 +17,7 @@ const SECS = +process.argv[2] || 60, DG = +process.argv[3] || 0;
     if (c > 0) { await k.press('KeyP'); await pg.waitForTimeout(80); await k.press('KeyC'); await pg.waitForTimeout(200); }
     if (c === 0) { await pg.reload(); await pg.waitForTimeout(800); await pg.focus('#game'); }
     await pg.evaluate(c => { sel = c; }, c);
-    await k.press('Enter'); await pg.waitForTimeout(300); await pg.evaluate(c => { const sl = slot(); const st = SET_KEYS[c]; GSLOTS.forEach((s, i) => { const g = makeGear(8, i < 4 ? 4 : 3, CH.id, s); if (i < 4) g.set = st; sl.eq[s] = g; }); for (const u of UNIQ_KEYS) if (!sl.eq.acc.u2) {} }, c); await pg.mouse.click(752, 95); await pg.waitForTimeout(100); await k.press('Enter'); await pg.waitForTimeout(400);
+    await k.press('Enter'); await pg.waitForTimeout(300); await pg.evaluate(c => { const sl = slot(); const st = SET_KEYS[c]; GSLOTS.forEach((s, i) => { const g = makeGear(8, i < 4 ? 4 : 3, CH.id, s); if (i < 4) g.set = st; sl.eq[s] = g; }); for (const u of UNIQ_KEYS) if (!sl.eq.acc.u2) {} }, c); await pg.mouse.click(689, 95); await pg.waitForTimeout(100); await k.press('Enter'); await pg.waitForTimeout(400);
     if (DG) { await pg.evaluate(dg => { TOWN.dg = dg; newGame(); }, DG); await pg.waitForTimeout(300); }
     await pg.evaluate(() => { G.gs.ux = [...UNIQ_KEYS]; G.gs.sets = { gale: 4, wall: 4, chain: 4 }; }); const t0 = Date.now(); const held = new Set(); let lastState = '', sameT = 0, deaths = 0, rooms = new Set(), clears = 0;
     while (Date.now() - t0 < SECS * 1000) {

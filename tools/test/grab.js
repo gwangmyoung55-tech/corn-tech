@@ -11,7 +11,7 @@ const OUT = '/tmp/db-test/grab/'; fs.mkdirSync(OUT, { recursive: true });
   await ev(() => { const o = window.updateEnemy; window.updateEnemy = (e, dt) => { e.atkCd = 99; return o(e, dt); }; });
   for (const ci of [0, 1, 2]) {
     await ev(ci => { __d.sel = ci; }, ci);
-    await k.press('Enter'); await W(300); await pg.mouse.click(752, 95); await ev(() => __d.TOWN.idx = 0); await k.press('Enter'); await W(1000);
+    await k.press('Enter'); await W(300); await pg.mouse.click(689, 95); await ev(() => __d.TOWN.idx = 0); await k.press('Enter'); await W(1000);
     const setup = (t, extra) => ev(([t, extra]) => { const G = __d.G, p = G.p; G.waveBanner = 0; G.enemies = []; G.projs = []; G.room.cleared = false; p.x = 400; p.y = 400; p.face = 1; p.state = 'idle'; p.grabCd = 0; p.inv = 0;
       const e = __d.makeEnemy(t, 442, 400); e.hp = e.maxHp = 5000; e.state = 'idle'; G.enemies.push(e);
       if (extra) { const o = __d.makeEnemy('gob', extra, 400); o.hp = o.maxHp = 5000; o.state = 'idle'; G.enemies.push(o); }

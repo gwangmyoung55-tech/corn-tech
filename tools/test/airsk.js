@@ -11,7 +11,7 @@ const OUT = '/tmp/db-test/airsk/'; fs.mkdirSync(OUT, { recursive: true });
   for (const ci of [0, 1, 2]) {
     await ev(() => { const o = window.updateEnemy; if (!o.__w) { window.updateEnemy = (e, dt) => { e.atkCd = 99; return o(e, dt); }; window.updateEnemy.__w = 1; } });
     await ev(ci => { __d.sel = ci; }, ci);
-    await k.press('Enter'); await W(300); await pg.mouse.click(752, 95); await ev(() => __d.TOWN.idx = 0); await k.press('Enter'); await W(1000);
+    await k.press('Enter'); await W(300); await pg.mouse.click(689, 95); await ev(() => __d.TOWN.idx = 0); await k.press('Enter'); await W(1000);
     await ev(() => { const G = __d.G, p = G.p; G.waveBanner = 0; G.enemies = []; G.projs = []; G.room.cleared = false; p.x = 400; p.y = 400; p.face = 1; p.state = 'idle'; p.mp = 999; p.airCd = 0;
       const e = __d.makeEnemy('gob', 470, 400); e.hp = e.maxHp = 5000; e.state = 'air'; e.z = 30; e.vz = 640; G.enemies.push(e);
       window.__S = { ps: new Set(), es: new Set(), ez: 0, pz: 0, bounce: 0 }; clearInterval(window.__iv);

@@ -107,7 +107,7 @@ const ONLY = process.argv[2] ? process.argv[2].split(',') : null, on = k => !ONL
     ok(!r.err, 'bk: ' + r.err);
     if (!r.err) {
       ok(r.fmt, 'bk round: 코드 모양'); ok(r.round, 'bk round: 왕복이 같아요'); ok(r.bad.every(Boolean), 'bk bad: 망가진 코드 거절 ' + JSON.stringify(r.bad));
-      ok(r.big, 'bk big: 6명 · 가방 가득 왕복'); ok(r.rows === 8 && r.fit, `bk opt: 설정 ${r.rows}줄 · 화면 안 ${r.fit}`);
+      ok(r.big, 'bk big: 6명 · 가방 가득 왕복'); ok(r.rows === 9 && r.fit, `bk opt: 설정 ${r.rows}줄 · 화면 안 ${r.fit}`);
       console.log('bk', JSON.stringify({ len: r.len, bigLen: r.bigLen, bad: r.bad }));
       // 덮개 창: 내보내기
       await pg.evaluate(() => { OPT_OPEN = true; bkOpen('exp'); }); await pg.waitForTimeout(400);

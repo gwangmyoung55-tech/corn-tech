@@ -40,6 +40,7 @@ function cleanSlot(o, cls) {
   // 달고 있는 칭호(업적 id) · 본 이야기 장면 (records.js)
   c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
   const sto = Array.isArray(c.sto) ? c.sto : []; c.sto = STORY_KEYS.filter(k => sto.includes(k));
+  c.vil = cleanVil(c.vil);   // 마을 주민마다 마지막으로 들은 때 (folk.js)
   c.daily = cleanDailySlot(c.daily);   // 오늘의 던전 최고 점수 (quest.js)
   return c;
 }
