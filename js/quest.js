@@ -138,6 +138,7 @@ function dailyFinish(r) {
 }
 /* ───────── 마을 '의뢰' 탭 (town.js QUEST_TAB) ───────── */
 const QST = { sub: 0, i: 0, si: 0 };
+const Q_SROWS = 11;   // 이야기 목록에 한 번에 보이는 줄
 const QL = { x: 12, y: 122, w: 936, h: 406, tabX: 24, tabY: 130, tabW: 104, tabH: 28, tabGap: 8, rowY: 196, rowH: 58, dY: 392, dH: 96, sY: 176, sH: 25 };
 const Q_SUBS = [['오늘', 'A'], ['이야기', 'S']];
 function qDo(i) {
@@ -170,7 +171,7 @@ function questClick(lx, ly) {
   if (lx < L.x + 8 || lx > L.x + L.w - 8) return false;
   if (QST.sub === 0) {
     for (let i = 0; i < 4; i++) { const y = i < 3 ? L.rowY + i * L.rowH : L.dY, h = i < 3 ? L.rowH - 6 : L.dH; if (ly >= y && ly < y + h) { if (QST.i === i) qDo(i); else { QST.i = i; sfx('coin'); } return true; } }
-  } else for (let i = 0; i < STORY_KEYS.length; i++) { const y = L.sY + i * L.sH; if (ly >= y && ly < y + L.sH - 3) { if (QST.si === i) storyReplay(STORY_KEYS[i]); else { QST.si = i; sfx('coin'); } return true; } }
+  } else for (let o = storyOff(QST, Q_SROWS), i = o; i < Math.min(STORY_KEYS.length, o + Q_SROWS); i++) { const y = L.sY + (i - o) * L.sH; if (ly >= y && ly < y + L.sH - 3) { if (QST.si === i) storyReplay(STORY_KEYS[i]); else { QST.si = i; sfx('coin'); } return true; } }
   return false;
 }
 function qHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa8b3'; fitText(s, W / 2, QL.y + QL.h - 10, QL.w - 40, 12, 10); }
@@ -226,16 +227,17 @@ function drawQuestToday(t) {
 }
 function drawQuestStory(t) {
   const L = QL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`1장 「불의 봉인」 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`${chapOf(STORY_KEYS[QST.si])}   ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
+  const o = storyOff(QST, Q_SROWS); storyBar(L.x + L.w - 6, L.sY, Q_SROWS * L.sH - 3, o, Q_SROWS);
   STORY_KEYS.forEach((k, i) => {
-    const y = L.sY + i * L.sH, h = L.sH - 3, on = QST.si === i, ok = s.sto.includes(k);
+    if (i < o || i >= o + Q_SROWS) return; const y = L.sY + (i - o) * L.sH, h = L.sH - 3, on = QST.si === i, ok = s.sto.includes(k);
     rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(26,50,60,.96)' : 'rgba(12,18,22,.9)');
     if (on) { ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
     const ix = L.x + 26, iy = y + h / 2; rr(ix - 7, iy - 7, 14, 14, 3, ok ? '#3fbf6a' : 'rgba(255,255,255,.1)');
-    ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = ok ? (k === 'ending' ? '#ffd24a' : '#eef8f4') : '#5f6a70';
+    ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = ok ? (k === 'ending' || k === 'spire_truth' ? '#ffd24a' : '#eef8f4') : '#5f6a70';
     fitText(ok ? storyTitle(k) : '???', L.x + 44, y + 16, 400, 13, 11, true);
   });
-  const y = L.sY + STORY_KEYS.length * L.sH + 4;
-  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; ctx.fillText('2장 「봉인의 균열」 — 곧 열려요', L.x + 26, y + 16);
+  const y = L.sY + Q_SROWS * L.sH + 4;
+  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; fitText(s.sto.includes('home') ? '3장 「되돌리기」 — 기억의 균열은 준비 중이에요' : '던전에 처음 들어갈 때와 처음 깰 때 이야기가 이어져요', L.x + 26, y + 16, 700, 14, 12, true);
   qHelp('↑↓ 고르기  ·  Enter 다시 보기  ·  A 오늘  S 이야기  ·  ←→ 다른 탭  ·  X 나가기');
 }

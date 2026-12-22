@@ -218,7 +218,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
     await ev(() => { G = null; TALK = null; goTown(); setTab(QUEST_TAB); TOWN.lockT = 0; });
     await key('S'); if (await ev(() => QST.sub) !== 1) fail('tab: S → 이야기');
     all = flat((await logTexts('drawTown')).filter(q => q.y > 120));
-    for (const w of ['1장', '2장「봉인의균열」—곧열려요']) if (!all.includes(w)) fail('tab: story missing ' + w);
+    for (const w of ['1장', '3장「되돌리기」—기억의균열은준비중이에요']) if (!all.includes(w)) fail('tab: story missing ' + w);
     await ev(() => { QST.si = 0; }); await key('start'); if (!(await ev(() => !!TALK))) fail('tab: replay scene');
     await ev(() => { TALK = null; TOWN.lockT = 0; });
     await key('A'); if (await ev(() => QST.sub) !== 0) fail('tab: A → 오늘');
@@ -254,7 +254,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       useSlot(0); startEnding(true); ENDING.t = endFin(ENDING) + END_FADE + 1;
       const L = [], ft = ctx.fillText; ctx.fillText = function (s, x, y) { L.push(String(s)); return ft.apply(this, arguments); };
       try { drawEnding(9); } finally { ctx.fillText = ft; }
-      const all = L.join('|'); if (!/1장 끝/.test(all) || !/봉인의 균열/.test(all)) o.push('end screen ' + all.slice(0, 200));
+      const all = L.join('|'); if (!/1장 끝/.test(all) || !/부르는 목소리/.test(all)) o.push('end screen ' + all.slice(0, 200));
       ENDING = null; scene = 'town'; return o;
     });
   });

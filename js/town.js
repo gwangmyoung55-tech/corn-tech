@@ -19,6 +19,7 @@ function goTown() {
   qEnsure(); giftTry();   // 날짜가 바뀌었으면 새 의뢰 · 미룬 도장 선물 (quest.js)
   achCheck();   // 마을에 들어올 때도 업적을 살펴요 (레벨 · 전직 · 예전 기록)
   villageStart(VT.want || (back ? 'gate' : 'inn'), won); VT.want = '';   // 걷는 마을 (village.js)
+  storyTown();   // 첨탑 뒤: 진실 → 돌아온 마을 (story.js)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {

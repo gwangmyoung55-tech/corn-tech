@@ -22,7 +22,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/game.js` | 전투 · 판정 · 상태 |
 | `js/render.js` | 그리기 (주인공은 `jobFrame(heroFrame(...))`) |
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
-| `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말, 임시 그림) — 12-9 |
+| `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말) — 12-9 · 12-11 |
 | `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
@@ -173,11 +173,16 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   마을은 이제 거리(`VIL.street` 2600) + 방 다섯 곳(forge · shop · dojo · chief · inn)을 걸어요. 예전 메뉴는 **창**이에요: `TOWN.open`일 때만 보이고 `openTown(tab)` · `closeTown()` · `townBack()`(X · Esc 닫기, C 캐릭터 고르기), M = 빠른 메뉴. `goTown()` 끝의 `villageStart('inn' | 'gate' | 'new', won)`이 자리를 정해요(`VT.want`). 상태 `VT`, 쓸 수 있는 것 `VIL[at].things`(folk · to · win · act), `vUse(o)`, 문 `VT.fade`, 눌러서 걷기 `VT.goal`, 한설 고르기 `VT.ask`, 때마다 달라지는 빛 `villageMood(stage)`. 이름 주의: `inBox`는 select.js 것이라 여기는 `vHit`.
   주민 `FOLK`(두칠 · 방울 · 한설 · 은초 · 바우 · 콩이): `folkStage(sl)` 0~6(깬 던전으로 계산, 3장부터 7~10은 아직), 새 말이면 「!」, 들은 때는 `slot.vil`(`cleanVil`). 대화창 `TALK` 줄의 `who`에 주민 id를 쓰면 얼굴 · 이름이 나와요. 건너뛰기 단추 `TSKIP`.
   설정 `OPT.walk`("마을: 걷기 / 바로 메뉴") — 씨앗 저장(`db_test_seed`)은 바로 메뉴로 시작해서 예전 시험이 그대로 돌아요. 걷는 마을을 시험하려면 `OPT.walk = true; goTown()`. 휴대폰은 `#touch.town`(스틱 · 말 걸기 · 메뉴).
-  그림은 임시(코드로 그림 `drawFolk` · `drawRoom`, 건물은 색만 바꿔 빌림 `VBLD.tint`). 요청서 `docs/던전브레이커_걷는마을_그림_요청서.pdf`(`python3 tools/art/req_village.py <저장소> <pdf>` · `--check`, 25장). 시험 `node tools/test/village.js` (부분: data,save,walk,door,click,talk,win,busy,quick,opt,mash,back,touch,newbie,fuzz,shots · 캡처 /tmp/db-test/village/).
+  그림은 12-11에서 모두 넣었어요. 요청서 `docs/던전브레이커_걷는마을_그림_요청서.pdf`(`python3 tools/art/req_village.py <저장소> <pdf>` · `--check`, 25장). 시험 `node tools/test/village.js` (부분: data,save,walk,door,click,talk,win,busy,quick,opt,mash,back,touch,newbie,fuzz,shots · 캡처 /tmp/db-test/village/).
   `main.js` 끝의 오류 지킴이(`safeFrame` · `reportErr` · `drawErrBox`)는 페이지에만 있던 것을 저장소에 합쳤어요: 오류가 나도 게임이 안 멈추고 왼쪽 위에 알려요. 씨앗 저장이면 오류를 다시 던져 시험이 알아채요. `js/awk.js`(`sprpop`)도 12-10에서 페이지 것을 저장소에 합쳤어요.
 - 12-10: **캐릭터 · 전직 그림 · 스킬 점검**(12-22) — 옆 칸으로 넘어간 칼 조각 · 겹친 칸을 `tools/art/fix_cells.py <저장소> [확인 폴더]`로 고쳤어요 (한 번만 돌아요: sheets.js의 `// FIXED` 표시, 고친 줄은 아틀라스 맨 아래). 영일섬 `shade_D`는 3칸 = 뻗은 칼, 5 · 6칸 = 나눈 두 사람이라 sprites.js에서 칸 차례를 직접 적어요. 아렌 `getup` 4칸. 차지 회전은 다 모으면 `boomFull`, 덜 모으면 `boomAny`(예전엔 특성을 찍으면 다 모아도 약한 폭발).
   그림 요청서 `docs/던전브레이커_전직스킬_모습맞추기_그림_요청서.pdf`(`python3 tools/art/req_look.py <저장소> <pdf>`, 13장: 광도객 A · S · D / 석궁사 stomp · A · as / 명궁 A · S · D · F / 풍검사 n_thrust / 광검사 n_thrust · dashatk, 동작 참고 `art/ref/모습맞춤_줄/`). 저장 이름 `<캐릭터>_<갈래>_<줄>.png` → 줄 `<갈래>_<줄>`(`build_jl.py`로 덮어씀). `xbow_stomp` 줄이 생기면 석궁사 찍기가 바로 바뀌어요(`JOB_ROWS.xbow`에 넣어 둠).
   **그림 13장 넣음(12-22):** 원본 `art/look_src/`, 스크립트 `python3 tools/art/build_look.py art/look_src . <확인 폴더>`(다시 돌리면 같은 줄을 지우고 다시 붙임). 받은 칸 차례를 그대로 쓰지 않고 `ROWS`의 차례로 hits · shoot 순간에 맞는 자세를 놓아요(명궁 S · D의 두건 벗겨진 칸은 `bow_A` 4칸으로 바꿈). Gemini 반짝이는 자홍 바탕에서 짙기를 재서 거꾸로 풀어 지워요. 낙하 찌르기 3레벨은 `range` 뒤쪽도 늘려서 뛰어넘은 적도 맞아요.
+- 12-11: **이야기 다시 쓰기 · 마을 그림**(12-22, 네 묶음 중 둘째).
+  이야기(js/story.js): `STORY`(캐릭터별) + `STORY_PRE`/`STORY_POST`(같이 쓰는 앞 · 뒤) + `STORY_ALL`(온 장면이 하나: `spire_truth` · `home`). 줄 = `[말하는 이, 글, 표정?]`, 말하는 이는 n · h · 주민 id · aren/mujin/serin(내 캐릭터면 자동으로 h) · `SPK`(보스는 적 그림에서 얼굴을 오림 · spirit · king). `{n:아}` = 아/야. **해설의 규칙: `spire_truth` 전까지 해설은 공허의 왕**(보이는 건 사실, 까닭만 틀리게). `STORY_KEYS` 17개.
+  흐름: 첨탑 첫 클리어 `spire_boss` → `storyTruth`(상자에 금 `drawCrack`) → goTown 끝 `storyTown()` → `homeScene`(출연자 `VT.cast`). 예전에 첨탑을 깬 칸도 마을에서 이어져요. `home`을 보면 `folkStage` 7(3장: 새 말 · 갈라진 마을 `villageMood(7).broken`). 이야기 목록은 `storyOff`로 굴려요(기록 · 의뢰 탭 같이 씀). 이야기 중엔 업적 알림이 기다려요.
+  그림: 원본 `art/village_src/`, `python3 tools/art/build_village.py art/village_src . <확인 폴더>` → `img/village.png`(건물 · 소품 · 주민 · 기념품 · 금) · `village_faces.png`(주민 6 × 표정 평소/걱정/잊음) · `vil_far · vil_floor · vil_room_*.png` + `js/village_data.js`(`VSPR`, 손으로 고치지 말 것). Gemini 별 표시는 30% 흰색이라 투명도를 재서 되돌려요(`unstar` — 다른 그림에도 쓸 수 있어요). 그리기 `vSpr(이름, x, y, face)`. 방마다 `top` · `block`(가구 앞) · `VLIGHT`. 거리의 콩이 · 바우는 멀리 있으면 오가요(`vWander`). 아직 안 쓰는 것: `elm_bloom`(진짜 엔딩 뒤) · 덤으로 온 아렌 동작 · 얼굴 · 수련장 소품 · UI 틀(안 넣음). 대장간 · 잡화점 · 수련장 건물은 예전 `town_*` 그림 그대로.
+  시험 `node tools/test/story.js` (부분: text,name,chain,old,menu,stage,list,art,shots · 캡처 /tmp/db-test/story/).
 - 시험을 동시에 돌릴 땐 `_fuzz.html`이 섞이지 않게 저장소를 폴더째 따로 떼어(시험 안의 경로도 바꿔) 돌려요.
-- 다음 할 일: **이야기 다시 쓰기**(1 · 2장 새 글, `{n:아}`, `spire_truth` · `home`) → 기억의 균열 다섯 곳(3장) → ⑤ 공허의 틈 + 두 엔딩. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
+- 다음 할 일: **기억의 균열** 다섯 곳(3장 나머지 장면 7개, 짧은 설계부터) → ⑤ 공허의 틈 + 두 엔딩. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

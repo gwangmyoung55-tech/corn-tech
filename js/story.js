@@ -1,73 +1,122 @@
 // 던전 브레이커 — 이야기: 글 · 대화창(TALK) · 엔딩 화면 · 다시 보기 목록
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요 (render.js · records.js 다음).
 // 본 장면은 칸마다 slot.sto (records.js STORY_KEYS). 대화창이 떠 있으면 main.js가 게임을 멈춰요.
-/* ───────── 글 ('n' 해설 · 'h' 주인공, {n} = 칸 이름, {n:은} = 이름 + 은/는) ───────── */
-const STORY_PRO = [['n', '땅속 깊은 곳에서 무언가가 깨어나고 있다. 숲의 몬스터들이 마을로 몰려온다.']];
+/* ───────── 글 (docs/superpowers/specs/2026-12-22-story-book.md) ─────────
+   한 줄 = [말하는 이, 글, 표정?]. 말하는 이: 'n' 해설 · 'h' 주인공 · 주민 id(folk.js) · 'aren' · 'mujin' · 'serin'(그 캐릭터로 놀고 있으면 내 이름 · 얼굴) · SPK.
+   {n} = 칸 이름, {n:은} = 이름 + 은/는, {n:아} = 부르는 말. 글이 { aren, mujin, serin }이면 캐릭터마다 달라요.
+   해설의 규칙: spire_truth 전까지 해설은 모두 공허의 왕이에요. 보이는 것은 사실대로, 까닭만 슬쩍 틀리게 말해요. */
+// 세 캐릭터가 같이 쓰는 앞부분 · 뒷부분 · 온 장면
+const STORY_PRE = {
+  forest_in: [['n', '땅속 깊은 곳에서 무언가가 깨어나고 있다. 숲의 몬스터들이 마을로 몰려온다.']],
+  lava_boss: [['flamelord', '어리석은… 나는 태우는 자가 아니다. 덮어 두는 자다.']],
+  ending: [['n', '불이 꺼졌다. 땅의 떨림도 멎었다.']],
+  temple_in: [['n', '바닷가 절벽 아래로 오래 잠겨 있던 신전이 떠올랐다. 미친 무녀가 그 안에 있었다.']],
+  temple_boss: [['priestess', '너도… 그 목소리에 이끌려 왔구나.']],
+  spire_in: [['n', '구름 위로 첨탑이 솟아 있었다. 바람이 거세게 불었지만, 걸음을 멈출 수는 없었다.']],
+  spire_boss: [['titan', '불을 끄고, 물을 가르고, 이제 바람까지…'], ['titan', '묻겠다. 누가 너희를 여기로 이끌었느냐?']],
+};
+const STORY_POST = {
+  ending: [
+    ['n', '그때, 꺼진 불 자리에 검은 금이 쩍 갈라졌다.'],
+    ['n', '불은 네 봉인 가운데 하나였다. 그리고 물의 봉인지기가 미쳐, 남은 봉인마저 부수려 하고 있었다.'],
+    ['h', { aren: '봉인을 부순다고? 막아야 해!', mujin: '봉인을 부순다고? …막아야 한다.', serin: '봉인을 부순다고? 막아야 해!' }],
+    ['n', '그래. 가야 한다. 바다로.'],
+  ],
+};
+const STORY_ALL = {
+  spire_truth: [
+    ['n', '거신이 쓰러졌다. 이제 문은 하나 남았다.'],
+    ['h', { aren: '…잠깐. 지금 말하는 거, 누구야?', mujin: '…잠깐. 지금 말하는 자, 누구냐.', serin: '…잠깐. 지금 말하는 거, 누구야?' }],
+    ['n', '이상하구나. 이제야 묻다니.'],
+    ['n', '처음부터 내가 말해 주지 않았느냐. 땅속 깊은 곳에서 무언가가 깨어나고 있다고.'],
+    ['king', '고맙다, {n}. 여기까지 내 말을 잘 따라와 주었구나.', 1],   // 1 = 가면이 벗겨지는 줄: 해설 상자에 금이 가고 이름이 떠올라요
+    ['king', '마을이 가장 먼저 잊을 것이다. 나를 잊은 것처럼.'],
+    ['h', { aren: '마을… 안 돼!', mujin: '마을을… 그렇게 둘 수는 없다!', serin: '마을… 안 돼!' }],
+  ],
+  home: [
+    ['bau', '셋이 나갔고… 셋이 돌아왔군. 다행이야. 그런데 자네들, 서로 아는 사이였나?'],
+    ['aren', '아니. 하지만 첨탑에서 내려오는 길에 만났어. 셋 다, 같은 얼굴을 하고 있더라.'],
+    ['mujin', '같은 목소리를 들은 얼굴이지.'],
+    ['serin', '나도 불을 껐어. 물도, 바람도. 봉인마다 자물쇠가 셋이었대. 우리가 하나씩 푼 거야.'],
+    ['aren', '마을을 지키겠다고 한 일이… 전부 내 손으로 문을 연 거였어.'],
+    ['mujin', '혼자 지려 하지 마라. 나도 같은 문을 열었다.'],
+    ['serin', '그럼 같이 닫으면 돼. 셋이서.'],
+    ['euncho', '전설에는 이렇게 쓰여 있단다. "잃은 것을 되돌리려면, 잊은 것을 찾아라."', 1],
+    ['euncho', '다음 쪽은… 찢겨 있구나.', 2],
+    ['spirit', '옛 땅마다 기억이 갈라져 나왔어. 우리가 잊은 게, 거기 있을 거야.'],
+  ],
+};
 const STORY = {
   aren: {
-    forest_in: [['h', '고블린이 마을 울타리까지 왔어. 더는 못 기다려.'], ['h', '이 목도리에 걸고, 마을은 내가 지킨다!']],
-    forest_boss: [['h', '대장이 쓰러지니 다들 흩어지네.'], ['h', '그런데 저놈들… 무언가에게서 도망쳐 온 얼굴이었어.']],
-    mine_in: [['h', '고블린들이 버려진 광산에서 나왔다고?'], ['h', '바위가… 숨을 쉬고 있어.']],
-    mine_boss: [['h', '골렘 왕의 몸이 뜨거웠어. 땅속에서 열기가 올라오고 있는 거야.']],
-    fort_in: [['h', '흑철 기사단이 광산 아래 길을 막고 있다.'], ['h', '길을 비켜! 마을 사람들이 기다리고 있어.']],
-    fort_boss: [['h', '기사단은 심연의 불을 차지하려 했던 거야.'], ['h', '그 불이 모든 걸 깨우고 있다는 것도 모르고.']],
-    ice_in: [['h', '불 아래쪽인데 얼음이라니…'], ['h', '서리 거인들이 더 깊은 곳에서 밀려 올라왔나 봐.']],
-    ice_boss: [['h', '서리 거인 왕도 불을 피해 도망쳐 온 거였어.'], ['h', '이제 남은 건 맨 아래뿐이야.']],
-    lava_in: [['h', '여기가 모든 일의 시작이구나.'], ['h', '이 불이 마을까지 닿게 두지 않아!']],
-    lava_boss: [['h', '끝났어… 땅이 조용해졌어.']],
-    temple_in: [['n', '불의 봉인이 꺼진 뒤, 바닷가 절벽 아래로 오래 잠겨 있던 신전이 떠올랐다.'], ['h', '물이 이상하게 따뜻해. 봉인이 흔들리고 있는 거야.'], ['h', '두 번째 봉인은 내가 지킨다. 마을까지 물이 넘치게 두지 않아!']],
-    temple_boss: [['n', '심해의 무녀가 물러나며 낮게 속삭였다. "봉인은 넷… 남은 건 바람과, 공허."'], ['h', '바람… 그럼 다음은 저 첨탑이구나.'], ['h', '좋아. 끝까지 가 보자.']],
-    spire_in: [['n', '바다 건너 구름 위로, 번개가 끊이지 않는 첨탑이 솟아 있었다.'], ['h', '바람이 사람을 밀어내고 있어. 들어오지 말라는 것처럼.'], ['h', '그래도 가야 해. 봉인은 이제 둘만 남았어.']],
-    spire_boss: [['n', '폭풍 거신의 몸이 바람이 되어 흩어졌다.'], ['n', '"마지막 봉인… 공허가 열리면, 너희가 아는 세상은 끝난다."'], ['h', '공허… 거기가 마지막이구나.']],
-    ending: [['n', '화염 군주가 무너지자 땅의 떨림이 멎었다.'], ['h', '끝났어… 이제 마을로 돌아가면 돼.'], ['n', '그때, {n:은} 꺼진 불 자리에 검은 금이 쩍 갈라지는 걸 봤다.'], ['n', '그 불은 땅속 깊은 무언가를 눌러 두던 네 봉인 중 하나였다.'], ['h', '…아직 안 끝났구나. 기다려, 마을은 내가 지킨다.']]
+    forest_in: [['h', '고블린이 마을 울타리까지 왔어. 더는 못 기다려.'], ['h', '이 목도리에 걸고, 마을은 내가 지킨다!'], ['n', '발밑이 떨렸다. 떨림은 아래로, 더 아래로 그를 부르고 있었다.']],
+    forest_boss: [['boss', '불… 끄면 안 된다… 그게 꺼지면…'], ['h', '불? 무슨 불 말이야? …벌써 도망갔네.'], ['h', '저놈들, 무언가에게서 도망쳐 온 얼굴이었어.']],
+    mine_in: [['n', '고블린들은 버려진 광산에서 나왔다. 떨림도 그곳에서 올라오고 있었다.'], ['h', '바위가… 숨을 쉬고 있어.']],
+    mine_boss: [['rockking', '돌아…가라… 아래는… 우리가… 막는다…'], ['h', '막는다고? 뭘?'], ['n', '바위의 말에 뜻이 있을 리 없었다. 그는 다시 걸음을 옮겼다.']],
+    fort_in: [['h', '흑철 기사단이 광산 아래 길을 막고 있다.'], ['n', '기사단은 땅속의 불을 차지하려 했다. 불이 모든 불행의 시작이었다.'], ['h', '길을 비켜! 마을 사람들이 기다리고 있어.']],
+    fort_boss: [['darkknight', '우리는… 불을 훔치러 왔다가… 불을 지키게 됐다.'], ['darkknight', '그 아래에서 무엇이 올라오는지… 봤으니까.'], ['h', '변명은 됐어. 그 불이 마을을 흔들고 있다고!']],
+    ice_in: [['h', '불 아래쪽인데 얼음이라니…'], ['n', '서리 거인들이 불을 피해 숨어 있었다. 마지막 불까지는 이제 얼마 남지 않았다.']],
+    ice_boss: [['icelord', '우리는… 불을 피한 게 아니다. 더 아래의 추위에서… 불 곁으로 도망쳤다.'], ['h', '불 곁으로?'], ['n', '시간이 없었다. 불은 지금도 타오르고 있었다.']],
+    lava_in: [['h', '여기가 모든 일의 시작이구나.'], ['n', '불이 보였다. 저것만 끄면 모두가 편히 잠들 수 있다.'], ['h', '이 불이 마을까지 닿게 두지 않아!']],
+    lava_boss: [['h', '덮어 둬? 뭘 덮었다는 거야!']],
+    ending: [['h', '끝났어… 이제 마을로 돌아가면 돼.']],
+    temple_in: [['h', '물이 이상하게 따뜻해. 두 번째 봉인은 내가 지킨다!']],
+    temple_boss: [['h', '목소리? 당신이 봉인을 부수려 했잖아!'], ['priestess', '나는 백 년을 지켰다. 지금 막 부순 건… 네 칼이다.'], ['n', '미친 자의 말이다. 귀를 막아라.'], ['h', '…방금 누가 말한 거지?']],
+    spire_in: [['h', '바람이 나를 밀어내고 있어. 들어오지 말라는 것처럼.'], ['h', '무녀의 말이 걸려. 그래도… 여기까지 와서 돌아갈 순 없어.']],
+    spire_boss: [['h', '누가라니. 나는 마을을 지키려고… 떨림을 따라서… 목소리를… 따라서…']],
   },
   mujin: {
-    forest_in: [['h', '…스승님을 쓰러뜨린 불꽃의 냄새. 이 숲에서도 난다.'], ['h', '칼은 뽑을 때 한 번이면 족하다.']],
-    forest_boss: [['h', '크게 짖는 놈일수록 약하지.'], ['h', '진짜는 더 아래에 있다.']],
-    mine_in: [['h', '광산 벽에 그을린 자국… 스승님 칼에 남은 것과 같다.']],
-    mine_boss: [['h', '바위도 베인다. 마음이 흔들리지 않으면.']],
-    fort_in: [['h', '흑철 기사단… 스승님이 마지막으로 맞선 자들.']],
-    fort_boss: [['h', '원한으로 휘두른 칼은 무겁다고 하셨지.'], ['h', '…이상하군. 오늘은 칼이 가볍다.']],
-    ice_in: [['h', '차갑군. 덕분에 머리가 맑아진다.']],
-    ice_boss: [['h', '쫓겨 온 자를 베는 건 내 칼이 아니다.'], ['h', '하지만 길은 열어야겠지.']],
-    lava_in: [['h', '스승님. 이 칼로 끝을 보겠습니다.']],
-    lava_boss: [['h', '…불꽃이 꺼졌다.']],
-    temple_in: [['n', '가라앉은 신전의 문에는 스승의 칼집과 같은 문양이 새겨져 있었다.'], ['h', '스승님… 여기도 오셨던 겁니까.']],
-    temple_boss: [['n', '쓰러진 무녀가 {n:을} 올려다보았다. "그 문양… 봉인지기의 제자로구나."'], ['n', '"네 스승은 네 봉인을 홀로 지키다, 불의 봉인 앞에서 쓰러졌다."'], ['h', '…그래서 그 불 속에서 돌아오지 못하셨던 거군요.'], ['h', '이제 그 일은 제가 잇겠습니다.']],
-    spire_in: [['h', '스승님의 칼집에 새겨진 바람 문양이 떨리고 있다.'], ['h', '이 첨탑… 스승님이 마지막으로 지키신 곳인가.']],
-    spire_boss: [['n', '거신이 무릎을 꿇으며 {n:을} 바라보았다. "봉인지기의 칼… 네 스승은 이곳에서 공허를 막다 사라졌다."'], ['h', '…그렇다면 저는 그 뒤를 잇겠습니다.']],
-    ending: [['n', '마지막 일격과 함께, 심연의 불꽃이 조용히 꺼졌다.'], ['h', '스승님, 복수는 끝났습니다.'], ['n', '그러나 식은 바위 아래에서 차가운 숨결이 새어 나왔다.'], ['n', '{n:은} 스승의 칼집에 새겨진 문양이 빛나는 걸 봤다. 봉인의 문양이었다.'], ['h', '…스승님은 무엇을 지키고 계셨던 겁니까.']]
+    forest_in: [['h', '…스승님을 쓰러뜨린 불꽃의 냄새. 이 숲에서도 난다.'], ['n', '스승의 원수는 저 아래에 있다. 누가 알려 준 것도 아닌데, 그는 그렇게 믿었다.'], ['h', '칼은 뽑을 때 한 번이면 족하다.']],
+    forest_boss: [['boss', '아래에서… 목소리가… 너도 들리나?'], ['h', '…크게 짖는 놈일수록 약하지.'], ['n', '그는 대답하지 않았다. 들리지 않는 척했을 뿐이다.']],
+    mine_in: [['h', '광산 벽에 그을린 자국… 스승님 칼에 남은 것과 같다.'], ['n', '자국은 아래로 이어졌다. 원수에게 가는 길처럼.']],
+    mine_boss: [['rockking', '그 칼… 전에도… 지나갔다…'], ['h', '스승님이 여기를? 언제였지.'], ['rockking', '내려갔다… 다쳐서… 다시… 올라왔다…'], ['h', '올라왔다고? …바위가 헛소리를 하는군.']],
+    fort_in: [['h', '흑철 기사단… 스승님이 마지막으로 맞선 자들.'], ['n', '여기서 칼을 멈출 이유는 없었다.']],
+    fort_boss: [['h', '스승님을 쓰러뜨린 게 너희냐.'], ['darkknight', '그분은… 우리에게서 불을 지키려 했다. 불에 다친 게 아니다. 우리가… 베었다.'], ['h', '…원한으로 휘두른 칼은 무겁다고 하셨지.'], ['h', '그런데 스승님은, 왜 불을 지키셨지?']],
+    ice_in: [['h', '차갑군. 덕분에 머리가 맑아진다.'], ['h', '…목소리도 조금 멀어졌다. 나는 언제부터 이 소리를 듣고 있었지?']],
+    ice_boss: [['h', '쫓겨 온 자를 베는 건 내 칼이 아니다. 가라.'], ['icelord', '…그 말을, 다친 칼잡이도 했다. 위로 올라가며.'], ['h', '위로…?']],
+    lava_in: [['h', '스승님. 이 칼로 끝을 보겠습니다.'], ['n', '망설일 것 없다. 베어라.'], ['h', '…방금, 누구지?']],
+    lava_boss: [['h', '스승님도 이 불 앞에 서 계셨나. 등을 보이고서.']],
+    ending: [['h', '스승님, 끝났습니다. …그런데 왜 마음이 가벼워지지 않습니까.']],
+    temple_in: [['h', '문에 새겨진 문양… 스승님의 칼집과 같다.'], ['h', '스승님… 여기도 오셨던 겁니까.']],
+    temple_boss: [['priestess', '그 문양… 봉인지기의 제자로구나.'], ['priestess', '네 스승은 불의 봉인 앞에서 쓰러졌다. 내가 아는 건 거기까지다.'], ['h', '스승님은 봉인을 지키셨다. 그런데 나는… 무엇을 하고 있지?'], ['n', '첨탑으로 가라. 답은 거기 있다.']],
+    spire_in: [['h', '칼집의 바람 문양이 떨린다. 스승님이 다쳐서 올라간 곳이… 여기인가.']],
+    spire_boss: [['titan', '다친 칼잡이가 저 문 안으로 걸어 들어갔다. 안에서 붙잡겠다고.'], ['h', '스승님이… 살아서, 저 안에?']],
   },
   serin: {
-    forest_in: [['h', '숲이 말라 가고 있어. 짐승들은 다 어디로 간 거지?'], ['h', '고블린이 이렇게 많다니… 숲을 돌려받겠어!']],
-    forest_boss: [['h', '흙이 따뜻해. 이 계절에…'], ['h', '땅속에서 무슨 일이 일어나고 있어.']],
-    mine_in: [['h', '숲으로 가던 물길이 광산 쪽에서 끊겼어. 저 안을 봐야 해.']],
-    mine_boss: [['h', '골렘들이 물길을 막고 있었구나. 이제 숲에 물이 돌 거야.']],
-    fort_in: [['h', '성채 사람들이 땅속 불로 무기를 만들고 있었어…']],
-    fort_boss: [['h', '욕심이 숲을 말렸어.'], ['h', '이제 그 불을 끄러 갈 차례야.']],
-    ice_in: [['h', '숨이 하얗게 나와. 화살 끝이 얼지 않게 조심해야지.']],
-    ice_boss: [['h', '서리 늑대들도 원래 숲 북쪽에 살던 아이들이야.'], ['h', '다들 집으로 돌아갈 수 있으면 좋겠다.']],
-    lava_in: [['h', '뜨거워… 하지만 숲을 생각하면 한 발짝도 물러설 수 없어.']],
-    lava_boss: [['h', '해냈어… 열기가 식어 가.']],
-    temple_in: [['h', '물속인데… 나뭇잎 냄새가 나.'], ['n', '찰랑이는 물 아래에서, 오래전 숲에서 들었던 맑은 목소리가 울렸다.'], ['h', '숲의 정령님? 여기 계셨던 거예요?']],
-    temple_boss: [['n', '무녀가 사라진 자리에 작은 빛이 떠올랐다. 숲의 정령이었다.'], ['n', '"봉인이 약해져 나는 물속에 갇혀 있었단다. 고맙다, {n}."'], ['h', '정령님, 남은 봉인도 제가 꼭 지킬게요.']],
-    spire_in: [['h', '바람에서 숲 냄새가 나… 정령님, 여기도 느껴지세요?'], ['n', '어깨 위의 작은 빛이 떨리며 속삭였다. "조심하렴. 이 바람은 화가 나 있어."']],
-    spire_boss: [['n', '거신이 흩어진 자리에 고요한 바람이 불었다.'], ['n', '숲의 정령이 말했다. "이제 남은 건 공허의 틈뿐이란다. 함께 가자, 세린."'], ['h', '응. 끝까지 함께야.']],
-    ending: [['n', '땅속 열기가 식자, 숲 쪽에서 서늘한 바람이 불어왔다.'], ['h', '이제 숲에 비가 올 거야.'], ['n', '하지만 바람에 섞인 건 처음 맡는 냄새, 아무것도 없는 냄새였다.'], ['n', '꺼진 불 너머로, 별빛조차 삼키는 균열이 입을 벌리고 있었다. 불은 봉인이었던 거야.'], ['h', '숲의 정령님… 저 아래에 뭐가 있는 거죠?']]
-  }
+    forest_in: [['h', '숲이 말라 가고 있어. 짐승들은 다 어디로 간 거지?'], ['n', '흙이 뜨거웠다. 숲을 말린 것은 틀림없이 땅속의 불이었다.'], ['h', '숲을 돌려받겠어!']],
+    forest_boss: [['boss', '숲이 추워졌다… 불 옆으로… 가야 했다…'], ['h', '추워? 이렇게 흙이 따뜻한데?'], ['h', '…이상해. 뿌리 쪽은 얼음처럼 차가워.']],
+    mine_in: [['h', '숲으로 가던 물길이 광산 쪽에서 끊겼어. 저 안을 봐야 해.'], ['n', '물은 땅속의 열기에 말라 버린 듯했다.']],
+    mine_boss: [['rockking', '물길은… 우리가 막은 게… 아니다…'], ['h', '그럼 누가 막은 거야?'], ['h', '물길 끝이 텅 비어 있어. 마른 게 아니라, 누가 마셔 버린 것처럼.']],
+    fort_in: [['h', '성채 사람들이 땅속 불로 무기를 만들고 있었어…'], ['n', '그 불만 꺼지면, 숲은 다시 숨을 쉴 것이다.']],
+    fort_boss: [['darkknight', '무기를 만든 건… 처음 며칠뿐이었다. 그 뒤엔… 불이 꺼지지 않게 장작을 넣었다.'], ['h', '불을 지켰다고? 숲이 저렇게 말라 가는데?'], ['n', '그녀는 고개를 저었다. 욕심쟁이의 말을 믿을 까닭은 없었다.']],
+    ice_in: [['h', '숨이 하얗게 나와. 화살 끝이 얼지 않게 조심해야지.'], ['h', '이 추위… 숲의 뿌리에서 느낀 것과 같아.']],
+    ice_boss: [['h', '서리 늑대들도 원래 숲 북쪽에 살던 아이들이야. 다들 집으로 돌아가면 좋겠다.'], ['icelord', '북쪽 숲은… 이제 없다. 나무도, 이름도… 텅 비었다.'], ['h', '그럴 리 없어. 불만 끄면 돌아올 거야. …그렇지?']],
+    lava_in: [['h', '뜨거워… 하지만 숲을 생각하면 한 발짝도 물러설 수 없어.'], ['n', '조금만 더. 불은 저기 있다.']],
+    lava_boss: [['h', '열기가 식어 가. …그런데 왜 더 추워지는 거지?']],
+    ending: [['h', '이제 숲에 비가 올 거야. 꼭 올 거야.']],
+    temple_in: [['h', '물속인데… 나뭇잎 냄새가 나.'], ['spirit', '…오지 마… 듣지 마…'], ['h', '숲의 정령님? 어디 계세요?']],
+    temple_boss: [['spirit', '{n:아}… 불도, 물도… 숲을 지키던 거였어.'], ['h', '정령님! 그럼 숲을 말린 건…'], ['n', '첨탑에 답이 있다. 서둘러라.'], ['spirit', '저 목소리… 아는 목소리인데… 이름이, 생각나지 않아…']],
+    spire_in: [['spirit', '조심하렴. 이 바람은 화가 난 게 아니야. 겁을 먹은 거야.'], ['h', '바람이 겁을 먹어요? …무엇을요?']],
+    spire_boss: [['h', '숲이 말라서… 불을 끄라고… 누가 나한테 그렇게 말했지?']],
+  },
+};
+// 주민 · 주인공이 아닌 이들: foe = 적 그림에서 얼굴 자리 [가로, 세로 가운데, 크기] (대기 첫 칸 폭 · 높이에 대한 비율)
+const SPK = {
+  boss: { n: '고블린 대장', col: '#a8d070', foe: 'boss' }, rockking: { n: '골렘 왕', col: '#d8a878', foe: 'rockking' }, darkknight: { n: '흑철 기사단장', col: '#c88a9a', foe: 'darkknight' },
+  icelord: { n: '서리 거인 왕', col: '#9fd8ff', foe: 'icelord' }, flamelord: { n: '화염 군주', col: '#ff9a5a', foe: 'flamelord' }, priestess: { n: '심해의 무녀', col: '#7fe0d8', foe: 'priestess' }, titan: { n: '폭풍 거신', col: '#b8c8ff', foe: 'titan' },
+  spirit: { n: '숲의 정령', col: '#a8f0c0' }, king: { n: '공허의 왕', col: '#b48aff' },
 };
 // 받침이 있으면 앞 말(은 · 이 · 을 · 과), 없으면 뒤 말. 한글이 아닌 이름은 "은(는)"
-const JOSA = { 은: '는', 이: '가', 을: '를', 과: '와' };
+const JOSA = { 은: '는', 이: '가', 을: '를', 과: '와', 아: '야' };
 function josa(name, j) {
   const c = String(name).charCodeAt(name.length - 1);
-  if (!(c >= 0xac00 && c <= 0xd7a3)) return `${j}(${JOSA[j]})`;
+  if (!(c >= 0xac00 && c <= 0xd7a3)) return j === '아' ? '' : `${j}(${JOSA[j]})`;
   return (c - 0xac00) % 28 ? j : JOSA[j];
 }
-const storyName = (s, n) => s.replace(/\{n(?::(은|이|을|과))?\}/g, (m, j) => j ? n + josa(n, j) : n);
-// 칸 · 장면 → [{ who, text }] (고블린 숲에 들어갈 땐 머리말을 앞에)
+const storyName = (s, n) => s.replace(/\{n(?::(은|이|을|과|아))?\}/g, (m, j) => j ? n + josa(n, j) : n);
+// 칸 · 장면 → [{ who, text, f }] (같이 쓰는 앞부분 + 내 이야기 + 뒷부분). 내 캐릭터가 말하는 줄은 'h'
 function storyLines(sl, key) {
-  const S = sl && STORY[sl.cls]; if (!S || !S[key]) return [];
-  return (key === 'forest_in' ? [...STORY_PRO, ...S[key]] : S[key]).map(([who, text]) => ({ who, text: storyName(text, sl.name) }));
+  const S = sl && STORY[sl.cls], own = STORY_ALL[key] || (S && S[key]); if (!S || !own) return [];
+  return [...(STORY_PRE[key] || []), ...own, ...(STORY_POST[key] || [])].map(([who, text, f]) => ({ who: who === sl.cls ? 'h' : who, f: f || 0, text: storyName(typeof text === 'string' ? text : text[sl.cls], sl.name) }));
 }
 const storySeen = (sl, k) => { if (!sl.sto.includes(k)) { sl.sto.push(k); sl.sto = STORY_KEYS.filter(q => sl.sto.includes(q)); writeSave(); } };
 const storyOn = () => G && slot() && !DUNGEON.special && !G.tower && !G.daily;   // 일반 던전에서만 (체험 · 시험 · 수련장 · 탑 빼고)
@@ -85,7 +134,22 @@ function storyBoss() {
   if (DUNGEON.id === 'lava' && !sl.sto.includes('ending')) G.ending = true;
   if (sl.sto.includes(key)) return;
   const L = storyLines(sl, key); storySeen(sl, key);
-  talkStart(L, null, sl);
+  talkStart(L, DUNGEON.id === 'spire' ? () => storyTruth(sl) : null, sl);   // 첨탑: 이어서 진실
+}
+function storyTruth(sl, next) {
+  if (sl.sto.includes('spire_truth')) { if (next) next(); return; }
+  storySeen(sl, 'spire_truth'); talkStart(storyLines(sl, 'spire_truth'), next, sl);
+}
+// 마을에 들어올 때 (goTown): 첨탑을 깼으면 진실 → 돌아온 마을. 예전에 이미 깬 칸도 여기서 이어져요
+function storyTown() {
+  const sl = slot(); if (!sl || TALK || !spireDone(sl) || sl.sto.includes('home')) return;
+  TOWN.open = false; storyTruth(sl, () => { storySeen(sl, 'home'); homeScene(sl); });
+}
+// 광장 느티나무 앞에 세 사람 · 촌장 · 문지기 · 콩이가 모여요
+function homeScene(sl) {
+  const [a, b] = ORDER.filter(c => c !== sl.cls); vPlace('street', 1345, 338, -1); VT.bub = null;
+  VT.cast = [{ who: 'kong', x: 1130, y: 342, face: 1 }, { who: 'bau', x: 1185, y: 336, face: 1 }, { who: a, x: 1270, y: 340, face: 1 }, { who: b, x: 1420, y: 340, face: -1 }, { who: 'euncho', x: 1500, y: 336, face: -1 }, { who: 'spirit', x: 1382, y: 214 }];
+  talkStart(storyLines(sl, 'home'), () => { VT.cast = null; TOWN.open = !OPT.walk; townSay('마을 사람들이 저마다 할 말이 있는 것 같아요', '#c8a8ff'); }, sl);
 }
 /* ───────── 대화창 (아래쪽 상자, 왼쪽 얼굴, 한 글자씩) ───────── */
 let TALK = null;
@@ -121,22 +185,50 @@ function drawCutFace(sl, x, y, s) {
   ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, s, s, 10); else ctx.rect(x, y, s, s); ctx.clip();
   ctx.imageSmoothingEnabled = true; ctx.drawImage(im, sx, sy, src, src, x, y, s, s); ctx.restore();
 }
+// 적 · 정령 · 공허의 왕 얼굴
+const FOE_FACE = {};   // 적 → [가로, 세로, 크기]
+function drawSpkFace(id, x, y, s, t, veil) {
+  const S = SPK[id]; ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, s, s, 10); else ctx.rect(x, y, s, s); ctx.clip();
+  const g = ctx.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, id === 'king' ? '#05030a' : '#26303e'); g.addColorStop(1, id === 'king' ? '#1c0f33' : '#3a2f36'); ctx.fillStyle = g; ctx.fillRect(x, y, s, s);
+  if (S.foe) {
+    const e = 'e_' + S.foe, f = SHEETS[e] && SHEETS[e].idle && SHEETS[e].idle[0];
+    if (f && imgReady(e)) { const [sx, sy, w, h] = f, [cx, cy, z] = FOE_FACE[S.foe] || [.5, .24, .5], k = s / (z * h); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(IMGS[e], sx, sy, w, h, x + s / 2 - cx * w * k, y + s / 2 - cy * h * k, w * k, h * k); }
+  } else if (id === 'spirit') drawSpirit(x + s / 2, y + s / 2 + Math.sin(t * 2) * 4, 2.6, t);
+  else {   // 공허의 왕: 얼굴 없는 두건과 흐린 두 눈
+    ctx.globalAlpha = veil; vGlow(x + s / 2, y + s * .5, s * .6, .3, '130,80,230');
+    poly('#0a0614', [[x + s * .1, y + s], [x + s * .2, y + s * .42], [x + s * .5, y + s * .1], [x + s * .8, y + s * .42], [x + s * .9, y + s]]); poly('#000', [[x + s * .3, y + s * .78], [x + s * .3, y + s * .46], [x + s * .5, y + s * .26], [x + s * .7, y + s * .46], [x + s * .7, y + s * .78]]);
+    for (const q of [-1, 1]) { vGlow(x + s / 2 + q * s * .09, y + s * .53, 13, .7, '200,170,255'); rr(x + s / 2 + q * s * .09 - 5, y + s * .52, 10, 3 + Math.sin(t * 1.7), 1, '#efe4ff'); }
+  }
+  ctx.restore();
+}
+// 해설 상자에 가는 금 (k 0~1만큼 자라요)
+const CRACKS = [[[40, 0], [58, 22], [50, 40], [72, 66], [64, 88]], [[330, 0], [318, 14], [336, 30], [328, 46]], [[700, 150], [712, 128], [696, 112], [716, 84], [708, 62]], [[880, 60], [856, 70], [842, 60], [820, 76]], [[470, 150], [458, 136], [470, 120]]];
+function drawCrack(k) {
+  ctx.save(); ctx.lineJoin = 'bevel';
+  for (const [w, c] of [[6, 'rgba(140,80,255,.35)'], [2, '#d9c4ff']]) { ctx.lineWidth = w; ctx.strokeStyle = c; for (const P of CRACKS) { const n = k * (P.length - 1); ctx.beginPath(); ctx.moveTo(TB.x + P[0][0], TB.y + P[0][1]); for (let i = 1; i < P.length && i - 1 < n; i++) { const q = Math.min(1, n - i + 1), a = P[i - 1], b = P[i]; ctx.lineTo(TB.x + a[0] + (b[0] - a[0]) * q, TB.y + a[1] + (b[1] - a[1]) * q); } ctx.stroke(); } }
+  ctx.restore();
+}
 const heroCol = sl => { const b = jobOf(sl.cls, sl.job); return b ? b.color : CHARS[sl.cls].color; };
 function drawTalk(t) {
   if (!TALK) return; const L = TALK.lines[TALK.i]; if (!L) return;
-  const sl = TALK.sl, me = L.who === 'h' && sl, folk = FOLK[L.who], hero = me || folk, col = me ? heroCol(sl) : folk ? folk.col : '#8f86a3';   // who: 'n' 해설 · 'h' 주인공 · 주민 id (folk.js)
+  // 말하는 이 → 이름 · 색 · 얼굴 (해설 'n'은 얼굴 없이 가운데 글)
+  const sl = TALK.sl, me = L.who === 'h' && sl, folk = FOLK[L.who], pal = CHARS[L.who], spk = SPK[L.who], king = L.who === 'king', hero = me || folk || pal || spk;
+  const col = me ? heroCol(sl) : folk ? folk.col : pal ? pal.color : spk ? spk.col : '#8f86a3', name = me ? sl.name : folk ? `${folk.n} · ${folk.job}` : pal ? pal.name : spk ? spk.n : '';
+  const veil = king ? (L.f ? clamp(TALK.c / 24, 0, 1) : 1) : 0;   // 공허의 왕: 화면이 어두워지고 상자에 금이 가요
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(0,0,0,${.32 + veil * .5})`; ctx.fillRect(0, 0, W, H);
   rr(TB.x, TB.y, TB.w, TB.h, 14, 'rgba(8,12,18,.95)');
   ctx.strokeStyle = col; ctx.globalAlpha = .7; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(TB.x + 1, TB.y + 1, TB.w - 2, TB.h - 2, 13); else ctx.rect(TB.x + 1, TB.y + 1, TB.w - 2, TB.h - 2); ctx.stroke(); ctx.globalAlpha = 1;
   let tx = TB.x + 30, tw = TB.w - 60, ty = TB.y + 56, center = !hero;
   if (hero) {
     const P = { x: TB.x + 14, y: TB.y + 11, s: 128 };
-    rr(P.x, P.y, P.s, P.s, 10, 'rgba(255,255,255,.06)'); if (folk) drawFolkFace(L.who, P.x, P.y, P.s, t); else drawCutFace(sl, P.x, P.y, P.s);
+    rr(P.x, P.y, P.s, P.s, 10, 'rgba(255,255,255,.06)'); 
+    if (folk) drawFolkFace(L.who, P.x, P.y, P.s, t, L.f); else if (me) drawCutFace(sl, P.x, P.y, P.s); else if (pal) drawCutFace({ cls: L.who, job: '' }, P.x, P.y, P.s); else drawSpkFace(L.who, P.x, P.y, P.s, t, veil);
     tx = P.x + P.s + 20; tw = TB.x + TB.w - 24 - tx; ty = TB.y + 68;
-    ctx.textAlign = 'left'; ctx.fillStyle = col; fitText(folk ? `${folk.n} · ${folk.job}` : sl.name, tx, TB.y + 36, 260, 18, 13, true);
+    ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.globalAlpha = king && L.f ? clamp((TALK.c - 14) / 16, 0, 1) : 1; fitText(name, tx, TB.y + 36, 260, 18, 13, true); ctx.globalAlpha = 1;
 
   }
+  if (veil) drawCrack(veil);
   vBtn(TSKIP, '건너뛰기 ▶▶');
   ctx.textAlign = 'right'; ctx.font = `11px ${FONT}`; ctx.fillStyle = '#6f7a86'; ctx.fillText(`${TALK.i + 1} / ${TALK.lines.length}   Enter 다음 · Esc 건너뛰기`, TB.x + TB.w - 18, TB.y + 22);
   // 글: 줄바꿈은 다 나온 글 기준으로 정해 두고, 지금까지 나온 글자만 그려요
@@ -174,14 +266,14 @@ function endingInput(dt) {
 function endingClick() { endingKey(false); }
 function drawEnding(t) {
   const E = ENDING; if (!E) return;
-  const sl = E.sl, k = E.t, fin = endFin(E), up = clamp((k - fin) / END_FADE, 0, 1), top = 160 - up * 100;
+  const sl = E.sl, k = E.t, fin = endFin(E), up = clamp((k - fin) / END_FADE, 0, 1), gap = Math.min(38, 138 / Math.max(1, E.lines.length - 1)), top = 160 - up * 100;   // 줄이 많으면 촘촘히 (주인공 머리에 안 닿게)
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
   E.lines.forEach((L, i) => {
     const a = clamp((k - i * END_GAP) / .9, 0, 1); if (!a) return;
     ctx.globalAlpha = a * (1 - up * .3);
-    if (L.who === 'h') { ctx.fillStyle = heroCol(sl); fitText(`${sl.name}  “${L.text}”`, W / 2, top + i * 38, 860, 18, 13, true); }
-    else { ctx.fillStyle = '#cfd8e3'; fitText(L.text, W / 2, top + i * 38, 860, 17, 13); }
+    if (L.who === 'h') { ctx.fillStyle = heroCol(sl); fitText(`${sl.name}  “${L.text}”`, W / 2, top + i * gap, 860, 18, 13, true); }
+    else { ctx.fillStyle = '#cfd8e3'; fitText(L.text, W / 2, top + i * gap, 860, 17, 13); }
   });
   if (up > 0) {
     ctx.globalAlpha = up;
@@ -190,14 +282,21 @@ function drawEnding(t) {
     ell(W / 2, 414, 70, 12, 'rgba(255,255,255,.06)');
     drawHeroAt(sl.cls, f, W / 2, 414, 3, up);
     ctx.globalAlpha = up; bigText('— 1장 끝 —', W / 2, 462, 30, '#fff1dc', '#2a1f18');
-    ctx.font = `15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('2장 「봉인의 균열」로 이어져요 · 마을 의뢰판에서 확인해요', W / 2, 492);
+    ctx.font = `15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('2장 「부르는 목소리」로 이어져요 · 가라앉은 신전으로', W / 2, 492);
     if (k > fin + END_FADE && Math.sin(t * 4) > -.2) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(E.replay ? 'Enter — 돌아가기' : 'Enter — 마을로', W / 2, 520); }
   }
   ctx.restore();
 }
 /* ───────── 기록 → 이야기: 본 장면 목록 · 다시 보기 ───────── */
-const STORY_ROW = 29;
-const storyTitle = k => k === 'ending' ? '1장 끝 — 불의 봉인' : `${dgName(k.split('_')[0])} — ${k.endsWith('_in') ? '들어가며' : '보스를 쓰러뜨리고'}`;
+const STORY_ROW = 29, STORY_ROWS = 11;
+// 장: 제목 · 마지막 장면
+const CHAPS = [['1장 「꺼지지 않는 불」', 'ending'], ['2장 「부르는 목소리」', 'spire_truth'], ['3장 「되돌리기」', '']];
+const chapOf = k => CHAPS[CHAPS.findIndex(c => !c[1] || STORY_KEYS.indexOf(k) <= STORY_KEYS.indexOf(c[1]))][0];
+// 길어진 목록: 고른 줄이 늘 보이게 굴려요 (끝줄을 고르면 한 줄씩). o.so = 맨 위 줄
+function storyOff(o, rows) { const n = STORY_KEYS.length; o.so = clamp(o.so || 0, Math.max(0, o.si - rows + 2), Math.max(0, o.si - 1)); return o.so = clamp(o.so, 0, Math.max(0, n - rows)); }
+function storyBar(x, y, h, off, rows) { const n = STORY_KEYS.length; if (n <= rows) return; rr(x, y, 4, h, 2, 'rgba(255,255,255,.08)'); rr(x, y + h * off / n, 4, h * rows / n, 2, 'rgba(200,168,255,.7)'); }
+const STORY_NAME = { ending: '1장 끝 — 불의 봉인', spire_truth: '2장 끝 — 목소리의 주인', home: '돌아온 마을' };
+const storyTitle = k => STORY_NAME[k] ? STORY_NAME[k] : `${dgName(k.split('_')[0])} — ${k.endsWith('_in') ? '들어가며' : '보스를 쓰러뜨리고'}`;
 function storyReplay(k) {
   const s = slot(); if (!s) return false;
   if (!s.sto.includes(k)) { townSay('아직 보지 못한 장면이에요', '#ff8a7a'); sfx('deny'); return false; }
@@ -214,19 +313,21 @@ function storyListInput() {
 }
 function storyListClick(lx, ly) {
   const L = RECL;
-  for (let i = 0; i < STORY_KEYS.length; i++) { const y = L.listY + i * STORY_ROW; if (lx >= L.x + 8 && lx < L.x + L.w - 8 && ly >= y && ly < y + STORY_ROW - 3) { if (REC.si === i) storyReplay(STORY_KEYS[i]); else { REC.si = i; sfx('coin'); } return true; } }
+  const o = storyOff(REC, STORY_ROWS); for (let i = o; i < Math.min(STORY_KEYS.length, o + STORY_ROWS); i++) { const y = L.listY + (i - o) * STORY_ROW; if (lx >= L.x + 8 && lx < L.x + L.w - 8 && ly >= y && ly < y + STORY_ROW - 3) { if (REC.si === i) storyReplay(STORY_KEYS[i]); else { REC.si = i; sfx('coin'); } return true; } }
   return false;
 }
 function drawStoryList(t) {
   const L = RECL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
   ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`이야기 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
+  ctx.fillStyle = '#9f96b3'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(chapOf(STORY_KEYS[REC.si]), L.x + L.w - 150, L.tabY + 20);
+  const o = storyOff(REC, STORY_ROWS); storyBar(L.x + L.w - 6, L.listY, STORY_ROWS * STORY_ROW - 3, o, STORY_ROWS);
   STORY_KEYS.forEach((k, i) => {
-    const y = L.listY + i * STORY_ROW, h = STORY_ROW - 3, on = i === REC.si, ok = s.sto.includes(k);
+    if (i < o || i >= o + STORY_ROWS) return; const y = L.listY + (i - o) * STORY_ROW, h = STORY_ROW - 3, on = i === REC.si, ok = s.sto.includes(k);
     rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(44,34,66,.96)' : 'rgba(16,14,24,.9)');
     if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
     ctx.textAlign = 'left'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#8f86a3'; ctx.fillText(String(i + 1).padStart(2, '0'), L.x + 22, y + 18);
     if (!ok) { ctx.fillStyle = '#5f5a6e'; ctx.font = `bold 14px ${FONT}`; ctx.fillText('???', L.x + 54, y + 18); return; }
-    ctx.fillStyle = k === 'ending' ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 54, y + 18, 280, 14, 12, true);
+    ctx.fillStyle = k === 'ending' || k === 'spire_truth' ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 54, y + 18, 280, 14, 12, true);
     const first = storyLines(s, k).find(q => q.who === 'h') || storyLines(s, k)[0];
     ctx.fillStyle = '#9f96b3'; fitText(first ? `“${first.text}”` : '', L.x + 350, y + 18, L.w - 16 - 350, 12, 10);
   });

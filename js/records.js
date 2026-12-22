@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 // save.js보다 먼저 읽혀요 (저장 정리 normRec가 업적 id · 도감 id로 거르니까). 맨 위에서는 SAVE를 건드리지 않아요.
 /* ───────── 이야기 키 (본 장면은 slot.sto) ───────── */
-const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss', 'spire_in', 'spire_boss'];
+const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss', 'spire_in', 'spire_boss', 'spire_truth', 'home'];
 /* ───────── 몬스터 도감: 던전별 줄 (처음 나오는 던전 기준) ───────── */
 const BOOK = [
   { d: 'forest', t: ['gob', 'sling', 'boar', 'shield', 'boss'] },
@@ -159,7 +159,7 @@ const ACH_Q = [];
 const ACH_T = 3;
 function achToast(txt, sub, col) { ACH_Q.push({ txt, sub, col: col || '#ffd24a' }); }
 function drawAchToast(t) {
-  const q = ACH_Q[0]; if (!q) return;
+  const q = ACH_Q[0]; if (!q) return; if (TALK || ENDING) { delete q.t0; return; }   // 이야기 중엔 가리지 않고, 끝난 뒤에 처음부터 보여 줘요
   if (q.t0 === undefined) { q.t0 = t; sfx('coin'); }
   const dur = ACH_Q.length > 2 ? 1.8 : ACH_T, k = t - q.t0;   // 많이 밀려 있으면 빨리 넘겨요
   if (k > dur) { ACH_Q.shift(); return; }

@@ -26,9 +26,9 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
   });
   await part('data', () => check('data', () => {
     const o = []; if (FOLK_IDS.length !== 6) o.push('주민 수'); V.go();
-    for (const id of FOLK_IDS) { if (FOLK[id].say.length !== 7) o.push(id + ' 말 수'); for (let n = 0; n <= 6; n++) { V.clear(n); if (folkStage(slot()) !== n) o.push('때 ' + n); const L = folkLines(slot(), id); if (!L.length || L.some(q => /[{}]/.test(q.text) || !q.text)) o.push(id + ' 글 ' + n); ctx.font = `16px ${FONT}`; for (const q of L) if (wrapLines(q.text, TB.w - 200).length > 3) o.push(id + ' 긴 글'); } }
+    for (const id of FOLK_IDS) { if (FOLK[id].say.length !== 8) o.push(id + ' 말 수'); for (let n = 0; n <= 6; n++) { V.clear(n); if (folkStage(slot()) !== n) o.push('때 ' + n); const L = folkLines(slot(), id); if (!L.length || L.some(q => /[{}]/.test(q.text) || !q.text)) o.push(id + ' 글 ' + n); ctx.font = `16px ${FONT}`; for (const q of L) if (wrapLines(q.text, TB.w - 200).length > 3) o.push(id + ' 긴 글'); } }
     V.clear(0); slot().vil = {}; if (!folkNew(slot(), 'kong')) o.push('처음엔 새 말'); folkHeard(slot(), 'kong'); if (folkNew(slot(), 'kong')) o.push('들으면 사라짐'); V.clear(1); if (!folkNew(slot(), 'kong')) o.push('깨면 다시 새 말'); V.clear(0);
-    for (const at of ROOM_IDS) for (const q of VIL[at].things) if (q.folk && Math.hypot(q.x - 84, q.y - 392) > 250) o.push(at + ' 주민이 멀어요');
+    for (const at of ROOM_IDS) for (const q of VIL[at].things) if (q.folk && Math.hypot(q.x - 84, q.y - 392) > 400) o.push(at + ' 주민이 멀어요');
     return o;
   }));
   await part('save', () => check('save', () => {
@@ -57,9 +57,9 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
     return o;
   }));
   await part('talk', () => check('talk', () => {
-    const o = []; V.go('forge', 300, 380, false); V.clear(1); V.tick(.05); V.press('atk'); if (!TALK || TALK.lines[0].who !== 'duchil') return ['말이 안 떠요'];
+    const o = []; V.go('forge', 410, 380, false); V.clear(1); V.tick(.05); V.press('atk'); if (!TALK || TALK.lines[0].who !== 'duchil') return ['말이 안 떠요'];
     if (TOWN.open) o.push('말하는 중 창'); const sl = JSON.parse(localStorage.getItem(SAVE_KEY)); if (sl.slots[0].vil.duchil !== 1) o.push('들은 때 저장');
-    talkClick(TSKIP.x + 5, TSKIP.y + 5); if (TALK) o.push('건너뛰기 단추'); if (!TOWN.open || TOWN.tab !== 0) o.push('말한 뒤 대장간 창'); TOWN.lockT = 0; V.press('jump'); if (TOWN.open || VT.at !== 'forge' || VT.x !== 300) o.push('닫으면 제자리');
+    talkClick(TSKIP.x + 5, TSKIP.y + 5); if (TALK) o.push('건너뛰기 단추'); if (!TOWN.open || TOWN.tab !== 0) o.push('말한 뒤 대장간 창'); TOWN.lockT = 0; V.press('jump'); if (TOWN.open || VT.at !== 'forge' || VT.x !== 410) o.push('닫으면 제자리');
     TOWN.lockT = 0; V.tick(.05); V.press('atk'); if (TALK) o.push('두 번째엔 바로'); if (!TOWN.open || !TOWN.msg.startsWith('두칠')) o.push('인사'); V.clear(0); return o;
   }));
   await part('win', () => check('win', () => {
@@ -104,7 +104,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
     const shot = n => pg.screenshot({ path: OUT + n + '.png' });
     await ev(() => { V.go('street', 600, 384, false); slot().gold = 12340; }); await W(250); await shot('st1');
     await ev(() => V.go('street', 1340, 390, false)); await W(200); await shot('st2'); await ev(() => V.go('street', 1700, 390)); await W(200); await shot('st3'); await ev(() => { V.go('street', 2300, 390); vSay('bau', '돌아왔군! 하나 나가고, 하나 돌아왔다.'); }); await W(200); await shot('st4');
-    for (const r of ['forge', 'shop', 'dojo', 'chief', 'inn']) { await ev(r => { V.go(r, 270, 392); if (r === 'inn') V.clear(6), slot().dg.spire.n.c = 1; }, r); await W(200); await shot(r); }
+    for (const r of ['forge', 'shop', 'dojo', 'chief', 'inn']) { await ev(r => { V.go(r, 270, 412); if (r === 'inn') V.clear(6), slot().dg.spire.n.c = 1; }, r); await W(200); await shot(r); }
     await ev(() => { V.clear(0); V.go('dojo'); vUse(V.thing('dojo', q => q.folk)); }); await W(150); await shot('ask');
     for (const id of ['duchil', 'bangul', 'hanseol', 'euncho', 'bau', 'kong']) { await ev(id => { V.go('street', 1300, 390, false); talkStart(folkLines(slot(), id), null); TALK.c = 99; }, id); await W(120); await shot('talk_' + id); }
     await ev(() => { TALK = null; V.go(); openTown(0); }); await W(150); await shot('menu'); await ev(() => openTown(GEAR_TAB)); await W(150); await shot('gear'); await ev(() => openTown(REC_TAB)); await W(150); await shot('rec'); await ev(() => openTown(QUEST_TAB)); await W(150); await shot('quest'); await ev(() => { openOpt(); }); await W(150); await shot('opt'); await ev(() => closeOpt());
@@ -121,7 +121,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
   await part('touch', () => phone(async (p, E, w, tapL) => {
     await tapL(480, 20); await E(() => { SAVE.slots = []; makeSlot('하늘', 'aren'); enterSlot(0); TALK = null; TOWN.lockT = 0; for (const i of FOLK_IDS) slot().vil[i] = 10; vPlace('street', 640, 350); }); await w(150);
     const big = p.locator('#touch .big'), vm = p.locator('#touch .vm'); if (await big.textContent() !== '들어가기') fail('touch: 글자 ' + await big.textContent()); await big.tap(); await w(700); if (await E(() => VT.at) !== 'forge') fail('touch: 대장간');
-    await tapL(330, 330); await w(1200); if (!await E(() => TOWN.open && TOWN.tab === 0)) fail('touch: 두칠 톡'); if (await E(() => touchUI())) fail('touch: 창에서 스틱 숨김'); await p.screenshot({ path: OUT + 'ph_menu.png' });
+    await tapL(440, 330); await w(1200); if (!await E(() => TOWN.open && TOWN.tab === 0)) fail('touch: 두칠 톡'); if (await E(() => touchUI())) fail('touch: 창에서 스틱 숨김'); await p.screenshot({ path: OUT + 'ph_menu.png' });
     await tapL(70, 512); await w(250); if (await E(() => TOWN.open)) fail('touch: 닫기'); const x0 = await E(() => VT.x); await w(300); if (await E(() => VT.x) !== x0) fail('touch: 저절로 걸음');
     await vm.tap(); await w(300); if (!await E(() => TOWN.open)) fail('touch: 메뉴'); await tapL(70, 512); await w(250);
     await E(() => vPlace('street', 2410, 340)); await w(100); await big.tap(); await w(300); await tapL(700, 160); await tapL(700, 160); await w(500); if (await E(() => scene) !== 'game') fail('touch: 던전 ' + await E(() => [scene, TOWN.open, TOWN.tab, TOWN.idx]));
