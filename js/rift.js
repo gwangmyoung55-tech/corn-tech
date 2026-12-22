@@ -65,7 +65,7 @@ const RSH = { rank: { SSS: 8, SS: 7, S: 6, A: 5, B: 4, C: 3, D: 3 }, elite: 1, c
 const riftShopDgs = sl => { const L = DUNGEONS.filter(D => RIFT_OPEN.includes(D.id) && sl.dg[D.id].r && sl.dg[D.id].r.c > 0).map(D => D.id); return L.length ? L : [DUNGEONS[0].id]; };
 const riftShopDg = sl => { const L = riftShopDgs(sl), i = typeof TOWN !== 'undefined' ? TOWN.rsDg : undefined; return L[i === undefined ? L.length - 1 : i % L.length]; };
 function rshBuy(sl, dg, sk) {
-  if (!sl || (sl.rsh || 0) < RSH.cost || sl.bag.length >= BAG_MAX || !GSLOT[sk]) return null;
+  if (!sl || (sl.rsh || 0) < RSH.cost || sl.bag.length >= bagMax(sl) || !GSLOT[sk]) return null;
   const k = RSET_KEYS.find(q => SETS[q].dg === dg) || RSET_KEYS[0], g = makeGear(RIFT_GLV[dg] || GLV_MAX, 4, sl.cls, sk);
   g.set = k; g.n = `${SETS[k].name}의 ${sk === 'wpn' ? WPN_NAME[sl.cls] : GNAME[sk][Math.min(4, tierOf(g.lv))]}`;
   sl.rsh -= RSH.cost; sl.bag.push(g); return g;

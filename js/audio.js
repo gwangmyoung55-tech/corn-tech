@@ -43,7 +43,7 @@ function synth(k) {
 
 /* ───────── 입력 ───────── */
 const keys = new Set(), pressed = new Set();
-const MAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'atk', KeyX: 'jump', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', Space: 'dodge', KeyR: 'restart', Enter: 'start', KeyT: 'slow', KeyO: 'opt', Delete: 'del', Backspace: 'del', KeyP: 'pause', Escape: 'pause', KeyC: 'char', KeyQ: 'Q', KeyW: 'W', KeyV: 'awk', KeyM: 'menu' };
+const MAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'atk', KeyX: 'jump', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', Space: 'dodge', KeyR: 'restart', Enter: 'start', KeyT: 'slow', KeyO: 'opt', Delete: 'del', Backspace: 'del', KeyP: 'pause', Escape: 'pause', KeyC: 'char', KeyQ: 'Q', KeyW: 'W', KeyV: 'awk', KeyM: 'menu', KeyI: 'bag' };
 let slowMo = false;
 let lastTap = { k: '', t: 0 }, runReq = 0;
 addEventListener('keydown', e => {

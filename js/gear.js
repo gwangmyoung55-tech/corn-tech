@@ -249,7 +249,7 @@ const hasScr = k => !!(typeof G !== 'undefined' && G && G.scr && G.scr[k]);
 // 강화 축복: 성공률 +15%p, 골드 비용 2배 (정수는 그대로)
 const BLESS = { rate: 15, gold: 2 };
 /* ───────── 가방 ───────── */
-const BAG_MAX = 24;
+const BAG_MAX = 24;   // 처음 칸 수. 지금 칸 수는 bagMax(slot) (bag.js)
 const fmtOpt = (k, v) => `${GOPT[k].name} +${v}${GOPT[k].unit}`;
 const gearLines = it => [fmtOpt(GSLOT[it.s].base, it.b), ...it.o.map(([k, v]) => fmtOpt(k, v)), ...(it.en ? [`강화 +${it.en}: ${enTxt(it.s, it.en)}`] : [])];
 const gearPrice = it => Math.round(RARITY[it.r].price * (1 + .25 * (it.lv - 1)));
@@ -267,7 +267,7 @@ function rerollCands(it, idx) {
 }
 // 장비를 주인 캐릭터 가방에 넣는다. 가득 차면 false
 function bagPut(it) {
-  const sl = slot(); if (sl.bag.length >= BAG_MAX) return false;
+  const sl = slot(); if (sl.bag.length >= bagMax(sl)) return false;
   sl.bag.push(it); return true;
 }
 // 저장된 장비가 이상하면 버린다

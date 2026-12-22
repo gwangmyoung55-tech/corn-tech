@@ -34,9 +34,10 @@ function cleanSlot(o, cls) {
   const sc = {}; for (const k of ['atk', 'def', 'gain']) if (c.scr && c.scr[k]) sc[k] = true; c.scr = sc;   // 사 둔 출정 주문서   // 도전의 탑 최고 층
   // 예전 대장간(무기 · 갑옷 전체 강화)에 쓴 골드는 돌려줘요 — 이제는 낀 장비 하나하나를 강화해요
   if (c.wpn > 0 || c.arm > 0) { let g = 0; for (const k of ['wpn', 'arm']) for (let i = 0; i < c[k]; i++) g += gearCost(i, k); c.gold += g; c.refund = (c.refund || 0) + g; c.wpn = c.arm = 0; }
-  // 장비: 낀 것 5칸 + 가방 24칸
+  // 장비: 낀 것 7칸 + 가방 (칸 수를 먼저 정리해야 산 칸의 장비가 안 잘려요)
+  c.bagN = cleanBagN(c.bagN);
   const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
-  c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
+  c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, c.bagN);
   c.box = cleanBox(c.box);   // 전리품 상자 (box.js)
   // 달고 있는 칭호(업적 id) · 본 이야기 장면 (records.js)
   c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
@@ -61,7 +62,7 @@ function normSave(o) {
   const n = { v: 2, slots: o.slots.filter(x => x && typeof x === 'object' && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1), tut: o.tut ? 1 : 0 };
   if (n.cur >= n.slots.length) n.cur = n.slots.length - 1;
   if (n.cur < 0 && n.slots.length) n.cur = 0;
-  return Object.assign(n, normRec(o), { daily: normDaily(o.daily) });
+  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store) });
 }
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -69,7 +70,7 @@ function loadSave() {
   if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
-    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}) };
+    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore() };
     if (old && typeof old.chars === 'object') for (const id of ORDER) {
       const q = old.chars[id]; if (!q) continue;
       const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;

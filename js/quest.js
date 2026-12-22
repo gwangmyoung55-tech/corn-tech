@@ -100,7 +100,7 @@ function stampAdd() {
 }
 function giftTry() {
   const D = SAVE.daily, s = slot(); if (!s) return;
-  while (D.gifts.length && s.bag.length < BAG_MAX) {
+  while (D.gifts.length && s.bag.length < bagMax(s)) {
     const g = D.gifts.shift(), it = makeGear(g === 'mem' ? MR.lv : boxLv(s), g !== 'gold' ? 3 : rollRarity(BOXES[2].w), s.cls);
     bagPut(it); achToast(g === 'mem' ? '기억의 선물 — 전설 장비' : g === 'leg' ? '도장 선물 — 전설 상자' : '도장 선물 — 금 상자', gnm(it), RARITY[it.r].col);
   }

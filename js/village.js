@@ -27,7 +27,7 @@ const VIL = {
   shop: { n: '잡화점', w: W, top: 374, block: [[392, 700, 392]], things: [VOUT, { x: 350, y: 386, folk: 'bangul', win: 2, face: -1 }] },
   dojo: { n: '수련장', w: W, top: 350, block: [[0, 110, 384]], things: [VOUT, { x: 470, y: 404, folk: 'hanseol', act: 'dojo', face: -1 }] },
   chief: { n: '촌장 집', w: W, top: 342, block: [[720, 890, 372]], things: [VOUT, { x: 440, y: 398, folk: 'euncho', act: 'story', face: -1 }, { x: 590, y: 342, act: 'story', n: '책장', verb: '이야기 보기' }] },
-  inn: { n: '여관 · 내 방', w: W, top: 356, block: [[0, 110, 396], [620, 920, 408]], things: [VOUT, { x: 265, y: 356, win: GEAR_TAB, n: '옷장', verb: '장비 보기' }, { x: 415, y: 356, act: 'desk', n: '책상', verb: '기록 보기' }, { x: 760, y: 408, act: 'bed', n: '침대', verb: '캐릭터 바꾸기' }] },
+  inn: { n: '여관 · 내 방', w: W, top: 356, block: [[0, 110, 396], [620, 920, 408]], things: [VOUT, { x: 265, y: 356, win: GEAR_TAB, n: '옷장', verb: '장비 보기' }, { x: 415, y: 356, act: 'desk', n: '책상', verb: '기록 보기' }, { x: 556, y: 362, act: 'store', n: '창고', verb: '창고 열기' }, { x: 760, y: 408, act: 'bed', n: '침대', verb: '캐릭터 바꾸기' }] },
 };
 const ROOM_IDS = Object.keys(VIL).filter(k => k !== 'street');
 const VT = { at: 'street', x: 1680, y: 380, face: 1, run: 0, mv: false, near: null, goal: null, fade: null, bub: null, ask: null, want: '', hint: 0, cast: null };
@@ -51,9 +51,9 @@ const vSay = (id, text) => { VT.bub = { id, text: storyName(text, slot().name), 
 /* ───────── 창 열고 닫기 ───────── */
 function openTown(tab) {
   if (tab !== undefined && TOWN.tab !== tab) { TOWN.tab = tab; TOWN.idx = 0; TOWN.rf = null; }
-  TOWN.open = true; VT.goal = null; VT.run = 0; VT.mv = false; VT.ask = null; runReq = 0; TOWN.lockT = Math.max(TOWN.lockT || 0, .12); sfx('coin');
+  TOWN.bx = null; TOWN.st = null; TOWN.open = true; VT.goal = null; VT.run = 0; VT.mv = false; VT.ask = null; runReq = 0; TOWN.lockT = Math.max(TOWN.lockT || 0, .12); sfx('coin');
 }
-function closeTown() { TOWN.open = false; TOWN.rf = null; TOWN.bx = null; VT.run = 0; runReq = 0; TOWN.lockT = .12; sfx('coin'); }
+function closeTown() { TOWN.open = false; TOWN.rf = null; TOWN.bx = null; TOWN.st = null; VT.run = 0; runReq = 0; TOWN.lockT = .12; sfx('coin'); }
 // 창에서 X · Esc: 닫기 / C: 캐릭터 고르기 (town.js · quest.js · records.js가 같이 써요)
 function townBack() { if (pressed.has('char')) goSelect(); else closeTown(); }
 /* ───────── 말 걸기 · 쓰기 ───────── */
@@ -61,6 +61,7 @@ function vOpenOf(o) {
   if (o.act === 'dojo') { VT.ask = { i: 0, who: 'hanseol', opts: [['스킬 수련', () => openTown(1)], ['전직', () => openTown(JOB_TAB)]] }; return; }
   if (o.act === 'story') { REC.sub = 2; openTown(REC_TAB); return; }
   if (o.act === 'desk') { REC.sub = 0; openTown(REC_TAB); return; }
+  if (o.act === 'store') { openTown(GEAR_TAB); stOpen(); return; }   // bag.js
   if (o.act === 'bed') { goSelect(); return; }
   if (o.win !== undefined) openTown(o.win);
 }
@@ -194,7 +195,7 @@ const VLIGHT = { forge: [[360, 92, 150, .22], [852, 92, 150, .22], [535, 262, 23
 function drawRoom(id, t) {
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#2a1f18'; ctx.fillRect(0, 0, W, H); if (imOk(VIMG[id])) ctx.drawImage(VIMG[id], 0, 0, W, H);
   VLIGHT[id].forEach(([x, y, r, a, c], i) => vGlow(x, y, r, a * (.8 + .2 * Math.sin(t * (6 + i) + i * 2)), c));
-  if (id === 'inn') { const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
+  if (id === 'inn') { boxIcon(STCHEST, 556, 362, 4); const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
   if (folkStage(slot()) >= 7) { ctx.fillStyle = 'rgba(70,40,110,.14)'; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
@@ -262,7 +263,7 @@ function drawVillageUI(t) {
     const txt = `${key}${o.folk ? '말 걸기' : o.verb}`, nm = thName(o); ctx.font = `bold 15px ${FONT}`; const w = Math.max(ctx.measureText(`${nm}  ${txt}`).width + 34, 150), x = clamp(o.x - cam, w / 2 + 8, W - w / 2 - 8), y = Math.min(Math.max(o.y, VT.y) + 14, 458);
     rr(x - w / 2, y, w, 30, 9, 'rgba(8,20,16,.88)'); ctx.textAlign = 'left'; ctx.fillStyle = o.folk ? FOLK[o.folk].col : '#ffe07a'; const tw = ctx.measureText(`${nm}  `).width, all = ctx.measureText(`${nm}  ${txt}`).width; ctx.fillText(nm, x - all / 2, y + 20); ctx.fillStyle = '#fff1dc'; ctx.fillText(txt, x - all / 2 + tw, y + 20);
   }
-  if (!tch) { vBtn(VMB, 'M 빠른 메뉴'); ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; out('방향키 걷기 (두 번 누르면 달리기)   ·   Z / Enter 말 걸기 · 들어가기   ·   M 빠른 메뉴   ·   O 설정', W / 2 + 60, 516, '#cfe0d8'); }
+  if (!tch) { vBtn(VMB, 'M 빠른 메뉴'); ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; out('방향키 걷기 (두 번 누르면 달리기)   ·   Z / Enter 말 걸기 · 들어가기   ·   I 가방   ·   M 빠른 메뉴   ·   O 설정', W / 2 + 60, 516, '#cfe0d8'); }
   if (VT.hint > 0) { ctx.save(); ctx.globalAlpha = clamp(VT.hint, 0, 1); ctx.textAlign = 'center'; bigText('오른쪽 끝 던전 문으로 가 보세요  ▶', W / 2, 128, 20, '#ffe07a', '#2a1608'); ctx.font = `bold 14px ${FONT}`; out(tch ? '「메뉴」 버튼을 누르면 걷지 않고도 모든 창을 열 수 있어요' : 'M 키를 누르면 걷지 않고도 모든 창을 열 수 있어요', W / 2, 152, '#fff1dc'); ctx.restore(); }
   else if (TOWN.msgT > 0) { ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center'; bigText(TOWN.msg, W / 2, 128, 19, TOWN.msgC, '#06201a'); ctx.restore(); }
   if (VT.ask) {

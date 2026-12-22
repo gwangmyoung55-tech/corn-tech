@@ -15,6 +15,7 @@
       <button data-k="D" class="sk s3">D</button><button data-k="F" class="sk s4">F</button>
       <button data-k="awk" class="sk awk">각성</button>
       <button data-k="menu" class="mid vm">메뉴</button>
+      <button data-k="bag" class="mid vb">가방</button>
     </div>
     <div class="top"><button data-k="Q" class="sm">Q 체력</button><button data-k="W" class="sm">W 마력</button><button data-k="pause" class="sm">일시정지</button></div>
     <div class="menu"><button data-k="pause">계속하기</button><button data-k="start">마을로</button><button data-k="restart">다시 시작</button><button data-k="char">캐릭터 바꾸기</button><button data-k="opt">설정</button></div>

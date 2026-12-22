@@ -36,7 +36,7 @@ function boxAdd(sl, b) {
 }
 // i번째 줄에서 하나 열어 가방에 넣기. 가방이 가득이면 null (상자는 그대로)
 function boxOpenOne(sl, i) {
-  const x = (sl.box || [])[i]; if (!x || sl.bag.length >= BAG_MAX) return null;
+  const x = (sl.box || [])[i]; if (!x || sl.bag.length >= bagMax(sl)) return null;
   const [r, lv] = x.q.shift(), g = makeGear(lv, r, sl.cls, undefined, x);
   if (!x.q.length) sl.box.splice(i, 1);
   bagPut(g); writeSave(); if (r === 5) recStat('myth');   // 업적 '신화의 주인'
@@ -44,7 +44,7 @@ function boxOpenOne(sl, i) {
 }
 /* ───────── 상자 그림 (코드 도트): 바닥 가운데 기준, lid = 뚜껑이 들린 높이 ───────── */
 function boxIcon(k, x, y, s, lid = 0) {
-  const B = BOX[k], R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a * s, y + b * s, w * s, h * s); };
+  const B = BOX[k] || k, R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a * s, y + b * s, w * s, h * s); };
   R('#1a100c', -9, -9, 18, 10); R(B.lo, -8, -8, 16, 8); R(B.hi, -8, -8, 16, 4); R(B.rim, -8, -8, 2, 8); R(B.rim, 6, -8, 2, 8);
   if (lid) R('#1a100c', -8, -9, 16, 2);
   R('#1a100c', -9, -15 - lid, 18, 7); R(B.hi, -8, -14 - lid, 16, 5); R(B.col, -7, -14 - lid, 14, 2); R(B.rim, -8, -14 - lid, 2, 5); R(B.rim, 6, -14 - lid, 2, 5);
@@ -64,7 +64,7 @@ function boxWin() {
 function bxStart() {
   const B = TOWN.bx, sl = slot();
   if (!boxCount(sl)) { TOWN.bx = null; townSay('상자를 모두 열었어요!', '#9fffe0'); sfx('coin'); return; }
-  if (sl.bag.length >= BAG_MAX) { B.ph = 'list'; townSay('가방이 가득 찼어요 — 가방을 비워 주세요', '#ff8a7a'); sfx('deny'); return; }
+  if (sl.bag.length >= bagMax(sl)) { B.ph = 'list'; townSay('가방이 가득 찼어요 — 가방을 비워 주세요', '#ff8a7a'); sfx('deny'); return; }
   B.i = Math.min(B.i, sl.box.length - 1); B.k = sl.box[B.i].k; B.ph = 'shake'; B.t = 0; B.g = null; B.sure = false; sfx('block');
 }
 function bxReveal() {
