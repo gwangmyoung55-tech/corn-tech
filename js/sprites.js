@@ -447,7 +447,7 @@ Object.assign(JOBS.mujin[0], {   // 영검객
       parryBoom: { rx: 140, ry: 52, dmg: 34, lift: 300, col: '#b48cff' },
       up: { 3: { parryMp: 15 }, 5: { parryBoom: { rx: 180, ry: 62, dmg: 44, lift: 360, col: '#b48cff' } } },
       upTxt: { 3: '흘려내면 MP 15 회복', 5: '그림자 폭발이 커진다' } }),
-    s3: m => ({ ...NO_MJ, name: '영일섬', icon: 'iaido', cd: 6.5, mp: 20, ...(SHEETS.mujin.shade_D ? { frames: all('mujin', 'shade_D'), go: [3, 5, 280], inv: [3, 6] } : { frames: all('mujin', 's3'), go: [4, 5, 280], inv: [4, 6] }), fps: 14, hits: [5], ghost: true, dmg: 48, kb: 300, stun: .7, stop: .14, shake: 7, heavy: true, range: [-300, 140], flashLine: true, snd: 'flash', mark: true,
+    s3: m => ({ ...NO_MJ, name: '영일섬', icon: 'iaido', cd: 6.5, mp: 20, ...(SHEETS.mujin.shade_D ? { frames: [0, 1, 2, 2, 3, 4, 5, 7].map(i => ['shade_D', i]), go: [3, 5, 280], inv: [3, 6] } : { frames: all('mujin', 's3'), go: [4, 5, 280], inv: [4, 6] }), fps: 14, hits: [5], ghost: true, dmg: 48, kb: 300, stun: .7, stop: .14, shake: 7, heavy: true, range: [-300, 140], flashLine: true, snd: 'flash', mark: true,
       up: { 3: { dmg: 56 }, 5: { echo: { delay: .4, mul: .45, fx: 'line' } } },
       upTxt: { 3: '일섬 피해 +17%', 5: '0.4초 뒤 벤 선이 한 번 더 터진다' } }),
     s4: m => ({ ...NO_MJ, name: '분신 난무', icon: 'flurry', cd: 9, mp: 26, frames: all('mujin', 's4'), fps: 14, hits: [3, 5, 7, 9], dmg: 15, kb: 40, stun: .45, stop: .05, shake: 2, range: [-110, 112], depthTol: 44, xslash: true, clones: true,
@@ -546,7 +546,7 @@ Object.assign(JOBS.serin[1], {   // 석궁사
       upTxt: { 3: '쿨타임 -1초', 5: '강화 볼트 12발' } }),
     s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => SHEETS.serin.xbow_F ? ['xbow_F', i % 6] : ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 4, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
       up: { 3: { dmg: 5 }, 5: { arrow: { speed: 1100, life: .6, pierce: true } } },
-      upTxt: { 3: '볼트 피해 +15%', 5: '볼트가 꿰뚫는다' } })
+      upTxt: { 3: '볼트 피해 +25%', 5: '볼트가 꿰뚫는다' } })
   },
   traits: {
     s5: [{ n: '큰 덫', d: '덫 폭발이 30% 커지고 30% 더 아파요', f: m => ({ trap: { ...m.trap, rx: m.trap.rx * 1.3, dmg: Math.round(m.trap.dmg * 1.3) } }) },
@@ -619,7 +619,7 @@ const awkOf = () => { const b = myJob(); return b && b.awk ? { ...AWK[CH.id], ..
 const jobIs = id => curJob() === id;
 // 갈래 모습: 전직하면 <갈래>_<줄> 그림이 있는 줄은 모두 그 그림으로 바꿔 그려요 (석궁사처럼 갈래마다 새 모습)
 const JOB_ROWS_ALL = ['idle', 'walk', 'run', 'jump', 'backstep', 'atk1', 'atk2', 'atk3', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'as', 'stomp', 'awk', 's1', 's2', 's3', 's4', 's5'];
-const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'n_venom', 'n_whirl'] };
+const JOB_ROWS = { xbow: ['idle', 'walk', 'run', 'jump', 'backstep', 'hit', 'down', 'getup', 'victory', 'dashatk', 'jumpatk', 'grab', 'stomp', 'n_venom', 'n_whirl'] };
 // 갈래 모습인데 그 갈래 그림이 아직 없는 새 스킬: 옛 모습으로 바뀌지 않게 갈래의 비슷한 기본 동작을 빌려요
 const JOB_NFALL = {
   aren: { n_thrust: 'atk3', n_swords: 'victory', n_dive: 'jumpatk', n_guard: 'atk2', n_lance: 'dashatk', n_ward: 'victory' },

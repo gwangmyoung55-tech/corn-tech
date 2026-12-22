@@ -15,13 +15,13 @@ function awkImpact(x, y, col, big) {
   awkRocks(x, y, '#c8a070', big ? 26 : 14); G.shake = Math.max(G.shake, big ? 18 : 10);
 }
 // 각성 큰 효과 그림 (efx.png e_awk_<sty>): 크기 sc · 길이 dur · 높이 dy (바닥 기준 그림은 0 근처, 가운데 기준은 위로)
-const AWK_SPR = { slam: { sc: 1.6, dur: .7, dy: 4 }, clones: { sc: 2, dur: .5, dy: -60 }, frenzy: { sc: 1.6, dur: .55, dy: 30 }, barrage: { sc: 2.2, dur: .55, dy: -40 } };
+const AWK_SPR = { slam: { sc: 1.6, dur: .9, dy: 4, pop: true, glow: 2, rise: 46 }, clones: { sc: 2, dur: .5, dy: -60 }, frenzy: { sc: 1.6, dur: .55, dy: 30 }, barrage: { sc: 2.2, dur: .55, dy: -40 } };
 const awkHasSpr = sty => !!(EFXS['e_awk_' + sty] && imgReady('efx'));
 function awkFin(A, col, col2, x, y) {   // 마무리 공통: 큰 고리 + 번쩍 (+ 그림)
   afx({ k: 'flash', col: col2, a: .4, dur: .3 });
   afx({ k: 'ring', x: awkCx(), y: awkGy(), r0: 40, r1: 720, w: 22, col, dur: .55 });
   const sp = AWK_SPR[A.d.sty];
-  if (sp && awkHasSpr(A.d.sty)) afx({ k: 'spr', name: 'e_awk_' + A.d.sty, x: x ?? awkCx(), y: (y ?? awkGy()) + sp.dy, sc: sp.sc, dur: sp.dur });
+  if (sp && awkHasSpr(A.d.sty)) afx({ k: sp.pop ? 'sprpop' : 'spr', name: 'e_awk_' + A.d.sty, x: x ?? awkCx(), y: (y ?? awkGy()) + sp.dy, sc: sp.sc, dur: sp.dur, glow: sp.glow, rise: sp.rise, t: sp.pop ? .06 : 0 });   // pop: 멈칫(hitstop) 동안 가장 크게 부푼 순간으로 보이게 .06에서 시작
 }
 const AWK_STY = {
   blades: { line: true, step(A, at, t0, t) {
@@ -56,7 +56,8 @@ const AWK_STY = {
     return 0;
   }, step(A, at, t0, t) {
     const d = A.d, p = G.p; p.z = this.z(t); p.vz = 0;
-    for (const h of [d.hits[0], d.hits[1]]) if (at(h)) { awkImpact(p.x + p.face * 40, p.y, d.col, false); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: 70, h: 260, col: d.col, dur: .3 }); }
+    for (const h of [d.hits[0], d.hits[1]]) if (at(h)) { awkImpact(p.x + p.face * 40, p.y, d.col, false); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: 70, h: 260, col: d.col, dur: .3 });
+      if (awkHasSpr('slam')) afx({ k: 'sprpop', name: 'e_awk_slam', x: p.x + p.face * 40, y: p.y + 4, sc: h === d.hits[0] ? .8 : .95, dur: .3, a1: 1, glow: 2, t: .02 }); }   // 1·2타: 작은 불꽃 → 큰 불꽃만 짧게
     if (at(d.fin)) { awkFin(A, d.col, d.col2, p.x + p.face * 40, p.y); awkImpact(p.x + p.face * 40, p.y, d.col, true); afx({ k: 'pillar', x: p.x + p.face * 40, y: p.y, w: awkHasSpr('slam') ? 60 : 150, h: 700, col: d.col, dur: .6 }); }
   } },
   clones: { step(A, at, t0, t) {   // 영검객: 깜깜한 화면을 보랏빛 잔상이 가로지름 → X자 → 큰 대각선 일섬
@@ -159,6 +160,15 @@ function awkFxDraw(f, cam) {
       const g = ctx.createLinearGradient(0, -420, 0, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, f.col); ctx.fillStyle = g; ctx.fillRect(-22, -520, 44, 520);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(-7, -460, 14, 460);
       ctx.fillStyle = f.col2; ctx.beginPath(); ctx.moveTo(0, 80); ctx.lineTo(-52, -14); ctx.lineTo(52, -14); ctx.closePath(); ctx.fill(); break; }
+    case 'sprpop': {   // 움직이는 그림: 튀어나옴(0.6→1.15→1배) · 칸 사이 겹쳐 바꿈 · 불꽃 칸은 빛 더하기 · 연기 칸은 떠오르며 퍼짐
+      const L = EFXS[f.name], a0 = f.a0 || 0, a1 = Math.min(L.length - 1, f.a1 ?? L.length - 1), n = a1 - a0 + 1, gN = f.glow || 0;
+      const pos = Math.min(n - .001, k * n), i = Math.floor(pos), mix = Math.max(0, (pos - i - .55) / .45);
+      const tt = f.t, pop = tt < .06 ? .6 + .55 * tt / .06 : tt < .16 ? 1.15 - .15 * (tt - .06) / .1 : 1;
+      const A = k > .7 ? (1 - k) / .3 : 1, sm = n > gN ? Math.max(0, Math.min(1, (pos - gN + .5) / (n - gN))) : 0;
+      const s = f.sc * pop * (1 + .14 * sm), x = f.x - cam, y = f.y - (f.rise || 0) * sm * sm;
+      ctx.globalCompositeOperation = 'source-over';
+      const one = (j, al) => { if (al <= .01) return; drawFx(f.name, a0 + j, x, y, { sx: s, alpha: al }); if (j < gN) drawFx(f.name, a0 + j, x, y, { sx: s, alpha: al * .55, add: true }); };
+      one(i, A * (1 - mix)); if (i + 1 < n) one(i + 1, A * mix); break; }
     case 'spr': { const n = EFXS[f.name].length; ctx.globalCompositeOperation = 'source-over'; drawFx(f.name, Math.min(n - 1, Math.floor(k * n)), f.x - cam, f.y, { sx: f.sc, alpha: a < .3 ? a / .3 : 1 }); break; }
   }
   ctx.restore();

@@ -545,7 +545,8 @@ function updateMove(p, dt) {
           endParts(p, m);
           if (m.zone && m.zone.at !== 'hit') spawnZone(p, m);
           if (m.finShock) shootShock(p, { ...m, ...m.finShock }, m.finShock);
-          if (m.charge && !m.shoot && (m.boomAny || (m.boomFull && p.chargeT >= m.charge.max * .999))) aoe(p.x, p.y, m.boomAny || m.boomFull, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
+          const cb = m.charge && !m.shoot && (m.boomFull && p.chargeT >= m.charge.max * .999 ? m.boomFull : m.boomAny);   // 다 모으면 큰 폭발, 덜 모으면 진동 회전 폭발
+          if (cb) aoe(p.x, p.y, cb, p.dmgMul * (1 + Math.min(1, p.chargeT / m.charge.max) * (m.charge.k || 0)), m);
         }
       }
       meleeCheck(p, m, i === m.acts.length - 1);
