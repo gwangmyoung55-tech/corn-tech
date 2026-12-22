@@ -23,6 +23,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/render.js` | 그리기 (주인공은 `jobFrame(heroFrame(...))`) |
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
 | `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말) — 12-9 · 12-11 |
+| `js/memory.js` | 기억의 균열(3장): 규칙 다섯 · 고요한 기억 · 고르는 창 · 마을 장면 셋 (save.js 앞) — 12-12 |
 | `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
@@ -185,5 +186,12 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   시험 `node tools/test/story.js` (부분: text,name,chain,old,menu,stage,list,art,shots · 캡처 /tmp/db-test/story/).
 - 12-11: **던전 문**(12-22, 페이지에서 저장소로 합침) — `js/door.js`: 던전마다 다른 문(벽 문 틀 · 문짝 · 안쪽 빛, 아래 문은 바닥 계단 입구). 그림 `img/door_<던전>.png` = [문틀 | 문짝 | 구멍 모양] 세 칸(`DOOR_IMG`), 없으면 코드로 찍은 문. `drawDoors`는 이제 render.js가 아니라 door.js에 있고 `drawWorld`가 바닥 장판 다음에 불러요(main.js에서 따로 부르지 않아요).
 - 시험을 동시에 돌릴 땐 `_fuzz.html`이 섞이지 않게 저장소를 폴더째 따로 떼어(시험 안의 경로도 바꿔) 돌려요.
-- 다음 할 일: **기억의 균열** 다섯 곳(3장 나머지 장면 7개, 짧은 설계부터) → ⑤ 공허의 틈 + 두 엔딩. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
+- 12-12: **기억의 균열**(12-22, 네 묶음 중 셋째) — 설계 `docs/superpowers/specs/2026-12-22-memory-rift-design.md`, 계획 `docs/superpowers/plans/2026-12-22-memory-rift.md`.
+  `js/memory.js`: `MEM`(다섯 곳 · 배율) · `MR`(규칙 · 보상 숫자, 여기서 맞춰요) · `startMemory(id)` → 던전 사본 `special: 'memory'`, 판 상태 `G.mem`, 방 = 싸움 2 + 그림자 + (처음이면) 고요한 기억(`room.quiet`, 숲 바닥 그림 때문에 폭 1500까지). `memDiff(m, boss)`로 방마다 `DIFF`가 바뀌어요. 저장 `slot.mem = { forest: 'S', … }`(차례대로만, `cleanMem`), 그림자가 쓰러진 순간 `finish` → `memFinish`에서 저장하고 `memHold`로 클리어 화면을 미뤄요(그 뒤로는 `memSafe` = 안 다침). 보상이 없는 곳은 `noReward()`(수련장 · 시험). 가방이 가득하면 `SAVE.daily.gifts`에 `'mem'`.
+  규칙 훅: `memUpdate`(step) · `memHit`(hitEnemy) · `memKill`(kill) · `memAlpha`(drawEnemy) · `memTint`/`memDark`/`memUI`(main.js · drawDark). 몬스터 그림자 색은 `MEM_IM`(drawHeroSprite).
+  이야기: `STORY_KEYS` 25개(home 뒤 mem_forest · forget · mem_mine · mem_fort · leave · mem_ice · mem_lava · record). 기억 속 사람(`SPK`의 `sil`) 줄은 걸으며 듣고, 나머지는 끝에서 대화창. 마을 장면은 `memTown`(goTown) · `memTownHook`(townInput). 「무진이 떠난 새벽」 뒤 주민 때 8(`say` 9줄)과 던전 탭 「공허의 틈 — 준비 중」(`memVoid`).
+  던전 탭이 10줄 이상이면 설명은 고른 줄 것만 창 아래에 나와요(`tpRow`의 `b: 0`). 음악 `SONGS.memory`(북 없는 곡은 `drum: 'none'`).
+  그림은 아직 임시(빛나는 그림자)예요. 요청서 `docs/던전브레이커_기억의균열_그림_요청서.pdf`(`python3 tools/art/req_memory.py <저장소> <pdf>` · `--check`, 9장). 받으면 `memFig` · `drawMemFace` · `memDoor` · `memTree` · `memBell` · `memFire`를 바꿔요.
+  시험 `node tools/test/memory.js` (부분: open,save,rules,quiet,reward,town,menu,play,shots,phone · 캡처 /tmp/db-test/memory/).
+- 다음 할 일: ⑤ 공허의 틈 + 두 엔딩. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

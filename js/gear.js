@@ -80,7 +80,7 @@ const mythKeys = ch => Object.keys(MYTH[ch] || MYTH.aren);
 // 신화가 떨어지는 곳 (이 묶음): 지옥 보스 · 지옥 정예 · 도전의 탑 보스 층(towerFrom층 이상). 균열(2장-2b)이 더 높게 정해요
 const MYTH_DROP = { hellBoss: .015, hellElite: .003, towerBoss: .03, towerFrom: 20, riftBoss: .06, riftElite: .008 };   // 균열이 본격 신화 사냥터 (지옥의 4배쯤)
 function mythRoll(e) {
-  if (typeof G === 'undefined' || !G || (DUNGEON.special && !G.tower)) return 0;
+  if (typeof G === 'undefined' || !G || noReward()) return 0;
   const boss = isBoss(e);
   if (G.tower) return boss && G.tower.f % 5 === 0 && G.tower.f >= MYTH_DROP.towerFrom ? MYTH_DROP.towerBoss : 0;
   if (diffIdx() === 3) return boss ? MYTH_DROP.riftBoss : e.elite ? MYTH_DROP.riftElite : 0;
@@ -140,6 +140,7 @@ const GLV_MAX = LV_MAX, RIFT_LV = LV_MAX;   // 장비 레벨 끝 · 균열 도�
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // 아이템 레벨: 던전 순서 × 3 + 난이도 + 1 → 1~12
 const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.floor(G.tower.f * .6), 1, 15)
+  : typeof G !== 'undefined' && G && G.mem ? MR.lv - Math.floor(Math.random() * 5)   // 기억의 균열 (memory.js)
   : isRift() ? clamp((RIFT_GLV[DUNGEON.id] || GLV_MAX) + Math.floor(Math.random() * 3) - 1, 1, GLV_MAX)   // 균열: 그 던전 균열 장비 레벨 ±1
   : DUNGEON.glv ? DUNGEON.glv[DIFFS.indexOf(DIFF)] || DUNGEON.glv[0]   // 2장 새 던전: 정해 둔 장비 레벨
   : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);

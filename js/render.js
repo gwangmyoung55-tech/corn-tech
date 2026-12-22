@@ -478,7 +478,7 @@ function drawEnemy(e, cam, t) {
   const r = ETYPES[e.t].r, amp = e.jit > 0 ? 2 + e.jit * 70 : 0, air = e.z > 0;
   if (e.soarH > 0 && !e.dead) drawSoarShadow(e, cam);   // 솟은 그리폰: 땅 그림자 (storm.js)
   const x = e.x - cam + (Math.random() - .5) * amp, y = e.y - e.z - (e.soarH > 0 ? e.soarH : 0) + (air ? (Math.random() - .5) * amp : 0);
-  let alpha = 1; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
+  const ma = memAlpha(e); let alpha = ma; if (e.dead) alpha = clamp(1 - (e.deadT - .7) / .7, 0, 1); if (e.state === 'getup' && Math.floor(t * 20) % 2) alpha *= .6;
   if (e.state === 'blinkOut' || e.state === 'rblink') alpha *= clamp(1 - e.st / (e.state === 'rblink' ? .5 : .35), 0, 1); else if (e.state === 'blinkIn') alpha *= clamp(e.st / .28, 0, 1); if (e.state === 'rburrow') alpha *= clamp(1 - e.st / .3, 0, 1); // 그림자 베기: 사라졌다 나타남
   if (e.enraged && !e.dead) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -50, 5, 0, -50, 70); g.addColorStop(0, `rgba(255,60,30,${.35 + .2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(-80, -130, 160, 160); ctx.restore(); }
   if (e.elite && !e.dead) {   // 정예: 발밑 고리 + 특성 색 기운
@@ -491,6 +491,7 @@ function drawEnemy(e, cam, t) {
   }
   const rd = ETYPES[e.t].rift; if (rd && !e.dead) riftAura(e, x, y, r, t);   // 균열 아우라 (riftfx.js)
   const tl = (e.tellT > 0 || e.state === 'rblast') && Math.floor(t * (e.state === 'rblast' ? 18 : 12)) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
+  MEM_IM = memShade('e_' + e.t);
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha * (e.fake ? .92 : 1), e.flash > 0 || tl, null, 0, rd && !ESHEETS[e.t] ? RIFT_K : 1);
   else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
@@ -502,6 +503,7 @@ function drawEnemy(e, cam, t) {
     FLASH = e.flash > 0;
     if (dr === 'boar') drawBoar(e, t); else if (dr === 'golem') drawGolem(e, t); else drawGoblin(e, t);
   });
+  MEM_IM = null; if (ma < .5) return;
   if (e.state === 'charge' && !e.dead) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const yy = y - (30 - i * 10) * r; ctx.beginPath(); ctx.moveTo(x - e.face * (40 + i * 6) * r, yy); ctx.lineTo(x - e.face * (75 + i * 10) * r, yy); ctx.stroke(); } }
   if (!e.dead && !isBoss(e) && e.elite) {   // 정예 체력 막대: 늘 보이고 금테
     rr(x - 34, y - 100 * r, 68, 9, 2, '#ffd84a'); rr(x - 33, y - 99 * r, 66, 7, 1, 'rgba(0,0,0,.8)'); rr(x - 32, y - 98 * r, 64 * clamp(e.hp / e.maxHp, 0, 1), 5, 0, e.raged ? '#ff8a3a' : '#e04848');
@@ -511,6 +513,7 @@ function drawEnemy(e, cam, t) {
 }
 // 아직 못 깬 방은 어두워요: 주인공 둘레만 밝고, 방을 깨면 서서히 환해져요 (난이도가 높을수록 더 어둡게)
 function drawDark(cam, dt) {
+  if (G && G.mem) { memDark(cam, dt); return; }
   if (!G || (DUNGEON.special && !G.tower)) return;
   const want = G.room.cleared || G.room.boss ? 0 : towerRule('dark') ? .88 : G.tower ? .5 : [.5, .6, .7, .78][diffIdx()];
   G.dark = (G.dark ?? want) + (want - (G.dark ?? want)) * Math.min(1, dt * (want > (G.dark ?? 0) ? 6 : 1.5));
@@ -842,6 +845,7 @@ function drawWorld(cam, t) {
     ctx.beginPath(); ctx.ellipse(x, e.ty, 115 * k, 45 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
   drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); drawStorm(cam, t); riftTrailDraw(cam, t);
+  memWorld(cam, t);   // 기억: 종 · 모닥불 · 닫히는 벽 · 고요한 기억 (memory.js)
   drawDoors(cam, t);   // 문은 바닥 장판 위 · 캐릭터 아래 (door.js)
   for (const z of G.zones) {
     const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
@@ -921,7 +925,7 @@ function drawWorld(cam, t) {
     ctx.restore();
   }
   pxDrawAll(cam);
-  pxWeather(cam, t);
+  if (!G.mem || G.mem.id !== 'forest') pxWeather(cam, t);   // 기억 속 숲에는 고운 낙엽이 안 날려요
   for (const q of G.parts) {
     ctx.globalAlpha = clamp(q.life / q.max, 0, 1);
     if (q.puff) ell(q.wx - cam, q.wy, q.puff * (1.6 - q.life), q.puff * .6 * (1.6 - q.life), q.c);
@@ -1177,7 +1181,7 @@ function drawHUD(t) {
   ctx.textAlign = 'left'; ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   const dojo = DUNGEON.special === 'dojo', T = G.tower, wl = dojo ? `전직 체험 · ${jobName()}` : T ? `도전의 탑  ${T.f}층${TRULES[T.rule] ? '  · ' + TRULES[T.rule].n : ''}${T.f % 5 === 0 ? '  · 보스' : ''}` : `${DUNGEON.name}${DIFF.id === 'n' ? '' : ' · ' + DIFF.name}  ${G.rooms.filter(r => r.cleared).length} / ${G.rooms.length}`;
   ctx.strokeText(wl, 18, 34); ctx.fillStyle = dojo ? jobColor() : '#ffe9c4'; ctx.fillText(wl, 18, 34);
-  const tm = dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}${G.scr && Object.keys(G.scr).length ? '   ·   주문서 ' + SCROLLS.filter(q => G.scr[q.id]).map(q => q.name.replace('의 주문서', '')).join(' · ') : ''}`;
+  const tm = dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}${G.scr && Object.keys(G.scr).length ? '   ·   주문서 ' + SCROLLS.filter(q => G.scr[q.id]).map(q => q.name.replace('의 주문서', '')).join(' · ') : ''}${memMark()}`;
   ctx.font = 'bold 15px "Galmuri11",sans-serif'; ctx.strokeText(tm, 18, 56); ctx.fillStyle = '#cfe0d8'; ctx.fillText(tm, 18, 56);
   const boss = G.enemies.find(e => isBoss(e) && !e.dead);
   if (boss) {
@@ -1264,14 +1268,14 @@ function drawEnd(t) {
     b.skills.forEach(([k, n, d], i) => ctx.fillText(`${k}  ${n} — ${d}`, W / 2, 338 + i * 22));
   } else if (G.mode === 'clear') {
     const r = G.result, rc = { SSS: '#ffe14a', SS: '#ffc23a', S: '#ff9f3a', A: '#7fe08a', B: '#7fc8ff', C: '#c9c9c9', D: '#a0a0a0' }[r.rank];
-    bigText('DUNGEON CLEAR', W / 2, 110, 48, '#fff1dc');
+    bigText(r.mem ? '기억을 찾았다' : 'DUNGEON CLEAR', W / 2, 110, 48, '#fff1dc');
     const s = 1 + Math.max(0, .6 - G.endT) * 1.5; ctx.save(); ctx.translate(W / 2, 236); ctx.scale(s, s); bigText(r.rank, 0, 0, 110, rc, '#2a0e04'); ctx.restore();
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9';
     const tm = `${Math.floor(r.t / 60)}분 ${Math.floor(r.t % 60)}초`;
     ctx.fillText(`${heroName()} · ${jobName()}`, W / 2, 282);
     ctx.fillText(`클리어 시간  ${tm}   ·   최대 콤보  ${r.mc}   ·   맞은 횟수  ${r.h}`, W / 2, 312); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 344);
     ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 374);
-    const news = [r.rsh && `균열 조각 +${r.rsh}`, r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
+    const news = [r.mem && `기억 조각 ${r.mem} / 5`, r.memGear && `기억의 선물: ${r.memGear}`, r.rsh && `균열 조각 +${r.rsh}`, r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
     if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 404); }
     if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
     drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);

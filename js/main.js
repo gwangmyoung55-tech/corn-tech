@@ -15,6 +15,7 @@ function frame(now) {
   else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else if (scene === 'ending') { if (!OPT_OPEN) endingInput(dt); pressed.clear(); }
   else {
+    if (!paused && memQuiet() && pressed.has('esc')) { memSkip(); pressed.clear(); }   // 고요한 기억 건너뛰기
     if (pressed.has('pause')) { paused = !paused; pressed.delete('pause'); }
     if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); goSelect(); paused = false; pressed.clear(); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }
@@ -32,6 +33,7 @@ function frame(now) {
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
+  if (scene === 'game' && G && G.mem) memTint();   // 빛바랜 기억 (memory.js)
   if (scene === 'game' && G && isRift()) riftRoomFx(cam, t);   // 균열 방 분위기 (riftfx.js)
   if (scene === 'town') drawTownWorld(t);
   else if (G && scene === 'game') drawWorld(cam, t);
@@ -41,11 +43,11 @@ function frame(now) {
   // 3) 글자·HUD는 선명한 해상도로
   mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
-  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
+  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
   else if (scene === 'ending') drawEnding(t);
   else {
     drawDark(cam, dt);
-    drawWorldUI(cam, t);
+    drawWorldUI(cam, t); memUI(cam, t);
     drawHUD(t);
     drawTut(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
@@ -66,6 +68,7 @@ cv.addEventListener('pointerdown', ev => {
   else if (scene === 'ending') endingClick();
   else if (scene === 'title') selectClick(lx, ly);
   else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
+  else if (memQuiet() && !paused && vHit(MSKIP, lx, ly)) memSkip();
   else if (G && G.mode !== 'play' && G.endT > 1) goTown();
 });
 const sb = document.getElementById('snd'), fsb = document.getElementById('fs');

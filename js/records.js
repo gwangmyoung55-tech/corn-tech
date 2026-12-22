@@ -2,7 +2,7 @@
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 // save.js보다 먼저 읽혀요 (저장 정리 normRec가 업적 id · 도감 id로 거르니까). 맨 위에서는 SAVE를 건드리지 않아요.
 /* ───────── 이야기 키 (본 장면은 slot.sto) ───────── */
-const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss', 'spire_in', 'spire_boss', 'spire_truth', 'home'];
+const STORY_KEYS = ['forest_in', 'forest_boss', 'mine_in', 'mine_boss', 'fort_in', 'fort_boss', 'ice_in', 'ice_boss', 'lava_in', 'lava_boss', 'ending', 'temple_in', 'temple_boss', 'spire_in', 'spire_boss', 'spire_truth', 'home', 'mem_forest', 'forget', 'mem_mine', 'mem_fort', 'leave', 'mem_ice', 'mem_lava', 'record'];
 /* ───────── 몬스터 도감: 던전별 줄 (처음 나오는 던전 기준) ───────── */
 const BOOK = [
   { d: 'forest', t: ['gob', 'sling', 'boar', 'shield', 'boss'] },
@@ -149,6 +149,8 @@ const ACH = [
   { id: 'myth1', cat: '수집', n: '신화의 주인', d: '신화 장비를 처음 얻어요', r: { ess: 30 }, title: '신화의 주인', star: true, ok: upTo(() => ST('myth'), 1) },
   // 2장-2b 균열
   { id: 'rift1', cat: '던전', n: '균열을 걷는 자', d: '아무 균열이나 깨요', r: { ess: 50 }, title: '균열을 걷는 자', ok: () => dgN(['r']) >= 1 },
+  { id: 'mem1', cat: '던전', n: '첫 번째 기억', d: '기억 조각을 처음 찾아요', r: { ess: 40 }, ok: upTo(() => Math.max(0, ...SAVE.slots.map(memN)), 1) },
+  { id: 'mem5', cat: '던전', n: '이름을 찾아서', d: '기억 조각 5개를 모두 찾아요', r: { ess: 80 }, title: '이름을 불러 준 자', star: true, ok: upTo(() => Math.max(0, ...SAVE.slots.map(memN)), 5), prog: pr(() => Math.max(0, ...SAVE.slots.map(memN)), 5) },
   { id: 'rset6', cat: '수집', n: '균열 세트 완성', d: '균열 세트 6개를 한꺼번에 껴요', r: { ess: 40 }, ok: () => SAVE.slots.some(s => RSET_KEYS.some(k => (gearStats(s).sets[k] || 0) >= 6)) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
@@ -205,7 +207,7 @@ function recFinish(r) {
   SAVE.stats.combo = Math.max(SAVE.stats.combo || 0, r.mc || 0);
   if (r.h === 0) SAVE.stats.nohit++;
   if (r.rank === 'SSS') SAVE.stats.sss++;
-  writeSave(); achCheck(); if (!DUNGEON.special) qEvent('clear', { r });
+  writeSave(); achCheck(); if (!DUNGEON.special || G.mem) qEvent('clear', { r });
 }
 // 강화 대성공 · 스킬 뽑기 · 각성기
 function recStat(k, n = 1) { SAVE.stats[k] = (SAVE.stats[k] || 0) + n; writeSave(); achCheck(); }

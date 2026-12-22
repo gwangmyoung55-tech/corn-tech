@@ -35,7 +35,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
       SAVE.book.gob = 7; SAVE.ach.lv10 = 1; SAVE.stats.combo = 33; SAVE.slots[0].title = 'cb_60';
       const back = normSave(await bkDecode(await bkEncode(SAVE)));
       if (!(back && back.book.gob === 7 && back.ach.lv10 === 1 && back.stats.combo === 33 && back.slots[0].title === 'cb_60')) o.push('backup roundtrip ' + JSON.stringify(back && { b: back.book, a: back.ach }));
-      if (!SAVE.slots.every(s => s.sto.length === STORY_KEYS.length && STORY_KEYS.length === 17)) o.push('seed sto ' + SAVE.slots.map(s => s.sto.length));
+      if (!SAVE.slots.every(s => s.sto.length === STORY_KEYS.length && STORY_KEYS.length === 25)) o.push('seed sto ' + SAVE.slots.map(s => s.sto.length));
       return o;
     });
   });
@@ -393,7 +393,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
     if (!L.some(q => q.s.includes('???'))) fail('replay: unseen not ???');
     if (!L.some(q => q.s.includes('고블린 숲 — 들어가며'))) fail('replay: titles ' + L.map(q => q.s).slice(0, 6));
     // 키
-    await ev(() => { REC.si = 0; }); await key('up'); if (await ev(() => REC.si) !== 16) fail('replay: wrap up');
+    await ev(() => { REC.si = 0; }); await key('up'); if (await ev(() => REC.si !== STORY_KEYS.length - 1)) fail('replay: wrap up');
     await key('right'); if (await ev(() => TOWN.tab) !== 7) fail('replay: right → next tab');
     await ev(() => { setTab(REC_TAB); REC.sub = 2; });
   });

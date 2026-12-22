@@ -40,6 +40,7 @@ function cleanSlot(o, cls) {
   // 달고 있는 칭호(업적 id) · 본 이야기 장면 (records.js)
   c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
   const sto = Array.isArray(c.sto) ? c.sto : []; c.sto = STORY_KEYS.filter(k => sto.includes(k));
+  c.mem = cleanMem(c.mem);   // 기억 조각: 곳마다 최고 랭크 (memory.js)
   c.vil = cleanVil(c.vil);   // 마을 주민마다 마지막으로 들은 때 (folk.js)
   c.daily = cleanDailySlot(c.daily);   // 오늘의 던전 최고 점수 (quest.js)
   return c;
@@ -171,7 +172,7 @@ function heroFrame(p, t) {
 }
 // 그림 한 장을 발 위치(x, y: 게임 좌표)에 그린다. 그림자는 게임이 따로 깐다.
 function drawHeroSprite(id, f, x, y, face, alpha, white, ghosts, ice, k = 1) {   // k: 그림 배율 (균열 몬스터 ×1.12)
-  const [sx, sy, w, h, ax, ay] = SHEETS[id][f[0]][f[1]], img = white && WHITES[id] ? WHITES[id] : IMGS[id];
+  const [sx, sy, w, h, ax, ay] = SHEETS[id][f[0]][f[1]], img = white && WHITES[id] ? WHITES[id] : MEM_IM || IMGS[id];   // MEM_IM: 기억 속 그림자 색 (memory.js)
   const px = Math.round(x * SC) + SHX, py = Math.round(y * SC) + SHY;
   wctx.save(); wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.imageSmoothingEnabled = false;
   const one = (dx, a, im = img) => {

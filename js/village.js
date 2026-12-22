@@ -39,7 +39,7 @@ const thName = o => o.folk ? FOLK[o.folk].n : o.n;
 function vPlace(at, x, y, face = 1) { Object.assign(VT, { at, x, y, face, run: 0, mv: false, near: null, goal: null }); }
 // where: 'inn' 게임을 켜거나 캐릭터를 고름 · 'gate' 던전에서 돌아옴(won) · 'new' 새 캐릭터
 function villageStart(where, won) {
-  VT.fade = null; VT.bub = null; VT.ask = null; VT.hint = 0; VT.cast = null; runReq = 0;
+  VT.fade = null; VT.bub = null; VT.ask = null; VT.hint = 0; VT.cast = null; VT.dawn = false; runReq = 0;
   TOWN.open = !OPT.walk;
   if (where === 'gate') { vPlace('street', 2360, 392, -1); if (OPT.walk) vSay('bau', won ? '돌아왔군! 하나 나가고, 하나 돌아왔다.' : '다친 데는 없나? 숨 좀 돌리게.'); }
   else if (where === 'new') {
@@ -185,7 +185,8 @@ function drawStreet(t, cam) {
     const off = M.broken && VLAMP_OFF.includes(lx); vSpr(off ? 'lamp_off' : 'lamp', x, V_TOP + 6); if (off) continue;
     const f = (.85 + .15 * Math.sin(t * 7 + lx)) * M.lamp; vGlow(x + 12, V_TOP - 86, 84, .34 * f); vGlow(x + 12, 338, 80, .13 * f);
   }
-  if (M.veil) { ctx.fillStyle = M.veil; ctx.fillRect(0, 0, W, H); }
+  if (M.veil && !VT.dawn) { ctx.fillStyle = M.veil; ctx.fillRect(0, 0, W, H); }
+  if (VT.dawn) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(110,120,200,.25)'); g.addColorStop(.6, 'rgba(255,180,140,.34)'); g.addColorStop(1, 'rgba(255,190,150,.14)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 무진이 떠난 새벽
   ctx.restore();
 }
 /* 방: 그림 한 장 + 흔들리는 불빛 [x, y, 크기, 세기] */

@@ -9,7 +9,7 @@ const bIdx = tab => tab === JOB_TAB ? 1 : tab;   // 전직 탭은 수련장 건�
 function goTown() {
   bank(); const back = !!G, won = back && G.mode === 'clear';
   if (G && G.ending) { G.ending = false; startEnding(false); return; }   // 용암 심연을 처음 깼으면 엔딩부터 (story.js)
-  scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.skAsk = null; TOWN.gres = null;
+  scene = 'town'; paused = false; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.memAsk = null; TOWN.skAsk = null; TOWN.gres = null;
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
   if (G && G.result && G.result.job) townSay(`${G.result.job.name}(으)로 전직했어요!`, G.result.job.color);
   else if (slot() && slot().refund) { townSay(`대장간이 바뀌었어요! 예전 강화 비용 ${slot().refund.toLocaleString()} G를 돌려받았어요`, '#ffd84a'); delete slot().refund; writeSave(); }
@@ -20,6 +20,7 @@ function goTown() {
   achCheck();   // 마을에 들어올 때도 업적을 살펴요 (레벨 · 전직 · 예전 기록)
   villageStart(VT.want || (back ? 'gate' : 'inn'), won); VT.want = '';   // 걷는 마을 (village.js)
   storyTown();   // 첨탑 뒤: 진실 → 돌아온 마을 (story.js)
+  memTown();   // 못 본 기억 · 무진이 떠난 새벽 (memory.js)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
@@ -80,7 +81,9 @@ function townItems() {
     const lk = lockReason(s, D, TOWN.diff), rec = DIFFS.filter(q => !q.rift || dgRec(s, D.id, q.id).c).map(q => `${q.name} ${dgRec(s, D.id, q.id).best || '-'}`).join(' · ');   // 균열 기록은 깬 뒤에만
     return { name: D.name, dg: i, lv: lk ? '' : f.name, lvCol: f.col, go: true, locked: !!lk, desc: lk || dgRowDesc(s, D, TOWN.diff, rec) };
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
-    desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' }, { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
+    desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' },
+  ...(memOpen(s) ? [{ name: '기억의 균열', memory: true, go: true, lv: `조각 ${memN(s)} / 5`, lvCol: '#c8a8ff', desc: `잊은 것을 찾아서 · 권장 Lv${MR.lv} · 난이도와 상관없어요` }] : []),
+  ...(memVoid(s) ? [{ name: '공허의 틈', soon: true, go: true, locked: true, lv: '준비 중', lvCol: '#8f86a3', desc: '마지막 문이에요 — 다음 이야기에서 열려요' }] : []), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 // 잡화점 균열 세트 2줄: 균열 숲이 열렸거나 조각이 있을 때만 (칸 고르기 · 맞추기)
 function riftShopRows(s) {
@@ -111,6 +114,8 @@ function townBuy() {
     if (!r) { townSay(`골드가 ${(it.cost - slot().gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
     TOWN.gres = gresNew(r); sfx('open'); return;
   }
+  if (it.memory) { memAskOpen(); return; }   // 기억의 균열 고르기 (memory.js)
+  if (it.soon) { townSay(it.desc, '#c8a8ff'); sfx('deny'); return; }
   if (it.tower) {
     if (it.locked) { townSay(it.desc, '#ff8a7a'); sfx('deny'); return; }
     if (slot().tower > 0) { TOWN.towerAsk = { i: 0 }; sfx('coin'); return; }   // 기록이 있으면: 이어 오르기 / 1층부터
@@ -159,8 +164,10 @@ function townInput(dt) {
   TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
   if (TOWN.lockT > 0) { TOWN.lockT -= dt; return; }   // 이야기 · 엔딩을 막 끝냈을 때 잠깐 (story.js)
+  if (memTownHook()) return;   // 이름을 잊은 두칠 · 스승의 기록 (memory.js)
   if (!TOWN.open) { villageInput(dt); return; }   // 창이 닫혀 있으면 걸어 다녀요 (village.js)
   if (TOWN.towerAsk) { towerAskInput(); return; }
+  if (TOWN.memAsk) { memAskInput(); return; }
   if (TOWN.ham) { forgeInput(dt); return; }
   if (TOWN.gres) { gresInput(dt); return; }
   if (TOWN.skAsk) { skAskInput(); return; }
@@ -177,10 +184,11 @@ function townInput(dt) {
 }
 const TP = { x: 500, y: 74, w: 432, tabH: 42, itemY: 128, itemH: 64, gap: 6 };
 // 줄이 6개 이상이면(던전 5곳 + 난이도) 줄을 조금 낮게 그려서 판 안에 들어가게 해요
-const tpRow = n => n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : (n > 9 || (n > 8 && TOWN.tab === DG_TAB)) && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
+const tpRow = n => TOWN.tab === DG_TAB && n > 9 ? (n > 10 ? { h: 27, g: 2, a: 19, b: 0 } : { h: 30, g: 2, a: 21, b: 0 }) : n > 10 && TOWN.tab !== GEAR_TAB ? { h: 30, g: 2, a: 13, b: 26 } : (n > 9 || (n > 8 && TOWN.tab === DG_TAB)) && TOWN.tab !== GEAR_TAB ? { h: 33, g: 2, a: 15, b: 29 } : n > 7 && TOWN.tab !== GEAR_TAB ? { h: 40, g: 3, a: 17, b: 34 } : n > 6 && TOWN.tab !== GEAR_TAB ? { h: 44, g: 3, a: 19, b: 37 } : (n > 5 || TOWN.tab === 0 || TOWN.tab === JOB_TAB) && TOWN.tab !== GEAR_TAB ? { h: 50, g: 4, a: 22, b: 42 } : { h: TP.itemH, g: TP.gap, a: 27, b: 50 };
 function townClick(lx, ly) {
   if (!TOWN.open) { villageClick(lx, ly); return; }
   if (TOWN.towerAsk) { towerAskClick(lx, ly); return; }
+  if (TOWN.memAsk) { memAskClick(lx, ly); return; }
   if (TOWN.ham) { forgeKey('atk'); return; }
   if (TOWN.gres) { gresKey('atk'); return; }
   if (TOWN.skAsk) { skAskClick(lx, ly); return; }
@@ -357,7 +365,7 @@ function drawTown(t) {
   const st = [`공격력 ×${atkMul().toFixed(2)}  ·  치명타 ${critRate()}% (피해 +${critDmg()}%)`, `최대 HP ${Math.round(CHARS[CH.id].stats.hp * hpMul())}  ·  받는 피해 -${Math.round(100 - 100 * defMul())}%`, `물약  Q ${s.pot.hp}개  ·  W ${s.pot.mp}개   ·   정수 ${s.ess}`];
   st.forEach((v, i) => { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(v, 28, 72 + i * 20); ctx.fillText(v, 28, 72 + i * 20); });
   // 간판
-  const sign = fullTab(TOWN.tab) ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : (TOWN.idx === DUNGEONS.length ? '도전의 탑' : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name), tim = TOWN_IMG[bIdx(TOWN.tab)];
+  const sign = fullTab(TOWN.tab) ? '' : bIdx(TOWN.tab) < 3 ? TABS[bIdx(TOWN.tab)][0] : (TOWN.idx === DUNGEONS.length ? '도전의 탑' : (townItems()[TOWN.idx] || {}).memory ? '기억의 균열' : (townItems()[TOWN.idx] || {}).soon ? '공허의 틈' : DUNGEONS[TOWN.idx < DUNGEONS.length ? TOWN.idx : TOWN.dg].name), tim = TOWN_IMG[bIdx(TOWN.tab)];
   ctx.textAlign = 'center';
   if (!sign) {}
   else if (tim.complete && tim.naturalWidth) {
@@ -397,7 +405,9 @@ function drawTown(t) {
     const sm = R.h < 38;   // 대장간 10줄처럼 촘촘한 줄은 글자를 줄여요
     ctx.textAlign = 'left'; ctx.font = `bold ${sm ? 15 : 18}px ${FONT}`; ctx.fillStyle = it.nameCol || '#fff1dc'; ctx.fillText(it.name, tx, y + R.a);
     if (it.lv) { ctx.font = `bold ${sm ? 14 : 16}px ${FONT}`; ctx.fillStyle = it.lvCol || TABS[TOWN.tab][1]; ctx.fillText(it.lv, tx + ctx.measureText(it.name).width * 1.15 + 14, y + R.a); }
-    ctx.fillStyle = '#b9ccc3'; fitText(it.desc, tx, y + R.b, TP.x + TP.w - 8 - tx, sm ? 12 : 13, sm ? 10 : 11);
+    ctx.fillStyle = '#b9ccc3';
+    if (!R.b) { if (on) { rr(TP.x - 8, TP.y + 390, TP.w + 16, 28, 8, 'rgba(3,10,8,.88)'); ctx.fillStyle = '#dfeee6'; fitText(it.desc, TP.x + 6, TP.y + 409, TP.w - 12, 13, 10); } }   // 줄이 많으면 설명은 고른 줄 것만 아래에
+    else fitText(it.desc, tx, y + R.b, TP.x + TP.w - 8 - tx, sm ? 12 : 13, sm ? 10 : 11);
     ctx.textAlign = 'right'; ctx.font = `bold ${sm ? 14 : 16}px ${FONT}`;
     if (it.right) { ctx.fillStyle = it.right[1]; if (on && it.right[0].includes('▶')) ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); ctx.fillText(it.right[0], TP.x + TP.w - 14, y + R.a); ctx.globalAlpha = 1; }
     else if (it.go && it.locked) { ctx.fillStyle = '#7f8f88'; ctx.fillText('잠김', TP.x + TP.w - 14, y + R.a); }

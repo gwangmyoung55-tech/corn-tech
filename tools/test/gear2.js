@@ -128,7 +128,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('ach', async () => {
     await check('ach', () => {
       const o = [];
-      if (ACH.length !== 36) o.push('ACH ' + ACH.length);   // 2장-2b 균열 업적 2개 · 신전 · 첨탑 1개씩 더함
+      if (ACH.length !== 38) o.push('ACH ' + ACH.length);   // 2장-2b 균열 업적 2개 · 신전 · 첨탑 1개씩 더함
       const a = achOf('myth1'); if (!a || a.title !== '신화의 주인' || a.r.ess !== 30) o.push('myth1 def');
       delete SAVE.ach.myth1; SAVE.stats.myth = 0; achCheck(); if (SAVE.ach.myth1) o.push('unlocked early');
       T.go('aren', {}); const g = T.mk('acc', 'm_wave', 'aren'); pickGear({ g }); if (!SAVE.ach.myth1) o.push('pick mythic no ach');

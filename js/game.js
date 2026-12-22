@@ -5,7 +5,7 @@ let scene = 'title', G = null;
 // dg: 전직 체험 방 · 전직 시험 (JOB_DG). 없으면 마을에서 고른 던전
 function newGame(dg) {
   if (G && scene === 'game') bank();
-  DUNGEON = dg || DUNGEONS[TOWN.dg]; DIFF = dg ? DIFFS[0] : DIFFS[TOWN.diff]; if (!dg) JOB_TRY = '';
+  DUNGEON = dg || DUNGEONS[TOWN.dg]; DIFF = dg ? DIFFS[0] : DIFFS[TOWN.diff]; if (!dg || DUNGEON.special === 'memory') JOB_TRY = '';
   scene = 'game'; paused = false; useSlot(SAVE.cur); G = null;
   // 장비 능력치는 여기서 한 번만 계산해서 이번 판 내내 쓴다
   const gs = gearStats(slot()), P0 = CFG.player;
@@ -20,18 +20,20 @@ function newGame(dg) {
   G.traps = []; G.habit = newHabit(); G.rsh = 0;   // 균열: 버릇 기록 · 이번 판 조각
   if (DAILY_NEXT) G.daily = { day: DAILY_NEXT.day, rules: DAILY_NEXT.rules.slice() };   // 오늘의 던전 (quest.js)
   // 출정 주문서: 던전 · 탑에 들어갈 때 다 써요 (체험 · 시험은 안 씀)
-  { const sl = slot(); G.scr = {}; if (!DUNGEON.special || DUNGEON.special === 'tower') { G.scr = { ...sl.scr }; sl.scr = {}; writeSave(); } }
+  { const sl = slot(); G.scr = {}; if (!DUNGEON.special || DUNGEON.special === 'tower' || DUNGEON.special === 'memory') { G.scr = { ...sl.scr }; sl.scr = {}; writeSave(); } }
   if (DUNGEON.special === 'tower') G.tower = { f: TOWER_FROM - 1, start: TOWER_FROM, rule: '', ess: 0, best0: slot().tower || 0 };
+  memBegin();   // 기억의 균열 (memory.js)
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
   if (DUNGEON.special === 'dojo') G.tipQ = ['C 키로 두 갈래를 바꿔 써 볼 수 있어요 · P → Enter로 마을'];
   if (G.daily) { G.bannerText = `오늘의 던전 · ${DUNGEON.name}`; G.waveBanner = 2.2; G.tipQ = [`오늘의 규칙 — ${G.daily.rules.map(k => `${DRULES[k].n}(${DRULES[k].d})`).join(' · ')}`]; }
+  if (G.mem) memBanner();
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
   if (!storyEnter(tutStart)) tutStart();   // 처음 들어가면 이야기 (story.js) → 끝나면 조작 안내 (tut.js)
 }
 // 같은 곳에서 다시 (R)
-const replay = () => G && G.tower ? startTower(G.tower.start) : G && G.daily ? startDaily() : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
+const replay = () => G && G.mem ? startMemory(G.mem.id) : G && G.tower ? startTower(G.tower.start) : G && G.daily ? startDaily() : newGame(DUNGEON && DUNGEON.special ? DUNGEON : undefined);
 /* ───────── 전직: 체험 방 · 시험 ───────── */
 function dojoSwap() {
   const bs = JOBS[CH.id], i = bs.findIndex(b => b.id === JOB_TRY), nb = bs[(i + 1) % bs.length], p = G.p;
@@ -180,7 +182,7 @@ function enterRoom(r, via) {
   if (r.towerNext) towerFloor(r);
   if (G.items) for (const it of G.items) if (it.k === 'gold' && !it.got) G.gold += it.v;
   sweepGear();
-  G.room = r; RW = r.w; r.visited = true;
+  G.room = r; RW = r.w; r.visited = true; memRoom(r);
   G.ice = (r.ice || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 7 + x1 })); G.icT = r.icicle ? r.icicle * .8 : 0; p.chillT = 0;
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
   waterRoom(r);   // 신전 물웅덩이 · 해류 (water.js)
@@ -221,7 +223,7 @@ function tryDoors() {
   if (via && p.z <= 0 && ['idle', 'walk'].includes(p.state)) { G.trans = { t: 0, to: d[via], via, done: false }; sfx('door'); }
 }
 function dropLoot(e) {
-  if (DUNGEON.special && !G.tower) return;
+  if (noReward()) return;
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : e.elite ? 4 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
@@ -274,13 +276,13 @@ function finish() {
   const t = G.playT, mc = G.maxCombo, h = G.hitsTaken;
   const s = (t < 180 ? 40 : t < 300 ? 30 : t < 420 ? 20 : 10) + (mc >= 40 ? 35 : mc >= 25 ? 28 : mc >= 15 ? 20 : mc >= 8 ? 12 : 5) + (h === 0 ? 25 : h <= 4 ? 20 : h <= 10 ? 12 : h <= 18 ? 6 : 0);
   const rank = s >= 95 ? 'SSS' : s >= 85 ? 'SS' : s >= 75 ? 'S' : s >= 60 ? 'A' : s >= 45 ? 'B' : s >= 30 ? 'C' : 'D';
-  const bonus = Math.round({ SSS: 300, SS: 240, S: 180, A: 120, B: 80, C: 50, D: 30 }[rank] * DUNGEON.gold * DIFF.gold);
-  const lv0 = slot().lv, xb = Math.round(150 * xpMul() * { SSS: 2, SS: 1.7, S: 1.5, A: 1.3, B: 1.15, C: 1, D: .9 }[rank]); gainXp(xb);
-  G.result = { t, mc, h, rank, s, bonus, xp: G.xp, xpBonus: xb, lvUp: slot().lv > lv0 }; sfx('clear'); voice('win');
+  const bonus = Math.round({ SSS: 300, SS: 240, S: 180, A: 120, B: 80, C: 50, D: 30 }[rank] * DUNGEON.gold * (G.mem ? MR.bonus : DIFF.gold));
+  const lv0 = slot().lv, xb = Math.round(150 * xpMul() * { SSS: 2, SS: 1.7, S: 1.5, A: 1.3, B: 1.15, C: 1, D: .9 }[rank] * (G.mem ? MR.bonus : 1)); gainXp(xb);
+  G.result = { t, mc, h, rank, s, bonus, xp: G.xp, xpBonus: xb, lvUp: slot().lv > lv0 }; sfx('clear'); if (!G.mem || !G.mem.first) voice('win');
   sweepGear();
   const chest = makeGear(itemLv(), rollRarity(CHEST_W[rank]), CH.id);
   if (bagPut(chest)) { G.loot.push(chest); G.result.chest = chest; } else G.result.chestFull = true;
-  const sl = slot(), rec = dgRec(sl, DUNGEON.id, DIFF.id); sl.clears++; rec.c++;
+  const sl = slot(), rec = G.mem ? { c: 2, best: 'SSS' } : dgRec(sl, DUNGEON.id, DIFF.id); sl.clears++; rec.c++; if (G.mem) memFinish(rank);   // 기억은 던전 기록에 안 남겨요
   if (RANKS.indexOf(rank) > RANKS.indexOf(rec.best)) { rec.best = rank; G.result.newBest = true; }
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;
   const nx = DUNGEONS.find(D => D.need === DUNGEON.id); if (nx && rec.c === 1 && DIFF.id === 'n') G.result.unlock = nx.name;
@@ -289,6 +291,7 @@ function finish() {
   bank(bonus);
   if (G.daily) dailyFinish(G.result);   // 오늘의 던전 점수 (quest.js)
   recFinish(G.result);   // 최고 콤보 · 안 맞고 · SSS → 업적 (records.js)
+  if (memHold()) return;   // 기억을 처음 찾음: 클리어 화면 대신 고요한 기억으로 (memory.js)
   storyBoss();   // 처음 깨면 클리어 화면 전에 이야기 (story.js)
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
@@ -878,6 +881,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   dmg = riftHitMul(e, m, dir, dmg);   // 사냥 본능 · 균열 방패 · 보스 부하 · 반사 (brain.js)
   if (hasAf(e, 'iron')) dmg *= .65;
   if (towerRule('glass')) dmg *= 1.5;
+  dmg = memHit(e, dmg);   // 약속의 종 힘 (memory.js)
   if (hasScr('atk')) dmg *= 1.15;                                    // 힘의 주문서
   dmg = Math.max(1, Math.round(dmg));
   if (e.elite) e.lastHit = G.playT;
@@ -973,10 +977,10 @@ function thornBurst(p) {
 }
 /* ───────── 캐릭터 레벨 · 경험치 ───────── */
 const XP_DG = [1, 1.5, 2.1, 2.8, 3.6, 4.6, 5.8], XP_DF = [1, 1.6, 2.4, 3.4];
-const xpMul = () => G && G.tower ? (XP_DG[towerTier(G.tower.f)] || 1) * (1 + .04 * G.tower.f) : (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
-const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (e.elite ? 3 : e.small ? .3 : 1)));
+const xpMul = () => G && G.mem ? XP_DG[6] : G && G.tower ? (XP_DG[towerTier(G.tower.f)] || 1) * (1 + .04 * G.tower.f) : (XP_DG[DUNGEONS.indexOf(DUNGEON)] || 1) * (XP_DF[DIFFS.indexOf(DIFF)] || 1);
+const xpOf = e => Math.max(1, Math.round(ETYPES[e.t].hp / 8 * xpMul() * (G.mem ? memXp(e) : 1) * (e.elite ? 3 : e.small ? .3 : 1)));
 function gainXp(n) {
-  if (DUNGEON.special && !G.tower) return;
+  if (noReward()) return;
   const sl = slot(); G.xp = (G.xp || 0) + n; if (sl.lv >= LV_MAX) return;
   sl.xp += n;
   while (sl.lv < LV_MAX && sl.xp >= xpNeed(sl.lv)) { sl.xp -= xpNeed(sl.lv); sl.lv++; levelUp(sl.lv); }
@@ -1005,6 +1009,7 @@ function kill(e, dir) {
   else if (ruleOn('boom') && !e.small) castZone(e.x, e.y, 46, .7, 14, 'bomb');   // 오늘의 던전 '폭발'
   mythKill(e);   // 독의 숲 · 피의 흥분 (myth.js)
   riftKill(e);   // 균열 씨앗 · 방패 풀기 · 조각 (brain.js)
+  memKill(e);   // 기억: 규칙 밀어내기 · 그림자 뒤 치우기 (memory.js)
   recKill(e);   // 도감 · 업적 (records.js)
 }
 /* ───────── 얼음 동굴: 빙판 · 냉기 · 고드름 ───────── */
@@ -1083,7 +1088,7 @@ function lavaTide(e, d) {
   }
 }
 function hurtPlayer(dmg, dir, down) {
-  const p = G.p;
+  const p = G.p; if (memSafe()) return false;
   if (G.mode === 'play' && p.state === 'dodge' && p.st < .22 && !p.jdUsed) { justDodge(dir); return false; }
   if (G.mode !== 'play' || p.inv > 0 || ['dodge', 'down', 'getup', 'dead', 'victory', 'awk'].includes(p.state)) return false;
   if (p.iframe) { // 무적 프레임: 흘려베기면 막아내고 반격 준비
@@ -1560,6 +1565,7 @@ function updateFx(dt) {
 
 /* ───────── 한 프레임 진행 ───────── */
 function step(dt) {
+  memStep();   // 고요한 기억: 걷기만 (memory.js)
   if (pressed.has('restart')) { replay(); return; }
   if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk'))) { goTown(); return; }
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
@@ -1582,7 +1588,7 @@ function step(dt) {
   if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
   for (const e of G.enemies.slice()) { CUR_E = e; updateEnemy(e, dt); } CUR_E = null;
   separate(dt);
-  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updateStorm(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
+  updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updateStorm(dt); memUpdate(dt); updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   G.enemies = G.enemies.filter(e => !(e.dead && e.deadT > 1.4));
   if (G.waveBanner > 0) G.waveBanner -= dt;
