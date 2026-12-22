@@ -229,7 +229,8 @@ function dropLoot(e) {
   // 지옥 보스는 하나 더
   const ng = boss ? (diffIdx() >= 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
   const myth = ng > 0 && Math.random() < mythRoll(e);   // 신화 (2장-2a): 첫 장비가 신화로
-  for (let i = 0; i < ng; i++) G.items.push({ k: 'gear', g: makeGear(itemLv(), i === 0 && myth ? 5 : rollRarity(dropW(boss ? 'boss' : e.elite ? 'elite' : 'mob')), dropOwner()), x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 });
+  const bk = boss ? 'boss' : e.elite ? 'elite' : 'mob';   // 장비는 상자로 (box.js)
+  for (let i = 0; i < ng; i++) { const b = boxRoll(bk, i === 0 && myth ? 5 : rollRarity(dropW(bk)), itemLv()); if (b) G.items.push({ k: 'box', b, x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 }); }
   for (let i = 0; i < n; i++) G.items.push({ k: 'gold', v: Math.round(rand(g[0], g[1]) * gm / (boss ? 8 : 1)), x: e.x, y: clamp(e.y + rand(-14, 14), CFG.floorTop, CFG.floorBot), z: 20, vx: rand(-120, 120), vz: rand(250, 420), t: 0 });
   if (Math.random() < (boss ? 1 : .14)) G.items.push({ k: 'hp', v: 70, x: e.x, y: e.y, z: 20, vx: rand(-80, 80), vz: 380, t: 0 });
 }
@@ -243,32 +244,28 @@ function updateItems(dt) {
     if (it.t > .4 && Math.abs(dx) < 90 && Math.abs(dy) < 40) { it.x += dx * Math.min(1, dt * 8); it.y += dy * Math.min(1, dt * 8); }
     if (it.t > .4 && Math.abs(dx) < 16 && Math.abs(dy) < 14 && p.state !== 'dead') {
       it.got = true;
-      if (it.k === 'gear') { if (!pickGear(it)) it.got = false; }
+      if (it.k === 'box') pickBox(it);
       else if (it.k === 'gold') { G.gold += it.v; G.nums.push({ wx: p.x, wy: p.y - 80, v: '+' + it.v + 'G', t: 0, c: '#ffd84a', small: true }); sfx('coin'); }
       else { p.hp = Math.min(CFG.player.hp, p.hp + it.v); G.nums.push({ wx: p.x, wy: p.y - 80, v: '+' + it.v, t: 0, c: '#7dff8a' }); sfx('potion'); }
     }
   }
   G.items = G.items.filter(it => !it.got);
 }
-// 장비 줍기: 주인 가방에 넣고 이름을 띄운다. 가방이 가득 차면 바닥에 남는다
-function pickGear(it) {
-  const p = G.p, g = it.g, R = RARITY[g.r];
-  if (!bagPut(g)) { if (!it.warn) { it.warn = true; G.nums.push({ wx: p.x, wy: p.y - 96, v: `${CHARS[g.ch].name} 가방이 가득 찼어요`, t: 0, c: '#ff8a7a', small: true }); sfx('deny'); } return false; }
-  G.loot.push(g); pxSpawn('burst', g.r === 5 ? 3 : g.r, p.x, p.y - 34);
-  if (g.r === 5) { recStat('myth'); G.flashRed = 0; G.jdFlash = .4; }   // 업적 '신화의 주인'
-  const who = g.ch === CH.id ? '' : `${CHARS[g.ch].name} 몫 · `;
-  G.nums.push({ wx: p.x, wy: p.y - 100, v: `${who}${R.name} ${g.n}`, t: 0, c: R.col, small: g.r < 2, big: g.r >= 2 });
-  sfx(g.r >= 2 ? 'open' : 'coin'); if (g.r === 5) sfx('clear'); if (g.r >= 3) { G.shake = Math.max(G.shake, 6); G.hitstop = Math.max(G.hitstop, .12); }
-  return true;
+// 상자 줍기: 상자 칸에 쌓고 이름을 띄운다 (등급은 열 때까지 비밀)
+function pickBox(it) {
+  const p = G.p, B = BOX[it.b.k], big = it.b.k !== 'mob';
+  boxAdd(slot(), it.b); G.loot.push(it.b);
+  G.nums.push({ wx: p.x, wy: p.y - 100, v: B.n, t: 0, c: B.col, small: !big, big });
+  sfx(big ? 'open' : 'coin');
 }
-// 방을 나가거나 판이 끝날 때 바닥에 남은 장비를 가방에 챙긴다 (자리가 있으면)
+// 방을 나가거나 판이 끝날 때 바닥에 남은 상자를 챙긴다
 function sweepGear() {
   if (!G || !G.items) return;
-  for (const it of G.items) if (it.k === 'gear' && !it.got && bagPut(it.g)) { it.got = true; G.loot.push(it.g); }
+  for (const it of G.items) if (it.k === 'box' && !it.got) { it.got = true; boxAdd(slot(), it.b); G.loot.push(it.b); }
 }
 // 클리어 상자: 랭크가 높을수록 좋은 장비가 잘 나온다
 // [일반, 희귀, 영웅, 전설, 세트]
-const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9, 0, 1], A: [30, 48, 17, 2, 3], S: [10, 46, 33, 5, 6], SS: [0, 40, 40, 9, 11], SSS: [0, 25, 47, 13, 15] };
+const CHEST_W = { D: [60, 35, 5, 0, 0], C: [60, 35, 5, 0, 0], B: [50, 40, 9.3, 0, .7], A: [30, 48, 18.5, 1.4, 2.1], S: [10, 46, 36.3, 3.5, 4.2], SS: [0, 40, 46, 6.3, 7.7], SSS: [0, 25, 55.4, 9.1, 10.5] };
 function makeEnemy(t, x, y) { const d = ETYPES[t], hp = Math.round(d.hp * DIFF.hp * (d.dummy ? 1 : MON.hp) * (!d.dummy && ruleOn('tough') ? 1.4 : 1)); return { t, x, y, z: 0, vx: 0, vz: 0, face: -1, hp, maxHp: hp, state: 'enter', st: 0, atkCd: .8 + Math.random() * 1.2, flash: 0, jug: 0, bounced: false, yOff: (Math.random() - .5) * 40, inv: 0, stunT: 0, downHits: 0, summoned: !!d.rift, dead: false, deadT: 0, walking: false, hitDone: false, tx: 0, ty: 0, sx: 0, sy: 0, atkType: '', jit: 0 }; }
 function finish() {
   if (DUNGEON.special === 'exam') return finishExam();
@@ -280,8 +277,8 @@ function finish() {
   const lv0 = slot().lv, xb = Math.round(150 * xpMul() * { SSS: 2, SS: 1.7, S: 1.5, A: 1.3, B: 1.15, C: 1, D: .9 }[rank] * (G.mem ? MR.bonus : 1)); gainXp(xb);
   G.result = { t, mc, h, rank, s, bonus, xp: G.xp, xpBonus: xb, lvUp: slot().lv > lv0 }; sfx('clear'); if (!G.mem || !G.mem.first) voice('win');
   sweepGear();
-  const chest = makeGear(itemLv(), rollRarity(CHEST_W[rank]), CH.id);
-  if (bagPut(chest)) { G.loot.push(chest); G.result.chest = chest; } else G.result.chestFull = true;
+  const chest = boxRoll('clear', rollRarity(CHEST_W[rank]), itemLv());
+  if (chest) { boxAdd(slot(), chest); G.loot.push(chest); G.result.chest = chest; }
   const sl = slot(), rec = G.mem ? { c: 2, best: 'SSS' } : dgRec(sl, DUNGEON.id, DIFF.id); sl.clears++; rec.c++; if (G.mem) memFinish(rank);   // 기억은 던전 기록에 안 남겨요
   if (RANKS.indexOf(rank) > RANKS.indexOf(rec.best)) { rec.best = rank; G.result.newBest = true; }
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;

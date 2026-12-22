@@ -103,7 +103,7 @@ function memFinish(rank) {
   if (RANKS.indexOf(rank) > RANKS.indexOf(old)) { sl.mem[Q.id] = rank; if (old) G.result.newBest = true; }
   if (!Q.first) return;
   G.result.mem = memN(sl);
-  const g = makeGear(MR.lv, 3, CH.id); if (bagPut(g)) { G.loot.push(g); G.result.memGear = gnm(g); } else { SAVE.daily.gifts.push('mem'); G.result.memGear = '가방이 가득 차서 맡아 뒀어요 (마을에서 자리를 비우면 받아요)'; }
+  const g = makeGear(MR.lv, 3, CH.id); if (bagPut(g)) { G.result.memGear = gnm(g); } else { SAVE.daily.gifts.push('mem'); G.result.memGear = '가방이 가득 차서 맡아 뒀어요 (마을에서 자리를 비우면 받아요)'; }
 }
 // 첫 판이면 클리어 화면을 미루고 문을 열어요. true = 미뤘어요
 function memHold() {

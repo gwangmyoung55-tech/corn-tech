@@ -533,9 +533,9 @@ function drawWorldUI(cam, t) {
     ctx.strokeText(a, x, y - 15); ctx.fillStyle = afOf(e.elite[0]).c; ctx.fillText(a, x, y - 15);
   }
   riftSignals(cam, t);   // 균열: 말풍선 · 머리 표시 · 선 · 틈 · 폭주 (riftfx.js)
-  for (const it of G.items) if (it.k === 'gear' && it.z <= 0 && it.t > .3) {
-    const R = RARITY[it.g.r]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
-    const nm = (it.g.ch === CH.id ? '' : CHARS[it.g.ch].name + ' 몫 · ') + it.g.n; ctx.strokeText(nm, it.x - cam, it.y - 34); ctx.fillStyle = R.col; ctx.fillText(nm, it.x - cam, it.y - 34);
+  for (const it of G.items) if (it.k === 'box' && it.z <= 0 && it.t > .3) {
+    const B = BOX[it.b.k]; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
+    ctx.strokeText(B.n, it.x - cam, it.y - 38); ctx.fillStyle = B.col; ctx.fillText(B.n, it.x - cam, it.y - 38);
   }
   if (jobIs('xbow') && G.p.state !== 'dead') { // 석궁사 탄창: 머리 위 8칸 · 장전 중엔 차오르는 막대
     const p = G.p, x0 = p.x - cam - 31, y0 = p.y - p.z - 128;
@@ -624,16 +624,14 @@ function drawAwk(cam, t) {
 /* ───────── 그리기: 떨어진 아이템 (문은 door.js) ───────── */
 function drawItem(it, cam, t) {
   const x = it.x - cam, y = it.y - it.z - (it.z <= 0 ? 4 + Math.sin(t * 5 + it.x) * 2 : 4);
-  if (it.k === 'gear') {
-    // 등급 색 빛기둥 + 장비 그림
-    const R = RARITY[it.g.r], q = R_SCORE[it.g.r], gx = it.x - cam, gy = it.y - it.z, hgt = 90 + q * 40, a = .7 + .2 * Math.sin(t * 4 + it.x), bw = 8 + q * 3;
-    if (it.z <= 0 && pxDraw('beam', it.g.r, pxFrame('beam', t + it.x * .013), gx, gy + 2, SC / [.75, .9, 1.05, 1.25, 1.15][it.g.r], .95)) {}
-    else if (it.z <= 0) {
-      const g = ctx.createLinearGradient(0, gy - hgt, 0, gy); g.addColorStop(0, R.col + '00'); g.addColorStop(.7, R.col + 'aa'); g.addColorStop(1, R.col);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.fillStyle = g; ctx.fillRect(gx - bw, gy - hgt, bw * 2, hgt);
-      ctx.globalAlpha = a; ctx.fillRect(gx - bw / 3, gy - hgt, bw * 2 / 3, hgt); ctx.globalAlpha = a * .7; ell(gx, gy, 18 + q * 4, 6, R.col); ctx.restore();
+  if (it.k === 'box') {
+    // 상자 종류 색 빛기둥 + 상자 (등급은 비밀이라 색으로 알려 주지 않아요)
+    const B = BOX[it.b.k], gx = it.x - cam, gy = it.y - it.z, hgt = it.b.k === 'mob' ? 70 : 130;
+    if (it.z <= 0) {
+      const g = ctx.createLinearGradient(0, gy - hgt, 0, gy); g.addColorStop(0, B.col + '00'); g.addColorStop(1, B.col + 'aa');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 + .15 * Math.sin(t * 4 + it.x); ctx.fillStyle = g; ctx.fillRect(gx - 11, gy - hgt, 22, hgt); ell(gx, gy, 20, 6, B.col); ctx.restore();
     }
-    ctx.save(); ctx.shadowColor = R.col; ctx.shadowBlur = 8; gearIcon(it.g.s, gx, y - 8, .85, R.col, it.g.ch, it.g.lv); ctx.restore(); return;
+    boxIcon(it.b.k, gx, y + 2, 1.5); return;
   }
   if (it.k === 'gold') {
     const sq = Math.abs(Math.cos(t * 6 + it.x));
@@ -1278,7 +1276,7 @@ function drawEnd(t) {
     const news = [r.mem && `기억 조각 ${r.mem} / 5`, r.memGear && `기억의 선물: ${r.memGear}`, r.rsh && `균열 조각 +${r.rsh}`, r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
     if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 404); }
     if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
-    drawLoot(r.chest ? `클리어 상자: ${RARITY[r.chest.r].name} ${r.chest.n}` : r.chestFull ? '가방이 가득 차서 클리어 상자를 못 받았어요' : '', 140);
+    drawLoot(r.chest ? '마을 장비 창에서 열 수 있어요' : '', 140);
   } else {
     bigText('쓰러졌다…', W / 2, 200, 60, '#ff8a7a');
     ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`최대 콤보  ${G.maxCombo}   ·   버틴 시간  ${Math.floor(G.playT)}초`, W / 2, 262);
@@ -1292,15 +1290,14 @@ function drawEnd(t) {
   if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText(G.result && G.result.job ? 'Enter 마을로   ·   C 캐릭터 바꾸기' : 'Enter 마을로   ·   R 다시 도전   ·   C 캐릭터 바꾸기', W / 2, 460, 22, '#ffb05a'); }
   ctx.restore();
 }
-// 이번 판에 얻은 장비: 아이콘 줄 + 한 줄 설명
+// 이번 판에 얻은 상자: 종류마다 그림과 개수 + 한 줄 설명
 function drawLoot(head, y) {
   const L = G.loot || []; if (!L.length && !head) return;
-  ctx.save(); ctx.textAlign = 'left';
-  const x0 = 24, best = L.reduce((a, g) => R_SCORE[g.r] > R_SCORE[a] ? g.r : a, 0);
-  rr(x0 - 8, y - 22, 236, 40 + Math.ceil(Math.min(L.length, 18) / 6) * 36 + (head ? 22 : 0), 10, 'rgba(3,10,8,.7)');
-  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = L.length ? RARITY[best].col : '#cfe0d8'; ctx.fillText(`얻은 장비 ${L.length}개`, x0, y);
-  L.slice(0, 18).forEach((g, i) => { const cx = x0 + 16 + (i % 6) * 36, cy = y + 26 + Math.floor(i / 6) * 36; rr(cx - 16, cy - 16, 32, 32, 6, 'rgba(20,30,28,.95)'); ctx.strokeStyle = RARITY[g.r].col; ctx.lineWidth = 2; ctx.strokeRect(cx - 15, cy - 15, 30, 30); gearIcon(g.s, cx, cy, .62, RARITY[g.r].col, g.ch, g.lv); });
-  if (head) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(head, x0, y + 26 + Math.ceil(Math.min(L.length, 18) / 6) * 36 - (L.length ? 4 : 18)); }
+  const kinds = Object.keys(BOX).map(k => [k, L.filter(b => b.k === k).length]).filter(q => q[1]), x0 = 24;
+  ctx.save(); ctx.textAlign = 'left'; rr(x0 - 8, y - 22, 236, 32 + (kinds.length ? 48 : 0) + (head ? 20 : 0), 10, 'rgba(3,10,8,.7)');
+  ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe39a'; ctx.fillText(`얻은 상자 ${L.length}개`, x0, y);
+  kinds.forEach(([k, n], i) => { boxIcon(k, x0 + 14 + i * 56, y + 44, 1.6); ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = BOX[k].col; ctx.fillText('×' + n, x0 + 31 + i * 56, y + 42); });
+  if (head) { ctx.fillStyle = '#ffe9c4'; fitText(head, x0, y + (kinds.length ? 68 : 20), 220, 13, 10, true); }
   ctx.restore();
 }
 function drawPause() {

@@ -25,6 +25,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말) — 12-9 · 12-11 |
 | `js/memory.js` | 기억의 균열(3장): 규칙 다섯 · 고요한 기억 · 고르는 창 · 마을 장면 셋 (save.js 앞) — 12-12 |
 | `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
+| `js/box.js` | 전리품 상자: 쌓기(`slot.box`) · 여는 창(`TOWN.bx`) (gear.js 다음) |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
 | `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
@@ -73,6 +74,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `quest` 의뢰판 · 오늘의 던전 · 1장 끝 (부분만: `node tools/test/quest.js save,roll,event,claim,stamp,lv40,daily,rules,score,replay,nostory,tab,fit,ch1,ach31,shots`, 캡처 /tmp/db-test/quest/)
 - 새 캐릭터를 만들어 던전에 들어가는 시험은 이야기 창이 떠요 — 이야기를 볼 게 아니면 `newGame()` 뒤 `TALK = null`로 닫아요 (씨앗 칸은 이야기를 다 본 상태라 괜찮아요).
 - 저장은 캐릭터 칸 방식(`SAVE.slots`, `SAVE.cur`, `slot()`)이에요. 시험은 `localStorage.clear()` 뒤 `db_test_seed`를 넣어 아렌 · 무진 · 세린 칸 3개를 만들어 써요.
+- `box` 전리품 상자 (부분만: `node tools/test/box.js data,save,stack,order,full,cap,set,drop,myth,ui,click,shots`, 캡처 /tmp/db-test/box/)
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
 - `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
 - `jobar.js <캐릭터> ,<갈래>,<갈래>` → 스킬별 피해 · 순환 측정 (밸런스 확인)
@@ -185,6 +187,8 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   그림: 원본 `art/village_src/`, `python3 tools/art/build_village.py art/village_src . <확인 폴더>` → `img/village.png`(건물 · 소품 · 주민 · 기념품 · 금) · `village_faces.png`(주민 6 × 표정 평소/걱정/잊음) · `vil_far · vil_floor · vil_room_*.png` + `js/village_data.js`(`VSPR`, 손으로 고치지 말 것). Gemini 별 표시는 30% 흰색이라 투명도를 재서 되돌려요(`unstar` — 다른 그림에도 쓸 수 있어요). 그리기 `vSpr(이름, x, y, face)`. 방마다 `top` · `block`(가구 앞) · `VLIGHT`. 거리의 콩이 · 바우는 멀리 있으면 오가요(`vWander`). 아직 안 쓰는 것: `elm_bloom`(진짜 엔딩 뒤) · 덤으로 온 아렌 동작 · 얼굴 · 수련장 소품 · UI 틀(안 넣음). 대장간 · 잡화점 · 수련장 건물은 예전 `town_*` 그림 그대로.
   시험 `node tools/test/story.js` (부분: text,name,chain,old,menu,stage,list,art,shots · 캡처 /tmp/db-test/story/).
 - 12-11: **던전 문**(12-22, 페이지에서 저장소로 합침) — `js/door.js`: 던전마다 다른 문(벽 문 틀 · 문짝 · 안쪽 빛, 아래 문은 바닥 계단 입구). 그림 `img/door_<던전>.png` = [문틀 | 문짝 | 구멍 모양] 세 칸(`DOOR_IMG`), 없으면 코드로 찍은 문. `drawDoors`는 이제 render.js가 아니라 door.js에 있고 `drawWorld`가 바닥 장판 다음에 불러요(main.js에서 따로 부르지 않아요).
+- 13-1: **전리품 상자 · 드랍률**(12-22) — 설계 `docs/superpowers/specs/2026-12-22-loot-box-design.md`(사용자 승인), 계획 `docs/superpowers/plans/2026-12-22-loot-box.md`. 던전 장비는 모두 상자: 떨어질 때 `boxRoll(종류, 등급, 레벨)`(보스 · 클리어 상자도 여기 — 수학 묶음의 "틀리면 50% 감소"를 여기에) → 바닥 `{ k: 'box', b }` → `boxAdd` → 마을에서 `boxOpenOne`이 `makeGear(…, src)`로 만듦(세트는 상자의 던전). 신화 업적은 열 때 세요. 전설 · 세트 약 ×0.7(`DROP_W` · `CHEST_W`).
+  **다음 순서(사용자 승인):** ② 가방 단축키 I · 가방 늘리기(골드) · 모든 캐릭터가 함께 쓰는 창고 → ③ 수학 문제(5학년 분수의 곱셈 · 소수의 곱셈): 봉인 상자 + 보스방 입장 문제. 3단계 = 던전 난이도(보통 단순 계산 / 어려움 두 단원 섞기 / 지옥 · 균열 긴 문장제, 안 쓰는 숫자도 섞기), 골드 힌트 문제당 1번, 기회 2번, 보스 문제를 다 틀리면 정예 추가(보통 1 · 그 위 2) + 상자 확률 50% 감소. 탑 · 전직 시험 · 오늘의 던전에는 안 나와요.
 - 시험을 동시에 돌릴 땐 `_fuzz.html`이 섞이지 않게 저장소를 폴더째 따로 떼어(시험 안의 경로도 바꿔) 돌려요.
 - 12-12: **기억의 균열**(12-22, 네 묶음 중 셋째) — 설계 `docs/superpowers/specs/2026-12-22-memory-rift-design.md`, 계획 `docs/superpowers/plans/2026-12-22-memory-rift.md`.
   `js/memory.js`: `MEM`(다섯 곳 · 배율) · `MR`(규칙 · 보상 숫자, 여기서 맞춰요) · `startMemory(id)` → 던전 사본 `special: 'memory'`, 판 상태 `G.mem`, 방 = 싸움 2 + 그림자 + (처음이면) 고요한 기억(`room.quiet`, 숲 바닥 그림 때문에 폭 1500까지). `memDiff(m, boss)`로 방마다 `DIFF`가 바뀌어요. 저장 `slot.mem = { forest: 'S', … }`(차례대로만, `cleanMem`), 그림자가 쓰러진 순간 `finish` → `memFinish`에서 저장하고 `memHold`로 클리어 화면을 미뤄요(그 뒤로는 `memSafe` = 안 다침). 보상이 없는 곳은 `noReward()`(수련장 · 시험). 가방이 가득하면 `SAVE.daily.gifts`에 `'mem'`.

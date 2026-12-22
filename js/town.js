@@ -159,7 +159,7 @@ function jobBuy(it) {
   if (!(TOWN.jobConfirm > 0)) { TOWN.jobConfirm = 4; townSay('되돌릴 수 없어요! 한 번 더 누르면 시험 시작', '#ff6a8a'); sfx('deny'); return; }
   TOWN.jobConfirm = 0; JOB_TRY = b.id; sfx('door'); newGame(JOB_DG.exam);
 }
-const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; sfx('coin'); };
+const setTab = i => { TOWN.tab = (i + NT) % NT; TOWN.idx = 0; TOWN.rf = null; TOWN.bx = null; sfx('coin'); };
 function townInput(dt) {
   TOWN.chgConfirm = Math.max(0, (TOWN.chgConfirm || 0) - dt);
   TOWN.msgT = Math.max(0, TOWN.msgT - dt); TOWN.cheer = Math.max(0, TOWN.cheer - dt); TOWN.hammer = Math.max(0, TOWN.hammer - dt); TOWN.bulkT = Math.max(0, (TOWN.bulkT || 0) - dt); TOWN.jobConfirm = Math.max(0, (TOWN.jobConfirm || 0) - dt);
@@ -171,6 +171,7 @@ function townInput(dt) {
   if (TOWN.ham) { forgeInput(dt); return; }
   if (TOWN.gres) { gresInput(dt); return; }
   if (TOWN.skAsk) { skAskInput(); return; }
+  if (TOWN.bx) { boxInput(dt); return; }   // 전리품 상자 (box.js)
   if (pressed.has('menu')) { closeTown(); return; }
   if (TOWN.tab === GEAR_TAB) { gearInput(); return; }
   if (TOWN.tab === REC_TAB) { recInput(); return; }
@@ -192,6 +193,7 @@ function townClick(lx, ly) {
   if (TOWN.ham) { forgeKey('atk'); return; }
   if (TOWN.gres) { gresKey('atk'); return; }
   if (TOWN.skAsk) { skAskClick(lx, ly); return; }
+  if (TOWN.bx) { boxClick(lx, ly); return; }
   if (vHit(VMB, lx, ly)) { closeTown(); return; }
   for (let i = 0; i < NT; i++) { const x = TP.x + i * TP.w / NT; if (lx >= x && lx < x + TP.w / NT && ly >= TP.y && ly < TP.y + TP.tabH) { if (TOWN.tab !== i) setTab(i); return; } }
   if (TOWN.tab === GEAR_TAB) { if (gearClick(lx, ly)) return; }
@@ -382,6 +384,7 @@ function drawTown(t) {
     rr(x + 2, TP.y, tw - 4, TP.tabH, 8, on ? 'rgba(40,64,56,.95)' : 'rgba(14,26,22,.9)');
     if (on) { ctx.fillStyle = c; ctx.fillRect(x + 10, TP.y + TP.tabH - 4, tw - 20, 3); }
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#fff1dc' : '#8fa39a'; ctx.fillText(nm, x + tw / 2, TP.y + 27);
+    if (i === GEAR_TAB && boxCount(s)) { circ(x + tw - 9, TP.y + 8, 7, '#ffcf3a'); ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#3a2408'; ctx.fillText('!', x + tw - 9, TP.y + 12); }   // 안 연 상자
   });
   if (TOWN.tab === GEAR_TAB) { drawGearTab(t); return; }
   if (TOWN.tab === REC_TAB) { drawRecTab(t); return; }
@@ -551,10 +554,12 @@ function gearInput() {
   else if (pressed.has('S')) gearSell();
   else if (pressed.has('D')) rfOpen();
   else if (pressed.has('F')) gearBulk();
+  else if (pressed.has('awk')) boxWin();
   else if (pressed.has('jump') || pressed.has('pause') || pressed.has('char')) townBack();
 }
 function gearClick(lx, ly) {
   if (TOWN.rf) { rfClick(lx, ly); return true; }
+  if (vHit(BXBTN(), lx, ly)) { boxWin(); return true; }
   for (let i = 0; i < NEQ + BAG_MAX; i++) { const r = gCell(i); if (lx >= r.x && lx < r.x + r.s && ly >= r.y && ly < r.y + r.s) { if (TOWN.gc === i) gearUse(); else { TOWN.gc = i; sfx('coin'); } return true; } }
   for (const b of GBTN) if (lx >= b.x && lx < b.x + b.w && ly >= b.y && ly < b.y + b.h) { ({ use: gearUse, lock: gearLock, sell: gearSell, rf: rfOpen, bulk: gearBulk })[b.k](); return true; }
   return false;
@@ -655,10 +660,10 @@ function drawGearTab(t) {
   }
   // 정수 (금화 밑)
   ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#9fe8ff'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`정수 ${sl.ess}`, TP.x + TP.w - 4, GL.bagY - 10); ctx.fillText(`정수 ${sl.ess}`, TP.x + TP.w - 4, GL.bagY - 10);
-  if (TOWN.rf) drawRefine(t);
+  drawBoxBtn(); if (TOWN.rf) drawRefine(t); if (TOWN.bx) drawBoxWin(t);
   if (TOWN.msgT > 0) { ctx.save(); ctx.globalAlpha = clamp(TOWN.msgT * 2, 0, 1); ctx.textAlign = 'center'; bigText(TOWN.msg, 240, 494, 17, TOWN.msgC, '#06201a'); ctx.restore(); }
   ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#cfe0d8';
-  const help = '방향키 고르기 (끝에서 ← → 가게)  ·  Z 장착  ·  A 잠금  ·  S 분해  ·  D 재련  ·  F 일괄 분해 (일반·희귀)  ·  X 닫기';
+  const help = '방향키 고르기 (끝에서 ← → 가게)  ·  Z 장착  ·  A 잠금  ·  S 분해  ·  D 재련  ·  F 일괄 분해  ·  V 상자  ·  X 닫기';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(help, W / 2 + 62, 524); ctx.fillText(help, W / 2 + 62, 524);
 }
 

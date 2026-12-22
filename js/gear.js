@@ -105,12 +105,13 @@ const SETS = {
 };
 const SET_KEYS = Object.keys(SETS).filter(k => !SETS[k].rift), RSET_KEYS = Object.keys(SETS).filter(k => SETS[k].rift);   // 예전 세트 5개 · 균열 세트
 // 세트는 절반 확률로 아직 없는 칸을 고른다 (가방 · 착용 모두 확인)
-function smartSlot(ch) {
-  const st = setOfDungeon(), sl = ch === CH.id ? slot() : null; if (!sl || Math.random() < .5) return pick(GSLOTS);
+function smartSlot(ch, st) {
+  const sl = ch === CH.id ? slot() : null; if (!sl || Math.random() < .5) return pick(GSLOTS);
   const have = new Set([...Object.values(sl.eq), ...sl.bag].filter(g => g && g.set === st).map(g => g.s)), miss = GSLOTS.filter(k => !have.has(k));
   return miss.length ? pick(miss) : pick(GSLOTS);
 }
-const setOfDungeon = () => { const D = typeof DUNGEON !== 'undefined' && DUNGEON; if (D && isRift()) return RSET_KEYS.find(k => SETS[k].dg === D.id) || RSET_KEYS[0]; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
+// src = { dg, d }: 전리품 상자가 나온 곳 (box.js). 없으면 지금 던전
+const setOfDungeon = src => { if (src) return src.d === 'r' ? RSET_KEYS.find(k => SETS[k].dg === src.dg) || RSET_KEYS[0] : SET_KEYS.find(k => SETS[k].dg === src.dg) || pick(SET_KEYS); const D = typeof DUNGEON !== 'undefined' && DUNGEON; if (D && isRift()) return RSET_KEYS.find(k => SETS[k].dg === D.id) || RSET_KEYS[0]; const k = D && SET_KEYS.find(k => SETS[k].dg === D.id); return k || pick(SET_KEYS); };
 /* ───────── 옵션 ───────── */
 // 단계 Ⅰ (아이템 Lv1~3) · Ⅱ (Lv4~6) · Ⅲ (Lv7~15) · Ⅳ (Lv16~30) · Ⅴ (Lv31~40): [최소, 최대]
 const GOPT = {
@@ -145,8 +146,8 @@ const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.f
   : DUNGEON.glv ? DUNGEON.glv[DIFFS.indexOf(DIFF)] || DUNGEON.glv[0]   // 2장 새 던전: 정해 둔 장비 레벨
   : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
 let GUID = Date.now() % 1e6;
-function makeGear(lv, r, ch, s) {
-  ch = ch || CH.id; s = s || (r === 4 ? smartSlot(ch) : pick(GSLOTS));
+function makeGear(lv, r, ch, s, src) {
+  ch = ch || CH.id; const st = r === 4 ? setOfDungeon(src) : null; s = s || (r === 4 ? smartSlot(ch, st) : pick(GSLOTS));
   const ti = tierOf(lv), keys = OPT_KEYS.filter(k => k !== GSLOT[s].base), o = [];
   const good = r === 3 ? .5 : r === 5 ? .4 : 0;                     // 전설은 옵션이 위쪽 절반, 신화는 위쪽 60%에서 굴러간다
   for (let i = 0; i < RARITY[r].opts; i++) {
@@ -157,23 +158,21 @@ function makeGear(lv, r, ch, s) {
   const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(4, ti)], g = { id: ++GUID, s, r, lv, b, o, ch, lk: false };
   if (r === 3) g.u = pick(UNIQ_KEYS);
   if (r === 5) g.m = pick(mythKeys(ch));
-  if (r === 4) g.set = g.set || setOfDungeon();
+  if (r === 4) g.set = st;
   g.n = r === 4 ? `${SETS[g.set].name}의 ${base}` : `${pick(RARITY[r].pre)} ${base}`;
   return g;
 }
 // 등급 굴리기: [일반, 희귀, 영웅, 전설] 무게
 // [일반, 희귀, 영웅, 전설, 세트] — 난이도(보통 · 어려움 · 지옥 · 균열)마다. 천장은 없어요: 운이 없으면 안 나와요
 const DROP_W = {
-  mob:  [[55, 33, 10, 1.5, .5], [45, 37, 14, 2.5, 1.5], [35, 40, 19, 4, 2], [25, 40, 25, 6, 4]],
-  elite: [[0, 45, 42, 8, 5], [0, 38, 46, 10, 6], [0, 30, 50, 12, 8], [0, 22, 50, 15, 13]],   // 정예: 희귀 이상 확정
-  boss: [[0, 0, 62, 13, 25], [0, 0, 55, 17, 28], [0, 0, 45, 22, 33], [0, 0, 38, 24, 38]]
+  mob:  [[55, 33, 10.6, 1, .4], [45, 37, 15.2, 1.8, 1], [35, 40, 20.8, 2.8, 1.4], [25, 40, 28, 4.2, 2.8]],
+  elite: [[0, 45, 45.9, 5.6, 3.5], [0, 38, 50.8, 7, 4.2], [0, 30, 56, 8.4, 5.6], [0, 22, 58.4, 10.5, 9.1]],   // 정예: 희귀 이상 확정
+  boss: [[0, 0, 73, 9, 18], [0, 0, 68, 12, 20], [0, 0, 62, 15, 23], [0, 0, 57, 17, 26]]
 };
 const GEAR_DROP_D = [.07, .09, .12, .15];                                  // 졸개가 장비를 떨굴 확률
 const diffIdx = () => Math.max(0, typeof DIFF !== 'undefined' && DIFF ? DIFFS.indexOf(DIFF) : 0);
 const dropW = k => DROP_W[k][diffIdx()];
 function rollRarity(w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0; }
-// 캐릭터를 하나씩 키우니까 떨어지는 장비는 모두 지금 캐릭터 것
-const dropOwner = () => CH.id;
 /* ───────── 능력치 합치기 ───────── */
 function gearStats(sl) {
   const s = {}; for (const k of OPT_KEYS) s[k] = 0;

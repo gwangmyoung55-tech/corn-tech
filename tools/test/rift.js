@@ -84,8 +84,8 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('drop', async () => {
     await check('drop', () => {
       const o = [];
-      if (JSON.stringify(DROP_W.mob.slice(0, 3)) !== '[[55,33,10,1.5,0.5],[45,37,14,2.5,1.5],[35,40,19,4,2]]') o.push('mob w changed');
-      if (JSON.stringify(DROP_W.boss.slice(0, 3)) !== '[[0,0,62,13,25],[0,0,55,17,28],[0,0,45,22,33]]') o.push('boss w changed');
+      if (JSON.stringify(DROP_W.mob.slice(0, 3)) !== '[[55,33,10.6,1,0.4],[45,37,15.2,1.8,1],[35,40,20.8,2.8,1.4]]') o.push('mob w changed');
+      if (JSON.stringify(DROP_W.boss.slice(0, 3)) !== '[[0,0,73,9,18],[0,0,68,12,20],[0,0,62,15,23]]') o.push('boss w changed');
       if (DROP_W.mob.length !== 4 || DROP_W.elite.length !== 4 || DROP_W.boss.length !== 4 || GEAR_DROP_D.length !== 4) o.push('4th slot');
       T.go('aren', 3, 0); for (let i = 0; i < 30; i++) { const l = itemLv(); if (l < 31 || l > 33) { o.push('itemLv ' + l); break; } }
       const s = slot(); const b0 = boxLv(s); s.dg.forest.r.c = 1; if (boxLv(s) !== b0) o.push('boxLv counts rift'); s.dg.forest.r.c = 0;

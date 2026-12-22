@@ -53,7 +53,7 @@ function openTown(tab) {
   if (tab !== undefined && TOWN.tab !== tab) { TOWN.tab = tab; TOWN.idx = 0; TOWN.rf = null; }
   TOWN.open = true; VT.goal = null; VT.run = 0; VT.mv = false; VT.ask = null; runReq = 0; TOWN.lockT = Math.max(TOWN.lockT || 0, .12); sfx('coin');
 }
-function closeTown() { TOWN.open = false; TOWN.rf = null; VT.run = 0; runReq = 0; TOWN.lockT = .12; sfx('coin'); }
+function closeTown() { TOWN.open = false; TOWN.rf = null; TOWN.bx = null; VT.run = 0; runReq = 0; TOWN.lockT = .12; sfx('coin'); }
 // 창에서 X · Esc: 닫기 / C: 캐릭터 고르기 (town.js · quest.js · records.js가 같이 써요)
 function townBack() { if (pressed.has('char')) goSelect(); else closeTown(); }
 /* ───────── 말 걸기 · 쓰기 ───────── */
@@ -250,6 +250,8 @@ function drawVillageUI(t) {
     if (folkNew(s, q.folk)) { const by = y - 8 + Math.sin(t * 4) * 3; circ(x, by - 6, 12, '#ffcf3a'); ctx.textAlign = 'center'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#3a2408'; ctx.fillText('!', x, by); }
     else { ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; out(F.n, x, y, F.col); }
   }
+  // 안 연 상자가 있으면 옷장 위에 「!」 (box.js)
+  if (!TALK && boxCount(s)) for (const q of vThings()) if (q.win === GEAR_TAB) { const x = q.x - cam, y = 190 + Math.sin(t * 4) * 3; circ(x, y - 6, 12, '#ffcf3a'); ctx.textAlign = 'center'; ctx.font = `bold 18px ${FONT}`; ctx.fillStyle = '#3a2408'; ctx.fillText('!', x, y); }
   // 위쪽: 이름 · 레벨 · 골드 · 지금 있는 곳
   ctx.textAlign = 'left'; bigText(heroName(), 24, 40, 24, '#fff1dc'); const nw = ctx.measureText(heroName()).width;
   ctx.font = `bold 14px ${FONT}`; out(`Lv${s.lv}  ${jobName()}`, 36 + nw, 40, '#ffd84a'); ctx.font = `bold 13px ${FONT}`; out(VIL[VT.at].n, 25, 62, '#cfe0d8');

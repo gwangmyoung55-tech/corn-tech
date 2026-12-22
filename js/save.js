@@ -37,6 +37,7 @@ function cleanSlot(o, cls) {
   // 장비: 낀 것 5칸 + 가방 24칸
   const eq = {}; for (const k of GSLOTS) { const it = cleanGear(c.eq && c.eq[k], id); if (it && it.s === k) eq[k] = it; }
   c.eq = eq; c.bag = (Array.isArray(c.bag) ? c.bag : []).map(it => cleanGear(it, id)).filter(Boolean).slice(0, BAG_MAX);
+  c.box = cleanBox(c.box);   // 전리품 상자 (box.js)
   // 달고 있는 칭호(업적 id) · 본 이야기 장면 (records.js)
   c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
   const sto = Array.isArray(c.sto) ? c.sto : []; c.sto = STORY_KEYS.filter(k => sto.includes(k));
