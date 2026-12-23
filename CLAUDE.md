@@ -222,6 +222,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   그림은 아직 임시예요(왕 `kingFig`, 한결 `memMaster`, 배경은 첨탑을 `voidTint`로 흑백). 요청서 `docs/던전브레이커_공허의틈_그림_요청서.pdf`(`python3 tools/art/req_void.py <저장소> <pdf>` · `--check`, 9장).
   시험 `node tools/test/void.js` (부분: open,save,floor,king,ally,steal,end,reward,menu,bright,play,shots,phone · 따로 time · 캡처 /tmp/db-test/void/).
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 공허의 틈 그림을 받으면 넣기, 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
+- 14-2: **장비 아이콘 2차 그림 요청서**(12-23) — `docs/던전브레이커_장비아이콘2_용린성좌_그림_요청서.pdf`(`python3 tools/art/req_gear2.py <저장소> <pdf>` · `--check`, 9장 24칸: 용린 · 성좌 단계 14 + 장갑 5 + 허리띠 5, 저장 이름 `gear2_<칸>.png`, 참고 `art/ref/참고_장비_<칸>.png`). 받으면 `img/gear.png`를 5칸 × 9줄로 늘리고 render.js `GEAR_ROW`(glove · belt)와 `gearIcon`의 `Math.min(2, …)`를 고쳐요. 그 전까지 Ⅳ · Ⅴ는 Ⅲ 그림, 장갑 · 허리띠는 코드 그림이에요.
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 
 ## 운영자 모드 (12-23)
