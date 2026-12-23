@@ -1,0 +1,10 @@
+{
+  // 던전 브레이커 경매장 서버. 비밀 값 ADMIN_PW는 여기에 적지 않고 Cloudflare 설정(Secret)에 넣어요
+  "name": "dungeon-breaker-auction",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "HOUSE", "class_name": "AuctionHouse" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuctionHouse"] }],
+  "vars": { "ORIGINS": "https://gwangmyoung55-tech.github.io" }
+}

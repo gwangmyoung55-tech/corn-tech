@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>경매장 관리</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0 auto;max-width:860px;padding:20px 16px 60px;background:#0a1814;color:#e8efe9;font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+h1{font-size:24px;margin:0 0 16px}h2{font-size:18px;margin:28px 0 8px;color:#ffd59a}
+button,input{font:inherit;min-height:40px;border-radius:8px;border:1px solid #3b5f55;background:#143028;color:inherit;padding:0 14px}
+button{cursor:pointer}button:hover{background:#1e4438}button.warn{border-color:#c8604a;color:#ffb0a0}button:focus-visible,input:focus-visible{outline:2px solid #ff9a3c;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.item{padding:10px 0;border-top:1px solid #234038}.item b{flex:1 1 180px}.dim{color:#9fb3aa;font-weight:400}
+#codes{white-space:pre-wrap;font:18px/1.7 ui-monospace,Menlo,Consolas,monospace;background:#06120f;border:1px solid #ff9a3c;border-radius:8px;padding:12px;user-select:all}
+#msg{min-height:1.5em;color:#ffd59a}[hidden]{display:none!important}
+</style></head><body>
+<h1>경매장 관리</h1><p id="msg" aria-live="polite"></p>
+<form id="login" class="row"><label for="pw">관리자 비밀번호</label><input id="pw" type="password" autocomplete="current-password"><button>들어가기</button></form>
+<div id="main" hidden>
+  <h2>초대 코드</h2>
+  <p class="dim">한 사람에게 코드 하나씩 주세요. 비밀번호와 같아서 지금만 보여요. 꼭 적어 두세요.</p>
+  <div class="row"><label for="n">몇 장</label><input id="n" type="number" min="1" max="30" value="1" style="width:90px"><button id="make">코드 만들기</button></div>
+  <div id="codes" hidden></div>
+  <h2>사람</h2><div id="players"></div>
+  <h2>올라온 매물</h2><div id="list"></div>
+  <h2>받다가 멈춘 것</h2><p class="dim">다른 기기에서 받으려고 할 때만 풀어 주세요. 이미 받은 기기가 있으면 두 번 받을 수 있어요.</p><div id="stuck"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id); let pw = '';
+const ERR = { code: '비밀번호가 달라요', wait: '여러 번 틀려서 잠시 막혔어요. 10분 뒤에 해 주세요', setup: '서버에 ADMIN_PW(8글자 이상)를 먼저 넣어 주세요', gone: '이미 끝난 매물이에요', nick: '별명은 2~8글자예요', taken: '이미 쓰는 별명이에요' };
+const say = t => { $('msg').textContent = t || ''; };
+async function ask(b) {
+  let r; try { r = await (await fetch('/admin/api', { method: 'POST', headers: { authorization: 'Bearer ' + encodeURIComponent(pw), 'content-type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch (e) { r = { ok: false }; }
+  if (!r.ok) say(ERR[r.err] || '서버에서 답이 없어요. 다시 해 주세요'); return r;
+}
+const btn = (t, f, warn) => { const b = document.createElement('button'); b.textContent = t; if (warn) b.className = 'warn'; b.onclick = async () => { b.disabled = true; await f(); b.disabled = false; }; return b; };
+function row(box, name, dim, ...bs) { const d = document.createElement('div'); d.className = 'row item'; const n = document.createElement('b'), s = document.createElement('span'); n.textContent = name + ' '; s.className = 'dim'; s.textContent = dim; n.append(s); d.append(n, ...bs); box.append(d); }
+const fill = (id, L, f) => { const x = $(id); x.textContent = ''; if (!L.length) { x.textContent = '없어요'; return; } L.forEach(q => f(x, q)); };
+const show = c => { $('codes').hidden = false; $('codes').textContent = c.join('\n'); };
+const run = async (b, done) => { say(''); const r = await ask(b); if (r.ok) { if (r.codes) show(r.codes); await load(); say(done); } };
+async function load() {
+  const r = await ask({ op: 'all' }); if (!r.ok) return false;
+  $('login').hidden = true; $('main').hidden = false;
+  fill('players', r.players, (x, p) => row(x, p.nick || '아직 안 들어옴', `코드 끝 ${p.hint}${p.ban ? ' · 멈춤' : ''}`,
+    ...(p.nick ? [btn('별명 바꾸기', async () => { const n = prompt('새 별명 (2~8글자)', p.nick); if (n) await run({ op: 'nick', pid: p.pid, nick: n }, '바꿨어요'); })] : []),
+    btn('코드 다시 만들기', async () => { if (confirm('예전 코드는 바로 못 쓰게 돼요. 새로 만들까요?')) await run({ op: 'recode', pid: p.pid }, '새 코드를 만들었어요'); }),
+    btn(p.ban ? '다시 허락' : '멈추기', () => run({ op: 'ban', pid: p.pid, on: !p.ban }, p.ban ? '다시 거래할 수 있어요' : '거래를 멈췄어요'), !p.ban)));
+  fill('list', r.list, (x, l) => row(x, l.item, `${l.nick} · ${l.price.toLocaleString()} G · 입찰 ${l.bids}번 · ${new Date(l.ends).toLocaleString('ko-KR')}까지`, btn('내리기', async () => { if (confirm('이 매물을 내릴까요? 장비와 입찰 골드는 돌아가요.')) await run({ op: 'pull', lid: l.lid }, '내렸어요'); }, true)));
+  fill('stuck', r.stuck, (x, m) => row(x, m.note, `${m.nick}${m.gold ? ' · ' + m.gold.toLocaleString() + ' G' : ''}`, btn('풀기', async () => { if (confirm('다른 기기에서 받을 수 있게 풀까요?')) await run({ op: 'free', mid: m.mid }, '풀었어요'); })));
+  return true;
+}
+$('login').onsubmit = async e => { e.preventDefault(); say(''); pw = $('pw').value; await load(); };
+$('make').onclick = () => run({ op: 'new', n: +$('n').value }, '코드를 만들었어요. 지금 적어 두세요');
+</script></body></html>
