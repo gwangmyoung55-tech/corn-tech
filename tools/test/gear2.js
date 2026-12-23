@@ -243,16 +243,15 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('forge', async () => {
     await town('forge'); await W(150);
     await check('forge', () => {
-      const o = [], L = townItems(), R = tpRow(L.length);
-      if (L.length !== 10) o.push('rows ' + L.length);
-      if (!L.some(it => it.forge === 'belt') || !L[5].empty) o.push('glove/belt rows');
-      if (TP.itemY + L.length * (R.h + R.g) > 484) o.push('rows overflow ' + (TP.itemY + L.length * (R.h + R.g)));
-      TOWN.idx = 6; const s = slot(); s.gold = 1e9; s.ess = 1e9; const n0 = s.eq.belt.en || 0; townBuy(); forgeStrike(true);
+      const o = []; if (NEQ !== 7) o.push('cells ' + NEQ);
+      if (!fgAt(6) || fgAt(5)) o.push('glove/belt cells');
+      { const c = fgCell(NEQ - 1); if (c.x + c.s > 356) o.push('cells overflow ' + (c.x + c.s)); }
+      fgSel(6); const s = slot(); s.gold = 1e9; s.ess = 1e9; const n0 = s.eq.belt.en || 0; forgeStart(); TOWN.ham.ph = 'beat'; forgeStrike(true);
       for (let i = 0; i < 80 && TOWN.ham; i++) forgeInput(.05);
       if ((s.eq.belt.en || 0) === n0 && !s.eq.belt.ki) o.push('belt forge did nothing');
       TOWN.ham = null; return o;
     });
-    if (PARTS.includes('shots')) { await ev(() => { TOWN.ham = null; TOWN.gres = null; TOWN.idx = 6; }); await W(200); await pg.screenshot({ path: OUT + 'forge.png' }); }
+    if (PARTS.includes('shots')) { await ev(() => { TOWN.ham = null; TOWN.gres = null; fgSel(6); }); await W(200); await pg.screenshot({ path: OUT + 'forge.png' }); }
   });
 
   await part('shots', async () => {

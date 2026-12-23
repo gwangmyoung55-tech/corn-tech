@@ -25,7 +25,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말) — 12-9 · 12-11 |
 | `js/memory.js` | 기억의 균열(3장): 규칙 다섯 · 고요한 기억 · 고르는 창 · 마을 장면 셋 (save.js 앞) — 12-12 |
 | `js/void.js` · `js/ending.js` | 공허의 틈(4장): 지워지는 바닥 · 공허의 왕 · 동료 · 이름 빼앗기 (save.js 앞) · 두 엔딩 장면과 끝 화면(`scene = 'finale'`, story.js 뒤) — 12-14 |
-| `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
+| `js/town.js` | 마을 **창**(메뉴) · 수련장 · 상점 (대장간 화면은 `js/forge.js`) |
 | `js/box.js` | 전리품 상자: 쌓기(`slot.box`) · 여는 창(`TOWN.bx`) (gear.js 다음) |
 | `js/bag.js` | 가방 칸 수 `bagMax(slot)` · 함께 쓰는 창고 `SAVE.store` · 창고 창(`TOWN.st`) · I 키 (box.js 다음) |
 | `js/math.js` · `js/mathui.js` | 수학 문제 만들기 · 채점 / 문제 창(`G.mq`) · 봉인 상자 · 보스방 문제 (story.js 다음) — 13-2 |
@@ -236,3 +236,6 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - `SAVE`를 통째로 바꿀 때는 먼저 `OP_REAL = null`. 업적 조건에서 캐릭터를 셀 때는 `recSlots()`.
 - 선생님 모드(수학 설정 · 학습 기록 · 반 전체)는 이야기만 했고 아직 안 정했어요.
 - 비밀번호는 `OP_PW`(소금 친 값)에 하나로 정해 뒀어요. 저장소가 공개라 글자 그대로는 적지 않아요. 서버의 `ADMIN_PW`와 다른 것이에요. 잠금 풀기는 `lockReason` · `memOpen` · `memCan` · `memVoid` · 탑 줄에서 `isOp`.
+- **새 대장간 · 강화 단계 모습** — `js/forge.js` 앞쪽: 고른 칸 `FG.i`(0~6 착용 · 7~ 가방, `fgAt(i)` · `fgSel(i)`), `forgeStart()` → `forgeStrike(skip)` → `forgeInput(dt)`. `+9`에서 도전할 때부터 세 단계(`DEEP_FROM` 9: heat → beat 3번 → quench → res), 그 아래는 aim → hit → res. 값은 마지막 망치에서 내고, 첫 망치 전에만 취소돼요. 보너스는 세 번 평균(최대 +5).
+  축복 · 보호는 `forgeOpt('bless'|'down'|'brk')`. 대장간은 이제 `townItems()` 줄을 쓰지 않아요(`TOWN.idx` · `townBuy`로 강화하지 말 것). 모습: gear.js `EN_TIERS`/`enTier`, render.js `gearIconE` · `enBadge` · `wpnRGB()`. 일괄 분해 `bulkList`는 `it.en`이 있으면 빼요.
+- **석궁사 무기 그림** — 저장은 그대로 두고 보여 줄 때만 바꿔요: `gName(it, job)` · `isXbow`, 그림 `img/gear_xbow.png`(단계 5칸).

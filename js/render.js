@@ -216,7 +216,7 @@ function drawBlade(cx, cy, r, a0, a1, q, w, alpha, trail) {
     bladePath(cx, cy, r - i * 9, s - lag, e - lag, w * 1.1); ctx.fill();
   }
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = MJ.glow; bladePath(cx, cy, r + 5, s, e, w * 2.3); ctx.fill();
+  const wc = wpnRGB(); ctx.fillStyle = wc ? `rgba(${wc},.6)` : MJ.glow; bladePath(cx, cy, r + 5, s, e, w * (wc ? 2.8 : 2.3)); ctx.fill();   // 강화한 무기는 칼빛 테두리가 단계 색
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = alpha * .92; ctx.fillStyle = MJ.mid; bladePath(cx, cy, r, s, e, w); ctx.fill();
   ctx.globalAlpha = alpha; ctx.fillStyle = MJ.light; bladePath(cx, cy, r, s, e, w * .55); ctx.fill();
@@ -268,6 +268,7 @@ function drawSwingFx(p, m, x, y) {
       // 아렌: 베기 궤적 그림. 초승달은 오른쪽으로 불룩 — 궤적의 가운데 방향으로 돌린다
       const mid = (m.arc.a0 + m.arc.a1) / 2, r = m.arc.r * CFG.PS;
       drawFx('aren_slash', Math.floor(q * 3), 6 * CFG.PS + Math.cos(mid) * r * .35, -54 * CFG.PS + Math.sin(mid) * r * .35, { rot: mid, sx: r / 75, alpha: m.skill ? 1 : .9 });
+      const wc = wpnRGB(); if (wc) { const hd = 1 - (1 - Math.min(1, q / .42)) ** 3, tl = Math.max(0, (q - .3) / .7) ** 1.4, at = v => m.arc.a0 + (m.arc.a1 - m.arc.a0) * v; ctx.save(); ctx.globalCompositeOperation = 'lighter'; if (hd - tl > .03) for (const [a, w] of [[.28, 20], [.5, 7]]) { ctx.fillStyle = `rgba(${wc},${a})`; bladePath(6 * CFG.PS + Math.cos(mid) * r * .12, -54 * CFG.PS + Math.sin(mid) * r * .12, r * .66, at(tl), at(hd), w); ctx.fill(); } ctx.restore(); }   // 강화한 무기: 단계 색 궤적
     } else if (m.arc && CH.id === 'mujin') {
       // 무진: 끝이 뾰족한 보랏빛 칼선 (겹베기는 타격마다 다른 방향)
       ctx.scale(CFG.PS, CFG.PS);
@@ -795,6 +796,10 @@ function drawProj(q, cam, t) {
       if (imgReady('fx')) drawFx('serin_arrow', 0, x, y, { face: f }); else { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(30, false); ctx.restore(); }
       return;
     }
+    const wc = wpnRGB(); if (wc) {   // 강화한 무기: 화살에 단계 색 빛 꼬리
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 1, x, y, 22); g.addColorStop(0, `rgba(${wc},.65)`); g.addColorStop(1, `rgba(${wc},0)`); ctx.fillStyle = g; ctx.fillRect(x - 22, y - 22, 44, 44);
+      if (q.kind !== 'fall' && q.kind !== 'up') { const l = ctx.createLinearGradient(x, y, x - f * 64, y); l.addColorStop(0, `rgba(${wc},.8)`); l.addColorStop(1, `rgba(${wc},0)`); ctx.fillStyle = l; ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x - f * 64, y); ctx.lineTo(x, y + 4); ctx.fill(); } ctx.restore();
+    }
     if (!imgReady('fx')) { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(30, q.kind === 'big'); ctx.restore(); return; }
     // 화살 그림: 떨어지는 화살은 촉이 (x, y)에 오도록, 차지 화살은 두 칸을 번갈아
     if (q.kind === 'fall') { const fr = FXS.serin_fall[0]; if (q.big) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y - 40, 4, x, y - 40, 70); g.addColorStop(0, 'rgba(200,255,170,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 70, y - 110, 140, 140); ctx.restore(); } drawFx('serin_fall', 0, x, y, { face: f, ay: fr[3] - 2, sx: q.big ? 2.4 : 1 }); }
@@ -1065,17 +1070,23 @@ function skillIcon(k, cx, cy) {
 // 장비 그림 (코드로 그린 임시 아이콘): 가운데 (cx, cy), 크기 k (1이면 약 40px)
 // 그린 아이콘 (img/gear.png): 줄 = 아렌 무기 · 무진 무기 · 세린 무기 · 투구 · 갑옷 · 신발 · 장신구 · 장갑 · 허리띠, 칸 = 단계 Ⅰ~Ⅴ (tools/art/build_gear2.py)
 const GEAR_IMG = new Image(); GEAR_IMG.src = 'img/gear.png';
+const XBOW_IMG = new Image(); XBOW_IMG.src = 'img/gear_xbow.png';   // 석궁사 무기 한 줄 (단계 Ⅰ~Ⅴ)
 const GEAR_ROW = { head: 3, body: 4, feet: 5, acc: 6, glove: 7, belt: 8 }, GEAR_CELL = 96;
 function gearIcon(s, cx, cy, k, col, ch, lv) {
-  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth && (s === 'wpn' || GEAR_ROW[s] !== undefined)) {   // 그림을 아직 못 불러왔으면 아래 코드 그림
-    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = tierOf(lv || 1), sz = 46 * k;
+  const xb = isXbow(s, ch), img = xb ? XBOW_IMG : GEAR_IMG;
+  if (img.complete && img.naturalWidth && (s === 'wpn' || GEAR_ROW[s] !== undefined)) {   // 그림을 아직 못 불러왔으면 아래 코드 그림
+    const row = xb ? 0 : s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = tierOf(lv || 1), sz = 46 * k;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(GEAR_IMG, c * GEAR_CELL, row * GEAR_CELL, GEAR_CELL, GEAR_CELL, cx - sz / 2, cy - sz / 2, sz, sz); ctx.restore(); return;
+    ctx.drawImage(img, c * GEAR_CELL, row * GEAR_CELL, GEAR_CELL, GEAR_CELL, cx - sz / 2, cy - sz / 2, sz, sz); ctx.restore(); return;
   }
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const line = (w, c, pts) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
   const fill = (c, pts) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
-  if (s === 'wpn' && ch === 'serin') {
+  if (xb) {
+    ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-10, 0, 20, -1.1, 1.1); ctx.stroke();
+    line(5, '#6b3a20', [[-20, 0], [12, 0]]); line(1.5, '#e8e8e8', [[-1, -18], [-9, 0], [-1, 18]]);
+    line(3, col, [[8, -4], [8, 4]]); line(2, '#d9c9a8', [[-9, 0], [16, 0]]); fill('#c9d3dc', [[15, -4], [21, 0], [15, 4]]);
+  } else if (s === 'wpn' && ch === 'serin') {
     ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-14, 0, 22, -1.2, 1.2); ctx.stroke();
     line(1.5, '#e8e8e8', [[-14 + 22 * Math.cos(-1.2), 22 * Math.sin(-1.2)], [-14 + 22 * Math.cos(1.2), 22 * Math.sin(1.2)]]);
     line(3, col, [[-4, -3], [-4, 3]]); line(2, '#d9c9a8', [[-12, 0], [16, 0]]); fill('#c9d3dc', [[16, -4], [22, 0], [16, 4]]);
@@ -1110,6 +1121,36 @@ function gearIcon(s, cx, cy, k, col, ch, lv) {
   }
   ctx.restore();
 }
+/* ── 강화한 장비: 단계마다 다른 빛 · 불꽃 (gear.js EN_TIERS). 빛은 한 번만 그려 두고 다시 써요 ── */
+const EN_GLOW = {};
+function enGlow(g, T) {
+  const xb = isXbow(g.s, g.ch), img = xb ? XBOW_IMG : GEAR_IMG; if (!(img.complete && img.naturalWidth)) return null;
+  const key = [g.s, g.s === 'wpn' ? g.ch : '', xb, tierOf(g.lv), T].join(); if (EN_GLOW[key]) return EN_GLOW[key];
+  const c = document.createElement('canvas'); c.width = c.height = 160; const keep = ctx; ctx = c.getContext('2d');
+  try { ctx.shadowColor = `rgb(${EN_TIERS[T].rgb})`; ctx.shadowBlur = 7 + T * 5; for (let i = 0; i < (T > 2 ? 3 : 2); i++) gearIcon(g.s, 80, 80, 2, '#fff', g.ch, g.lv); } finally { ctx = keep; }
+  return EN_GLOW[key] = c;
+}
+function gearIconE(g, cx, cy, k, t = 0) {
+  const T = g.brk ? 0 : enTier(g.en || 0), col = RARITY[g.r].col, z = 46 * k;
+  if (g.brk) { ctx.save(); ctx.globalAlpha *= .4; gearIcon(g.s, cx, cy, k, col, g.ch, g.lv); ctx.restore(); return; }
+  const gl = T && enGlow(g, T);
+  if (gl) { ctx.save(); ctx.globalAlpha *= .8 + .2 * Math.sin(t * (2 + T * .7)); ctx.imageSmoothingEnabled = true; ctx.drawImage(gl, cx - 40 * k, cy - 40 * k, 80 * k, 80 * k); ctx.restore(); }
+  gearIcon(g.s, cx, cy, k, col, g.ch, g.lv); if (!T) return;
+  const n = Math.ceil([0, 4, 8, 13, 15][T] * (k < 1.5 ? .45 : 1)), q0 = Math.sqrt(k); ctx.save();
+  for (let i = 0; i < n; i++) {
+    const p = (t * (T === 1 || T === 4 ? .45 : .8) + i * .618) % 1, a = ((i * .377 + .13) % 1 - .5) * z * .85, q = (.7 + (i % 3) * .4) * q0, c = T === 4 && i % 3 ? (i % 3 === 1 ? '150,215,255' : '255,170,220') : EN_TIERS[T].rgb;
+    if (T === 1 || T === 4) { const b = ((i * .719 + .3) % 1 - .5) * z * .85; ctx.fillStyle = `rgba(${c},${Math.sin(p * Math.PI)})`; ctx.fillRect(cx + a - q * 2, cy + b - q / 3, q * 4, q * .66); ctx.fillRect(cx + a - q / 3, cy + b - q * 2, q * .66, q * 4); }
+    else { const x = cx + a + Math.sin(p * 6 + i) * q, y = cy + z * (.34 - p * .8); ctx.fillStyle = `rgba(${c},${.95 * (1 - p)})`; ctx.beginPath(); ctx.moveTo(x - q, y); ctx.quadraticCurveTo(x - q * .8, y - q * 2, x, y - q * 4); ctx.quadraticCurveTo(x + q * 1.2, y - q * 2, x + q, y); ctx.quadraticCurveTo(x, y + q * 1.6, x - q, y); ctx.fill(); }
+  }
+  ctx.restore();
+}
+// 강화 수치 표시: 오른쪽 끝 x, 글자 바닥 y
+function enBadge(g, x, y, size) {
+  if (!g.en && !g.brk) return; ctx.save(); ctx.textAlign = 'right'; ctx.font = `bold ${g.brk ? size * .8 : size}px ${FONT}`; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = '#120a08';
+  const s = g.brk ? '파손' : '+' + g.en; ctx.strokeText(s, x, y); ctx.fillStyle = g.brk ? '#ff6a5a' : EN_TIERS[enTier(g.en)].col; ctx.fillText(s, x, y); ctx.restore();
+}
+// 낀 무기의 강화 단계 색 (전투: 화살 · 칼 궤적). 단계가 없으면 빈 글자
+const wpnRGB = () => { const w = slot() && slot().eq.wpn, T = w && !w.brk ? enTier(w.en || 0) : 0; return T ? EN_TIERS[T].rgb : ''; };
 function potionIcon(cx, cy, col, a) {
   ctx.save(); ctx.globalAlpha = a;
   rr(cx - 4, cy - 15, 8, 6, 2, '#c9a25a'); rr(cx - 3, cy - 10, 6, 4, 1, '#d8e8f0');

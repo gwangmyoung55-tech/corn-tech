@@ -49,7 +49,7 @@ function frame(now) {
   // 3) 글자·HUD는 선명한 해상도로
   mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
-  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); if (MBD.q && !TALK) drawMath(t); }
+  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (MBD.q && !TALK) drawMath(t); }
   else if (scene === 'ending') drawEnding(t);
   else if (scene === 'finale') drawFinale(t);
   else {

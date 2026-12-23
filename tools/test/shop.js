@@ -36,12 +36,12 @@ const { chromium } = require('playwright');
   // 축복: 성공률 · 비용
   const bl = await pg.evaluate(() => {
     goTown(); const s = slot(); s.gold = 1e7; s.ess = 999; s.eq.wpn = makeGear(5, 2, 'aren', 'wpn'); s.eq.wpn.en = 9; setTab(0);
-    const o = {}; const r0 = townItems()[0]; o.off = [r0.cost, r0.desc]; const bi = townItems().findIndex(x => x.blessRow); TOWN.idx = bi; townBuy(); const r1 = townItems()[0]; o.on = [r1.cost, r1.desc]; o.row = townItems()[bi].lv;
+    const o = {}, now = () => { const f = forgeOpts(s.eq.wpn); return [f.gold, enRate(s.eq.wpn, f)]; }; TOWN.bless = false; fgSel(0); o.off = now(); forgeOpt('bless'); o.on = now(); o.row = TOWN.bless;
     // 성공률 0%여도 축복이면 15%
-    const R = EN_RATE[9]; EN_RATE[9] = 0; const MR = Math.random; Math.random = () => .1; TOWN.idx = 0; townBuy(); forgeStrike(true); TOWN.ham = null; o.blessOk = s.eq.wpn.en === 10; Math.random = MR; EN_RATE[9] = R;
+    const R = EN_RATE[9]; EN_RATE[9] = 0; const MR = Math.random; Math.random = () => .1; forgeStart(); TOWN.ham.ph = 'beat'; forgeStrike(true); TOWN.ham = null; o.blessOk = s.eq.wpn.en === 10; Math.random = MR; EN_RATE[9] = R;
     TOWN.idx = 0; return o; });
   console.log('bless', JSON.stringify(bl));
-  ok(bl.on[0] === bl.off[0] * 2 && bl.on[1].includes('65%') && bl.off[1].includes('50%') && bl.row === '켜짐' && bl.blessOk, 'bless');
+  ok(bl.on[0] === bl.off[0] * 2 && bl.on[1] === 65 && bl.off[1] === 50 && bl.row === true && bl.blessOk, 'bless');
   await pg.waitForTimeout(200); await pg.screenshot({ path: S + 'forge_bless.png' });
   console.log('ERRORS', errs); await b.close();
 })();

@@ -14,29 +14,32 @@ const { chromium } = require('playwright');
   ok(await pg.evaluate(() => TOWN.msg.includes('돌려받았어요') && !slot().refund), 'refund msg');
   // 무기 · 갑옷을 끼고 강화
   const r = await pg.evaluate(() => {
-    const tb = () => { townBuy(); if (TOWN.ham && TOWN.ham.ph === 'aim') { forgeStrike(true); TOWN.ham.t = HAM_HIT; forgeInput(0); TOWN.ham = null; } };   // 10-8: 망치 타이밍을 건너뛰고 바로 결과
+    const tb = () => { forgeStart(); const H = TOWN.ham; if (H) { if (H.deep) { H.ph = 'beat'; H.t = 0; } forgeStrike(true); for (let q = 0; q < 200 && TOWN.ham && TOWN.ham.ph !== 'res'; q++) forgeInput(.05); TOWN.ham = null; } };   // 망치 타이밍을 건너뛰고 바로 결과 (+9부터는 세 번 두드리기)
     const s = slot(); s.gold = 1e6; s.ess = 1000; s.eq.wpn = makeGear(5, 2, 'aren', 'wpn'); s.eq.body = makeGear(5, 1, 'aren', 'body'); delete s.eq.head;
     setTab(0); const a0 = atkMul(), h0 = hpMul(), d0 = defMul(), c0 = critRate();
-    const rows = townItems(); const o = { rows: rows.map(x => x.name + '|' + (x.empty ? 'empty' : x.cost)) };
-    TOWN.idx = 0; for (let i = 0; i < 5; i++) tb();   // +0~+4 는 늘 성공
+    const o = { cells: [0, 1, 2].map(i => !!fgAt(i)) };
+    fgSel(0); for (let i = 0; i < 5; i++) tb();   // +0~+4 는 늘 성공
     o.wen = s.eq.wpn.en; o.atk = [a0, atkMul()];
-    TOWN.idx = 2; tb(); o.ben = s.eq.body.en; o.def = [d0, defMul()]; o.hp = [h0, hpMul()];
-    TOWN.idx = 1; const g0 = s.gold; tb(); o.emptyNoCost = s.gold === g0;
+    fgSel(2); tb(); o.ben = s.eq.body.en; o.def = [d0, defMul()]; o.hp = [h0, hpMul()];
+    fgSel(1); const g0 = s.gold; tb(); o.emptyNoCost = s.gold === g0;
     // 실패: 성공률 0으로 고정해 보기
-    const R = EN_RATE.slice(); EN_RATE[5] = 0; TOWN.idx = 0; s.eq.wpn.en = 5; delete s.eq.wpn.ki; /* 대성공(+2)이 앞에서 나와도 +5에서 시험 */ const e0 = s.ess, gg = s.gold; tb(); o.fail = [s.eq.wpn.en, gg - s.gold, e0 - s.ess, TOWN.msg]; EN_RATE[5] = R[5];
+    const R = EN_RATE.slice(); EN_RATE[5] = 0; fgSel(0); s.eq.wpn.en = 5; delete s.eq.wpn.ki; /* 대성공(+2)이 앞에서 나와도 +5에서 시험 */ const e0 = s.ess, gg = s.gold; tb(); o.fail = [s.eq.wpn.en, gg - s.gold, e0 - s.ess, TOWN.msg]; EN_RATE[5] = R[5];
     TOWN.prot = { down: true, brk: true }; s.ess = 1e6; for (let i = 0; i < 200 && s.eq.wpn.en < EN_MAX; i++) tb(); o.max = s.eq.wpn.en; tb(); o.maxMsg = TOWN.msg;
     o.name = gnm(s.eq.wpn); o.lines = gearLines(s.eq.wpn).slice(-1)[0];
     // 장비를 벗으면 강화 힘도 빠짐
     const w = s.eq.wpn; delete s.eq.wpn; o.atkOff = atkMul(); s.eq.wpn = w;
+    // 가방 장비도 강화 (끼지 않아도) · 일괄 분해는 강화한 장비를 남김
+    const bg = makeGear(5, 0, 'aren', 'wpn'), pl = makeGear(5, 0, 'aren', 'wpn'); s.bag = [bg, pl]; fgSel(NEQ + fgBag().indexOf(bg)); tb(); tb(); o.bag = [bg.en, pl.en || 0]; o.bulk = [bulkList(s).includes(bg), bulkList(s).includes(pl)]; s.bag = [];
     // 저장 · 다시 불러오기
     writeSave(); return o;
   });
   console.log(JSON.stringify(r));
-  ok(r.rows.length === 10 && r.rows[1].endsWith('empty'), 'rows');   // 장비 7칸 + 축복 + 보호 2 (2장-2a) ok(r.wen === 5 && r.atk[1] > r.atk[0] * 1.3, 'wpn en');
+  ok(r.cells.join() === 'true,false,true', 'cells'); ok(r.bag[0] >= 2 && r.bag[1] === 0, 'bag forge ' + r.bag); ok(!r.bulk[0] && r.bulk[1], 'bulk keeps enhanced ' + r.bulk);
+  ok(r.wen === 5 && r.atk[1] > r.atk[0] * 1.3, 'wpn en');
   ok(r.ben === 1 && r.def[1] < r.def[0] && r.hp[1] > r.hp[0], 'body en'); ok(r.emptyNoCost, 'empty');
   ok(r.fail[0] === 5 && r.fail[1] > 0 && r.fail[2] === 6 && r.fail[3].includes('실패'), 'fail'); ok(r.max === 15 && r.maxMsg.includes('최대'), 'max');
   ok(r.name.startsWith('+15 '), 'name'); ok(r.atkOff < r.atk[0] * 1.01, 'unequip');
-  await pg.evaluate(() => { TOWN.idx = 0; TOWN.msgT = 0; }); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { fgSel(0); TOWN.msgT = 0; }); await pg.waitForTimeout(200);
   await pg.screenshot({ path: '/tmp/db-test/shots/forge.png' });
   await pg.reload(); await pg.waitForTimeout(400);
   ok(await pg.evaluate(() => slot().eq.wpn.en === 15 && slot().eq.body.en === 1), 'persist');

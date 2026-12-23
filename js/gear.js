@@ -14,6 +14,10 @@ const GSLOT = {
 };
 // 캐릭터마다 무기 이름이 다르다
 const WPN_NAME = { aren: '장검', mujin: '태도', serin: '장궁' };
+// 석궁사로 전직하면 세린 무기가 석궁으로 보여요. 저장된 장비는 그대로 두고 보여 줄 때만 바꿔서, 이미 가진 장비 · 직업 변경에도 바로 맞아요
+const XBOW_NAME = '석궁';
+const isXbow = (s, ch, job = curJob()) => s === 'wpn' && ch === 'serin' && job === 'xbow';
+const gName = (it, job) => isXbow(it.s, it.ch, job) ? it.n.replace(WPN_NAME.serin, XBOW_NAME) : it.n;
 // 이름 단계 5개: 장비 옵션 단계 Ⅰ~Ⅴ에 맞춰요
 const GNAME = { head: ['두건', '투구', '머리띠', '용린 투구', '성좌 왕관'], body: ['가죽옷', '사슬 갑옷', '판금 갑옷', '용린 갑옷', '성좌 갑주'], feet: ['짚신', '가죽 장화', '철 장화', '용린 장화', '성좌 장화'],
   acc: ['반지', '목걸이', '부적', '용린 부적', '성좌 목걸이'], glove: ['천 장갑', '가죽 장갑', '강철 장갑', '용린 장갑', '성좌 장갑'], belt: ['끈 허리띠', '가죽 허리띠', '쇠 허리띠', '용린 허리띠', '성좌 허리띠'] };
@@ -222,11 +226,14 @@ const enRepCost = () => ({ gold: enCost(EN_BRKLV).gold * 6, ess: 40 });
 function enRepair(it) { delete it.brk; it.en = EN_DOWN; delete it.ki; }
 // 강화 1단계마다 붙는 힘 (그 장비를 끼고 있을 때만)
 const EN_BONUS = { wpn: { atk: 7 }, head: { hp: 4 }, body: { hp: 1, red: 2.5 }, feet: { hp: 2, spd: 1 }, acc: { crit: 1, critD: 2 }, glove: { critD: 3 }, belt: { hp: 3 } };
+// 강화 단계: 무기 · 방어구가 달라 보이는 구간 (하락이 시작되는 +10 · 파괴가 시작되는 +13에 맞췄어요). rgb: 빛 색
+const EN_TIERS = [{ from: 0, name: '', col: '#d6e2ea', rgb: '255,255,255' }, { from: 5, name: '벼린', col: '#8fdcff', rgb: '120,205,255' }, { from: 10, name: '달아오른', col: '#ffd84a', rgb: '255,205,70' }, { from: 13, name: '불타는', col: '#ff7a3a', rgb: '255,90,30' }, { from: 15, name: '명장의 걸작', col: '#fff3c8', rgb: '255,240,200' }];
+const enTier = n => n >= 15 ? 4 : n >= 13 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0;
 const EN_NAME = { atk: '공격력', hp: '최대 HP', spd: '이동 속도', crit: '치명타', critD: '치명 피해' };
 const enTxt = (s, n) => Object.entries(EN_BONUS[s]).map(([k, v]) => k === 'red' ? `받는 피해 -${+(v * n).toFixed(1)}%` : `${EN_NAME[k]} +${+(v * n).toFixed(1)}%`).join(' · ');
 function enSum(sl) { const o = { atk: 0, hp: 0, red: 0, spd: 0, crit: 0, critD: 0 }; for (const k of GSLOTS) { const it = sl && sl.eq && sl.eq[k]; if (it && it.en && !it.brk) for (const [b, v] of Object.entries(EN_BONUS[k])) o[b] += v * it.en; } return o; }
 const ENS = () => (G && G.ens) || enSum(slot());
-const gnm = it => (it.brk ? '부서진 ' : '') + (it.en ? `+${it.en} ` : '') + it.n;   // 강화 수치를 붙인 장비 이름
+const gnm = (it, job) => (it.brk ? '부서진 ' : '') + (it.en ? `+${it.en} ` : '') + gName(it, job);   // 강화 수치를 붙인 장비 이름 (job: 다른 칸 캐릭터의 갈래)
 /* ───────── 골드 쓰는 곳 (9-10): 장비 상자 · 출정 주문서 · 강화 축복 ───────── */
 // 장비 상자: 등급 무게 [일반, 희귀, 영웅, 전설, 세트] · 값은 내 장비 레벨에 따라 올라가요
 const BOXES = [

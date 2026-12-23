@@ -55,7 +55,7 @@ const T = {
     });
     errs.push(...await pg.evaluate(async () => {
       const o = [], want = async (n, f, w) => { const g = await see(f); if (g !== w) o.push(`${n}: '${g}' ≠ '${w}'`); };
-      await want('마을 창', () => { goTown(); openTown(0); }, 'cell:aren'); await want('걷는 마을', () => { OPT.walk = true; goTown(); closeTown(); }, 'cell:aren');
+      await want('마을 창', () => { goTown(); openTown(1); }, 'cell:aren'); await want('걷는 마을', () => { OPT.walk = true; goTown(); closeTown(); }, 'cell:aren');
       await want('마을 장면', () => { VT.cast = [{ who: 'mujin', x: VT.x + 60, y: 390, face: 1 }, { who: 'serin', x: VT.x - 60, y: 390, face: 1 }]; talkStart([['mujin', '가자'], ['h', '응']].map(([who, text]) => ({ who, text })), () => {}); }, 'cell:aren');
       await want('내 얼굴', () => talkNext(1) || (TALK.i = 1), 'cell:aren,cut:aren'); TALK = null; VT.cast = null;
       await want('고르기', () => goSelect(), 'cell:aren'); useSlot(0);

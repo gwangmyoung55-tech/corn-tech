@@ -74,7 +74,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
   await part('busy', () => check('busy', () => {   // 망치 · 카드 · 재련 · 탑 창이 떠 있으면 X가 창을 닫지 않음
     const o = []; V.go(); const s = slot(); s.gold = 1e6; s.ess = 999; s.eq.wpn = makeGear(10, 1, 'aren', 'wpn');
     const set = tab => { openTown(tab); TOWN.idx = 0; TOWN.lockT = 0; };
-    set(0); townBuy(); if (!TOWN.ham) o.push('망치가 안 뜸'); for (const q of ['jump', 'menu', 'pause']) { V.press(q); if (!TOWN.open) o.push('망치 중 닫힘 ' + q); } TOWN.ham = null;
+    set(0); fgSel(0); forgeStart(); if (!TOWN.ham) o.push('망치가 안 뜸'); for (const q of ['jump', 'menu', 'pause']) { V.press(q); if (!TOWN.open) o.push('망치 중 닫힘 ' + q); } TOWN.ham = null;
     set(1); TOWN.gres = null; const gi = townItems().findIndex(q => q.gacha); if (gi >= 0) { TOWN.idx = gi; townBuy(); if (!TOWN.gres) o.push('카드가 안 뜸'); V.press('menu'); if (!TOWN.open) o.push('카드 중 닫힘'); TOWN.gres = null; }
     set(GEAR_TAB); TOWN.gc = 0; rfOpen(); if (TOWN.rf) { V.press('jump'); if (!TOWN.open) o.push('재련 중 닫힘'); } else o.push('재련이 안 뜸'); TOWN.rf = null; s.eq = {}; return o;
   }));

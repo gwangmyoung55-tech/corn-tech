@@ -53,25 +53,26 @@ const { chromium } = require('playwright');
   // ── 대장간 흐름: 망치 → 결과 · 보호 줄 · 부서진 장비 복구
   const f = await pg.evaluate(() => {
     const s = slot(), o = {}; s.gold = 1e7; s.ess = 1e4; s.eq.wpn = { ...makeGear(5, 2, 'aren', 'wpn'), en: 3 }; setTab(0);
-    const rows = townItems(); o.rows = rows.map(x => x.name); TOWN.idx = 0; const g0 = s.gold;
-    townBuy(); o.aim = TOWN.ham && TOWN.ham.ph; o.noPay = s.gold === g0;
+    fgSel(0); const g0 = s.gold;
+    forgeStart(); o.aim = TOWN.ham && TOWN.ham.ph; o.noPay = s.gold === g0;
     forgeStrike(); o.after = [s.eq.wpn.en, s.gold < g0, TOWN.ham && TOWN.ham.ph];
     TOWN.ham = null;
-    const pi = rows.findIndex(x => x.protRow === 'down'); TOWN.idx = pi; townBuy(); o.prot = TOWN.prot.down;
-    s.eq.wpn.en = 11; TOWN.idx = 0; o.desc = townItems()[0].desc;
-    s.eq.wpn.brk = true; s.eq.wpn.en = 13; const it0 = townItems()[0]; o.brkRow = [it0.repair, it0.desc];
-    TOWN.idx = 0; townBuy(); o.rep = [s.eq.wpn.en, !!s.eq.wpn.brk, !TOWN.ham];
+    forgeOpt('down'); o.prot = TOWN.prot.down;
+    s.eq.wpn.en = 11; o.pDown = forgeOpts(s.eq.wpn).pDown;
+    forgeStart(); o.deep = [TOWN.ham.deep, TOWN.ham.ph]; TOWN.ham = null; s.eq.wpn.en = 8; forgeStart(); o.shallow = TOWN.ham.deep; TOWN.ham = null;
+    s.eq.wpn.brk = true; s.eq.wpn.en = 13; o.repCost = forgePrice(s.eq.wpn).gold === enRepCost().gold;
+    forgeStart(); o.rep = [s.eq.wpn.en, !!s.eq.wpn.brk, !TOWN.ham];
     return o;
   });
   console.log(JSON.stringify(f));
-  ok(f.rows.length === 10 && f.rows.some(n => n.includes('하락')) && f.rows.some(n => n.includes('파괴')), 'forge rows');
+  ok(f.deep[0] === true && f.deep[1] === 'heat' && f.shallow === false, '+9부터 세 단계');
   ok(f.aim === 'aim' && f.noPay, 'aim first, pay later');
   ok(f.after[0] >= 4 && f.after[1] && f.after[2] === 'hit', 'strike');
-  ok(f.prot === true && f.desc.includes('하락 방지'), 'protect toggle');
-  ok(f.brkRow[0] && f.brkRow[1].includes('복구'), 'broken row');
+  ok(f.prot === true && f.pDown, 'protect toggle');
+  ok(f.repCost, 'repair cost');
   ok(f.rep[0] === 10 && !f.rep[1] && f.rep[2], 'repair flow');
   // 망치 화면을 끝까지 돌려 보기 (키 입력)
-  await pg.evaluate(() => { const s = slot(); s.eq.wpn.en = 4; TOWN.prot = {}; TOWN.idx = 0; townBuy(); });
+  await pg.evaluate(() => { const s = slot(); s.eq.wpn.en = 4; TOWN.prot = {}; fgSel(0); forgeStart(); });
   await pg.waitForTimeout(300); await pg.screenshot({ path: '/tmp/db-test/shots/ten_aim.png' });
   await pg.keyboard.press('z'); await pg.waitForTimeout(450); await pg.screenshot({ path: '/tmp/db-test/shots/ten_hit.png' });
   await pg.waitForTimeout(900); await pg.screenshot({ path: '/tmp/db-test/shots/ten_res.png' });
@@ -80,7 +81,7 @@ const { chromium } = require('playwright');
   const closed = await pg.evaluate(() => !TOWN.ham);
   console.log('keys', fin, closed); ok(fin[0] >= 5 && fin[1] === 'res' && closed, 'key flow');
   // 파괴 연출 캡처
-  await pg.evaluate(() => { const s = slot(); s.eq.wpn.en = 13; const R = EN_RATE.slice(); EN_RATE[13] = 0; EN_BRK = 1; TOWN.idx = 0; townBuy(); forgeStrike(); EN_RATE[13] = R[13]; EN_BRK = .2; });
+  await pg.evaluate(() => { const s = slot(); s.eq.wpn.en = 13; const R = EN_RATE.slice(); EN_RATE[13] = 0; EN_BRK = 1; fgSel(0); forgeStart(); TOWN.ham.ph = 'beat'; forgeStrike(true); EN_RATE[13] = R[13]; EN_BRK = .2; });
   await pg.waitForTimeout(1300); await pg.screenshot({ path: '/tmp/db-test/shots/ten_break.png' });
   ok(await pg.evaluate(() => !!slot().eq.wpn.brk), 'break by flow');
   await pg.evaluate(() => { TOWN.ham = null; });

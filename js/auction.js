@@ -132,7 +132,7 @@ function auMk(tag, cls, text, kids) { const e = document.createElement(tag); if 
 function auBtn(text, f, cls, off) { const b = auMk('button', cls || '', text); b.type = 'button'; b.disabled = !!off || AU.busy; b.addEventListener('click', f); return b; }
 function auIcon(g) {
   const c = auMk('canvas', 'ic'); c.width = c.height = 92; const keep = ctx;
-  try { ctx = c.getContext('2d'); gearIcon(g.s, 46, 46, 1.7, RARITY[g.r].col, g.ch, g.lv); } finally { ctx = keep; } c.style.borderColor = RARITY[g.r].col; return c;
+  try { ctx = c.getContext('2d'); gearIconE(g, 46, 46, 1.7, .6); enBadge(g, 88, 22, 20); } finally { ctx = keep; } c.style.borderColor = RARITY[g.r].col; return c;
 }
 const auName = g => { const e = auMk('b', 'nm', gnm(g)); e.style.color = RARITY[g.r].col; return e; };
 function auCard(g, title) {

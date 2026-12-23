@@ -121,7 +121,7 @@ function selRecord(s) {
     title: T ? T.n : '', star: !!(T && T.star),   // 달고 있는 칭호 (records.js)
     name: jb ? jb.name : c.job, color: jb ? jb.color : c.color, desc: jb ? `${jb.tag} — ${jb.desc}` : c.desc,
     chips: [
-      { k: '무기', v: w ? gnm(w) : '맨손', c: !w ? '#9fb3aa' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
+      { k: '무기', v: w ? gnm(w, s.job) : '맨손', c: !w ? '#9fb3aa' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
       { k: '도전의 탑', v: s.tower ? `최고 ${s.tower}층` : '아직', c: '#c89cff' },
       { k: '클리어', v: `${n}번`, c: '#9fe0b0' },
       deep ? { k: '가장 깊이', v: `${deep.D.name} ${deep.f.name}`, c: deep.f.col } : { k: '가장 깊이', v: '아직 없음', c: '#9fb3aa' }
