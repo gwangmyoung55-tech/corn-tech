@@ -26,7 +26,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
   });
   await part('data', () => check('data', () => {
     const o = []; if (FOLK_IDS.length !== 6) o.push('주민 수'); V.go();
-    for (const id of FOLK_IDS) { if (FOLK[id].say.length !== 9) o.push(id + ' 말 수'); for (let n = 0; n <= 6; n++) { V.clear(n); if (folkStage(slot()) !== n) o.push('때 ' + n); const L = folkLines(slot(), id); if (!L.length || L.some(q => /[{}]/.test(q.text) || !q.text)) o.push(id + ' 글 ' + n); ctx.font = `16px ${FONT}`; for (const q of L) if (wrapLines(q.text, TB.w - 200).length > 3) o.push(id + ' 긴 글'); } }
+    for (const id of FOLK_IDS) { if (FOLK[id].say.length !== 11) o.push(id + ' 말 수'); for (let n = 0; n <= 6; n++) { V.clear(n); if (folkStage(slot()) !== n) o.push('때 ' + n); const L = folkLines(slot(), id); if (!L.length || L.some(q => /[{}]/.test(q.text) || !q.text)) o.push(id + ' 글 ' + n); ctx.font = `16px ${FONT}`; for (const q of L) if (wrapLines(q.text, TB.w - 200).length > 3) o.push(id + ' 긴 글'); } }
     V.clear(0); slot().vil = {}; if (!folkNew(slot(), 'kong')) o.push('처음엔 새 말'); folkHeard(slot(), 'kong'); if (folkNew(slot(), 'kong')) o.push('들으면 사라짐'); V.clear(1); if (!folkNew(slot(), 'kong')) o.push('깨면 다시 새 말'); V.clear(0);
     for (const at of ROOM_IDS) for (const q of VIL[at].things) if (q.folk && Math.hypot(q.x - 84, q.y - 392) > 400) o.push(at + ' 주민이 멀어요');
     return o;

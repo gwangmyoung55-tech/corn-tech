@@ -10,7 +10,7 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 const qOpenDg = sl => DUNGEONS.filter(D => !lockReason(sl, D, 0));
 const qOpenF = (sl, fi) => DUNGEONS.some(D => !lockReason(sl, D, 0) && !lockReason(sl, D, fi));
 const qTower = sl => DIFFS.some(f => sl.dg.forest[f.id].c > 0);
-const qRun = () => typeof DUNGEON !== 'undefined' && DUNGEON && (!DUNGEON.special || DUNGEON.special === 'tower' || DUNGEON.special === 'memory');   // 수련장 · 시험 · 체험은 안 세요
+const qRun = () => typeof DUNGEON !== 'undefined' && DUNGEON && realRun();   // 수련장 · 시험 · 체험은 안 세요
 const qReg = () => qRun() && !DUNGEON.special;   // 일반 던전(오늘의 던전 포함)
 const dgNm = id => (DUNGEONS.find(D => D.id === id) || { name: id }).name;
 const RANKS_Q = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'], rankAt = (r, k) => RANKS_Q.indexOf(r) >= RANKS_Q.indexOf(k);
@@ -49,7 +49,7 @@ function normDaily(o) {
     if (QK[x.k].dg) r.dg = DUNGEONS.some(D => D.id === x.dg) ? x.dg : DUNGEONS[0].id;
     return r;
   });
-  return { day: typeof o.day === 'string' && DAY_RE.test(o.day) ? o.day : '', q, stamps: int(o.stamps, 0, 1e6), gifts: (Array.isArray(o.gifts) ? o.gifts : []).filter(g => g === 'gold' || g === 'leg' || g === 'mem').slice(0, 50) };
+  return { day: typeof o.day === 'string' && DAY_RE.test(o.day) ? o.day : '', q, stamps: int(o.stamps, 0, 1e6), gifts: (Array.isArray(o.gifts) ? o.gifts : []).filter(g => g === 'gold' || g === 'leg' || g === 'mem' || g === 'void').slice(0, 50) };
 }
 function cleanDailySlot(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -101,8 +101,8 @@ function stampAdd() {
 function giftTry() {
   const D = SAVE.daily, s = slot(); if (!s) return;
   while (D.gifts.length && s.bag.length < bagMax(s)) {
-    const g = D.gifts.shift(), it = makeGear(g === 'mem' ? MR.lv : boxLv(s), g !== 'gold' ? 3 : rollRarity(BOXES[2].w), s.cls);
-    bagPut(it); achToast(g === 'mem' ? '기억의 선물 — 전설 장비' : g === 'leg' ? '도장 선물 — 전설 상자' : '도장 선물 — 금 상자', gnm(it), RARITY[it.r].col);
+    const g = D.gifts.shift(), it = makeGear(g === 'void' ? VR.lv : g === 'mem' ? MR.lv : boxLv(s), g !== 'gold' ? 3 : rollRarity(BOXES[2].w), s.cls);
+    bagPut(it); achToast(g === 'void' ? '공허의 선물 — 전설 장비' : g === 'mem' ? '기억의 선물 — 전설 장비' : g === 'leg' ? '도장 선물 — 전설 상자' : '도장 선물 — 금 상자', gnm(it), RARITY[it.r].col);
   }
   writeSave();
 }

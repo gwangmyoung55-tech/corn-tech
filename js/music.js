@@ -15,6 +15,8 @@ const SONGS = {
   spire: { bpm: 138, root: 50, sc: 'dor', prog: [0, 4, 5, 3, 0, 4, 6, 5], lead: 'square', bass: 'sawtooth', bassP: 'gallop', drum: 'beat', arp: 1, pad: 1, seed: 149, busy: .7 },
   temple: { bpm: 92, root: 52, sc: 'min', prog: [0, 3, 5, 4, 0, 6, 5, 4], lead: 'triangle', bass: 'sine', bassP: 'eighth', drum: 'beat', arp: 1, pad: 1, seed: 113, busy: .55 },
   memory: { bpm: 60, root: 57, sc: 'lyd', prog: [0, 4, 5, 3, 0, 2, 3, 4], lead: 'sine', bass: 'sine', bassP: 'long', drum: 'none', arp: 1, pad: 1, seed: 41, busy: .28 },   // 고요한 기억
+  void: { bpm: 148, root: 47, sc: 'phr', prog: [0, 1, 0, 5, 0, 1, 6, 4], lead: 'sawtooth', bass: 'sawtooth', bassP: 'drive', drum: 'boss', arp: 1, pad: 1, seed: 211, busy: .7 },   // 공허의 왕
+  endsong: { bpm: 66, root: 53, sc: 'maj', prog: [0, 3, 4, 0, 5, 3, 1, 4], lead: 'triangle', bass: 'sine', bassP: 'long', drum: 'none', arp: 2, pad: 1, seed: 23, busy: .7 },   // 두 엔딩: 마을 곡 가락을 느리게
   boss: { bpm: 156, root: 49, sc: 'hmin', prog: [0, 5, 0, 4, 0, 5, 3, 4], lead: 'square', bass: 'sawtooth', bassP: 'drive', drum: 'boss', arp: 1, pad: 0, seed: 131, busy: .85 },
 };
 const DRUMS = {   // 16칸 무늬: k 큰북 · s 작은북 · h 심벌
@@ -118,10 +120,12 @@ setInterval(musicTick, 40);
 // 지금 화면에 맞는 곡: 고르기 화면 · 마을 · 던전마다 · 보스방
 function sceneSong() {
   if (scene === 'title' || scene === 'ending') return 'select';
+  if (scene === 'finale') return 'endsong';
   if (scene === 'town') return 'town';
   if (!G || G.mode === 'over') return '';
   if (G.mode === 'clear') return '';
   if (DUNGEON.special === 'dojo') return 'town';
+  if (G.void) return voidLock() || G.void.fin ? '' : G.room && G.room.boss ? 'void' : 'memory';   // 이름을 빼앗기면 음악이 멎어요
   if (G.mem && G.room && G.room.quiet) return 'memory';
   if (DUNGEON.special === 'exam' || (G.room && G.room.boss)) return 'boss';
   return SONGS[DUNGEON.id] ? DUNGEON.id : 'forest';

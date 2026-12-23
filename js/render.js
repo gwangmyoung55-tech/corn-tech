@@ -491,7 +491,8 @@ function drawEnemy(e, cam, t) {
   }
   const rd = ETYPES[e.t].rift; if (rd && !e.dead) riftAura(e, x, y, r, t);   // 균열 아우라 (riftfx.js)
   const tl = (e.tellT > 0 || e.state === 'rblast') && Math.floor(t * (e.state === 'rblast' ? 18 : 12)) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
-  MEM_IM = memShade('e_' + e.t);
+  if (e.t === 'king' && !SHEETS.e_king) { drawKing(e, x, y, t, alpha); return; }   // 공허의 왕 (void.js)
+  MEM_IM = G.void && !isBoss(e) ? voidShade('e_' + e.t) : memShade('e_' + e.t);
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha * (e.fake ? .92 : 1), e.flash > 0 || tl, null, 0, rd && !ESHEETS[e.t] ? RIFT_K : 1);
   else sprite(e.t, x, y, alpha, () => {
     ctx.scale(e.face * r, r);
@@ -527,7 +528,7 @@ function drawWorldUI(cam, t) {
   const p = G.p;
   for (const e of G.enemies) if (e.elite && !e.dead) {   // 정예 이름표
     const r = ETYPES[e.t].r, x = e.x - cam, y = e.y - e.z - 106 * r;
-    ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; const s = `정예 ${ETYPES[e.t].name || ''}`;   // 균열 특성도 afOf로
+    ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; const s = `정예 ${G.void ? '???' : ETYPES[e.t].name || ''}`;   // 균열 특성도 afOf로
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(s, x, y); ctx.fillStyle = '#ffd84a'; ctx.fillText(s, x, y);
     ctx.font = `bold 11px ${FONT}`; const a = e.elite.map(k => afOf(k).n).join(' · ');
     ctx.strokeText(a, x, y - 15); ctx.fillStyle = afOf(e.elite[0]).c; ctx.fillText(a, x, y - 15);
@@ -844,6 +845,7 @@ function drawWorld(cam, t) {
   }
   drawIce(cam, t); drawLava(cam, t); drawWater(cam, t); drawStorm(cam, t); riftTrailDraw(cam, t);
   drawSeal(cam, t);   // 봉인 상자 (mathui.js)
+  voidWorld(cam, t);   // 공허: 지워지는 바닥 · 문 (void.js)
   memWorld(cam, t);   // 기억: 종 · 모닥불 · 닫히는 벽 · 고요한 기억 (memory.js)
   drawDoors(cam, t);   // 문은 바닥 장판 위 · 캐릭터 아래 (door.js)
   for (const z of G.zones) {
@@ -907,6 +909,7 @@ function drawWorld(cam, t) {
   // 땅에 꽂힌 화살: 흙먼지 두 칸 → 꽂힌 채로 있다가 사라진다
   for (const s of G.stuck) list.push({ y: s.y + .05, d: () => drawFx('serin_fall', s.t < .08 ? 1 : s.t < .2 ? 2 : 3, s.x - cam, s.y, { face: s.f, alpha: s.t > .7 ? (1 - s.t) / .3 : 1, sx: s.big ? 2.4 : 1 }) });
   for (const it of G.items) list.push({ y: it.y - .1, d: () => drawItem(it, cam, t) });
+  voidList(list, cam, t);   // 동료 · 구슬 (void.js)
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
@@ -1121,7 +1124,7 @@ function drawHUD(t) {
   orb(W - 52, 503, 26, clamp(p.mp / CFG.player.mp, 0, 1), ['#62b6ff', '#1d4f9a'], 'MP', p.mp);
   const sl = slot(), lvT = `Lv${sl.lv}`;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = G.lvPop > 0 && Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a'; ctx.fillText(lvT, 92, 498); const lw = ctx.measureText(lvT).width + 6;
-  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#ffe9c4'; ctx.fillText(heroName(), 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; const jx = 92 + lw + ctx.measureText(heroName()).width * 1.4 + 6; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), jx, 498); const goldX = Math.max(196, jx + ctx.measureText(jobName()).width + 10);
+  ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = G.void && G.void.gold > 0 ? '#ffd84a' : voidLock() ? '#8f8a98' : '#ffe9c4'; ctx.fillText(heroName(), 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; const jx = 92 + lw + ctx.measureText(heroName()).width * 1.4 + 6; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), jx, 498); const goldX = Math.max(196, jx + ctx.measureText(jobName()).width + 10);
   { // 경험치 줄 (각성 게이지 아래)
     const k = sl.lv >= LV_MAX ? 1 : clamp(sl.xp / xpNeed(sl.lv), 0, 1);
     rr(92, 523, 170, 4, 2, '#0e1614'); if (k > 0) rr(92, 523, 170 * k, 4, 2, sl.lv >= LV_MAX ? '#ffd84a' : '#8fd8ff');
@@ -1180,7 +1183,7 @@ function drawHUD(t) {
   ctx.textAlign = 'left'; ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   const dojo = DUNGEON.special === 'dojo', T = G.tower, wl = dojo ? `전직 체험 · ${jobName()}` : T ? `도전의 탑  ${T.f}층${TRULES[T.rule] ? '  · ' + TRULES[T.rule].n : ''}${T.f % 5 === 0 ? '  · 보스' : ''}` : `${DUNGEON.name}${DIFF.id === 'n' ? '' : ' · ' + DIFF.name}  ${G.rooms.filter(r => r.cleared).length} / ${G.rooms.length}`;
   ctx.strokeText(wl, 18, 34); ctx.fillStyle = dojo ? jobColor() : '#ffe9c4'; ctx.fillText(wl, 18, 34);
-  const tm = dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}${G.scr && Object.keys(G.scr).length ? '   ·   주문서 ' + SCROLLS.filter(q => G.scr[q.id]).map(q => q.name.replace('의 주문서', '')).join(' · ') : ''}${memMark()}`;
+  const tm = dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}${G.scr && Object.keys(G.scr).length ? '   ·   주문서 ' + SCROLLS.filter(q => G.scr[q.id]).map(q => q.name.replace('의 주문서', '')).join(' · ') : ''}${memMark()}${voidMark()}`;
   ctx.font = 'bold 15px "Galmuri11",sans-serif'; ctx.strokeText(tm, 18, 56); ctx.fillStyle = '#cfe0d8'; ctx.fillText(tm, 18, 56);
   const boss = G.enemies.find(e => isBoss(e) && !e.dead);
   if (boss) {
@@ -1274,7 +1277,7 @@ function drawEnd(t) {
     ctx.fillText(`${heroName()} · ${jobName()}`, W / 2, 282);
     ctx.fillText(`클리어 시간  ${tm}   ·   최대 콤보  ${r.mc}   ·   맞은 횟수  ${r.h}`, W / 2, 312); ctx.fillStyle = '#ffd84a'; ctx.fillText(`얻은 골드  ${G.gold.toLocaleString()} G  +  랭크 보너스 ${r.bonus} G`, W / 2, 344);
     ctx.fillStyle = '#8fd8ff'; ctx.fillText(`경험치 +${(r.xp || 0).toLocaleString()} (클리어 +${r.xpBonus || 0})   ·   Lv${slot().lv}${r.lvUp ? '  레벨 업!' : ''}`, W / 2, 374);
-    const news = [r.mem && `기억 조각 ${r.mem} / 5`, r.memGear && `기억의 선물: ${r.memGear}`, r.rsh && `균열 조각 +${r.rsh}`, r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
+    const news = [r.mem && `기억 조각 ${r.mem} / 5`, r.memGear && `기억의 선물: ${r.memGear}`, r.gifts && r.gifts.length && `공허의 선물: ${r.gifts.join(' · ')}`, r.rsh && `균열 조각 +${r.rsh}`, r.newBest && '최고 랭크 갱신!', r.unlock && `새 던전 「${r.unlock}」 열림!`, r.unlockD && `「${r.unlockD}」 열림!`].filter(Boolean);
     if (news.length) { ctx.fillStyle = '#9fffe0'; ctx.fillText(news.join('   ·   '), W / 2, 404); }
     if (r.chest) pxDraw('chest', 0, pxFrame('chest', G.endT - .5, 42), 790, 250, .5);
     drawLoot(r.chest ? '마을 장비 창에서 열 수 있어요' : '', 140);

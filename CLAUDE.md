@@ -24,6 +24,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/save.js` | 저장, `heroFrame`, `drawHeroSprite` |
 | `js/village.js` · `js/folk.js` | 걷는 마을(거리 · 방 · 문 · 말 걸기 · 창 열기) · 주민 여섯 명(때마다 하는 말) — 12-9 · 12-11 |
 | `js/memory.js` | 기억의 균열(3장): 규칙 다섯 · 고요한 기억 · 고르는 창 · 마을 장면 셋 (save.js 앞) — 12-12 |
+| `js/void.js` · `js/ending.js` | 공허의 틈(4장): 지워지는 바닥 · 공허의 왕 · 동료 · 이름 빼앗기 (save.js 앞) · 두 엔딩 장면과 끝 화면(`scene = 'finale'`, story.js 뒤) — 12-14 |
 | `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/box.js` | 전리품 상자: 쌓기(`slot.box`) · 여는 창(`TOWN.bx`) (gear.js 다음) |
 | `js/bag.js` | 가방 칸 수 `bagMax(slot)` · 함께 쓰는 창고 `SAVE.store` · 창고 창(`TOWN.st`) · I 키 (box.js 다음) |
@@ -211,5 +212,13 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   던전 탭이 10줄 이상이면 설명은 고른 줄 것만 창 아래에 나와요(`tpRow`의 `b: 0`). 음악 `SONGS.memory`(북 없는 곡은 `drum: 'none'`).
   그림은 아직 임시(빛나는 그림자)예요. 요청서 `docs/던전브레이커_기억의균열_그림_요청서.pdf`(`python3 tools/art/req_memory.py <저장소> <pdf>` · `--check`, 9장). 받으면 `memFig` · `drawMemFace` · `memDoor` · `memTree` · `memBell` · `memFire`를 바꿔요.
   시험 `node tools/test/memory.js` (부분: open,save,rules,quiet,reward,town,menu,play,shots,phone · 캡처 /tmp/db-test/memory/).
-- 다음 할 일: ⑤ 공허의 틈 + 두 엔딩. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
+- 12-14: **공허의 틈 + 두 엔딩**(12-23, 네 묶음 중 마지막) — 설계 `docs/superpowers/specs/2026-12-22-void-rift-design.md`, 계획 `docs/superpowers/plans/2026-12-23-void-rift.md`.
+  `js/void.js`: 숫자는 `VR` · 단계 문턱 `VOID_AT` · 방 `VOID_ROOMS` · 두려움 `VOID_FEAR`(차례 `voidOrder(cls)`, 내 것이 늘 세 번째). `voidGo`(던전 탭 · 처음이면 던전 문 앞 장면) → `startVoid` → `special: 'void'`, 판 상태 `G.void`(ph 단계 · haz 바닥 위험 · orbs · ally · steal · fin). 몬스터 세기는 `voidK(t)`가 원래 던전 평균에서 계산해요(직접 피해는 hurtPlayer의 `CUR_E`, 투사체 · 바닥은 step의 `voidTag`). 보상이 있는 판은 `realRun()`(memory.js).
+  왕(`ETYPES.king`, `void: true`): `kingThink` → `kingCast` → 상태 `kpose`(`kingPose`) · `kneel` · `ksteal`. 체력은 `voidClamp`로 문턱에서 멈추고 `voidKing`이 단계를 넘겨요(각성 중이면 끝나고). 체력 27,000은 자동 플레이로 맞춘 값이에요(설계의 9,500은 30초 만에 끝났어요) — `node tools/test/void.js time`으로 다시 재요.
+  이름 「???」는 `shownName(sl)`로 **그릴 때만** 바꿔요. `sl.name`에 쓰지 않아요. 잠금은 `voidLock()`(voidStep · touch.js `lock`).
+  저장 `slot.void = { c, best, end }`: 왕이 쓰러지면 `voidFall` → `finish` → `voidFinish`에서 바로 저장하고, `end`(못 본 엔딩)가 남아 있으면 `goTown` 끝의 `voidTown`이 이어서 보여 줘요. 보상 전설은 첫 클리어 · 진짜 끝에 하나씩(가방이 가득하면 선물 `'void'`). 상자는 `d: 'v'`.
+  `js/ending.js`: `startFinale(key, replay)`가 `STORY_ALL[key]`를 `['cut', 연출]`에서 나눠 무대(`FIN_SET`)와 연출(`FIN_ANIM`)을 이어요. 대화 중에는 `FIN.t`가 멈추니 밝아지는 효과는 `FIN.at`(실제 시각)으로 재요. 마을의 때 9 · 10은 `villageMood`, 엔딩 장면은 `VT.mood`로 정해요. `STORY_KEYS` 29개, 주민 `say` 11줄.
+  그림은 아직 임시예요(왕 `kingFig`, 한결 `memFig('master')`, 배경은 첨탑을 `voidTint`로 흑백). 요청서 `docs/던전브레이커_공허의틈_그림_요청서.pdf`(`python3 tools/art/req_void.py <저장소> <pdf>` · `--check`, 9장).
+  시험 `node tools/test/void.js` (부분: open,save,floor,king,ally,steal,end,reward,menu,bright,play,shots,phone · 따로 time · 캡처 /tmp/db-test/void/).
+- 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 기억의 균열 · 공허의 틈 그림을 받으면 넣기, 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.

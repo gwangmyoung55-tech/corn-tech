@@ -260,7 +260,7 @@ const PARTS = (process.argv[2] || ALL).split(',');
   await part('book', async () => {
     await check('book', () => {
       const o = [];
-      if (BOOK_IDS.length !== 62 || BOOK_PGN !== 7 || BOOKL.cell !== 43) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
+      if (BOOK_IDS.length !== 63 || BOOK_PGN !== 8 || BOOKL.cell !== 35) o.push('size ' + BOOK_IDS.length + ' ' + BOOK_PGN + ' ' + BOOKL.cell);
       for (const t of BOOK_IDS.filter(t => t.startsWith('r_'))) if (!BOOK_TXT[t] || !ETIPS[t]) o.push('text ' + t);
       for (const r of BOOK) { const last = bookCell(bookIdx(BOOK.indexOf(r), r.t.length - 1)); if (last.x + last.s > BOOKL.dx - 4 || last.y + last.s > BOOKL.gy + 334) o.push('overflow ' + r.d); }
       return o;

@@ -19,8 +19,9 @@ const memOpen = sl => !!sl && spireDone(sl) && sl.sto.includes('home');
 const memCan = (sl, i) => memOpen(sl) && (i === 0 || !!sl.mem[MEM[i - 1].id]);
 const memVoid = sl => memOpen(sl) && memN(sl) >= 3 && sl.sto.includes('leave');
 /* ───────── 한 판 시작 ───────── */
-// 보상이 없는 곳: 수련장 · 전직 시험 (탑과 기억은 보상이 있어요)
-const noReward = () => !!DUNGEON.special && !G.tower && !G.mem;
+// 보상이 없는 곳: 수련장 · 전직 시험 (탑 · 기억 · 공허는 보상이 있어요)
+const REAL_RUN = ['tower', 'memory', 'void'], realRun = () => !DUNGEON.special || REAL_RUN.includes(DUNGEON.special);   // 보상이 있는 판
+const noReward = () => !realRun();
 const avgOf = (D, f) => { const L = D.rooms.filter(r => !r.boss).flatMap(r => r.foes.map(q => f(ETYPES[q[0]]))); return L.reduce((a, b) => a + b, 0) / L.length; };
 const goldMid = e => (e.gold[0] + e.gold[1]) / 2;
 function memDiff(m, boss) {   // 골드는 첨탑 몬스터와 비슷한 값이 되게
@@ -132,7 +133,7 @@ function memEnd() {
   if (!G || !G.mem || G.mode !== 'play') return; storySeen(slot(), 'mem_' + G.mem.id);
   G.mode = 'clear'; G.endT = 0; const p = G.p; p.state = 'victory'; p.st = 0; p.move = null; p.vx = p.vy = 0; sfx('clear'); voice('win');
 }
-const memSafe = () => !!(G && G.mem && G.mem.held);   // 그림자가 쓰러진 뒤로는 다치지 않아요
+const memSafe = () => !!(G && (G.mem && G.mem.held || G.void && G.void.fin));   // 그림자가 쓰러진 뒤로는 다치지 않아요
 /* ───────── 마을: 못 본 장면 · 새벽 · 두칠 · 스승의 기록 ───────── */
 function memTown() {   // storyTown 다음. 장면을 띄우면 true
   const sl = slot(); if (!sl || TALK || !sl.mem) return false;
@@ -228,12 +229,12 @@ function memBell(x, y, t, k) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 16) * .22 * k); vGlow(0, 16, 50, .35, '255,226,122'); poly('#c9973a', [[-7, 0], [7, 0], [13, 22], [18, 30], [-18, 30], [-13, 22]]); poly('#f4d27a', [[-4, 2], [1, 2], [-3, 26], [-10, 26]]); circ(0, 33, 4, '#7a5418'); rr(-3, -8, 6, 8, 2, '#7a5418'); ctx.restore();
 }
 // 사람 모습 (그림이 오기 전: 빛나는 그림자). kind child · youth · light · man · granny
-const MEM_COL = { child: '#ffe9b8', youth: '#ffe0a8', light: '#f4ecff', man: '#c9bfe0', granny: '#d8c8b8' };
+const MEM_COL = { child: '#ffe9b8', youth: '#ffe0a8', light: '#f4ecff', man: '#c9bfe0', granny: '#d8c8b8', master: '#d8c8a8' };
 function memFig(kind, x, y, face, t, a = 1) {
   const k = kind === 'child' ? .66 : kind === 'granny' ? .84 : 1, c = MEM_COL[kind], b = Math.sin(t * 2.2 + x * .01) * 1.2; ctx.save(); ctx.globalAlpha = a; vGlow(x, y - 44 * k, 74 * k, kind === 'man' ? .12 : .32, kind === 'light' ? '216,192,255' : '255,232,176');
   ctx.translate(x, y); ctx.scale(face * k, k); ctx.globalAlpha = a * (kind === 'man' ? .5 : .88);
   rr(-9, -30, 7, 30, 3, c); rr(3, -30, 7, 30, 3, c); poly(c, [[-12, -62 + b], [12, -62 + b], [15, -22], [-15, -22]]); ctx.save(); ctx.translate(12, -58 + b); ctx.rotate(-.35 + Math.sin(t * 3) * .12); rr(-3, 0, 6, 28, 3, c); ctx.restore(); circ(0, -74 + b, 12, c);
-  if (kind === 'granny') { circ(-9, -82 + b, 6, c); rr(20, -48, 3, 48, 1, c); } else if (kind !== 'man') poly(c, [[-13, -76 + b], [-8, -90 + b], [2, -88 + b], [12, -84 + b], [12, -76 + b]]);
+  if (kind === 'granny') { circ(-9, -82 + b, 6, c); rr(20, -48, 3, 48, 1, c); } else if (kind === 'master') { poly(c, [[-13, -78 + b], [-6, -90 + b], [8, -88 + b], [13, -76 + b]]); circ(-10, -90 + b, 5, c); ctx.save(); ctx.translate(-10, -30); ctx.rotate(.5); rr(-2, -6, 5, 44, 2, '#6a4a2a'); ctx.restore(); } else if (kind !== 'man') poly(c, [[-13, -76 + b], [-8, -90 + b], [2, -88 + b], [12, -84 + b], [12, -76 + b]]);
   if (kind === 'light') { poly('rgba(180,140,255,.7)', [[-13, -62 + b], [-24, -14 + b * 2], [-10, -24]]); } ctx.restore();
 }
 function memTree(x, y, t) {

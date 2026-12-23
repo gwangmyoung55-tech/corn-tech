@@ -43,6 +43,7 @@ function cleanSlot(o, cls) {
   c.title = typeof c.title === 'string' && ACH.some(a => a.id === c.title && a.title) ? c.title : '';
   const sto = Array.isArray(c.sto) ? c.sto : []; c.sto = STORY_KEYS.filter(k => sto.includes(k));
   c.mem = cleanMem(c.mem);   // 기억 조각: 곳마다 최고 랭크 (memory.js)
+  c.void = cleanVoid(c.void);   // 공허의 틈: 깬 횟수 · 최고 랭크 · 아직 못 본 엔딩 (void.js)
   c.vil = cleanVil(c.vil);   // 마을 주민마다 마지막으로 들은 때 (folk.js)
   c.daily = cleanDailySlot(c.daily);   // 오늘의 던전 최고 점수 (quest.js)
   return c;
@@ -99,7 +100,7 @@ function loadSave() {
 function writeSave() { if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const slot = () => SAVE.slots[SAVE.cur];
-const heroName = () => (slot() && slot().name) || (CH && CH.name) || '';
+const heroName = () => shownName(slot()) || (CH && CH.name) || '';   // 이름을 빼앗긴 동안만 ??? (void.js)
 const gearCost = (n, k) => Math.round((k === 'arm' ? 70 : 80) * Math.pow(1.45, n) / 10) * 10;   // +n → +n+1
 const POT = { hp: { name: '체력 물약', price: 60, max: 5, key: 'Q', heal: .45 }, mp: { name: '마력 물약', price: 50, max: 5, key: 'W', heal: .6 } };
 // 대장간 강화 × 장비 능력치

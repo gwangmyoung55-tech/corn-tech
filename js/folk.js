@@ -1,6 +1,6 @@
 // 던전 브레이커 — 마을 주민: 이름 · 맡은 창 · 때마다 하는 말 (글은 docs/superpowers/specs/2026-12-22-story-book.md)
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요. (save.js보다 먼저: 저장 정리에 FOLK_IDS를 써요)
-/* ───────── 때(stage): 0 시작 · 1 숲 · 2 광산 · 3 성채 · 4 얼음 · 5 용암(1장 끝) · 6 신전 뒤 · 7 3장 처음(home을 본 뒤) — 8~10은 다음 묶음 ───────── */
+/* ───────── 때(stage): 0 시작 · 1 숲 · 2 광산 · 3 성채 · 4 얼음 · 5 용암(1장 끝) · 6 신전 뒤 · 7 3장 처음(home을 본 뒤) · 8 무진이 돌아온 뒤 · 9 보통 끝 뒤 · 10 진짜 끝 뒤 ───────── */
 const FOLK_STAGE_DG = ['forest', 'mine', 'fort', 'ice', 'lava', 'temple'];   // i번째를 깨면 때 i+1
 const FOLK = {
   duchil: { n: '두칠', job: '대장장이', col: '#ff9a4a',
@@ -16,6 +16,8 @@ const FOLK = {
       ['진주에 금이 갔군. 안에서 깨진 거야.'],
       ['…자네, 이름이 뭐였더라. 농담일세. 농담이야.'],
       ['{n}. 봐, 오늘은 기억했네. 벽에 써 뒀거든.'],
+      ['{n}, 고생했네. 그런데 표정이 왜 그런가.'],
+      ['어서 오게, {n}!'],
     ] },
   bangul: { n: '방울', job: '상인', col: '#7fe08a',
     look: { h: 92 },
@@ -30,6 +32,8 @@ const FOLK = {
       ['첨탑 이야기는 누구한테 들었어? 나는 안 했는데.'],
       ['단골 이름을 까먹다니! 나 {n} 알아. 알지?'],
       ['가게 문마다 이름을 써 붙였어. 예쁘지?'],
+      ['다들 돌아와서 좋은데… 뭔가 빠진 기분이야.'],
+      ['{n}! 오늘은 반값… 은 아니고 웃음은 공짜!'],
     ] },
   hanseol: { n: '한설', job: '교관', col: '#9fd3ff',
     look: { h: 104 },
@@ -44,6 +48,8 @@ const FOLK = {
       ['그 문양… 어디서 봤느냐. 아니, 나중에 말하마.'],
       ['셋이 함께 서 봐라. 훨씬 낫군.'],
       ['형제를 만나면… 밥은 먹고 다니냐고 전해라.'],
+      ['그 고집쟁이는 아직 안에 있구나.'],
+      ['잘 먹었다고 했다고? …그래. 그럼 됐다.'],
     ] },
   euncho: { n: '은초', job: '촌장', col: '#e0c8ff',
     look: { h: 82 },
@@ -58,6 +64,8 @@ const FOLK = {
       ['물의 무녀님은 우리 할머니의 이름도 아셨단다.'],
       ['우리 마을이 무언가를 아주 오래 잊고 있었구나.'],
       ['남은 조각을 두고 가면 끝이 온전하지 않을 게다.'],
+      ['잊은 이름이 하나 남아 있단다.'],
+      ['노래 끝을 이제 알겠구나. "이름을 불러 다오."'],
     ] },
   bau: { n: '바우', job: '문지기', col: '#ffb05a',
     look: { h: 106 },
@@ -72,6 +80,8 @@ const FOLK = {
       ['요즘 돌아오는 사람 수가 자꾸 헷갈려.'],
       ['셋이 나갔고 셋이 왔다. 이건 안 잊어.'],
       ['다섯을 세어 볼까 하네. 셋하고, 둘.'],
+      ['아직 다 안 돌아왔어. 그렇지?'],
+      ['다 돌아왔다. 이제 푹 자야겠어.'],
     ] },
   kong: { n: '콩이', job: '아이', col: '#ffe07a',
     look: { h: 62 },
@@ -86,6 +96,8 @@ const FOLK = {
       ['어제 적은 이름이 흐려졌어요.'],
       ['제가 다 적을게요. 걱정 마요!'],
       ['세 사람 이름은 제일 크게 적었어요!'],
+      ['나무에 빈자리가 아직 있어요.'],
+      ['하람 자리에 꽃 놓고 왔어요!'],
     ] },
 };
 const FOLK_IDS = Object.keys(FOLK), FOLK_MAX = 10;
@@ -99,13 +111,13 @@ function cleanVil(o) {
 const spireDone = sl => !!(sl.dg && sl.dg.spire) && DIFFS.some(f => sl.dg.spire[f.id] && sl.dg.spire[f.id].c > 0);
 function folkStage(sl) {
   let s = 0; FOLK_STAGE_DG.forEach((d, i) => { const R = sl.dg && sl.dg[d]; if (R && DIFFS.some(f => R[f.id] && R[f.id].c > 0)) s = i + 1; });
-  if (spireDone(sl) && sl.sto.includes('home')) s = sl.sto.includes('leave') ? 8 : 7;
+  if (spireDone(sl) && sl.sto.includes('home')) s = sl.sto.includes('end_true') ? 10 : sl.sto.includes('end_normal') ? 9 : sl.sto.includes('leave') ? 8 : 7;
   return s;
 }
 const folkNew = (sl, id) => { const v = sl.vil && sl.vil[id]; return v === undefined || v < folkStage(sl); };
 function folkHeard(sl, id) { (sl.vil || (sl.vil = {}))[id] = folkStage(sl); writeSave(); }
 // 때에 따른 표정: 얼음 뒤부터 걱정, 3장엔 이름이 자꾸 비어요 (한설 · 콩이는 버텨요)
-const folkFace = (s, id) => s >= 8 ? (id === 'hanseol' || id === 'euncho' ? 1 : 0) : s >= 7 ? (id === 'kong' ? 0 : id === 'hanseol' ? 1 : 2) : s >= 4 ? 1 : 0;
+const folkFace = (s, id) => s >= 10 ? 0 : s >= 8 ? (id === 'hanseol' || id === 'euncho' ? 1 : 0) : s >= 7 ? (id === 'kong' ? 0 : id === 'hanseol' ? 1 : 2) : s >= 4 ? 1 : 0;
 const folkLines = (sl, id) => { const s = folkStage(sl); return FOLK[id].say[s].map(t => ({ who: id, f: folkFace(s, id), text: storyName(t, sl.name) })); };
 let folkHiN = 0;
 const folkHi = (sl, id) => storyName(FOLK[id].hi[folkHiN++ % FOLK[id].hi.length], sl.name);
@@ -115,7 +127,7 @@ function drawFolk(id, x, y, face, t, walk) {
   const [idle, go, talk, odd] = VSPR.folk[id], u = t + FOLK[id].look.h * .37, k = Math.floor(u * 4) % 6; let n;
   if (walk) n = go[Math.floor(t * 8) % go.length];
   else if (vTalking(id)) n = talk[[0, 1, 2, 1][Math.floor(t * 4) % 4]];
-  else if (folkStage(slot()) >= 7 && id !== 'kong' && u % 9 > 7.6) n = odd[1];   // 3장: 가끔 머리를 짚고 무언가 떠올리려 해요
+  else if ([7, 8].includes(folkStage(slot())) && id !== 'kong' && u % 9 > 7.6) n = odd[1];   // 3장: 가끔 머리를 짚고 무언가 떠올리려 해요
   else n = idle[u % 4 > 3.82 ? 3 : [0, 1, 2, 2, 1, 0][k]];
   vSpr(n, x, y, face);
 }

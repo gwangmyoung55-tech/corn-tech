@@ -108,6 +108,58 @@ const STORY_ALL = {
     ['letter', '"나는 그걸 알면서도 혼자 간다. 무진아, 미안하다. 너는 부디 혼자 오지 마라."'],
     ['mujin', '…늦지 않게 읽었습니다, 스승님. 셋이서 가겠습니다.'],
   ],
+  // 4장 「공허의 틈」. 'cut' = 무대가 바뀌는 자리(연출 이름, ending.js) · 'c1' 'c2' = 내가 아닌 두 동료 · 글이 함수면 칸을 보고 정해요
+  void_in: [
+    ['kong', '잠깐만요! 공책 한 장 찢었어요. 셋 이름이에요. 잃어버리면 안 돼요!'],
+    ['bau', '셋이 나간다. 셋이 돌아와라. 나는 여기서 세고 있을 테니.'],
+    ['aren', '다녀올게. …아니, 다 같이 다녀올게.'],
+    ['cut', ''],
+    ['n', '틈에 들어서자 땅이 갈라지며 셋이 흩어졌다.'],
+    ['c1', '{n}! 들려?'],
+    ['c2', '목소리는 들리니까, 계속 말해!'],
+  ],
+  void_face: [
+    ['king', '왔구나. 그는 오늘도 문 앞에 서 있었다. 그리고 마침내, 세 사람이 문을 열어 주었다.'],
+    ['hangyeol', '…무진이냐. 오지 말라고, 그렇게 적어 두었건만.'],
+    ['mujin', sl => memN(sl) >= 5 ? '"혼자 오지 마라"라고 적으셨습니다. 혼자 오지 않았습니다.' : '모시러 왔습니다, 스승님.'],
+    ['hangyeol', '허… 말솜씨가 늘었구나. 문은 내가 잡고 있으마. 오래는 못 버틴다.'],
+  ],
+  end_normal: [
+    ['king', '이걸로… 끝이라고 생각하느냐. 나는 이름이 없다. 이름 없는 것은 죽지도 않는다.'],
+    ['hangyeol', '가거라. 문을 닫을 틈은 지금뿐이다.'],
+    ['mujin', '스승님도 함께…!'],
+    ['hangyeol', '누군가는 안에서 붙잡아야 한다. …괜찮다. 익숙하니까.'],
+    ['cut', 'close'],
+    ['bau', '셋이 돌아왔군. …그런데 왜 그런 얼굴들인가.'],
+    ['serin', '그 사람한테도 이름이 있었을 텐데.'],
+  ],
+  end_true: [
+    ['king', '나는 이름이 없다. 이름 없는 것은 죽지도 않는다.'],
+    ['serin', '있어. 느티나무에 새겨져 있었어.'],
+    ['mujin', '백 번의 겨울을 혼자 센 사람.'],
+    ['aren', '하람. 이제 집에 가자.'],
+    ['cut', 'shed'],
+    ['haram', '…방금, 뭐라고 했어요?'],
+    ['spirit', '하람아. 늦어서 미안해. 정말, 정말 미안해.'],
+    ['haram', '…금방 돌아온다고 했는데. 너무 오래 걸렸죠.'],
+    ['hangyeol', '이 문은… 내가 놓으면 다시 열린다. 무겁지 않으냐, 너희에게는.'],
+    ['mujin', '셋이 드니 가볍습니다.'],
+    ['cut', 'seal'],
+    ['hangyeol', '그래. 이제 혼자가 아니구나.'],
+    ['mujin', '한설 교관님이 전해 달라 하셨습니다. 밥은 먹고 다니냐고.'],
+    ['hangyeol', '하하… 잘 먹었다고 전해 다오. 무진아, 좋은 칼이 되었구나. 아니, 좋은 사람이 되었어.'],
+    ['hangyeol', '자, 하람. 같이 가자. 길은 내가 안다.'],
+    ['haram', '저기… 제 이름, 한 번만 더 불러 줄래요?'],
+    ['all', '하람!'],
+    ['cut', 'light'],
+    ['duchil', { aren: '어서 오게, {n}. 목도리 또 태웠군.', mujin: '어서 오게, {n}. 칼 좀 살살 쓰게.', serin: '어서 오게, {n}. 화살촉은 넉넉히 만들어 뒀네.' }],
+    ['cut', 'walk'],
+    ['bau', '셋이 나가서… 셋이 돌아왔다. 아니지. 둘이 더, 집에 돌아온 셈이구먼.'],
+    ['cut', 'walk'],
+    ['kong', '하, 람! 됐다! 이제 안 지워지게 매년 다시 새길 거예요.'],
+    ['n', '아주 오래전, 이름을 잊은 아이가 있었다.'],
+    ['n', '그리고 오늘, 세 사람이 그 아이를 집으로 데려다주었다.'],
+  ],
 };
 const STORY = {
   aren: {
@@ -166,7 +218,7 @@ const STORY = {
 const SPK = {
   boss: { n: '고블린 대장', col: '#a8d070', foe: 'boss' }, rockking: { n: '골렘 왕', col: '#d8a878', foe: 'rockking' }, darkknight: { n: '흑철 기사단장', col: '#c88a9a', foe: 'darkknight' },
   icelord: { n: '서리 거인 왕', col: '#9fd8ff', foe: 'icelord' }, flamelord: { n: '화염 군주', col: '#ff9a5a', foe: 'flamelord' }, priestess: { n: '심해의 무녀', col: '#7fe0d8', foe: 'priestess' }, titan: { n: '폭풍 거신', col: '#b8c8ff', foe: 'titan' },
-  spirit: { n: '숲의 정령', col: '#a8f0c0' }, king: { n: '공허의 왕', col: '#b48aff' },
+  spirit: { n: '숲의 정령', col: '#a8f0c0' }, king: { n: '공허의 왕', col: '#b48aff' }, hangyeol: { n: '한결', col: '#d8c8a8', sil: 'master' }, all: { n: '세 사람', col: '#ffe9a0' },
   // 기억 속 사람들 (sil: 그림이 오기 전 빛나는 모습, memory.js memFig)
   child: { n: '아이 □□', col: '#ffe9b8', sil: 'child' }, child2: { n: '아이의 목소리', col: '#e8dcc8', sil: 'child' }, youth: { n: '젊은 □□', col: '#ffe0a8', sil: 'youth' }, light: { n: '□□', col: '#e8d8ff', sil: 'light' }, haram: { n: '하람', col: '#ffe9a0', sil: 'light' },
   oldman: { n: '마을 사람', col: '#c9bfe0', sil: 'man' }, granny: { n: '늙은 여인', col: '#e0cdb8', sil: 'granny' }, letter: { n: '한결의 글', col: '#e8dcc0', sil: 'letter' },
@@ -182,8 +234,14 @@ const storyName = (s, n) => s.replace(/\{n(?::(은|이|을|과|아))?\}/g, (m, j
 // 칸 · 장면 → [{ who, text, f }] (같이 쓰는 앞부분 + 내 이야기 + 뒷부분). 내 캐릭터가 말하는 줄은 'h'
 function storyLines(sl, key) {
   const S = sl && STORY[sl.cls], own = STORY_ALL[key] || (S && S[key]); if (!S || !own) return [];
-  return [...(STORY_PRE[key] || []), ...own, ...(STORY_POST[key] || [])].map(([who, text, f]) => ({ who: who === sl.cls ? 'h' : who, f: f || 0, text: storyName(typeof text === 'string' ? text : text[sl.cls], sl.name) }));
+  return storyMap([...(STORY_PRE[key] || []), ...own, ...(STORY_POST[key] || [])].filter(q => q[0] !== 'cut'), sl);
 }
+function storyMap(rows, sl) {
+  const pal = voidPals(sl.cls), W2 = { c1: pal[0], c2: pal[1] };
+  return rows.map(([who, text, f]) => ({ who: who === sl.cls ? 'h' : W2[who] || who, f: f || 0, text: storyName(typeof text === 'string' ? text : typeof text === 'function' ? text(sl) : text[sl.cls], sl.name) }));
+}
+// 'cut'으로 나눈 묶음들 (공허의 틈 들어가기 · 두 엔딩)
+function storyParts(sl, key) { const P = [[]]; for (const q of STORY_ALL[key]) if (q[0] === 'cut') P.push([]); else P[P.length - 1].push(q); return P.map(r => storyMap(r, sl)); }
 const storySeen = (sl, k) => { if (!sl.sto.includes(k)) { sl.sto.push(k); sl.sto = STORY_KEYS.filter(q => sl.sto.includes(q)); writeSave(); } };
 const storyOn = () => G && slot() && !DUNGEON.special && !G.tower && !G.daily;   // 일반 던전에서만 (체험 · 시험 · 수련장 · 탑 빼고)
 // 던전에 처음 들어감 (newGame): 대화창을 띄우면 true — 조작 안내(next)는 이야기가 끝난 뒤에
@@ -235,11 +293,12 @@ function talkNext() {
 function talkInput(dt) {
   if (!TALK) return;
   TALK.c += TALK_CPS * dt;
-  if (pressed.has('esc')) { talkEnd(); return; }
+  if (pressed.has('esc')) { talkSkip(); return; }
   if (pressed.has('start') || pressed.has('atk') || pressed.has('dodge')) talkNext();
 }
 const TSKIP = { x: TB.x + TB.w - 128, y: TB.y - 42, w: 128, h: 34 };   // 건너뛰기 단추 (휴대폰은 Esc가 없어요)
-function talkClick(lx, ly) { if (!TALK) return; if (lx !== undefined && vHit(TSKIP, lx, ly)) { talkEnd(); return; } talkNext(); }
+function talkClick(lx, ly) { if (!TALK) return; if (lx !== undefined && vHit(TSKIP, lx, ly)) { talkSkip(); return; } talkNext(); }
+function talkSkip() { if (scene === 'finale') finSkip(); else talkEnd(); }   // 엔딩은 끝 화면까지 건너뛰어요
 // 얼굴 자리 (컷인 그림 폭 · 높이에 대한 비율) — 그림마다 한 번 재어 둔 값
 const CUT_FACE = { aren: [.711, .30], aren_heavy: [.566, .29], aren_wind: [.602, .247], mujin: [.572, .267], mujin_frenzy: [.59, .31], mujin_shade: [.576, .213], serin: [.488, .28], serin_bow: [.423, .303], serin_xbow: [.39, .203] };
 const imOk = im => !!im && im.complete && im.naturalWidth > 0;
@@ -260,6 +319,7 @@ function drawSpkFace(id, x, y, s, t, veil) {
     const e = 'e_' + S.foe, f = SHEETS[e] && SHEETS[e].idle && SHEETS[e].idle[0];
     if (f && imgReady(e)) { const [sx, sy, w, h] = f, [cx, cy, z] = FOE_FACE[S.foe] || [.5, .24, .5], k = s / (z * h); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(IMGS[e], sx, sy, w, h, x + s / 2 - cx * w * k, y + s / 2 - cy * h * k, w * k, h * k); }
   } else if (S.sil) drawMemFace(S, x, y, s, t);
+  else if (id === 'all') ORDER.forEach((c, i) => { ctx.save(); ctx.beginPath(); ctx.rect(x + i * s / 3, y, s / 3 - 1, s); ctx.clip(); drawCutFace({ cls: c, job: '' }, x + i * s / 3 - s / 3, y, s); ctx.restore(); });
   else if (id === 'spirit') drawSpirit(x + s / 2, y + s / 2 + Math.sin(t * 2) * 4, 2.6, t);
   else {   // 공허의 왕: 얼굴 없는 두건과 흐린 두 눈
     ctx.globalAlpha = veil; vGlow(x + s / 2, y + s * .5, s * .6, .3, '130,80,230');
@@ -357,19 +417,20 @@ function drawEnding(t) {
 /* ───────── 기록 → 이야기: 본 장면 목록 · 다시 보기 ───────── */
 const STORY_ROW = 29, STORY_ROWS = 11;
 // 장: 제목 · 마지막 장면
-const CHAPS = [['1장 「꺼지지 않는 불」', 'ending'], ['2장 「부르는 목소리」', 'spire_truth'], ['3장 「되돌리기」', '']];
+const CHAPS = [['1장 「꺼지지 않는 불」', 'ending'], ['2장 「부르는 목소리」', 'spire_truth'], ['3장 「되돌리기」', 'record'], ['4장 「공허의 틈」', '']];
 const chapOf = k => CHAPS[CHAPS.findIndex(c => !c[1] || STORY_KEYS.indexOf(k) <= STORY_KEYS.indexOf(c[1]))][0];
 // 길어진 목록: 고른 줄이 늘 보이게 굴려요 (끝줄을 고르면 한 줄씩). o.so = 맨 위 줄
 function storyOff(o, rows) { const n = STORY_KEYS.length; o.so = clamp(o.so || 0, Math.max(0, o.si - rows + 2), Math.max(0, o.si - 1)); return o.so = clamp(o.so, 0, Math.max(0, n - rows)); }
 function storyBar(x, y, h, off, rows) { const n = STORY_KEYS.length; if (n <= rows) return; rr(x, y, 4, h, 2, 'rgba(255,255,255,.08)'); rr(x, y + h * off / n, 4, h * rows / n, 2, 'rgba(200,168,255,.7)'); }
 const STORY_NAME = { ending: '1장 끝 — 불의 봉인', spire_truth: '2장 끝 — 목소리의 주인', home: '돌아온 마을',
-  mem_forest: '숲의 기억 — 느티나무', forget: '이름을 잊은 두칠', mem_mine: '광산의 기억 — 약속', mem_fort: '성채의 기억 — 줄어드는 발소리', leave: '무진이 떠난 새벽', mem_ice: '얼음의 기억 — 백 번째 겨울', mem_lava: '용암의 기억 — 마지막 이름', record: '스승의 기록' };
+  mem_forest: '숲의 기억 — 느티나무', forget: '이름을 잊은 두칠', mem_mine: '광산의 기억 — 약속', mem_fort: '성채의 기억 — 줄어드는 발소리', leave: '무진이 떠난 새벽', mem_ice: '얼음의 기억 — 백 번째 겨울', mem_lava: '용암의 기억 — 마지막 이름', record: '스승의 기록',
+  void_in: '셋이 나가는 날', void_face: '공허의 왕 앞에서', end_normal: '끝 — 닫힌 문', end_true: '진짜 끝 — 하람' };
 const storyTitle = k => STORY_NAME[k] ? STORY_NAME[k] : `${dgName(k.split('_')[0])} — ${k.endsWith('_in') ? '들어가며' : '보스를 쓰러뜨리고'}`;
 function storyReplay(k) {
   const s = slot(); if (!s) return false;
   if (!s.sto.includes(k)) { townSay('아직 보지 못한 장면이에요', '#ff8a7a'); sfx('deny'); return false; }
   sfx('coin');
-  if (k === 'ending') startEnding(true); else talkStart(storyLines(s, k), null, s);
+  if (k === 'ending') startEnding(true); else if (k.startsWith('end_')) startFinale(k, true); else talkStart(storyLines(s, k), null, s);
   return true;
 }
 function storyListInput() {
@@ -395,7 +456,7 @@ function drawStoryList(t) {
     if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
     ctx.textAlign = 'left'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#8f86a3'; ctx.fillText(String(i + 1).padStart(2, '0'), L.x + 22, y + 18);
     if (!ok) { ctx.fillStyle = '#5f5a6e'; ctx.font = `bold 14px ${FONT}`; ctx.fillText('???', L.x + 54, y + 18); return; }
-    ctx.fillStyle = k === 'ending' || k === 'spire_truth' ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 54, y + 18, 280, 14, 12, true);
+    ctx.fillStyle = ['ending', 'spire_truth', 'end_normal', 'end_true'].includes(k) ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 54, y + 18, 280, 14, 12, true);
     const first = storyLines(s, k).find(q => q.who === 'h') || storyLines(s, k)[0];
     ctx.fillStyle = '#9f96b3'; fitText(first ? `“${first.text}”` : '', L.x + 350, y + 18, L.w - 16 - 350, 12, 10);
   });

@@ -9,11 +9,11 @@ const BOX = {
 };
 const BOX_MAX = 999;   // 캐릭터마다 모두 합쳐
 const boxCount = sl => (sl.box || []).reduce((a, x) => a + x.q.length, 0);
-const boxWhere = x => x.dg === 'tower' ? '도전의 탑' : x.d === 'm' ? memOf(x.dg).n : `${DUNGEONS.find(D => D.id === x.dg).name} ${DIFFS.find(f => f.id === x.d).name}`;
+const boxWhere = x => x.dg === 'tower' ? '도전의 탑' : x.d === 'v' ? '공허의 틈' : x.d === 'm' ? memOf(x.dg).n : `${DUNGEONS.find(D => D.id === x.dg).name} ${DIFFS.find(f => f.id === x.d).name}`;
 function cleanBox(v) {
   const out = []; let left = BOX_MAX;
   for (const x of Array.isArray(v) ? v : []) {
-    if (!x || !BOX[x.k] || !Array.isArray(x.q) || !(x.dg === 'tower' ? x.d === 't' : x.d === 'm' ? memOf(x.dg) : DUNGEONS.some(D => D.id === x.dg) && DIFFS.some(f => f.id === x.d))) continue;
+    if (!x || !BOX[x.k] || !Array.isArray(x.q) || !(x.dg === 'tower' ? x.d === 't' : x.dg === 'void' ? x.d === 'v' : x.d === 'm' ? memOf(x.dg) : DUNGEONS.some(D => D.id === x.dg) && DIFFS.some(f => f.id === x.d))) continue;
     const q = x.q.filter(Array.isArray).slice(0, left).map(([r, lv]) => [int(r, 0, 5), int(lv, 1, GLV_MAX)]); if (!q.length) continue;
     left -= q.length; const same = out.find(y => y.k === x.k && y.dg === x.dg && y.d === x.d);
     if (same) same.q.push(...q); else out.push({ k: x.k, dg: x.dg, d: x.d, q });
@@ -28,7 +28,7 @@ function boxRoll(k, r, lv) {
     if (!G.boxFull) { G.boxFull = true; (G.tipQ = G.tipQ || []).push(`상자가 ${BOX_MAX}개라 더 못 모아요 — 마을에서 열어 주세요`); }
     return null;
   }
-  return { k, dg: G.tower ? 'tower' : DUNGEON.id, d: G.tower ? 't' : G.mem ? 'm' : DIFF.id, r, lv };
+  return { k, dg: G.tower ? 'tower' : DUNGEON.id, d: G.tower ? 't' : G.mem ? 'm' : G.void ? 'v' : DIFF.id, r, lv };
 }
 function boxAdd(sl, b) {
   sl.box = sl.box || []; let x = sl.box.find(y => y.k === b.k && y.dg === b.dg && y.d === b.d);

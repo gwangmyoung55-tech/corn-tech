@@ -15,6 +15,7 @@ function frame(now) {
   else if (scene === 'title') { selectInput(dt); pressed.clear(); }
   else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else if (scene === 'ending') { if (!OPT_OPEN) endingInput(dt); pressed.clear(); }
+  else if (scene === 'finale') { if (!OPT_OPEN) finInput(dt); pressed.clear(); }
   else {
     if (!paused && memQuiet() && pressed.has('esc')) { memSkip(); pressed.clear(); }   // 고요한 기억 건너뛰기
     if (pressed.has('pause')) { paused = !paused; pressed.delete('pause'); }
@@ -29,14 +30,16 @@ function frame(now) {
   SHX = 0; SHY = 0;
   if (G && G.shake > 0 && scene === 'game' && OPT.shake) { SHX = Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
   wctx.setTransform(SC, 0, 0, SC, SHX, SHY);
-  const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : scene === 'ending' || !G ? 0 : G.camX;
+  const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : scene === 'ending' || scene === 'finale' || !G ? 0 : G.camX;
   drawBG(cam, t);
   if (scene === 'game' && DUNGEON.tint && !bgReady(DUNGEON)) {
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
+  if (scene === 'game' && G && G.void) voidTint();   // 색이 빠진 공허 (void.js)
   if (scene === 'game' && G && G.mem) memTint();   // 빛바랜 기억 (memory.js)
   if (scene === 'game' && G && isRift()) riftRoomFx(cam, t);   // 균열 방 분위기 (riftfx.js)
+  if (scene === 'finale') drawFinWorld(t);   // 두 엔딩 (ending.js)
   if (scene === 'town') drawTownWorld(t);
   else if (G && scene === 'game') drawWorld(cam, t);
   // 2) 도트 화면을 창 크기로 키우기 (픽셀이 번지지 않게)
@@ -47,10 +50,11 @@ function frame(now) {
   if (scene === 'title') drawTitle(t);
   else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (TOWN.ham) drawForgeHam(t); }
   else if (scene === 'ending') drawEnding(t);
+  else if (scene === 'finale') drawFinale(t);
   else {
     drawDark(cam, dt);
-    drawWorldUI(cam, t); drawSealUI(cam); memUI(cam, t);
-    drawHUD(t);
+    drawWorldUI(cam, t); drawSealUI(cam); memUI(cam, t); voidUI(cam, t);
+    drawHUD(t); voidHud(t);
     drawTut(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
     if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !OPT_OPEN && !TALK && !G.mq) drawPause();
@@ -71,6 +75,7 @@ cv.addEventListener('pointerdown', ev => {
   else if (TALK) talkClick(lx, ly);
   else if (mqOn()) mqClick(lx, ly);
   else if (scene === 'ending') endingClick();
+  else if (scene === 'finale') finClick(lx, ly);
   else if (scene === 'title') selectClick(lx, ly);
   else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
   else if (memQuiet() && !paused && vHit(MSKIP, lx, ly)) memSkip();

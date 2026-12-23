@@ -21,6 +21,7 @@ function goTown() {
   villageStart(VT.want || (back ? 'gate' : 'inn'), won); VT.want = '';   // 걷는 마을 (village.js)
   storyTown();   // 첨탑 뒤: 진실 → 돌아온 마을 (story.js)
   memTown();   // 못 본 기억 · 무진이 떠난 새벽 (memory.js)
+  voidTown();   // 아직 못 본 엔딩 이어 보기 (ending.js)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
@@ -83,7 +84,7 @@ function townItems() {
   }), { name: '도전의 탑', tower: true, go: true, locked: !DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0), lv: `최고 ${s.tower || 0}층`, lvCol: '#c89cff',
     desc: DIFFS.some(q => dgRec(s, 'forest', q.id).c > 0) ? (s.tower ? `이어 오르기(${s.tower + 1}층부터) · 1층부터 · 5층마다 보스` : '끝없이 한 층씩 · 층마다 정수 · 5층마다 보스 · 난이도와 상관없어요') : '고블린 숲을 먼저 깨야 해요' },
   ...(memOpen(s) ? [{ name: '기억의 균열', memory: true, go: true, lv: `조각 ${memN(s)} / 5`, lvCol: '#c8a8ff', desc: `잊은 것을 찾아서 · 권장 Lv${MR.lv} · 난이도와 상관없어요` }] : []),
-  ...(memVoid(s) ? [{ name: '공허의 틈', soon: true, go: true, locked: true, lv: '준비 중', lvCol: '#8f86a3', desc: '마지막 문이에요 — 다음 이야기에서 열려요' }] : []), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
+  ...(memVoid(s) ? [{ name: voidTrue(s) ? '공허의 틈 · 그날의 기억' : '공허의 틈', void: true, go: true, lv: s.void.best ? `최고 ${s.void.best}` : `권장 Lv${VR.lv}`, lvCol: '#b48aff', desc: voidTrue(s) ? `그날을 떠올리며 다시 싸워요 · 권장 Lv${VR.lv} · 무기 강화 +15` : s.void.c ? memN(s) < 5 ? `남은 기억 ${5 - memN(s)}개 — 다른 끝이 있을지도 몰라요` : '기억을 모두 모았어요 — 다른 끝이 기다리고 있어요' : `마지막 문이에요 · 권장 Lv${VR.lv} · 무기 강화 +15` }] : []), { name: '난이도', diffRow: true, lv: f.name, lvCol: f.col, desc: `방 ${f.rooms + 1}개 · ${f.extra ? `적 +${f.extra} · ` : ''}${f.elite[0] ? `정예 ${f.elite[0] >= 1 ? '방마다' : '가끔'} · ` : ''}체력 ×${f.hp} · 골드 ×${f.gold}  (Z)` }];
 }
 // 잡화점 균열 세트 2줄: 균열 숲이 열렸거나 조각이 있을 때만 (칸 고르기 · 맞추기)
 function riftShopRows(s) {
@@ -115,6 +116,7 @@ function townBuy() {
     if (!r) { townSay(`골드가 ${(it.cost - slot().gold).toLocaleString()} G 모자라요`, '#ff8a7a'); sfx('deny'); return; }
     TOWN.gres = gresNew(r); sfx('open'); return;
   }
+  if (it.void) { voidGo(); return; }   // 공허의 틈 (void.js)
   if (it.memory) { memAskOpen(); return; }   // 기억의 균열 고르기 (memory.js)
   if (it.soon) { townSay(it.desc, '#c8a8ff'); sfx('deny'); return; }
   if (it.tower) {

@@ -152,8 +152,8 @@ function vSpr(name, x, y, face = 1, a = 1) {
   x = Math.round(x * SC) / SC; y = Math.round(y * SC) / SC; if (x < -w / SC - 10 || x > W + w / SC + 10) return;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= a; ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1); ctx.drawImage(im, sx, sy, w, h, -ax / SC, -ay / SC, w / SC, h / SC); ctx.restore();
 }
-// 때마다 달라지는 마을 빛 (엔딩 묶음이 10을 더해요). broken: 3장, 봉인이 풀려 갈라진 마을
-const villageMood = s => s >= 7 ? { veil: 'rgba(84,30,130,.2)', lamp: .75, broken: true } : s >= 6 ? { veil: 'rgba(150,160,190,.13)', lamp: .7 } : { veil: '', lamp: 1 };
+// 때마다 달라지는 마을 빛 (9 보통 끝: 아물었지만 조금 흐려요 · 10 진짜 끝: 아침 햇살과 「하람」). broken: 3장, 봉인이 풀려 갈라진 마을
+const villageMood = s => s >= 10 ? { veil: '', lamp: .35, morning: true } : s >= 9 ? { veil: 'rgba(150,160,190,.16)', lamp: .8 } : s >= 7 ? { veil: 'rgba(84,30,130,.2)', lamp: .75, broken: true } : s >= 6 ? { veil: 'rgba(150,160,190,.13)', lamp: .7 } : { veil: '', lamp: 1 };
 const vGlow = (x, y, r, a, c = '255,190,90') => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
 // 건물 그림 자리: im이 있으면 옛 마을 그림(대장간 · 잡화점 · 수련장), 없으면 새 그림 조각
 function vBldRect(b) {
@@ -167,7 +167,7 @@ function vTile(im, off, y) {
 }
 const VLAMP = [410, 790, 1150, 1545, 1870, 2222], VLAMP_OFF = [790, 1870];   // 3장엔 몇 개가 꺼지고 하나는 쓰러져요
 function drawStreet(t, cam) {
-  const M = villageMood(folkStage(slot()));
+  const M = villageMood(VT.mood || folkStage(slot()));   // mood: 엔딩 장면이 정한 때 (ending.js)
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#1b2240'; ctx.fillRect(0, 0, W, H); vTile(VIMG.far, cam * .12, 0);
   ctx.fillStyle = '#3b3a38'; ctx.fillRect(0, 324, W, H); vTile(VIMG.floor, cam, 312);
@@ -175,7 +175,7 @@ function drawStreet(t, cam) {
   // 광장: 울타리 · 우물 · 느티나무 · 긴 의자 · 의뢰판
   for (const x of [1105, 1235, 1365, 1495]) vSpr(M.broken && x === 1235 ? 'fence_down' : 'fence', x - cam, 320);
   for (const [x, r] of [[1205, 40], [1340, 80], [1440, 44]]) ell(x - cam, V_TOP + 2, r, 8, 'rgba(0,0,0,.35)');
-  vSpr('well', 1205 - cam, V_TOP + 3); vSpr('elm', 1340 - cam, V_TOP + 4); vSpr('bench', 1285 - cam, V_TOP + 7); vSpr('board', 1440 - cam, V_TOP + 4);
+  vSpr('well', 1205 - cam, V_TOP + 3); vSpr(M.morning && VSPR.s.elm_bloom ? 'elm_bloom' : 'elm', 1340 - cam, V_TOP + 4); if (M.morning) elmName(1340 - cam, t); vSpr('bench', 1285 - cam, V_TOP + 7); vSpr('board', 1440 - cam, V_TOP + 4);
   for (const b of VBLD) {
     const r = vBldRect(b), x = Math.round((r.x - cam) * SC) / SC; if (!r.w || x > W || x + r.w < 0) continue;
     ell(b.x - cam, V_TOP + 2, r.w * .47, 9, 'rgba(0,0,0,.35)'); if (b.im === undefined) vSpr(b.id, b.x - cam, V_TOP + 4); else ctx.drawImage(TOWN_IMG[b.im], x, r.y, r.w, r.h);
@@ -188,8 +188,14 @@ function drawStreet(t, cam) {
     const f = (.85 + .15 * Math.sin(t * 7 + lx)) * M.lamp; vGlow(x + 12, V_TOP - 86, 84, .34 * f); vGlow(x + 12, 338, 80, .13 * f);
   }
   if (M.veil && !VT.dawn) { ctx.fillStyle = M.veil; ctx.fillRect(0, 0, W, H); }
+  if (M.morning) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,214,130,.34)'); g.addColorStop(.6, 'rgba(255,190,140,.16)'); g.addColorStop(1, 'rgba(255,240,200,.1)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   if (VT.dawn) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(110,120,200,.25)'); g.addColorStop(.6, 'rgba(255,180,140,.34)'); g.addColorStop(1, 'rgba(255,190,150,.14)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 무진이 떠난 새벽
   ctx.restore();
+}
+// 진짜 끝 뒤: 느티나무의 닳은 자리에 새긴 「하람」과 발치의 꽃
+function elmName(x, t) {
+  rr(x - 15, 252, 30, 17, 3, '#e8c890'); ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#5a3416'; ctx.fillText('하람', x, 265);
+  for (let i = 0; i < 7; i++) { const fx = x - 54 + i * 18, fy = V_TOP + 4 + (i % 2) * 5; rr(fx, fy - 8, 2, 9, 1, '#4a8a3a'); circ(fx + 1, fy - 10 + Math.sin(t * 1.6 + i) * .8, 4, ['#ff9ac0', '#ffe07a', '#ffffff'][i % 3]); circ(fx + 1, fy - 10, 1.5, '#ffb03a'); }
 }
 /* 방: 그림 한 장 + 흔들리는 불빛 [x, y, 크기, 세기] */
 const VLIGHT = { forge: [[360, 92, 150, .22], [852, 92, 150, .22], [535, 262, 230, .34, '255,140,50']], shop: [[370, 138, 170, .2], [850, 138, 150, .2]], dojo: [[277, 128, 190, .2]], chief: [[360, 90, 170, .2], [850, 90, 150, .2], [805, 168, 60, .16, '255,140,50']], inn: [[451, 252, 90, .3]] };
@@ -198,7 +204,7 @@ function drawRoom(id, t) {
   VLIGHT[id].forEach(([x, y, r, a, c], i) => vGlow(x, y, r, a * (.8 + .2 * Math.sin(t * (6 + i) + i * 2)), c));
   if (id === 'shop' && aucOn()) auBoard(t);   // auction.js
   if (id === 'inn') { boxIcon(STCHEST, 556, 362, 4); const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
-  if (folkStage(slot()) >= 7) { ctx.fillStyle = 'rgba(70,40,110,.14)'; ctx.fillRect(0, 0, W, H); }
+  if ([7, 8].includes(folkStage(slot())) && !VT.mood) { ctx.fillStyle = 'rgba(70,40,110,.14)'; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
 // 기념품: 보스를 처음 쓰러뜨린 던전마다 선반에 하나씩 (따로 저장하지 않아요)

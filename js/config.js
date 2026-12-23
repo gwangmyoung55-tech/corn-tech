@@ -86,6 +86,8 @@ const ETYPES = {
             moves: { leap: true, shock: 'both', rockfall: 3, fallKind: 'bolt', summon: 'sprite' }, shockRow: 'cast',
             look: { pal: { skin: '#8aa8c8', sh: '#5a7896', hi: '#c0daf0', cloth: '#1a2a4a', clothS: '#101a30' }, hat: 'knight', armor: '#3a4a6a', weapon: 'greatsword', cape: ['#2a3a7a', '#4a6ad0'], pauldron: true } }
 };
+// 공허의 왕 (4장): 기술은 void.js kingCast — 그림이 오기 전에는 코드로 그려요 (kingFig)
+ETYPES.king = { name: '공허의 왕', boss: true, ai: 'boss', void: true, hp: 27000, speed: 80, r: 1.45, wind: .6, rec: .6, reach: 150, dmg: 52, slam: 58, gold: [2400, 2400], moves: {}, look: {} };
 const isBoss = e => !!ETYPES[e.t].boss;
 /* 던전: 격자 칸(gx, gy)이 붙어 있으면 문으로 이어진다 · need = 먼저 깨야 하는 던전 · rec = 권장 강화 */
 const DUNGEONS = [
