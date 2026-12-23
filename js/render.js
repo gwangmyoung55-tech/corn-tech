@@ -17,6 +17,7 @@ const bgImg = id => { const im = new Image(); im.src = `img/${id}.png`; return i
 const BGL = [['bg_sky', .02], ['bg_moon', 0], ['bg_far', .15], ['bg_mid', .35], ['bg_play', 1]].map(([id, k]) => ({ id, im: bgImg(id), k }));
 // 광산 · 성채: 먼 벽(천천히) → 중간 기둥 → 바닥, 모두 가로로 이어 붙인다
 for (const D of [...DUNGEONS, ...Object.values(JOB_DG)]) if (D.id !== 'forest' && D.id !== 'dojo') { const b = D.bgFrom || D.id; D.bg = { far: bgImg(`bg_${b}_far`), mid: bgImg(`bg_${b}_mid`), floor: bgImg(`bg_${D.bgFloor || b}_floor`) }; } // bgFrom: 그림이 오기 전엔 다른 던전 배경에 색을 입혀 쓴다
+const VOID_BG = { far: bgImg('bg_void_far'), mid: bgImg('bg_void_mid'), floor: bgImg('bg_void_floor') };   // 공허의 틈 (void.js · ending.js)
 const bgReady = D => D.bg && ['far', 'mid', 'floor'].every(k => D.bg[k].complete && D.bg[k].naturalWidth);
 const TOWN_BG = bgImg('town_bg');
 function tileX(im, k, cam, y) {
@@ -491,7 +492,7 @@ function drawEnemy(e, cam, t) {
   }
   const rd = ETYPES[e.t].rift; if (rd && !e.dead) riftAura(e, x, y, r, t);   // 균열 아우라 (riftfx.js)
   const tl = (e.tellT > 0 || e.state === 'rblast') && Math.floor(t * (e.state === 'rblast' ? 18 : 12)) % 2 === 0;   // 균열 두뇌: 공격 전 번쩍임
-  if (e.t === 'king' && !SHEETS.e_king) { drawKing(e, x, y, t, alpha); return; }   // 공허의 왕 (void.js)
+  if (e.t === 'king') { drawKing(e, x, y, t, alpha); return; }   // 공허의 왕 (void.js)
   MEM_IM = G.void && !isBoss(e) ? voidShade('e_' + e.t) : memShade('e_' + e.t);
   if (SHEETS['e_' + e.t] && imgReady('e_' + e.t)) drawHeroSprite('e_' + e.t, enemyFrame(e, t), x, y, e.face, alpha * (e.fake ? .92 : 1), e.flash > 0 || tl, null, 0, rd && !ESHEETS[e.t] ? RIFT_K : 1);
   else sprite(e.t, x, y, alpha, () => {

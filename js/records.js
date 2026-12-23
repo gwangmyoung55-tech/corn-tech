@@ -327,7 +327,7 @@ function wrapLines(txt, maxW) {
 const BLACKS = {};
 // 적 대기 그림 한 칸을 (cx, by: 발밑)에 높이 · 폭 안에 맞춰 그려요. dark: 검은 그림자
 function drawFoe(t, cx, by, maxW, maxH, dark) {
-  if (t === 'king' && !SHEETS.e_king) { const a = ctx.globalAlpha; ctx.save(); if (dark) ctx.filter = 'brightness(.6)'; kingFig(cx, by, 1, dark ? 0 : performance.now() / 1000, { s: Math.min(maxH / 130, maxW / 90, 1.8) }); ctx.restore(); ctx.globalAlpha = a; return; }
+  if (t === 'king') { const im = dark ? oSil('#2c343c') : VIMG.void; if (!imOk(VIMG.void)) return; const [sx, sy, w, h, ax, ay] = VOSPR.s.idle0, k = Math.min(maxW / w, maxH / h, 3); ctx.save(); if (!dark) vGlow(cx, by - h * k * .5, h * k * .62, .6, '150,110,235'); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, sx, sy, w, h, cx - ax * k, by - ay * k, w * k, h * k); ctx.restore(); return; }
   const id = 'e_' + t, f = SHEETS[id] && SHEETS[id].idle && SHEETS[id].idle[0]; if (!f || !imgReady(id)) return;
   const [sx, sy, w, h, ax, ay] = f, k = Math.min(maxW / w, maxH / h, 3);
   let im = IMGS[id];

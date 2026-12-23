@@ -54,12 +54,12 @@ function drawFinWorld(t) {
     F.cast.slice().sort((a, b) => a.y - b.y).forEach(q => { if (ORDER.includes(q.who)) finHero(q.who, q.x - F.cam, q.y, q.face, t); else vCast(q, F.cam, t); }); return;
   }
   // 공허의 문 앞
-  const an = S.anim, k = an ? clamp(F.t / FIN_ANIM[an], 0, 1) : 0, y = 372, X = 470, seg = S.set, D = DUNGEONS.find(q => q.id === 'spire');
+  const an = S.anim, k = an ? clamp(F.t / FIN_ANIM[an], 0, 1) : 0, y = 372, X = 470, seg = S.set, D = { bg: VOID_BG };
   ctx.fillStyle = '#0a0812'; ctx.fillRect(0, 0, W, H); if (bgReady(D)) { drawDungeonBG(D, 260, t); voidTint(); }
   const open = seg === 'sealed' ? 0 : an === 'seal' ? .6 * (1 - clamp((k - .15) / .6, 0, 1)) : an === 'close' ? .6 * (1 - clamp((k - .25) / .6, 0, 1)) : .6, mark = seg === 'sealed' ? 3 : an === 'seal' ? clamp((k - .15) * 4.2, 0, 3) : 0; voidDoor(X, 330, t, open, mark);
   const near = an === 'seal' || seg === 'sealed', gone = an === 'light' ? k : 0;
   const inside = F.key === 'end_normal'; if (!inside || open > .08) { ctx.save(); if (inside && an === 'close') ctx.globalAlpha = 1 - clamp((k - .2) / .5, 0, 1); memFig('master', near ? 586 + gone * -60 : inside ? X : 576, near ? y : 336, -1, t, .95 * (1 - gone) * (ctx.globalAlpha)); ctx.restore(); }
-  if (seg === 'king') kingFig(680, y + 10, -1, t, { kneel: 1, a: an === 'shed' ? Math.max(0, 1 - k * 1.25) : an === 'close' ? 1 - k : 1 });
+  if (seg === 'king') kingFig(680, y + 10, -1, t, an === 'shed' ? { f: k < .12 ? ['kneel', 3] : ['vanish', clamp(1 + Math.floor((k - .12) / .13), 1, 4)], a: clamp((.75 - k) / .15, 0, 1) } : { f: ['kneel', 3], a: an === 'close' ? 1 - k : 1 });
   if (an === 'shed') for (let i = 0; i < 44; i++) { const q = (k * 1.6 - hash(i) * .6), px = 680 + (hash(i + 7) - .5) * 110 + q * 40, py = y - 10 - hash(i + 21) * 130 - Math.max(0, q) * 110; if (q > 0 && q < 1) poly(`rgba(20,10,34,${1 - q})`, [[px, py], [px + 13, py - 4], [px + 9, py + 10]]); }
   if (an === 'shed' && k > .4 || seg === 'child' || seg === 'sealed') { const a = an === 'shed' ? clamp((k - .4) / .5, 0, 1) : 1 - gone, hx = seg === 'sealed' ? 640 - gone * 40 : 676; vGlow(hx, y - 40 - gone * 60, 120 + gone * 130, .35 + .3 * gone, '255,232,170'); memFig('child', hx, y - gone * 40, -1, t, a); if (seg !== 'king') drawSpirit(hx - 42, y - 92 - gone * 40 + Math.sin(t * 2) * 5, .8, t); }
   if (gone) for (let i = 0; i < 40; i++) { const q = (k * 1.4 - hash(i) * .5); if (q > 0 && q < 1) circ(550 + hash(i + 3) * 130, y - 20 - q * 260 - hash(i) * 40, 3.5 * (1 - q) + 1, i % 2 ? '#ffe9a0' : '#fff8dc'); }
@@ -83,14 +83,9 @@ function drawFinale(t) {
   const nw = [F.rank && `공허의 왕 · 랭크 ${F.rank}`, ...F.gifts].filter(Boolean); if (nw.length) { ctx.fillStyle = '#9fffe0'; fitText(nw.join('   ·   '), W / 2, T ? 470 : 492, 900, 14, 10, true); }
   if (F.t > 1.6 && Math.sin(t * 4) > -.2) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(F.replay ? 'Enter — 돌아가기' : 'Enter — 마을로', W / 2, 520); } ctx.restore();
 }
-// 넘김 그림: 해마다 첫눈 오는 날, 문 앞에 모여 두 이름을 부르는 세 사람 (그림이 오기 전 코드 그림)
+// 넘김 그림: 해마다 첫눈 오는 날, 문 앞에 모여 두 이름을 부르는 세 사람
 function finSnow(t) {
-  const x0 = 150, y0 = 26, w = W - 300, h = 336; ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
-  const g = ctx.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, '#1c2748'); g.addColorStop(.65, '#5a6a94'); g.addColorStop(1, '#a8b6d0'); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
-  for (let i = 0; i < 9; i++) { const x = x0 + i * 90 - 20, k = .6 + hash(i) * .6; poly('rgba(24,34,62,.75)', [[x - 40 * k, 300], [x, 300 - 150 * k], [x + 40 * k, 300]]); }
-  ell(W / 2, 350, 520, 66, '#e8eef8'); ell(W / 2 - 90, 362, 420, 52, '#f8fbff'); voidDoor(W / 2 + 60, 316, t, 0, 3); for (const [dx, r] of [[-94, 22], [94, 26], [0, 0]]) if (r) ell(W / 2 + 60 + dx, 318, r + 18, 9, '#ffffff'); ell(W / 2 + 60, 84, 112, 8, '#ffffff');
-  for (const [i, c] of [[0, '#ff8ab0'], [1, '#ffd24a'], [2, '#ffffff']]) { const fx = W / 2 + 36 + i * 20; rr(fx, 312, 2, 10, 1, '#4a8a4a'); circ(fx + 1, 310, 4, c); }
-  ORDER.forEach((c, i) => { const x = 330 + i * 62, R = SHEETS[c]; ell(x, 344, 24, 5, 'rgba(60,80,120,.35)'); if (imgReady(c)) drawHeroAt(c, c === FIN.sl.cls ? jobRowFor(c, FIN.sl.job, ['idle', Math.floor(t * 5) % R.idle.length]) : ['idle', Math.floor(t * 5 + i * 2) % R.idle.length], x, 344, 1.35, ctx.globalAlpha); });
-  for (let i = 0; i < 90; i++) { const sx = x0 + (hash(i) * w + Math.sin(t * .8 + i) * 18 + t * 9) % w, sy = y0 + (hash(i + 90) * h + t * (22 + hash(i + 5) * 26)) % h, s = 2 + hash(i + 11) * 3; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(sx, sy, s, s); }
+  const h = 354, w = h * 16 / 9, x0 = (W - w) / 2, y0 = 6; ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); if (imOk(VIMG.snow)) { ctx.imageSmoothingEnabled = true; ctx.drawImage(VIMG.snow, x0, y0, w, h); }
+  for (let i = 0; i < 60; i++) { const sx = x0 + (hash(i) * w + Math.sin(t * .8 + i) * 18 + t * 9) % w, sy = y0 + (hash(i + 90) * h + t * (22 + hash(i + 5) * 26)) % h, s = 2 + hash(i + 11) * 2; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(sx, sy, s, s); }
   ctx.restore(); ctx.strokeStyle = 'rgba(255,233,160,.6)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w, h);
 }

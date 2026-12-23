@@ -44,7 +44,7 @@ function startVoid() {
   const S = DUNGEONS.find(q => q.id === 'spire');
   const rooms = VOID_ROOMS.map((r, i) => ({ id: 'v' + (i + 1), gx: i, gy: 0, w: r.w, n: r.n, dark: 0, foes: r.foes.map(([t, x, el]) => el ? [t, x, [pick(['swift', 'iron', 'rage', 'regen'])]] : [t, x]) }));
   rooms.push({ id: 'boss', gx: 4, gy: 0, w: 1500, boss: true, dark: 0, foes: [['king', 1050]] });
-  newGame({ ...S, id: 'void', special: 'void', name: '공허의 틈', boss: 'king', bgFrom: 'spire', tint: null, glv: null, need: '', rooms });
+  newGame({ ...S, id: 'void', special: 'void', name: '공허의 틈', boss: 'king', bg: VOID_BG, tint: null, glv: null, need: '', rooms });
 }
 // 던전 탭에서: 처음이면 던전 문 앞 장면부터
 function voidGo() {
@@ -285,14 +285,13 @@ function voidShade(id) {   // 색이 빠진 흰 잿빛 몬스터
   g.drawImage(im, 0, 0); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(214,210,232,.42)'; g.fillRect(0, 0, c.width, c.height);
   g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return VSH[id] = c;
 }
-function voidTint() {   // 배경 바로 위: 색을 빼고 어둡게
-  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.94)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,10,24,.72)'); g.addColorStop(.6, 'rgba(24,20,38,.4)'); g.addColorStop(1, 'rgba(14,10,24,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+function voidTint() {   // 배경 바로 위: 위쪽만 살짝 어둡게
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,7,20,.35)'); g.addColorStop(.6, 'rgba(20,16,34,.1)'); g.addColorStop(1, 'rgba(12,9,22,.25)'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
 function voidWorld(cam, t) {   // 바닥 위 · 캐릭터 아래
   const Q = G.void; if (!Q) return;
   for (let i = 0; i < 16; i++) { const x = (hash(i * 3) * 1500 - cam * .5 + t * 6) % (W + 60), y = 60 + hash(i + 40) * 220 + Math.sin(t * .7 + i) * 10; ctx.fillStyle = `rgba(230,225,245,${.1 + .1 * Math.sin(t + i)})`; ctx.fillRect((x < -30 ? x + W + 60 : x), y, 5, 5); }
-  if (G.room.boss) { voidDoor(1240 - cam, CFG.floorTop + 10, t, Q.fin ? .2 : .55, 0); memFig('master', 1192 - cam, CFG.floorTop + 14, 1, t, .9); }
+  if (G.room.boss) { voidDoor(1240 - cam, CFG.floorTop + 10, t, Q.fin ? .2 : .55, 0); memFig('master', 1150 - cam, CFG.floorTop + 14, 1, t, 1, 2); }
   if (Q.lit) { const x = Q.lit.x0 - cam, w = Q.lit.x1 - Q.lit.x0, g = ctx.createLinearGradient(0, 60, 0, 470); g.addColorStop(0, 'rgba(255,220,130,0)'); g.addColorStop(1, 'rgba(255,220,130,.42)'); ctx.fillStyle = g; ctx.fillRect(x, 60, w, 412); ctx.fillStyle = '#ffe9a0'; ctx.fillRect(x, CFG.floorTop - 6, 3, 162); ctx.fillRect(x + w - 3, CFG.floorTop - 6, 3, 162); }
   for (const h of Q.haz) {
     if (h.t < 0) continue; const k = clamp(h.t / h.warn, 0, 1), on = hazOn(h), out = h.t >= h.warn + h.act ? clamp(1 - (h.t - h.warn - h.act) / .25, 0, 1) : 1;
@@ -332,31 +331,40 @@ function voidFront(cam, t) {   // 캐릭터 위: 휩쓸기 · 칼 · 화살비 �
   for (const r of Q.rain || []) if (r.t > 0) { const k = Math.min(1, r.t / .3), x = r.x - cam - (1 - k) * 60, y = r.y - (1 - k) * 420; ctx.strokeStyle = r.t > .3 ? 'rgba(159,232,150,.5)' : '#c8ffc0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 46); ctx.stroke(); }
   for (const f of G.efx) if (f.k === 'vcut') { const k = f.t / f.dur, x = f.wx - cam; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = CHARS[f.c].color; ctx.lineWidth = 14 * (1 - k) + 2; ctx.beginPath(); ctx.moveTo(x - 110 * f.f, f.wy + 40); ctx.quadraticCurveTo(x, f.wy - 50, x + 120 * f.f, f.wy - 10 + 30 * k); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
 }
-// 공허의 왕 (그림이 오기 전: 코드로 그린 그림자). s 크기 · arm 소매를 벌린 정도 · kneel 주저앉음 · fade 옷이 흩어짐
+// 그림은 tools/art/build_void.py가 img/void.png에 모아 둬요. 좌표는 VOSPR (void_data.js)
+const oSpr = (n, x, y, face = 1, a = 1, im = VIMG.void) => vSpr(n, x, y, face, a, VOSPR, im), OSIL = {};
+const oSil = c => imOk(VIMG.void) ? OSIL[c] || (OSIL[c] = silhouette(VIMG.void, c)) : VIMG.void;   // 한 색 그림자 (맞은 순간 · 도감)
+function voidFace(i, x, y, s) { const C = VOSPR.fc; if (imOk(VIMG.voidf)) { ctx.imageSmoothingEnabled = true; ctx.drawImage(VIMG.voidf, i * C, 0, C, C, x, y, s, s); } }
+// 공허의 왕. f [줄, 칸] · a 짙기 · white 맞은 순간
 function kingFig(x, y, face, t, o = {}) {
-  const s = o.s || 1.45, kn = o.kneel || 0, arm = o.arm || 0, a = o.a ?? 1, b = Math.sin(t * 2) * 2, col = o.white ? '#ffffff' : '#0b0714', edge = o.white ? '#ffffff' : '#3a2360', H0 = 118 - kn * 40;
-  ctx.save(); ctx.translate(x, y); ctx.globalAlpha *= a; vGlow(0, -60 * s, 120 * s, .22, '130,80,230'); ctx.scale(face * s, s);
-  for (let i = 0; i < 5; i++) { const q = Math.sin(t * 2.4 + i * 1.3) * 5; poly(col, [[-30 + i * 13, -26], [-40 + i * 17 + q, 2 + (i % 2) * 3], [-20 + i * 15, -22]]); }   // 닳은 옷자락
-  poly(edge, [[-20, -H0 + 26 + b], [18, -H0 + 24 + b], [36 + kn * 10, -4], [-38 - kn * 6, -4]]); poly(col, [[-16, -H0 + 28 + b], [14, -H0 + 26 + b], [31 + kn * 10, -6], [-33 - kn * 6, -6]]);
-  for (const q of [-1, 1]) { ctx.save(); ctx.translate(q * 15, -H0 + 34 + b); ctx.rotate(-q * (.25 + arm * 1.35) + Math.sin(t * 1.8 + q) * .05); poly(edge, [[-7, 0], [7, 0], [17, 50], [-13, 54]]); poly(col, [[-5, 0], [5, 0], [13, 48], [-10, 51]]); ctx.restore(); }
-  poly(edge, [[-19, -H0 + 34 + b], [-17, -H0 + 8 + b], [1, -H0 - 10 + b], [19, -H0 + 8 + b], [19, -H0 + 34 + b]]); poly(col, [[-16, -H0 + 33 + b], [-14, -H0 + 10 + b], [1, -H0 - 6 + b], [16, -H0 + 10 + b], [16, -H0 + 33 + b]]);
-  if (!o.white) { poly('#000', [[-7, -H0 + 28 + b], [-6, -H0 + 12 + b], [4, -H0 + 5 + b], [14, -H0 + 13 + b], [13, -H0 + 28 + b]]); const h = Math.sin(t * 1.3) > .97 ? .6 : 2.6; for (const q of [0, 9]) { vGlow(q, -H0 + 18 + b, 9, .8, '200,170,255'); rr(q - 2.5, -H0 + 17 + b, 5, h, 1, '#f1e6ff'); } }
-  ctx.restore();
+  const [r, i] = o.f || ['idle', Math.floor(t * 6)], L = VOSPR.fig[r], a = o.a ?? 1; if (a <= .01) return;
+  ctx.save(); ctx.globalAlpha *= a; vGlow(x, y - 96, 170, .24, '130,80,230'); ctx.restore(); oSpr(L[i % L.length], x, y, face, a, o.white ? oSil('#ffffff') : VIMG.void);
+}
+// 왕의 상태 → [줄, 칸]. kpose는 기술의 시간표(kingPose · voidHaz)에 맞춰요
+function kingFrame(e, t) {
+  const st = e.st, F = (r, k) => [r, clamp(Math.floor(k * VOSPR.fig[r].length), 0, VOSPR.fig[r].length - 1)], loop = (r, fps) => [r, Math.floor(t * fps) % VOSPR.fig[r].length];
+  if (e.dead) return F('kneel', (e.deadT || 0) / .4);
+  if (e.state === 'kpose') {
+    if (e.k === 'sweep') return ['sweep', st < .75 ? Math.min(2, Math.floor(st / .2)) : st < .88 ? 3 : st < .98 ? 4 : st < 1.08 ? 5 : 6];
+    if (e.k === 'blink') return st < .35 ? F('vanish', st / .35) : st < .95 ? F('vanish', 1 - (st - .72) / .23) : ['roar', st < 1.05 ? 1 : st < 1.35 ? 2 : 4];
+    if (e.k === 'orb') return ['orbs', st < .15 ? 0 : st < .3 ? 1 : st < .42 ? 2 : st < .55 ? 3 : 0];   // 구슬이 날아가면 그림의 구슬도 사라져요
+    return ['roar', st < .15 ? 0 : st < .35 ? 1 : st < 1.05 ? 2 + Math.floor(t * 7) % 2 : st < 1.2 ? 4 : 5];
+  }
+  if (e.state === 'kneel') return F('kneel', Math.min(st / .4, Math.max(0, e.kneelT - st) / .3));
+  if (e.state === 'ksteal') return e.walking ? loop('walk', 7) : ['roar', 2 + Math.floor(t * 5) % 2];
+  if (e.state === 'hurt') return F('hit', st / Math.max(.1, e.stunT || .3)); if (e.state === 'air') return ['hit', 1];
+  if (e.state === 'down' || e.state === 'dying') return ['kneel', 3]; if (e.state === 'getup') return F('kneel', 1 - st / .35);
+  return e.walking ? loop('walk', 8) : loop('idle', 6);
 }
 function drawKing(e, x, y, t, alpha) {
-  let a = alpha, arm = .1 + .08 * Math.sin(t * 1.4), kn = 0; const st = e.st;
-  if (e.state === 'kpose') { if (e.k === 'blink') { a *= st < .35 ? 1 - st / .35 : st < .72 ? 0 : Math.min(1, (st - .72) / .2); arm = st > .72 && st < 1.1 ? 1 : .3; } else if (e.k === 'sweep') arm = st < .75 ? -.35 * Math.min(1, st / .4) : 1 - clamp((st - .8) / .35, 0, .8); else arm = Math.min(1, st / .4); }
-  else if (e.state === 'kneel') kn = Math.min(1, st / .25, Math.max(0, (e.kneelT - st) / .25)); else if (e.state === 'ksteal') arm = .8; else if (['air', 'down', 'getup'].includes(e.state) || e.dead) kn = .8; else if (e.state === 'hurt') arm = -.2;
-  if (a > .01) { ell(x, e.y, 54, 12, 'rgba(0,0,0,.45)'); ctx.save(); ctx.globalAlpha = a; kingFig(x, y, e.face, t, { arm, kneel: kn, white: e.flash > 0 }); ctx.restore(); }
+  let a = alpha; if (e.state === 'kpose' && e.k === 'blink') { const st = e.st; if (st >= .35 && st < .72) return; a *= st < .35 ? clamp((.35 - st) / .1, 0, 1) : clamp((st - .72) / .1, 0, 1); }
+  ell(x, e.y, 54, 12, `rgba(0,0,0,${.45 * a})`); kingFig(x, y, e.face, t, { f: kingFrame(e, t), a, white: e.flash > 0 });
 }
 // 공허의 문: open 벌어진 정도 · mark 켜진 문양 수(불 · 물 · 바람)
-const VMARK = ['#ff8a3a', '#5ac8f0', '#b8f0c0'];
-function voidDoor(x, y, t, open, mark, gone) {
-  if (x < -240 || x > W + 240) return; const w = 86 * open; vGlow(x, y - 100, 220, .16 + .3 * open, mark > 2 ? '255,226,160' : '150,100,240'); rr(x - 104, y - 232, 208, 236, 12, '#1a1426'); rr(x - 92, y - 220, 184, 222, 8, '#2c243e'); rr(x - 86, y - 214, 172, 216, 4, '#04020a');
-  if (open > .02) { const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, 'rgba(160,110,255,0)'); g.addColorStop(.5, 'rgba(214,190,255,.5)'); g.addColorStop(1, 'rgba(160,110,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - w, y - 214, w * 2, 216); }
-  for (const s of [-1, 1]) { const dw = 86 - w * .8, dx = s < 0 ? x - 86 : x + 86 - dw; rr(dx, y - 214, dw, 216, 3, '#43385c'); for (const yy of [-204, -132, -60]) rr(dx + 7, y + yy, Math.max(2, dw - 14), 54, 3, '#54476f'); }
-  for (let i = 0; i < 3; i++) { const mx = x - 48 + i * 48, my = y - 246, on = mark > i ? clamp(mark - i, 0, 1) : 0; circ(mx, my, 17, '#1a1426'); circ(mx, my, 13, '#3a3150'); if (!on) continue; ctx.save(); ctx.globalAlpha = on; vGlow(mx, my, 46, .7, ['255,138,58', '90,200,240', '184,240,192'][i]); circ(mx, my, 13, VMARK[i]);
-    if (i === 0) poly('#fff3c0', [[mx - 6, my + 7], [mx - 3, my - 3], [mx, my - 10], [mx + 5, my - 1], [mx + 6, my + 7]]); else if (i === 1) { poly('#f0fbff', [[mx, my - 10], [mx + 7, my + 2], [mx - 7, my + 2]]); circ(mx, my + 3, 6.5, '#f0fbff'); } else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx - 1, my + 1, 6.5, .4, 5.2); ctx.stroke(); } ctx.restore(); }
+function voidDoor(x, y, t, open, mark) {
+  if (x < -240 || x > W + 240) return; const o = clamp((open - .02) / .4, 0, 1);
+  vGlow(x, y - 110, 220, .14 + .3 * o, mark > 2 ? '255,226,160' : '150,100,240'); oSpr('dshut', x, y); if (o > 0) { oSpr('dopen', x, y, 1, o); vGlow(x, y - 84, 90, (.3 + .06 * Math.sin(t * 2.2)) * o, '214,180,255'); }
+  for (let i = 0; i < 3; i++) { const on = clamp(mark - i, 0, 1); if (!on) continue; oSpr('dmark' + i, x, y, 1, on); vGlow(x - 45 + i * 45, y - 200, 40, .45 * on, ['255,138,58', '90,200,240', '150,240,170'][i]); }
 }
 /* ───────── 그리기: 글자 (선명한 화면) ───────── */
 function voidUI(cam, t) {   // drawWorldUI 다음

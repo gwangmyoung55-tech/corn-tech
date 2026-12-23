@@ -321,10 +321,8 @@ function drawSpkFace(id, x, y, s, t, veil) {
   } else if (S.sil) drawMemFace(S, x, y, s, t);
   else if (id === 'all') ORDER.forEach((c, i) => { ctx.save(); ctx.beginPath(); ctx.rect(x + i * s / 3, y, s / 3 - 1, s); ctx.clip(); drawCutFace({ cls: c, job: '' }, x + i * s / 3 - s / 3, y, s); ctx.restore(); });
   else if (id === 'spirit') drawSpirit(x + s / 2, y + s / 2 + Math.sin(t * 2) * 4, 2.6, t);
-  else {   // 공허의 왕: 얼굴 없는 두건과 흐린 두 눈
-    ctx.globalAlpha = veil; vGlow(x + s / 2, y + s * .5, s * .6, .3, '130,80,230');
-    poly('#0a0614', [[x + s * .1, y + s], [x + s * .2, y + s * .42], [x + s * .5, y + s * .1], [x + s * .8, y + s * .42], [x + s * .9, y + s]]); poly('#000', [[x + s * .3, y + s * .78], [x + s * .3, y + s * .46], [x + s * .5, y + s * .26], [x + s * .7, y + s * .46], [x + s * .7, y + s * .78]]);
-    for (const q of [-1, 1]) { vGlow(x + s / 2 + q * s * .09, y + s * .53, 13, .7, '200,170,255'); rr(x + s / 2 + q * s * .09 - 5, y + s * .52, 10, 3 + Math.sin(t * 1.7), 1, '#efe4ff'); }
+  else {   // 공허의 왕
+    ctx.globalAlpha = veil; vGlow(x + s / 2, y + s * .5, s * .6, .3, '130,80,230'); voidFace(0, x, y, s);
   }
   ctx.restore();
 }
