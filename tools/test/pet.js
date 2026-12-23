@@ -1,9 +1,9 @@
 // 펫: 저장 · 얻기 · 패시브 · 따라다니기 · 쓰다듬기 · 거울 탭 · 휴대폰 · 캡처
-// node tools/test/pet.js [empty,rules,stats,fight,follow,mirror,phone,shots] — 캡처 /tmp/db-test/pet/
-// 그림이 아직 없는 펫은 시험용 색칠 동물로 채워요 (FAKE)
+// node tools/test/pet.js [empty,rules,stats,fight,follow,mirror,phone,art,shots] — 캡처 /tmp/db-test/pet/
+// 그림이 없는 펫이 있으면 시험용 색칠 동물로 채워요 (FAKE)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const OUT = '/tmp/db-test/pet/'; fs.mkdirSync(OUT, { recursive: true });
-const want = (process.argv[2] || 'empty,rules,stats,fight,follow,mirror,phone,shots').split(',');
+const want = (process.argv[2] || 'empty,rules,stats,fight,follow,mirror,phone,art,shots').split(',');
 const URL = 'file://' + path.resolve(__dirname, '../../index.html'), errs = [];
 let b;
 const FAKE = () => Object.keys(PETS).forEach((id, k) => {
@@ -63,8 +63,8 @@ const T = {
   async follow() {
     const pg = await open(); await run(pg, async (o, eq, ok) => {
       useSlot(0); let t = 100, P; const step = (n, x, y, q = {}) => { for (let i = 0; i < n; i++) P = petFollow('T', typeof x === 'function' ? x(i) : x, y, t += 1 / 60, { rm: 1, w: 3000, face: 1, ...q }); return P; };
-      step(1, 500, 380); eq('한 걸음 뒤', P.x, 456); step(120, i => 500 + i * 4, 380); ok('걸을 때', petRow(P, true) === 'walk' && P.x < 976 && P.x > 976 - 170); step(120, 976, 380); ok('멈추면 앉기 ' + petRow(P, true), petRow(P, true) === 'sit' && Math.abs(976 - P.x) < 62); step(500, 976, 380); eq('오래 있으면 잠', [petRow(P, true), petRow(P, false)], ['sleep', 'sit']); step(2, 990, 380); ok('깨기', petRow(P, true) !== 'sleep');
-      step(1, 2500, 380); eq('순간 이동', P.x, 2456); step(1, 40, 380, { rm: 2 }); eq('방 옮기기 · 벽', P.x, 20); step(200, 1000, 380, { rm: 3 }); step(200, 1000, 380, { rm: 3, gap: 104, back: true }); ok('싸우면 물러남 ' + P.x, 1000 - P.x > 60);
+      step(1, 500, 380); eq('한 걸음 뒤', P.x, 442); step(120, i => 500 + i * 4, 380); ok('걸을 때', petRow(P, true) === 'walk' && P.x < 976 && P.x > 976 - 170); step(120, 976, 380); ok('멈추면 앉기 ' + petRow(P, true), petRow(P, true) === 'sit' && Math.abs(976 - P.x) < 76); step(500, 976, 380); eq('오래 있으면 잠', [petRow(P, true), petRow(P, false)], ['sleep', 'sit']); step(2, 990, 380); ok('깨기', petRow(P, true) !== 'sleep');
+      step(1, 2500, 380); eq('순간 이동', P.x, 2442); step(1, 40, 380, { rm: 2 }); eq('방 옮기기 · 벽', P.x, 20); step(200, 1000, 380, { rm: 3 }); step(200, 1000, 380, { rm: 3, gap: 104, back: true }); ok('싸우면 물러남 ' + P.x, 1000 - P.x > 60);
       // 쓰다듬기: 문 · 주민 가까이에서는 안 돼요
       const s = slot(); s.pet = { id: 'p_cat', m: { p_cat: { n: '몽이' } } }; SAVE.tut = 1; goTown(); TOWN.open = false; TALK = null; VT.ask = null; VT.fade = null; vPlace('street', 1000, 390, 1); let gap = null; for (let x = 300; x < 3200 && gap === null; x += 20) { VT.x = x; if (!vFindNear()) gap = x; }
       VT.x = gap; VT.near = null; delete PETF.vil; petFollow('vil', VT.x, VT.y, 1, { rm: VT.at, face: 1 }); ok('쓰다듬을 수 있음', petNear()); pressed.clear(); pressed.add('atk'); villageInput(.016); pressed.clear(); ok('기뻐함', PETF.vil.joy > 1 && PETF.vil.love); eq('연달아는 안 됨', petPat(), false);
@@ -90,6 +90,12 @@ const T = {
       const A = mirPetRows().flatMap((L, r) => L.map((v, c) => mirPetTile(r, c))).concat([0, 1, 2, 3].map(mirTop), [0, 1, 2, 3].map(mirBtnB), [mirBuyB]); A.forEach((a, i) => A.slice(i + 1).forEach(q => { if (a.x < q.x + q.w && q.x < a.x + a.w && a.y < q.y + q.h && q.y < a.y + a.h) o.push('겹침 ' + JSON.stringify([a, q])); })); A.forEach(a => ok('창 밖 ' + JSON.stringify(a), a.x >= MW.x && a.x + a.w <= MW.x + MW.w && a.y + a.h <= MW.y + MW.h));
     }); await pg.waitForTimeout(200); await pg.screenshot({ path: OUT + 'phone.png' }); await pg.context().close();
   },
+  async art() {   // 그림 좌표가 그림 안에 있고, 6색 모두 모양이 같은지
+    const pg = await open(false); await run(pg, async (o, eq, ok) => { eq('12마리 그림', petList().length, 12); petList().forEach(petImg); await Promise.all(petList().map(id => petImg(id).decode()));
+      for (const id of petList()) { const S = PET_SH[id], im = petImg(id), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); eq(id + ' 높이', im.height, S.ch * 6); eq(id + ' 칸', ['sit', 'walk', 'joy', 'sleep'].map(k => S[k].length), [4, 6, 4, 2]);
+        const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, w = c.width; let diff = 0, pink = 0; for (let y = 0; y < S.ch; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; for (let j = 1; j < 6; j++) if (D[i + 3] !== D[i + j * S.ch * w * 4 + 3]) diff++; if (D[i + 3] && Math.min(D[i], D[i + 2]) - D[i + 1] > 60) pink++; } eq(id + ' 모양', diff, 0); eq(id + ' 자홍 찌꺼기', pink, 0);
+        for (const k of ['sit', 'walk', 'joy', 'sleep']) for (const q of S[k]) ok(id + ' 좌표 ' + k, q[0] + q[2] <= w && q[1] + q[3] <= S.ch && q[4] > 0 && q[4] < q[2] && q[3] >= 12 && q[3] <= 48); } }); await pg.context().close();
+  },
   async shots() {
     const pg = await open(), shot = async n => { await pg.waitForTimeout(350); await pg.screenshot({ path: OUT + n + '.png' }); };
     await pg.evaluate(() => { useSlot(0); SAVE.tut = 1; OPT.tut = 0; const s = slot(); s.pet = { id: 'p_cat', m: { p_cat: { n: '몽이' } } }; goTown(); TOWN.open = false; TALK = null; vPlace('street', 1150, 395, 1); }); await shot('village');
@@ -97,4 +103,4 @@ const T = {
     await pg.evaluate(() => { TOWN.dg = 0; newGame(); }); await pg.waitForTimeout(500); await shot('dungeon'); await pg.evaluate(() => { const r = G.rooms.find(q => q.foes && q.foes.length > 1); enterRoom(r, 1); G.p.x = 500; }); await pg.waitForTimeout(500); await shot('war'); await pg.context().close();
   }
 };
-(async () => { b = await chromium.launch(); for (const k of want) { const n = errs.length; try { await T[k](); } catch (e) { errs.push(k + ' 멈춤: ' + e.message.slice(0, 300)); } console.log(k, errs.length - n ? 'FAIL' : 'ok'); } console.log('ERRORS', errs); await b.close(); process.exit(errs.length ? 1 : 0); })();
+(async () => { b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); for (const k of want) { const n = errs.length; try { await T[k](); } catch (e) { errs.push(k + ' 멈춤: ' + e.message.slice(0, 300)); } console.log(k, errs.length - n ? 'FAIL' : 'ok'); } console.log('ERRORS', errs); await b.close(); process.exit(errs.length ? 1 : 0); })();

@@ -234,10 +234,10 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   내 캐릭터를 도트 화면에 그리는 곳은 `drawHeroSprite` 바로 앞에 `decoWorld(열쇠, sl, 칸, x, y, 방향, 진하기)`, `drawHeroAt`은 마지막 값 `{ key, id }`. 안 넘기면 장식이 없어요(동료 · 잔상 · 분신). 던전 진하기는 `decoDim(p)`. 이름표는 `drawPlate`, 마을은 `villagePlate`.
   **`img/<캐릭터>.png` · `js/sheets.js`를 바꾸면 dye_mask.py 다음에 `python3 tools/art/back_pos.py`도 다시 돌려요**(`--check` 점검, `--sheet <폴더>` 눈으로 보기, 손본 자리 `tools/art/back_fix.json`). 표에 없는 칸은 기본 자리로 그려요.
   거울 창은 탭 셋(`MIR.tab` 0 색 · 1 등 · 2 이름표, Q · E), 저장은 한꺼번에. 시험 `node tools/test/deco.js [rules,follow,places,plate,mirror,phone,perf,shots]`(캡처 /tmp/db-test/deco/).
-- 14-6: **펫**(12-24, 꾸미기 3단계) — 설계 `docs/superpowers/specs/2026-12-24-pet-design.md`(사용자 승인). **그림을 기다리는 중**: `PET_SH`(`js/pet_data.js`)에 있는 펫만 게임에 나오고, 하나도 없으면 거울의 펫 탭도 안 보여요.
-  요청서 `docs/던전브레이커_펫1·2_그림_요청서.pdf`(`tools/art/req_pet.py`). 그림이 오면 `art/pet_src/pet_<id>.png` → `tools/art/build_pet.py`(아직 없음, 새로 만들기) → `img/pet_<id>.png`(털색 6벌이 위에서 아래로, 한 벌 높이 `ch`) + `PET_SH`. 키 25~32도트, 오른쪽 보기.
+- 14-6: **펫**(12-24, 꾸미기 3단계) — 설계 `docs/superpowers/specs/2026-12-24-pet-design.md`(사용자 승인). 12마리 그림까지 다 들어갔어요. `PET_SH`(`js/pet_data.js`)에 있는 펫만 게임에 나와요.
+  요청서 `docs/던전브레이커_펫1·2_그림_요청서.pdf`(`tools/art/req_pet.py`). 원본 `art/pet_src/pet_<id>.webp` → `python3 tools/art/build_pet.py [미리보기.png]`(털색 고르는 규칙 `P` · 색 `RAMP`) → `img/pet_<id>.png`(털색 6벌이 위에서 아래로, 한 벌 높이 `ch`) + `PET_SH`. 키 25~32도트, 오른쪽 보기.
   자료 · 숫자는 `PETS` · `PM`(시작값). 저장 `slot.pet = { id, m: { 펫: { n, c } } }` · 산 것 `SAVE.pets`(`OP_SHARED` · 백업에도). 능력치 패시브는 `gearStats`가 한계 전에 더하고, 나머지 넷은 `petHurt/petDodge/petHit/petRoom`. 판 안에서는 시작할 때의 `G.pet`만 봐요. `gearStats({ eq })`처럼 일부만 넘기면 펫 몫이 빠지니 `{ ...sl, eq }`로 넘겨요.
-  던전의 펫 자리(`PETF`)는 보이는 것일 뿐 판정에 안 써요. 시험 `node tools/test/pet.js [empty,rules,stats,fight,follow,mirror,phone,shots]`(그림 없는 펫은 색칠 동물로 채워요).
+  던전의 펫 자리(`PETF`)는 보이는 것일 뿐 판정에 안 써요. 시험 `node tools/test/pet.js [empty,rules,stats,fight,follow,mirror,phone,art,shots]`(그림 없는 펫은 색칠 동물로 채워요).
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz "tok over"는 12-23에 고침: 서리 늑대 울부짖기 `rushQ`가 이제 `rushTick`에서 공격 차례가 날 때까지 `RUSH_WAIT` 2.5초 기다려요. 새 몰아치기는 `rushQ`로 예약해요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 

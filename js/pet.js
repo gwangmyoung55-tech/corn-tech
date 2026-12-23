@@ -81,7 +81,7 @@ const petH = id => PET_SH[id].sit[0][3];
 /* 따라다니기: 보이는 것일 뿐 판정에는 안 써요. P = { x, y, face, still 주인이 멈춘 시간, joy, rm 방, t } */
 const PETF = {};
 function petFollow(key, wx, wy, t, o = {}) {
-  const gap = o.gap || 44; let P = PETF[key]; const dt = P ? clamp(t - P.t, 0, .1) : 0, w = o.w || 1e9, lim = x => clamp(x, 20, w - 20);
+  const gap = o.gap || 58; let P = PETF[key]; const dt = P ? clamp(t - P.t, 0, .1) : 0, w = o.w || 1e9, lim = x => clamp(x, 20, w - 20);
   if (!P || P.rm !== o.rm || Math.abs(P.x - wx) > 420 || t < P.t) P = PETF[key] = { x: lim(wx - (o.face || 1) * gap), y: wy - 4, face: o.face || 1, still: 0, joy: 0, rm: o.rm, ox: wx, oy: wy, t, mv: false };
   P.t = t; const moved = Math.abs(wx - P.ox) + Math.abs(wy - P.oy) > .5; P.ox = wx; P.oy = wy; P.still = moved ? 0 : P.still + dt; P.joy = Math.max(0, P.joy - dt);
   const dx = wx - P.x, far = Math.abs(dx) - gap, dy = wy - 4 - P.y, slack = P.mv ? 2 : 14; let mv = false;
@@ -99,9 +99,10 @@ function petWorld(q, P, t, cam, alpha, nap) {   // 도트 화면에
   wctx.restore();
 }
 function petGame(cam, t) {   // 던전: 적과 주인공보다 먼저 그려요 (render.js)
+  if (typeof DEMO !== 'undefined' && DEMO) return;   // 스킬 시범 창에는 안 나와요
   const q = G.pet, p = G.p; if (!q || !petReady(q.id) || G.awk || memQuiet() || p.state === 'dead') return;
   const war = G.enemies.some(e => !e.dead && !ETYPES[e.t].dummy);
-  petWorld(q, petFollow('game', p.x, p.y, t, { gap: war ? 104 : 46, back: war, face: p.face, rm: G.room, w: RW }), t, cam, war ? .42 : .9, false);
+  petWorld(q, petFollow('game', p.x, p.y, t, { gap: war ? 104 : 58, back: war, face: p.face, rm: G.room, w: RW }), t, cam, war ? .42 : .9, false);
 }
 function petJoy(key, love) { const P = PETF[key]; if (P) { P.joy = 1.2; P.love = !!love; } }
 // 걷는 마을
@@ -112,7 +113,7 @@ const petNear = () => { const q = petVil(), P = PETF.vil; return !!(q && P && P.
 function petPat() { const P = PETF.vil; if (!petNear() || P.joy > 0) return false; petJoy('vil', true); VT.goal = null; if (Math.abs(P.x - VT.x) > 4) { VT.face = Math.sign(P.x - VT.x); P.face = -VT.face; } sfx('coin'); return true; }
 function petAt(x, y) { const q = petVil(), P = PETF.vil; return !!(q && P && petNear() && Math.abs(x - P.x) < 28 && y > P.y - petH(q.id) / SC - 12 && y < P.y + 12); }
 function petTag(cam) {   // 머리 위 작은 이름
-  const q = petVil(), P = PETF.vil; if (!q || !P || P.rm !== VT.at || TALK || VT.fade || TOWN.open || !petReady(q.id)) return;
+  const q = petVil(), P = PETF.vil; if (!q || !P || P.rm !== VT.at || TALK || VT.fade || TOWN.open || P.joy > 0 || !petReady(q.id)) return;   // 하트가 나오는 동안은 이름을 숨겨요
   const x = P.x - cam, y = P.y - petH(q.id) / SC - 8, near = petNear() && !P.joy && !(VT.bub);
   ctx.save(); ctx.textAlign = 'center'; ctx.font = `bold 11px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#ffe9c4'; ctx.globalAlpha = vThings().some(o => Math.abs(o.x - P.x) < 70 && o.folk && Math.abs(o.y - FOLK[o.folk].look.h - P.y + petH(q.id) / SC) < 34) ? .35 : 1;
   const s = near && !touchUI() && P.still > 1.2 && P.still < 6 ? `${q.n} · Z 쓰다듬기` : q.n; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); ctx.restore();
