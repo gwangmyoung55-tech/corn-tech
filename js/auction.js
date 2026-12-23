@@ -2,7 +2,7 @@
 // 규칙은 서버가 정해요. 여기는 보여 주고, 장비 · 골드를 잃어버리지 않게 맡기고 받는 일만 해요.
 // 맡기기: 저장에서 빼면서 SAVE.auc.pend에 적고 한 번에 저장 → 서버에 보냄 → 답에 따라 지우거나 되돌림. 답을 못 받으면 같은 번호로 다시 물어봐요.
 // 받기: 서버가 이 기기에 배정(claim) → 저장에 넣으면서 SAVE.auc.got에 적음 → 받았다고 알림(ack).
-const AUC_URL = '';   // 서버 주소. 비어 있으면 게시판을 숨겨요 (예: https://dungeon-breaker-auction.<이름>.workers.dev)
+const AUC_URL = 'https://dungeon-breaker-auction.dungeon-breaker.workers.dev';   // 거래 서버 (server/). 비우면 게시판이 숨어요
 const AUC_TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? localStorage.getItem('db_auc_url') : '';
 const aucUrl = () => AUC_TEST || AUC_URL, aucOn = () => !!aucUrl();
 const AUR = { fee: .1, maxList: 5, maxPrice: 1e8 }, AU_KEY = 'db_auc', AU_MARK = 'db_auc_mark';
@@ -119,7 +119,7 @@ function auOpen() {
   clearInterval(AU.timer); let n = 0; AU.timer = setInterval(() => { if (document.hidden || !AUME.code) return; if (++n % 15 === 0 && !AU.busy && !AU.load) auLoad(); else auClock(); }, 1000);
   auDraw(); auLoad(); setTimeout(() => { const f = auEl('auCode'); (f || auEl('au').querySelector('.win')).focus(); }, 0);
 }
-function auClose() { if (AU.busy) { auSay('거래를 마무리하는 중이에요. 잠깐만요'); return; } auEl('au').classList.remove('on'); clearInterval(AU.timer); sfx('coin'); const g = auEl('game'); if (g) g.focus(); }
+function auClose() { if (!auIsOpen()) return; if (AU.busy) { auSay('거래를 마무리하는 중이에요. 잠깐만요'); return; } auEl('au').classList.remove('on'); clearInterval(AU.timer); sfx('coin'); const g = auEl('game'); if (g) g.focus(); }
 function auLeft(end) {
   const s = Math.max(0, Math.round((end - Date.now() - AU.off) / 1000)); if (!s) return '끝났어요';
   return s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`;

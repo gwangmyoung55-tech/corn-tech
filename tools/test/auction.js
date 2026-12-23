@@ -34,7 +34,7 @@ const admin = async b => (await (await fetch(SRV + '/admin/api', { method: 'POST
     const S = p => p.evaluate(() => ({ gold: SAVE.slots.reduce((a, s) => a + s.gold, 0), bag: SAVE.slots.flatMap(s => s.bag.map(g => g.uid)), pend: !!SAVE.auc.pend, got: SAVE.auc.got.length, msg: document.getElementById('auMsg').textContent, mail: AU.st ? AU.st.mail.length : -1, list: AU.st ? AU.st.list.filter(l => l.mine).length : -1, disk: localStorage.getItem(SAVE_KEY) === JSON.stringify(SAVE) }));
     const part = async (k, f) => { if (!PARTS.includes(k)) return; const t = Date.now(); try { await f((v, m) => ok(k, v, m)); } catch (e) { errs.push(`${k}: ${e.message.split('\n')[0]}`); console.log('FAIL', k, e.message.split('\n')[0]); } console.log(k, Date.now() - t + 'ms'); };
 
-    await part('hide', async t => { const p = await open({ off: true }); t(await p.evaluate(() => !aucOn() && !VIL.shop.things.some(o => o.act === 'auction')), '주소가 없으면 게시판이 안 보여야 해요'); await p.context().close(); });
+    await part('hide', async t => { const p = await open({ off: true }); t(await p.evaluate(() => aucUrl() === AUC_URL && /^https:\/\/[\w.-]+\.workers\.dev$/.test(AUC_URL) && VIL.shop.things.filter(o => o.act === 'auction').length === 1), '진짜 서버 주소와 게시판 하나'); await p.context().close(); });
     await part('join', async t => {
       const p = await open(); await p.evaluate(() => { OPT.walk = true; goTown(); TALK = null; vUse(VIL.shop.things.find(o => o.act === 'auction')); }); t(await p.evaluate(() => auIsOpen()), '게시판에서 열려요');
       await p.fill('#auCode', 'AAAA-BBBB-CCCC'); await p.click('#auBody .go'); await p.waitForFunction(() => document.getElementById('auMsg').textContent); t(/맞지 않아요/.test((await S(p)).msg), '틀린 코드');
