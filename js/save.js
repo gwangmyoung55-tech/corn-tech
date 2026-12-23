@@ -56,13 +56,24 @@ function normRec(o) {
   for (const k of ACH_STATS) stats[k] = int(st[k], 0, 1e9);
   return { book, bstar, ach, stats };
 }
+// 경매장(auction.js): pend = 서버에 맡기는 중인 것 하나 · got = 받았지만 아직 알리지 못한 것
+function newAuc() { return { pend: null, got: [] }; }
+function cleanAuc(o) {
+  const a = newAuc(); if (!o || typeof o !== 'object') return a;
+  if (Array.isArray(o.got)) a.got = o.got.filter(x => typeof x === 'string').slice(-200);
+  const p = o.pend; if (p && typeof p === 'object' && typeof p.id === 'string' && p.body && typeof p.body === 'object') {
+    const it = p.item && CHARS[p.item.ch] ? cleanGear(p.item, p.item.ch) : null;
+    a.pend = { id: p.id, pid: String(p.pid || ''), body: p.body, who: String(p.who || ''), gold: int(p.gold, 0, 1e9), item: it, no: !!p.no };
+  }
+  return a;
+}
 // 저장 모양 정리: 칸 거르기 · 자르기 · cleanSlot · cur 맞추기. 저장 모양이 아니면 null (백업 가져오기도 이걸 써요)
 function normSave(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return null;
   const n = { v: 2, slots: o.slots.filter(x => x && typeof x === 'object' && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1), tut: o.tut ? 1 : 0 };
   if (n.cur >= n.slots.length) n.cur = n.slots.length - 1;
   if (n.cur < 0 && n.slots.length) n.cur = 0;
-  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store) });
+  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store), auc: cleanAuc(o.auc) });
 }
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -70,7 +81,7 @@ function loadSave() {
   if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
-    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore() };
+    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), auc: newAuc() };
     if (old && typeof old.chars === 'object') for (const id of ORDER) {
       const q = old.chars[id]; if (!q) continue;
       const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;
@@ -85,7 +96,7 @@ function loadSave() {
   if (SAVE.cur >= SAVE.slots.length) SAVE.cur = SAVE.slots.length - 1;
   if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function writeSave() { if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const slot = () => SAVE.slots[SAVE.cur];
 const heroName = () => (slot() && slot().name) || (CH && CH.name) || '';

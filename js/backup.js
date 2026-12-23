@@ -38,6 +38,7 @@ function bkIsOpen() { const e = bkEl('bk'); return !!(e && e.classList.contains(
 function bkMsg(s, bad) { const m = bkEl('bkMsg'); m.textContent = s; m.classList.toggle('bad', !!bad); }
 
 async function bkOpen(mode) {
+  if (SAVE.auc.pend) { const s = '경매장에 맡기던 것을 먼저 마무리해 주세요'; if (OPT_OPEN) closeOpt(); if (scene === 'title') selSay(s); else townSay(s); sfx('deny'); return; }
   BK.mode = mode; BK.ns = null; BK.busy = false;
   const T = bkEl('bkText'), go = bkEl('bkGo');
   bkEl('bkTitle').textContent = mode === 'exp' ? '저장 내보내기' : '저장 가져오기';
@@ -57,7 +58,7 @@ function bkClose() { const e = bkEl('bk'); if (!e || !e.classList.contains('on')
 
 function bkApply(ns) {
   G = null; paused = false;
-  SAVE = { ...ns, tut: SAVE.tut }; writeSave();
+  SAVE = { ...ns, tut: SAVE.tut, auc: SAVE.auc }; writeSave();   // 경매장 기록도 이 브라우저 것
   OPT_OPEN = false; bkClose(); goSelect(); sfx('door');
 }
 

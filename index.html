@@ -47,6 +47,62 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #bkGo{background:rgba(255,154,60,.85)!important;color:#1a0e04!important}
 #bkGo.warn{background:rgba(220,70,50,.9)!important;color:#fff3dc!important}
 @media (max-width:700px){#bk .win{width:90%}}
+/* 유저 경매장 (auction.js) · 새 주소 안내 (move.js) */
+#au,#auStop{display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:6}
+#au.on,#auStop.on{display:flex}
+#auStop{z-index:9;flex-direction:column;gap:14px;background:rgba(6,16,13,.96);color:#fff1dc;font:700 clamp(13px,2.4vh,20px)/1.5 Galmuri11,sans-serif;text-align:center;padding:16px}
+#au .win{width:94%;height:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(4px,1vh,9px);padding:clamp(6px,1.6vh,14px) clamp(8px,1.6vh,16px);border:2px solid #ff9a3c;border-radius:12px;background:rgba(10,24,20,.98);color:#e8efe9;font:700 clamp(12px,2vh,16px)/1.35 Galmuri11,sans-serif;outline:none}
+#au h2{margin:0;font-size:clamp(14px,2.8vh,22px);color:#fff1dc}
+#au .bar{display:flex;align-items:center;gap:clamp(6px,1.4vh,14px);flex-wrap:wrap}
+#au .bar .sp{flex:1}
+#auGold{color:#ffd59a}
+#au button,#au select,#au input,#auStop button{font:inherit;color:#f0e6d2;min-height:clamp(30px,4.6vh,40px);border-radius:8px;border:1px solid #3b5f55;background:#143028;padding:0 .9em;box-sizing:border-box}
+#au button,#auStop button{cursor:pointer}
+#au button:hover:not(:disabled){background:#1e4438}
+#au button:disabled{opacity:.45;cursor:default}
+#au button:focus-visible,#au select:focus-visible,#au input:focus-visible,#auStop button:focus-visible{outline:2px solid #ffd59a;outline-offset:1px}
+#auTabs{display:flex;gap:6px}
+#auTabs .on,#au .seg .on{background:#ff9a3c!important;color:#1a0e04;border-color:#ff9a3c}
+#au .go{background:#ff9a3c!important;color:#1a0e04;border-color:#ff9a3c}
+#auMsg{margin:0;min-height:1.4em;color:#bfe8d6}
+#auMsg.bad,#au .bad{color:#ffb0a0}
+#au .good{color:#a8e6a0}
+#au .dim{color:#9fb3aa;font-weight:400}
+#auBody{flex:1;min-height:0;display:flex;gap:clamp(8px,1.6vh,16px)}
+#au .lf{flex:1.15;min-width:0;display:flex;flex-direction:column;gap:6px}
+#au .rt{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:clamp(4px,1vh,8px)}
+#au p{margin:0;overflow-wrap:anywhere}
+#au .flt,#au .seg,#au .bts{display:flex;gap:6px;flex-wrap:wrap}
+#au .flt select{flex:1;min-width:0;padding:0 .4em}
+#au .seg button{flex:1;padding:0 .3em}
+#au .bts{position:sticky;bottom:0;background:#0a1814;padding-top:4px;margin-top:auto}
+#au .bts button{flex:1}
+#auList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:2px}
+#au .rw{flex:none;display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 8px;background:#0f221c}
+#au .rw.on{border-color:#ff9a3c;background:#23402f}
+#au .ic{flex:none;width:clamp(30px,5.4vh,44px);height:clamp(30px,5.4vh,44px);box-sizing:border-box;border:1px solid #3b5f55;border-radius:6px;background:#06120f}
+#au .coin{display:grid;place-items:center;color:#ffd59a}
+#au .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+#au .mid *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#au .pr{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
+#au .pr b{color:#ffd59a}
+#au .pr span{font-weight:400;color:#9fb3aa}
+#au .card{border:1px solid #2b4a41;border-radius:8px;background:#0c1c17;padding:clamp(4px,1vh,9px)}
+#au .hd{display:flex;gap:8px;align-items:center;margin:3px 0}
+#au .ln{font-weight:400}
+#au .ex{color:#ffd59a}
+#au .fd{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#au .fd input{flex:1;min-width:7em;max-width:14em;text-align:right;background:#06120f}
+#au .join{margin:auto;width:min(100%,30em);display:flex;flex-direction:column;gap:clamp(5px,1.2vh,10px)}
+#au .join input{background:#06120f}
+#au a,#move a{color:#ffd59a}
+#move{display:none;position:absolute;left:50%;top:15.4%;transform:translateX(-50%);z-index:3;align-items:center;gap:10px;padding:4px 12px;border:1px solid #ff9a3c;border-radius:10px;background:rgba(10,24,20,.95);color:#fff1dc;font:700 clamp(11px,2vh,16px) Galmuri11,sans-serif;white-space:nowrap}
+#move.on{display:flex}
+#move.new{left:75.8%;top:85.4%;transform:none;padding:0;border:0;background:none}
+#move.new button{min-height:clamp(26px,7.4vh,44px)}
+#move button{font:inherit;min-height:clamp(26px,4.4vh,36px);padding:0 1em;border-radius:8px;border:1px solid #ff9a3c;background:#ff9a3c;color:#1a0e04;cursor:pointer}
+#move button:focus-visible{outline:2px solid #ffd59a;outline-offset:2px}
+@media (pointer:coarse){#au .fd input,#au .join input,#au select{font-size:16px}}
 
 /* 모바일 터치 조작 (js/touch.js) */
 #game{touch-action:none}
@@ -88,6 +144,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
     <button id="optb" type="button">설정</button>
   </div>
   <input id="nameIn" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름 (8글자까지)" aria-label="새 캐릭터 이름">
+  <div id="move" role="note"></div>
+  <div id="au" role="dialog" aria-modal="true" aria-labelledby="auTitle"><div class="win" tabindex="-1">
+    <div class="bar"><h2 id="auTitle">유저 경매장</h2><div id="auTabs"></div><span class="sp"></span><span id="auWho" class="dim"></span><span id="auGold"></span><button id="auX" type="button">닫기</button></div>
+    <p id="auMsg" aria-live="polite"></p>
+    <div id="auBody"></div>
+  </div></div>
+  <div id="auStop" role="alertdialog" aria-label="다른 창에서 게임이 열려 있어요"><p>다른 창(탭)에서 경매장을 썼어요.<br>장비와 골드가 섞이지 않게 이 창은 멈췄어요. 새로 고치면 이어서 할 수 있어요.</p><button id="auReload" type="button">새로 고치기</button></div>
   <div id="bk" role="dialog" aria-modal="true" aria-labelledby="bkTitle"><div class="win">
     <h2 id="bkTitle">저장 내보내기</h2>
     <textarea id="bkText" spellcheck="false" autocomplete="off" aria-label="저장 코드"></textarea>
@@ -132,8 +195,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/pxfx.js"></script>
 <script src="js/town.js"></script>
 <script src="js/village.js"></script>
+<script src="js/auction.js"></script>
 <script src="js/forge.js"></script>
 <script src="js/select.js"></script>
+<script src="js/move.js"></script>
 <script src="js/main.js"></script>
 <script src="js/touch.js"></script>
 </body>

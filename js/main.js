@@ -58,6 +58,7 @@ function frame(now) {
   drawAchToast(t);   // 업적 · 도감 별 알림 (records.js) — 어느 화면에서든
   if (OPT_OPEN) drawOpt(t);
   musicWant(soundOn ? sceneSong() : '');
+  moveBar();   // 새 주소 안내 (move.js)
   drawErrBox();
   requestAnimationFrame(safeFrame);
 }

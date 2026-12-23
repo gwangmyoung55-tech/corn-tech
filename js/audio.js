@@ -48,6 +48,7 @@ let slowMo = false;
 let lastTap = { k: '', t: 0 }, runReq = 0;
 addEventListener('keydown', e => {
   // 저장 백업 창이 열려 있으면 글자 칸에 그대로 쓰고 게임 키로 안 보내요. Esc는 창 닫기 (backup.js)
+  if (typeof auIsOpen === 'function' && auIsOpen()) { auKey(e); return; }
   if (typeof bkIsOpen === 'function' && bkIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); bkClose(); } return; }
   // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업)만 게임에 넘겨요
   if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }

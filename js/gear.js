@@ -146,6 +146,8 @@ const itemLv = () => typeof G !== 'undefined' && G && G.tower ? clamp(1 + Math.f
   : DUNGEON.glv ? DUNGEON.glv[DIFFS.indexOf(DIFF)] || DUNGEON.glv[0]   // 2장 새 던전: 정해 둔 장비 레벨
   : clamp(DUNGEONS.indexOf(DUNGEON) * 3 + DIFFS.indexOf(DIFF) + 1, 1, 15);
 let GUID = Date.now() % 1e6;
+// 장비마다 하나뿐인 번호 (경매장이 복사한 장비를 알아봐요)
+const gearUid = () => { const b = new Uint8Array(12); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); };
 function makeGear(lv, r, ch, s, src) {
   ch = ch || CH.id; const st = r === 4 ? setOfDungeon(src) : null; s = s || (r === 4 ? smartSlot(ch, st) : pick(GSLOTS));
   const ti = tierOf(lv), keys = OPT_KEYS.filter(k => k !== GSLOT[s].base), o = [];
@@ -155,7 +157,7 @@ function makeGear(lv, r, ch, s, src) {
     o.push([k, Math.round(a + (b - a) * (good + Math.random() * (1 - good)))]);
   }
   const b = Math.round(GSLOT[s].bv(lv) * (r === 5 ? 1.35 : r === 3 ? 1.25 : r >= 2 ? 1.12 : 1));
-  const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(4, ti)], g = { id: ++GUID, s, r, lv, b, o, ch, lk: false };
+  const base = s === 'wpn' ? WPN_NAME[ch] : GNAME[s][Math.min(4, ti)], g = { id: ++GUID, uid: gearUid(), s, r, lv, b, o, ch, lk: false };
   if (r === 3) g.u = pick(UNIQ_KEYS);
   if (r === 5) g.m = pick(mythKeys(ch));
   if (r === 4) g.set = st;
@@ -274,7 +276,7 @@ function bagPut(it) {
 function cleanGear(it, ch) {
   if (!it || typeof it !== 'object' || !GSLOTS.includes(it.s)) return null;
   const r = int(it.r, 0, 5), lv = int(it.lv, 1, GLV_MAX), o = Array.isArray(it.o) ? it.o.filter(x => Array.isArray(x) && GOPT[x[0]]).slice(0, 4).map(([k, v]) => [k, int(v, 0, 99)]) : [];
-  const g = { id: int(it.id, 0, 1e9) || ++GUID, s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
+  const g = { id: int(it.id, 0, 1e9) || ++GUID, uid: typeof it.uid === 'string' && /^[\w-]{8,40}$/.test(it.uid) ? it.uid : gearUid(), s: it.s, r, lv, b: int(it.b, 0, 99), o, ch, lk: !!it.lk, n: String(it.n || GSLOT[it.s].name).slice(0, 20) };
   if (it.rr) g.rr = int(it.rr, 0, 999);
   if (it.en) g.en = int(it.en, 0, EN_MAX);
   if (it.brk) g.brk = true;

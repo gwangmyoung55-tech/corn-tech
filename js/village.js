@@ -63,6 +63,7 @@ function vOpenOf(o) {
   if (o.act === 'desk') { REC.sub = 0; openTown(REC_TAB); return; }
   if (o.act === 'store') { openTown(GEAR_TAB); stOpen(); return; }   // bag.js
   if (o.act === 'bed') { goSelect(); return; }
+  if (o.act === 'auction') { auOpen(); return; }   // auction.js
   if (o.win !== undefined) openTown(o.win);
 }
 function vUse(o) {
@@ -195,6 +196,7 @@ const VLIGHT = { forge: [[360, 92, 150, .22], [852, 92, 150, .22], [535, 262, 23
 function drawRoom(id, t) {
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#2a1f18'; ctx.fillRect(0, 0, W, H); if (imOk(VIMG[id])) ctx.drawImage(VIMG[id], 0, 0, W, H);
   VLIGHT[id].forEach(([x, y, r, a, c], i) => vGlow(x, y, r, a * (.8 + .2 * Math.sin(t * (6 + i) + i * 2)), c));
+  if (id === 'shop' && aucOn()) auBoard(t);   // auction.js
   if (id === 'inn') { boxIcon(STCHEST, 556, 362, 4); const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
   if (folkStage(slot()) >= 7) { ctx.fillStyle = 'rgba(70,40,110,.14)'; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
