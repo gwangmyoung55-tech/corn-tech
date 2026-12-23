@@ -130,6 +130,7 @@ const skDmg = k => 1 + .15 * (skLv(SK[k]) - 1), skCd = k => 1 - .06 * (skLv(SK[k
 const dgRec = (sl, dg, f) => sl.dg[dg][f];
 // 열려 있나: 던전은 앞 던전을 아무 난이도로 깨면, 어려움은 그 던전 보통을, 지옥은 어려움을 깨면 열린다
 function lockReason(sl, D, fi) {
+  if (isOp(sl)) return DIFFS[fi] && DIFFS[fi].rift && !RIFT_OPEN.includes(D.id) ? `${D.name} 균열은 준비 중이에요` : '';   // 운영자는 모두 열려 있어요
   if (D.need && !DIFFS.some(f => dgRec(sl, D.need, f.id).c > 0)) return `${DUNGEONS.find(x => x.id === D.need).name}을(를) 먼저 깨야 해요`;
   if (DIFFS[fi] && DIFFS[fi].rift) {   // 균열: 숲은 Lv40 + 용암 지옥, 나머지는 앞 던전 균열 (열린 것만)
     if (!RIFT_OPEN.includes(D.id)) return `${D.name} 균열은 준비 중이에요`;

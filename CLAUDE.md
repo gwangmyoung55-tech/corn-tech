@@ -229,3 +229,4 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 운영자 캐릭터 = `slot.op`. 저장 전체가 함께 쓰는 것(`OP_SHARED`)은 운영자로 노는 동안 복사본이고 진짜는 `OP_REAL`. 저장 · 내보내기는 꼭 `saveOut()`을 써요 (`SAVE`를 바로 쓰면 섞여요). 함께 쓰는 저장 값을 새로 만들면 `OP_SHARED`에도 넣어요.
 - `SAVE`를 통째로 바꿀 때는 먼저 `OP_REAL = null`. 업적 조건에서 캐릭터를 셀 때는 `recSlots()`.
 - 선생님 모드(수학 설정 · 학습 기록 · 반 전체)는 이야기만 했고 아직 안 정했어요.
+- 비밀번호는 `OP_PW`(소금 친 값)에 하나로 정해 뒀어요. 저장소가 공개라 글자 그대로는 적지 않아요. 서버의 `ADMIN_PW`와 다른 것이에요. 잠금 풀기는 `lockReason` · `memOpen` · `memCan` · `memVoid` · 탑 줄에서 `isOp`.

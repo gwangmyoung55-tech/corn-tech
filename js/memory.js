@@ -15,9 +15,9 @@ const MR = { fade: 3, bell: 12, bellWarn: 3, bellR: 92, bellHeal: .06, bellT: 6,
 /* ───────── 저장 · 여는 순서 ───────── */
 function cleanMem(o) { const r = {}; if (o && typeof o === 'object') for (const m of MEM) { if (!RANKS_Q.includes(o[m.id])) break; r[m.id] = o[m.id]; } return r; }   // 앞의 기억이 없으면 뒤도 없어요
 const memN = sl => MEM.filter(m => sl.mem && sl.mem[m.id]).length;
-const memOpen = sl => !!sl && spireDone(sl) && sl.sto.includes('home');
-const memCan = (sl, i) => memOpen(sl) && (i === 0 || !!sl.mem[MEM[i - 1].id]);
-const memVoid = sl => memOpen(sl) && memN(sl) >= 3 && sl.sto.includes('leave');
+const memOpen = sl => !!sl && (isOp(sl) || spireDone(sl) && sl.sto.includes('home'));   // 운영자 캐릭터는 처음부터 (op.js)
+const memCan = (sl, i) => memOpen(sl) && (isOp(sl) || i === 0 || !!sl.mem[MEM[i - 1].id]);
+const memVoid = sl => isOp(sl) || memOpen(sl) && memN(sl) >= 3 && sl.sto.includes('leave');
 /* ───────── 한 판 시작 ───────── */
 // 보상이 없는 곳: 수련장 · 전직 시험 (탑 · 기억 · 공허는 보상이 있어요)
 const REAL_RUN = ['tower', 'memory', 'void'], realRun = () => !DUNGEON.special || REAL_RUN.includes(DUNGEON.special);   // 보상이 있는 판

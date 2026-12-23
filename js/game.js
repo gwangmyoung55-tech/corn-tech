@@ -285,7 +285,7 @@ function finish() {
   if (RANKS.indexOf(rank) > RANKS.indexOf(rec.best)) { rec.best = rank; G.result.newBest = true; }
   if (RANKS.indexOf(rank) > RANKS.indexOf(sl.best)) sl.best = rank;
   const nx = DUNGEONS.find(D => D.need === DUNGEON.id); if (nx && rec.c === 1 && DIFF.id === 'n') G.result.unlock = nx.name;
-  { const fi = DIFFS.indexOf(DIFF); if (rec.c === 1 && DIFFS[fi + 1] && !lockReason(sl, DUNGEON, fi + 1)) G.result.unlockD = `${DUNGEON.name} ${DIFFS[fi + 1].name}`; }
+  { const fi = DIFFS.indexOf(DIFF); if (rec.c === 1 && DIFFS[fi + 1] && !isOp(sl) && !lockReason(sl, DUNGEON, fi + 1)) G.result.unlockD = `${DUNGEON.name} ${DIFFS[fi + 1].name}`; }
   if (isRift()) { G.rsh = (G.rsh || 0) + RSH.rank[rank]; G.result.rsh = G.rsh; }   // 균열 조각: 랭크 + 정예 (bank에서 넣어요)
   bank(bonus);
   if (G.daily) dailyFinish(G.result);   // 오늘의 던전 점수 (quest.js)

@@ -1,19 +1,15 @@
 // 던전 브레이커 — 운영자 모드: 운영자 캐릭터의 레벨 · 골드 · 상자를 바로 바꾸는 창 (backup.js 다음에 읽혀요)
-// 여는 곳: 설정 → 운영자 모드. 비밀번호는 이 기기에만(소금 친 값) 두고, 새로 열면 다시 물어봐요.
+// 여는 곳: 설정 → 운영자 모드. 캐릭터 만들기 화면의 "운영자 모드" 단추로도 열어요. 비밀번호는 새로 열 때마다 물어봐요.
 // 공개된 정적 게임이라 진짜 보안은 아니고 실수로 들어가는 것을 막는 정도예요. 저장 분리는 save.js의 opSync.
-const OP_KEY = 'db_op', OP_PW_MIN = 4, OP_GOLD = 1e9, OP_BOX_N = 50;
-const OPM = { on: false, busy: false, view: '', r: 3, n: 5, sure: false, make: false };   // make: 만들기 화면에서 운영자 캐릭터로 만들지
-function opPwLoad() { try { const o = JSON.parse(localStorage.getItem(OP_KEY) || 'null'); return o && typeof o.s === 'string' && typeof o.h === 'string' ? o : null; } catch (e) { return null; } }
+const OP_PW = { s: '61180fcd3a6d1762080e308e', h: '540bc87c0fa7eaf3e2e80845b166eb0b3a769ea24dd9e5ab6356c101a42584ef' };   // 정해 둔 비밀번호 (소금 친 값). 바꾸기: opHash('새 비밀번호', OP_PW.s)
+const OP_GOLD = 1e9, OP_BOX_N = 50;
+const OPM = { on: false, busy: false, r: 3, n: 5, sure: false, make: false };   // make: 만들기 화면에서 운영자 캐릭터로 만들지
 const opHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function opHash(pw, salt) {
   const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(pw), 'PBKDF2', false, ['deriveBits']);
   return opHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode(salt), iterations: 100000 }, k, 256));
 }
-async function opPwSet(pw) {
-  const s = opHex(crypto.getRandomValues(new Uint8Array(12))), h = await opHash(pw, s);
-  try { localStorage.setItem(OP_KEY, JSON.stringify({ s, h })); return true; } catch (e) { return false; }
-}
-async function opPwOk(pw) { const o = opPwLoad(); return !!o && await opHash(pw, o.s) === o.h; }
+const opPwOk = async pw => await opHash(pw.trim(), OP_PW.s) === OP_PW.h;
 
 /* ───────── 하는 일: 운영자 캐릭터이고, 모드를 켰고, 마을에 있을 때만 ───────── */
 const opCan = () => OPM.on && isOp() && scene === 'town';
@@ -35,8 +31,8 @@ function opMake() {   // 창에서 바로 만들기 화면으로
 const opEl = id => document.getElementById(id);
 function opIsOpen() { const e = opEl('op'); return !!e && e.classList.contains('on'); }
 function opMsg(t, bad) { const m = opEl('opMsg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
-function opOpen() { OPM.sure = false; OPM.view = ''; OPM.busy = false; keys.clear(); opEl('op').classList.add('on'); opMsg(''); sfx('coin'); opDraw(); }
-function opClose() { const e = opEl('op'); if (!opIsOpen()) return; e.classList.remove('on'); opEl('opBody').replaceChildren(); const g = opEl('game'); if (g) g.focus(); }
+function opOpen() { OPM.sure = false; OPM.busy = false; keys.clear(); opEl('op').classList.add('on'); opMsg(''); sfx('coin'); opDraw(); }
+function opClose() { const e = opEl('op'); if (!opIsOpen()) return; e.classList.remove('on'); opEl('opBody').replaceChildren(); const g = opEl('game'); if (g) g.focus(); if (scene === 'title' && SEL.mode === 'create' && !OPT_OPEN) showName(); }
 function opMk(tag, cls, text, kids) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (kids) e.append(...kids.filter(Boolean)); return e; }
 function opBtn(id, text, f, label) {
   const b = opMk('button', '', text); b.type = 'button'; b.id = id; if (label) b.setAttribute('aria-label', label);
@@ -52,18 +48,18 @@ function opForm(ins, text, f) {
   });
   setTimeout(() => { if (opIsOpen()) ins[0].focus(); }, 0); return F;
 }
-function opOn(t) { if (!opIsOpen()) return; OPM.on = true; OPM.view = ''; opMsg(t); sfx('open'); opDraw(); }
+function opOn(t) {
+  if (!opIsOpen()) return; OPM.on = true; sfx('open');
+  if (scene === 'title' && SEL.mode === 'create' && !OPT_OPEN) { OPM.make = true; opClose(); selSay('운영자 캐릭터로 만들어요', '#9fffe0'); return; }   // 만들기 화면에서 열었으면 바로 켜고 돌아가요
+  opMsg(t); opDraw();
+}
+// 만들기 화면의 이름 칸 아래 단추 (select.js): 비밀번호를 넣은 뒤에는 켜고 끄기
+const opMakeName = () => !OPM.on ? '운영자 모드' : `운영자 캐릭터: ${OPM.make ? '켜짐' : '꺼짐'}`;
+function opMakeBtn() { if (!OPM.on) { hideName(); opOpen(); return; } OPM.make = !OPM.make; sfx('coin'); showName(); }
 function opDraw() {
-  const B = opEl('opBody'), fid = document.activeElement && B.contains(document.activeElement) ? document.activeElement.id : '', set = !opPwLoad() || OPM.view === 'set', L = [];
-  opEl('opTitle').textContent = OPM.on && !OPM.view && isOp() ? `운영자 도구 — ${slot().name}` : '운영자 모드';
-  if (set) {
-    const a = opPwIn('opPw', `새 비밀번호 (${OP_PW_MIN}글자부터)`), b = opPwIn('opPw2', '한 번 더');
-    L.push(opMk('p', '', '이 기기에서 쓸 비밀번호를 정해 주세요. 잊으면 찾을 수 없어요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.'), opForm([a, b], '정하기', async () => {
-      if ([...a.value].length < OP_PW_MIN) { opMsg(`비밀번호는 ${OP_PW_MIN}글자부터예요`, true); sfx('deny'); return; }
-      if (a.value !== b.value) { opMsg('두 비밀번호가 달라요', true); sfx('deny'); return; }
-      if (!await opPwSet(a.value)) { opMsg('저장이 안 돼요. 브라우저 저장 공간을 확인해 주세요', true); sfx('deny'); return; } opOn('비밀번호를 정했어요');
-    }));
-  } else if (!OPM.on) {
+  const B = opEl('opBody'), fid = document.activeElement && B.contains(document.activeElement) ? document.activeElement.id : '', L = [];
+  opEl('opTitle').textContent = OPM.on && isOp() ? `운영자 도구 — ${slot().name}` : '운영자 모드';
+  if (!OPM.on) {
     const a = opPwIn('opPw', '비밀번호');
     L.push(opForm([a], '들어가기', async () => { if (await opPwOk(a.value)) opOn('운영자 모드를 켰어요'); else { opMsg('비밀번호가 달라요', true); sfx('deny'); a.select(); } }));
   } else {
@@ -82,10 +78,9 @@ function opDraw() {
     L.push(opMk('div', 'ln end', null, [
       opCan() ? opBtn('opReset', OPM.sure ? '정말 처음으로?' : '처음으로', () => { if (!OPM.sure) { OPM.sure = true; opMsg('레벨 · 골드 · 장비 · 전직 · 던전 진행이 모두 처음으로 돌아가요. 한 번 더 누르면 해요', true); sfx('block'); } else { OPM.sure = false; opReset(); opMsg('처음으로 돌렸어요'); sfx('thud'); } opDraw(); })
         : scene === 'title' || scene === 'town' ? opBtn('opMake', '운영자 캐릭터 만들기', opMake) : null,
-      opBtn('opPwC', '비밀번호 바꾸기', () => { OPM.view = 'set'; opMsg(''); opDraw(); }),
       opBtn('opOff', '모드 끄기', () => { OPM.on = false; OPM.make = false; opClose(); sfx('coin'); }),
     ]));
   }
-  B.replaceChildren(...L); if (fid && opEl(fid)) opEl(fid).focus(); else if (!set && OPM.on) opEl('op').querySelector('.win').focus();
+  B.replaceChildren(...L); if (fid && opEl(fid)) opEl(fid).focus(); else if (OPM.on) opEl('op').querySelector('.win').focus();
 }
 (() => { if (opEl('op')) opEl('opX').addEventListener('click', () => { opClose(); sfx('coin'); }); })();

@@ -16,7 +16,7 @@ const listBtns = () => {
   return b;
 };
 const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()],
-  ...(OPM.on ? [[W / 2 - 420, 460, 210, 34, `운영자 캐릭터: ${OPM.make ? '켜짐' : '꺼짐'}`, () => { OPM.make = !OPM.make; sfx('coin'); showName(); }]] : [])];   // op.js
+  [W / 2 - 150, 454, 300, 32, opMakeName(), () => opMakeBtn()]];   // op.js
 const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
 function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
@@ -201,7 +201,7 @@ function drawTitle(t) {
   panel(.45); ctx.textAlign = 'center';
   bigText('던전 브레이커', W / 2, 80, 42, '#fff1dc', '#7a2e10');
   if (SEL.mode === 'create') drawCreate(t); else drawList(t);
-  if (SEL.msgT > 0) { ctx.globalAlpha = Math.min(1, SEL.msgT * 2); ctx.textAlign = 'center'; bigText(SEL.msg, W / 2, SEL.mode === 'create' ? 486 : 457, 17, SEL.msgC); ctx.globalAlpha = 1; }
+  if (SEL.msgT > 0) { ctx.globalAlpha = Math.min(1, SEL.msgT * 2); ctx.textAlign = 'center'; bigText(SEL.msg, W / 2, SEL.mode === 'create' ? 507 : 457, 17, SEL.msgC); ctx.globalAlpha = 1; }
   if (SEL.mode === 'del') drawDel();
 }
 function drawList(t) {
@@ -233,7 +233,7 @@ function drawCreate(t) {
   rr(W / 2 - 150, 404, 300, 44, 8, 'rgba(255,255,255,.08)');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
   drawBtns(createBtns(), OPM.make ? 2 : -1);
   ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
-  ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Enter 만들기 · Esc 돌아가기`, W / 2, 516);
+  ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Enter 만들기 · Esc 돌아가기`, W / 2, 530);
 }
 function drawDel() {
   const s = SAVE.slots[sel]; if (!s) return;
