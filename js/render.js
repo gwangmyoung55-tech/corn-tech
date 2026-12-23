@@ -1063,12 +1063,12 @@ function skillIcon(k, cx, cy) {
   ctx.restore();
 }
 // 장비 그림 (코드로 그린 임시 아이콘): 가운데 (cx, cy), 크기 k (1이면 약 40px)
-// 그린 아이콘 (img/gear.png): 줄 = 아렌 무기 · 무진 무기 · 세린 무기 · 투구 · 갑옷 · 신발 · 장신구, 칸 = 단계 Ⅰ Ⅱ Ⅲ
+// 그린 아이콘 (img/gear.png): 줄 = 아렌 무기 · 무진 무기 · 세린 무기 · 투구 · 갑옷 · 신발 · 장신구 · 장갑 · 허리띠, 칸 = 단계 Ⅰ~Ⅴ (tools/art/build_gear2.py)
 const GEAR_IMG = new Image(); GEAR_IMG.src = 'img/gear.png';
-const GEAR_ROW = { head: 3, body: 4, feet: 5, acc: 6 }, GEAR_CELL = 96;
+const GEAR_ROW = { head: 3, body: 4, feet: 5, acc: 6, glove: 7, belt: 8 }, GEAR_CELL = 96;
 function gearIcon(s, cx, cy, k, col, ch, lv) {
-  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth && (s === 'wpn' || GEAR_ROW[s] !== undefined)) {   // 장갑 · 허리띠는 그린 그림이 없어서 아래 코드 그림
-    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = Math.min(2, tierOf(lv || 1)), sz = 46 * k;
+  if (GEAR_IMG.complete && GEAR_IMG.naturalWidth && (s === 'wpn' || GEAR_ROW[s] !== undefined)) {   // 그림을 아직 못 불러왔으면 아래 코드 그림
+    const row = s === 'wpn' ? Math.max(0, ORDER.indexOf(ch)) : GEAR_ROW[s], c = tierOf(lv || 1), sz = 46 * k;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(GEAR_IMG, c * GEAR_CELL, row * GEAR_CELL, GEAR_CELL, GEAR_CELL, cx - sz / 2, cy - sz / 2, sz, sz); ctx.restore(); return;
   }
