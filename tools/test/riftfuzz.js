@@ -19,11 +19,11 @@ const N = +(process.argv[2] || 45);
       for (const D of DUNGEONS) s.dg[D.id].r.c = Math.max(1, s.dg[D.id].r.c);
       TOWN.dg = dg; TOWN.diff = 3; newGame(); TALK = null; G.tut = null; G.p.awk = 100;
       // 적마다 같은 상태로 머문 시간 재기 (게임 시간 기준)
-      window.RF = { stuck: [], tok: 0, nan: [] };
+      window.RF = { stuck: [], tok: 0, used: 0, nan: [] };
       const step0 = window.step;
       window.step = function (dt) {
         step0(dt); if (!G || G.mode !== 'play') return;
-        if (tokUsed() > tokCap()) RF.tok++;
+        const tu = tokUsed(); if (tu > tokCap() && tu > RF.used) RF.tok++; RF.used = tu;   // 새로 끼어든 순간만 (지휘관이 쓰러져 한도만 줄어든 건 빼요)
         for (const e of G.enemies) {
           if (e.dead) continue;
           if (![e.x, e.y, e.hp, e.z || 0].every(Number.isFinite)) RF.nan.length < 5 && RF.nan.push(e.type + ' ' + e.state);

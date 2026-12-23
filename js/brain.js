@@ -388,6 +388,12 @@ function riftTurn(e, d) {
   mark(e, '↗', .5); tell(e, .35); dust(e.x, e.y, 6); sfx('thud');
 }
 /* ───────── 몰아치기 (버릇 노리기): 빠르게 달려들어 곧바로 친다 ───────── */
+const RUSH_WAIT = 2.5;   // 공격 차례가 꽉 차 있으면 자리가 날 때까지 기다리는 시간(초), 넘으면 그만둬요
+function rushTick(e, dt) {   // 예약된 몰아치기 (울부짖기 · 물약 노리기)
+  if ((e.rushQ -= dt) > 0) return; const free = !isMeleeR(e) || tokUsed(e) < tokCap();
+  if (['idle', 'enter', 'rec'].includes(e.state)) { if (free) { e.rushW = 0; startRush(e); return; } if ((e.rushW = (e.rushW || 0) + dt) < RUSH_WAIT) { e.rushQ = .001; return; } }
+  e.rushQ = 0; e.rushW = 0;
+}
 function startRush(e) {
   const d = ETYPES[e.t], p = tgtOf(e); e.rushed = true; e.rushQ = 0; e.face = p.x >= e.x ? 1 : -1; e.vx = 0; e.st = 0;
   if (d.ai === 'sling' || d.ai === 'mage') { windUp(e, d); e.fastWind = true; return; }
@@ -429,7 +435,7 @@ function riftUpdate(dt) {
     if (e.tellT > 0) e.tellT -= dt;
     if (e.cmdK && G.playT > (e.cmdUntil || 0)) e.cmdK = 1;
     if (e.state === 'charge' && ETYPES[e.t].rmove === 'slide' && !e.dead && (e.slideT = (e.slideT || 0) - dt) <= 0) { e.slideT = .12; iceSpot(e.x, e.y, 38, 4); }   // 서리 고블린: 미끄러진 자리는 빙판
-    if (e.rushQ > 0 && !e.dead) { e.rushQ -= dt; if (e.rushQ <= 0 && ['idle', 'enter', 'rec'].includes(e.state)) startRush(e); }
+    if (e.rushQ > 0 && !e.dead) rushTick(e, dt);
   }
   riftBossFx(dt); habitUpdate(dt);
 }

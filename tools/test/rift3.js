@@ -99,6 +99,12 @@ const PARTS = (process.argv[2] || ALL).split(',');
       brainDo(e, 'howl', brainCtx(e)); if (!(w2.rushQ > 0 && w3.rushQ > w2.rushQ)) o.push('rushQ ' + w2.rushQ + ' ' + w3.rushQ);
       const ch = new Set(); T.run(1.6, () => { T.god(); for (const q of [w2, w3]) if (q.state === 'charge') ch.add(q); });
       if (ch.size !== 2) o.push('pack no charge ' + ch.size);
+      // 넷이 있어도 공격 차례를 넘지 않고, 자리가 나면 차례로 모두 돌진해요
+      { T.go('aren', 3, 3); const e = T.foe('r_wolf', 300), L = [T.foe('r_wolf', 380, 30), T.foe('r_wolf', 440, -30), T.foe('r_wolf', 500, 10)], seen = []; G.enemies.forEach(q => { q.atkCd = 99; }); brainDo(e, 'howl', brainCtx(e)); let max = 0;
+        T.run(5, () => { T.god(); max = Math.max(max, tokUsed()); G.enemies.forEach(q => { q.atkCd = 99; }); for (const q of L) if (q.state === 'charge' && !seen.includes(q)) seen.push(q); });
+        if (max > tokCap()) o.push('차례 넘침 ' + max); if (seen.length !== 3) o.push('셋 다 돌진해야 ' + seen.length); }
+      // 자리가 끝내 안 나면 그만두고 평소처럼 움직여요
+      { T.go('aren', 3, 3); const w = T.foe('r_wolf', 300), a = T.foe('r_wolf', 420), b = T.foe('r_wolf', 480); let rush = 0; w.rushQ = .1; T.run(4, () => { T.god(); a.tokRes = b.tokRes = true; G.enemies.forEach(q => { q.atkCd = 99; }); if (ATK_ST.includes(w.state)) rush++; }); a.tokRes = b.tokRes = false; T.run(1, () => { T.god(); G.enemies.forEach(q => { q.atkCd = 99; }); if (ATK_ST.includes(w.state)) rush++; }); if (rush) o.push('포기 안 함'); }
       return o;
     });
   });
