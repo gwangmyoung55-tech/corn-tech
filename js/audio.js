@@ -51,8 +51,8 @@ addEventListener('keydown', e => {
   if (typeof auIsOpen === 'function' && auIsOpen()) { auKey(e); return; }
   if (typeof bkIsOpen === 'function' && bkIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); bkClose(); } return; }
   if (typeof opIsOpen === 'function' && opIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); opClose(); } return; }   // 운영자 창 (op.js)
-  // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업)만 게임에 넘겨요
-  if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
+  // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업) · Tab(색 고르기)만 게임에 넘겨요
+  if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down', Tab: scene === 'title' && SEL.mode === 'create' ? 'dye' : '' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
   if (typeof mqKeydown === 'function' && mqKeydown(e)) return;   // 수학 문제 창 (mathui.js)
   const k = MAP[e.code]; if (!k) return; e.preventDefault();
   if (!keys.has(k)) {

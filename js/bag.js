@@ -32,6 +32,7 @@ function bagScroll(d) {
 }
 const BGH = () => GL.rows * (GL.bS + GL.bG) - GL.bG;
 const BGBAR = () => ({ x: TP.x + 419, y: GL.bagY, w: 20, h: BGH() });
+const MIRBTN = { x: 372, y: 92, w: 92, h: 28 };   // 「꾸미기」 (mirror.js)
 const BGBTN = () => [{ k: 'store', n: 'Q 창고', x: TP.x + 212, w: 64 }, { k: 'plus', n: TOWN.bagT > 0 ? '정말?' : `+${BAG_STEP}칸`, x: TP.x + 280, w: 50 }].map(b => ({ ...b, y: GL.bagY - 27, h: 23 }));
 function scrollBar(r, top, vis, rows) {   // 위 절반을 누르면 위로, 아래 절반은 아래로
   if (rows <= vis) return;
@@ -41,12 +42,14 @@ function scrollBar(r, top, vis, rows) {   // 위 절반을 누르면 위로, 아
   poly(top + vis < rows ? '#ffd84a' : '#4a5c55', [[cx - 6, r.y + r.h - 14], [cx + 6, r.y + r.h - 14], [cx, r.y + r.h - 5]]);
 }
 function bagClick(lx, ly) {
+  if (!TOWN.st && vHit(MIRBTN, lx, ly)) { mirTown(); return true; }
   if (bagMax(slot()) > GL.cols * GL.rows && vHit(BGBAR(), lx, ly)) { bagScroll(ly < GL.bagY + BGH() / 2 ? -1 : 1); return true; }
   const b = BGBTN().find(q => vHit(q, lx, ly)); if (!b) return false;
   if (b.k === 'plus') bagPlus(); else if (TOWN.st) stClose(); else stOpen(); return true;
 }
 function drawBagBar() {
   const sl = slot();
+  rr(MIRBTN.x, MIRBTN.y, MIRBTN.w, MIRBTN.h, 8, 'rgba(92,48,74,.95)'); ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffd0e8'; ctx.fillText(touchUI() ? '꾸미기' : 'W 꾸미기', MIRBTN.x + MIRBTN.w / 2, MIRBTN.y + 19);
   for (const b of BGBTN()) {
     const off = b.k === 'plus' && !bagCost(sl); rr(b.x, b.y, b.w, b.h, 7, off ? 'rgba(20,28,26,.85)' : b.k === 'plus' && TOWN.bagT > 0 ? 'rgba(110,60,20,.95)' : 'rgba(44,70,60,.95)');
     ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = off ? '#5f726b' : b.k === 'plus' ? '#ffd84a' : '#bfe8ff'; ctx.fillText(b.n, b.x + b.w / 2, b.y + 16);

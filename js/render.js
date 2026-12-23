@@ -295,7 +295,7 @@ function drawPlayer(p, cam, t) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 * k + .1 * Math.sin(t * 20);
     const g = ctx.createRadialGradient(x, y - 40, 4, x, y - 40, 60); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 60, y - 100, 120, 120); ctx.restore();
   }
-  if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts, p.chillT > 0 ? Math.min(1, p.chillT * 2) * (.38 + .1 * Math.sin(t * 9)) : 0);
+  if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts, p.chillT > 0 ? Math.min(1, p.chillT * 2) * (.38 + .1 * Math.sin(t * 9)) : 0, 1, dyeOf(slot()));
   if (m) drawSwingFx(p, m, x, y);
   if (p.shield > 0) {   // 수호 보호막 (전설 '수호'): 남은 만큼 진한 푸른 막
     const k = Math.min(1, p.shield / Math.max(1, p.shieldMax || p.shield)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .18 + .22 * k + .05 * Math.sin(t * 6);
@@ -612,10 +612,10 @@ function drawAwk(cam, t) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, cy - bh / 2); ctx.lineTo(W, cy - bh / 2 - 30); ctx.lineTo(W, cy + bh / 2 - 30); ctx.lineTo(0, cy + bh / 2); ctx.fill();
     for (let i = 0; i < 9; i++) { const yy = cy - 60 + ((i * 37 + at * 900) % 130); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(((i * 211 + at * 2400) % (W + 300)) - 300, yy, 220, 2); }
     const jc = IMGS['cut_' + CH.id + '_' + curJob()], cut = jc && jc.complete && jc.naturalWidth ? jc : IMGS['cut_' + CH.id];
-    if (cut && cut.complete && cut.naturalWidth) { const s = 300 / cut.naturalHeight; ctx.imageSmoothingEnabled = false; ctx.drawImage(cut, Math.max(0, 140 - cut.naturalWidth * s / 2), cy + bh / 2 + 6 - 300, cut.naturalWidth * s, 300); }
+    if (cut && cut.complete && cut.naturalWidth) { const s = 300 / cut.naturalHeight; ctx.imageSmoothingEnabled = false; ctx.drawImage(dyeCut(cut === jc ? CH.id + '_' + curJob() : CH.id, dyeOf(slot())) || cut, Math.max(0, 140 - cut.naturalWidth * s / 2), cy + bh / 2 + 6 - 300, cut.naturalWidth * s, 300); }
     else if (imgReady(CH.id)) {
-      const fr = SHEETS[CH.id].idle[0], s2 = 4.2; ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(IMGS[CH.id], fr[0], fr[1], fr[2], fr[3], 170 - fr[4] * s2, cy + bh / 2 + 4 - fr[5] * s2, fr[2] * s2, fr[3] * s2);
+      const fr = SHEETS[CH.id].idle[0], s2 = 4.2, dc = dyeCell(CH.id, 'idle', 0, dyeOf(slot())); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(dc || IMGS[CH.id], dc ? 0 : fr[0], dc ? 0 : fr[1], fr[2], fr[3], 170 - fr[4] * s2, cy + bh / 2 + 4 - fr[5] * s2, fr[2] * s2, fr[3] * s2);
     }
     ctx.textAlign = 'left'; ctx.font = `bold 22px ${FONT}`; ctx.lineWidth = 5; ctx.strokeStyle = '#120612';
     ctx.strokeText('각성', 380, cy - 26); ctx.fillStyle = d.col2; ctx.fillText('각성', 380, cy - 26);
@@ -702,7 +702,7 @@ function drawSummon(q, cam, t) {
       if (pf >= 0 && pf < 3) drawFx('e_sk_shadow', pf, x, q.y, { alpha: .9 });
     }
     if (!imgReady(CH.id)) return; const f = jobFrame(heroFrame(G.p, 0));
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f, x, q.y, q.face * (f[2] || 1), .45 * k, false); ctx.restore(); return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f, x, q.y, q.face * (f[2] || 1), .45 * k, false, null, 0, 1, dyeOf(slot())); ctx.restore(); return;
   }
   ctx.save(); ctx.globalAlpha = k; ctx.translate(x, y);
   ell(0, q.z, 10, 3, 'rgba(0,0,0,.25)');
@@ -989,7 +989,7 @@ function drawRing(f, cam) {
 // 잔상 · 순간이동 줄 · 다시 터지는 일섬 · 검기 기둥 · 잔상 베기
 function drawSkillFx(f, cam, t) {
   const k = clamp(f.t / f.dur, 0, 1), x = (f.wx ?? 0) - cam;
-  if (f.k === 'after') { if (imgReady(CH.id)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f.f, x, f.wy, f.face * (f.f[2] || 1), .6 * (1 - k), false); ctx.restore(); } return; }
+  if (f.k === 'after') { if (imgReady(CH.id)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawHeroSprite(CH.id, f.f, x, f.wy, f.face * (f.f[2] || 1), .6 * (1 - k), false, null, 0, 1, dyeOf(slot())); ctx.restore(); } return; }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (f.k === 'dash') {
     ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#c9a0ff'; ctx.lineWidth = 12 * (1 - k) + 2; ctx.lineCap = 'round';

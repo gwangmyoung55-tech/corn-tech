@@ -8,10 +8,11 @@ function frame(now) {
   if (scene === 'title') titleCam += dt * 30;
   // 설정 창이 열려 있으면 입력은 설정 창만 받아요 (게임은 멈춰 있어요)
   if (OPT_OPEN) { optInput(); pressed.clear(); acc = 0; }
-  else if (pressed.has('opt') && !TALK && !(scene === 'title' && SEL.mode === 'del')) { openOpt(); pressed.clear(); }
+  else if (pressed.has('opt') && !TALK && !MIR && !(scene === 'title' && SEL.mode === 'del')) { openOpt(); pressed.clear(); }
   // 이야기 대화창이 떠 있으면 대화창만 입력을 받고 게임은 멈춰요 (story.js)
   if (TALK) { if (!OPT_OPEN) talkInput(dt); pressed.clear(); acc = 0; }
   else if (mqOn()) { if (!OPT_OPEN) mqTick(dt); pressed.clear(); acc = 0; }   // 수학 문제 창: 게임은 멈춰요 (mathui.js)
+  else if (MIR) { if (!OPT_OPEN) mirInput(dt); pressed.clear(); }   // 거울 창 (mirror.js)
   else if (scene === 'title') { selectInput(dt); pressed.clear(); }
   else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else if (scene === 'ending') { if (!OPT_OPEN) endingInput(dt); pressed.clear(); }
@@ -60,6 +61,7 @@ function frame(now) {
     if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !OPT_OPEN && !TALK && !G.mq) drawPause();
     if (G.mq && !TALK) drawMath(t);
   }
+  if (MIR) drawMirror(t);
   if (TALK) drawTalk(t);
   drawAchToast(t);   // 업적 · 도감 별 알림 (records.js) — 어느 화면에서든
   if (OPT_OPEN) drawOpt(t);
@@ -74,6 +76,7 @@ cv.addEventListener('pointerdown', ev => {
   if (OPT_OPEN) optClick(lx, ly);
   else if (TALK) talkClick(lx, ly);
   else if (mqOn()) mqClick(lx, ly);
+  else if (MIR) mirClick(lx, ly);
   else if (scene === 'ending') endingClick();
   else if (scene === 'finale') finClick(lx, ly);
   else if (scene === 'title') selectClick(lx, ly);

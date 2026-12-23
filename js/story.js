@@ -308,7 +308,7 @@ function drawCutFace(sl, x, y, s) {
   const [fx, fy] = CUT_FACE[id] || [.5, .3], iw = im.naturalWidth, ih = im.naturalHeight, src = Math.min(iw, ih, ih * .7);
   const sx = clamp(fx * iw - src / 2, 0, iw - src), sy = clamp(fy * ih - src * .45, 0, ih - src);
   ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, s, s, 10); else ctx.rect(x, y, s, s); ctx.clip();
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(im, sx, sy, src, src, x, y, s, s); ctx.restore();
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(dyeCut(id, dyeOf(sl)) || im, sx, sy, src, src, x, y, s, s); ctx.restore();
 }
 // 적 · 정령 · 공허의 왕 얼굴
 const FOE_FACE = {};   // 적 → [가로, 세로, 크기]
@@ -405,7 +405,7 @@ function drawEnding(t) {
     const vic = jobRowFor(sl.cls, sl.job, ['victory', 0])[0], vn = (SHEETS[sl.cls][vic] || []).length;
     const f = vn ? [vic, Math.min(vn - 1, Math.floor((k - fin) * 8))] : jobRowFor(sl.cls, sl.job, ['idle', 0]);
     ell(W / 2, 414, 70, 12, 'rgba(255,255,255,.06)');
-    drawHeroAt(sl.cls, f, W / 2, 414, 3, up);
+    drawHeroAt(sl.cls, f, W / 2, 414, 3, up, dyeOf(sl));
     ctx.globalAlpha = up; bigText('— 1장 끝 —', W / 2, 462, 30, '#fff1dc', '#2a1f18');
     ctx.font = `15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('2장 「부르는 목소리」로 이어져요 · 가라앉은 신전으로', W / 2, 492);
     if (k > fin + END_FADE && Math.sin(t * 4) > -.2) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(E.replay ? 'Enter — 돌아가기' : 'Enter — 마을로', W / 2, 520); }

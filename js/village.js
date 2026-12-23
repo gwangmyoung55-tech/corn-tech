@@ -28,7 +28,7 @@ const VIL = {
   shop: { n: '잡화점', w: W, top: 374, block: [[392, 700, 392]], things: [VOUT, { x: 350, y: 386, folk: 'bangul', win: 2, face: -1 }] },
   dojo: { n: '수련장', w: W, top: 350, block: [[0, 110, 384]], things: [VOUT, { x: 470, y: 404, folk: 'hanseol', act: 'dojo', face: -1 }] },
   chief: { n: '촌장 집', w: W, top: 342, block: [[720, 890, 372]], things: [VOUT, { x: 440, y: 398, folk: 'euncho', act: 'story', face: -1 }, { x: 590, y: 342, act: 'story', n: '책장', verb: '이야기 보기' }] },
-  inn: { n: '여관 · 내 방', w: W, top: 356, block: [[0, 110, 396], [620, 920, 408]], things: [VOUT, { x: 265, y: 356, win: GEAR_TAB, n: '옷장', verb: '장비 보기' }, { x: 415, y: 356, act: 'desk', n: '책상', verb: '기록 보기' }, { x: 556, y: 362, act: 'store', n: '창고', verb: '창고 열기' }, { x: 760, y: 408, act: 'bed', n: '침대', verb: '캐릭터 바꾸기' }] },
+  inn: { n: '여관 · 내 방', w: W, top: 356, block: [[0, 110, 396], [620, 920, 408]], things: [VOUT, { x: 265, y: 356, win: GEAR_TAB, n: '옷장', verb: '장비 보기' }, { x: 342, y: 356, act: 'mirror', n: '거울', verb: '색 바꾸기' }, { x: 415, y: 356, act: 'desk', n: '책상', verb: '기록 보기' }, { x: 556, y: 362, act: 'store', n: '창고', verb: '창고 열기' }, { x: 760, y: 408, act: 'bed', n: '침대', verb: '캐릭터 바꾸기' }] },
 };
 const ROOM_IDS = Object.keys(VIL).filter(k => k !== 'street');
 const VT = { at: 'street', x: 1680, y: 380, face: 1, run: 0, mv: false, near: null, goal: null, fade: null, bub: null, ask: null, want: '', hint: 0, cast: null };
@@ -61,6 +61,7 @@ function townBack() { if (pressed.has('char')) goSelect(); else closeTown(); }
 function vOpenOf(o) {
   if (o.act === 'dojo') { VT.ask = { i: 0, who: 'hanseol', opts: [['스킬 수련', () => openTown(1)], ['전직', () => openTown(JOB_TAB)]] }; return; }
   if (o.act === 'story') { REC.sub = 2; openTown(REC_TAB); return; }
+  if (o.act === 'mirror') { mirTown(); return; }   // mirror.js
   if (o.act === 'desk') { REC.sub = 0; openTown(REC_TAB); return; }
   if (o.act === 'store') { openTown(GEAR_TAB); stOpen(); return; }   // bag.js
   if (o.act === 'bed') { goSelect(); return; }
@@ -206,7 +207,7 @@ function drawRoom(id, t) {
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#2a1f18'; ctx.fillRect(0, 0, W, H); if (imOk(VIMG[id])) ctx.drawImage(VIMG[id], 0, 0, W, H);
   VLIGHT[id].forEach(([x, y, r, a, c], i) => vGlow(x, y, r, a * (.8 + .2 * Math.sin(t * (6 + i) + i * 2)), c));
   if (id === 'shop' && aucOn()) auBoard(t);   // auction.js
-  if (id === 'inn') { boxIcon(STCHEST, 556, 362, 4); const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
+  if (id === 'inn') { mirWall(342, 192); boxIcon(STCHEST, 556, 362, 4); const s = slot(); VSOUV.forEach(([d], i) => { if (souvHas(s, d)) vSpr('sv_' + d, 528 + i * 34, 194); }); }
   if ([7, 8].includes(folkStage(slot())) && !VT.mood) { ctx.fillStyle = 'rgba(70,40,110,.14)'; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
@@ -236,7 +237,7 @@ function drawVillage(t) {
   if (VT.goal && !VT.goal.o) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(VT.goal.x - cam, VT.goal.y, 12 + 3 * Math.sin(t * 8), 4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   // 사람: 발 높이 순서로
   const L = TALK && VT.cast ? VT.cast.map(q => ({ y: q.y, f: () => vCast(q, cam, t) })) : vThings().filter(q => q.folk).map(q => ({ y: q.y, f: () => { ell(q.x - cam, q.y, 20, 5, 'rgba(0,0,0,.4)'); drawFolk(q.folk, q.x - cam, q.y, Math.abs(VT.x - q.x) < 190 && Math.abs(VT.x - q.x) > 4 ? Math.sign(VT.x - q.x) : q.face, t, q.mv); } }));
-  L.push({ y: VT.y, f: () => { ell(VT.x - cam, VT.y, 26, 6, 'rgba(0,0,0,.4)'); if (imgReady(CH.id)) drawHeroSprite(CH.id, jobFrame(heroFrame({ state: VT.mv ? 'walk' : 'idle', running: VT.run }, t)), VT.x - cam, VT.y, VT.face, 1, false); } });
+  L.push({ y: VT.y, f: () => { ell(VT.x - cam, VT.y, 26, 6, 'rgba(0,0,0,.4)'); if (imgReady(CH.id)) drawHeroSprite(CH.id, jobFrame(heroFrame({ state: VT.mv ? 'walk' : 'idle', running: VT.run }, t)), VT.x - cam, VT.y, VT.face, 1, false, null, 0, 1, dyeOf(slot())); } });
   L.sort((a, b) => a.y - b.y).forEach(q => q.f());
 }
 /* ───────── 그리기: 글자 (선명한 화면) ───────── */

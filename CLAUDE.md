@@ -30,6 +30,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/bag.js` | 가방 칸 수 `bagMax(slot)` · 함께 쓰는 창고 `SAVE.store` · 창고 창(`TOWN.st`) · I 키 (box.js 다음) |
 | `js/math.js` · `js/mathui.js` | 수학 문제 만들기 · 채점 / 문제 창(`G.mq`) · 봉인 상자 · 보스방 문제 (story.js 다음) — 13-2 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
+| `js/dye.js` · `js/mirror.js` | 염색: 색 자료 `DYES` · 저장 정리 · 칠하기 `dyeCell`/`dyeCut` (save.js 앞) / 거울 창 `MIR` (select.js 다음) — 14-3 |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
 | `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
 | `js/quest.js` | 의뢰판(`QK` · `qEvent` · 도장) · 오늘의 던전(`startDaily` · `DRULES`) · 마을 '의뢰' 탭 (records.js 다음) |
@@ -222,6 +223,10 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   **그림 9장 넣음(12-23):** 원본 `art/void_src/` → `python3 tools/art/build_void.py art/void_src . <확인 폴더>` → `img/void.png`(왕 · 한결 · 문) · `void_faces.png` · `bg_void_*.png` · `end_snow.jpg`(256색 png는 색이 빠져서 jpg) · `js/void_data.js`(`VOSPR`, 손으로 고치지 않기). 그리기 `oSpr(이름, x, y)`, 왕의 칸은 `kingFrame(e, t)`가 기술 시간표에 맞춰 골라요(`SHEETS`에는 안 넣었어요). 문 = 닫힌 문 위에 열린 문 · 켜진 문양을 겹침. 한결은 `memFig('master', …, 2)`가 문 붙잡은 모습이고, 빈 칼집이라 손잡이를 지웠어요. 배경은 `VOID_BG`(render.js). 요청서 `docs/던전브레이커_공허의틈_그림_요청서.pdf`(`python3 tools/art/req_void.py <저장소> <pdf>` · `--check`, 9장).
   시험 `node tools/test/void.js` (부분: open,save,floor,king,ally,steal,end,reward,menu,bright,play,shots,phone · 따로 time · 캡처 /tmp/db-test/void/).
 - 14-2: **장비 아이콘 2차 그림 요청서**(12-23) — `docs/던전브레이커_장비아이콘2_용린성좌_그림_요청서.pdf`(`python3 tools/art/req_gear2.py <저장소> <pdf>` · `--check`, 9장 24칸: 용린 · 성좌 단계 14 + 장갑 5 + 허리띠 5, 저장 이름 `gear2_<칸>.png`, 참고 `art/ref/참고_장비_<칸>.png`). **그림 9장 넣음(12-23):** 원본 `art/gear2_src/`, `python3 tools/art/build_gear2.py art/gear2_src . <확인 폴더>` → `img/gear.png` 5칸(단계 Ⅰ~Ⅴ) × 9줄(칸 96px, 1차 아이콘은 그대로). 시험 `node tools/test/gearart.js`(캡처 /tmp/db-test/gearart/).
+- 14-3: **염색과 거울**(12-24, 「내 캐릭터」 꾸미기 1단계) — 설계 `docs/superpowers/specs/2026-12-24-dye-design.md`(사용자 승인), 계획 `docs/superpowers/plans/2026-12-24-dye.md`.
+  부위 그림 `img/dye_<캐릭터>.png` · `img/dye_cut_<컷인>.png`(회색 0/80/160/240 = 없음/머리/겉옷/포인트, 원래 그림과 같은 크기). **`img/<캐릭터>.png` · `js/sheets.js` · 컷인을 바꾸면 꼭 `python3 tools/art/dye_mask.py`를 다시 돌려요**(`--check` 점검, `--cuts` 컷인만, `--sheet <폴더>` 눈으로 보기, 손본 자리는 `tools/art/dye_fix.json` · 컷인 머리는 `CUT_HAIR`).
+  저장 `slot.dye = { h, c, p }`(없으면 원래 색) · 산 색 `SAVE.dyes`(모든 캐릭터가 함께, `OP_SHARED` · 백업에도). 특별한 색은 업적(`a`) 또는 골드(`g`). 내 캐릭터를 그리는 새 코드는 `drawHeroSprite(…, 1, dyeOf(slot()))` · `drawHeroAt(…, dyeOf(sl))`처럼 색을 넘겨요 — 안 넘기면 원래 색(동료 · 이야기 속 사람). 칠하기는 보이는 칸만 처음에 한 번(`DYE_CACHE` 360칸), 픽셀을 못 읽거나 부위 그림이 없으면 null → 원래 색.
+  거울은 여관 벽 · 장비 탭 「꾸미기」(W) · 만들기 화면 「색 고르기」(Tab)에서 열려요. 만들기 화면에선 골드 색을 못 사요. 시험 `node tools/test/dye.js [rules,paint,places,mirror,phone,perf,shots]`(캡처 /tmp/db-test/dye/). 다음 단계(등 · 발밑 · 이름표, 펫)는 아직 이야기만 했어요.
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz "tok over"는 12-23에 고침: 서리 늑대 울부짖기 `rushQ`가 이제 `rushTick`에서 공격 차례가 날 때까지 `RUSH_WAIT` 2.5초 기다려요. 새 몰아치기는 `rushQ`로 예약해요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 

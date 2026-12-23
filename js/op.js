@@ -21,7 +21,7 @@ function opBoxes(r, n) {   // 넣은 개수 (상자는 모두 999개까지)
 }
 function opReset() {   // 새 캐릭터처럼 (이름 · 직업 · 본 이야기만 남겨요)
   if (!opCan()) return false; const s = slot();
-  SAVE.slots[SAVE.cur] = cleanSlot({ name: s.name, op: true, sto: s.sto }, s.cls); applyChar(s.cls); TOWN.gc = 0; TOWN.idx = 0; writeSave(); return true;
+  SAVE.slots[SAVE.cur] = cleanSlot({ name: s.name, op: true, sto: s.sto, dye: s.dye }, s.cls); applyChar(s.cls); TOWN.gc = 0; TOWN.idx = 0; writeSave(); return true;
 }
 function opMake() {   // 창에서 바로 만들기 화면으로
   if (scene !== 'title' && scene !== 'town') return; opClose(); if (OPT_OPEN) closeOpt(); G = null; paused = false; goSelect(); openCreate(); OPM.make = SEL.mode === 'create';

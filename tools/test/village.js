@@ -53,7 +53,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
     const o = []; V.go('street', 2000); const bau = V.thing('street', q => q.folk === 'bau'); villageClick(bau.x - vCam(), bau.y - 40); if (!VT.goal || VT.goal.o !== bau) o.push('주민 누르기'); V.tick(3); if (!TOWN.open || TOWN.tab !== DG_TAB) o.push('걸어가서 던전 창');
     V.go('street', 1000); villageClick(700, 420); const gx = VT.goal && VT.goal.x; V.tick(3); if (Math.abs(VT.x - gx) > 8 || VT.goal) o.push('바닥 누르기 ' + VT.x + ' ' + gx);
     V.go('street', 1000); villageClick(900, 420); V.tick(.2); V.tick(.2, ['left']); if (VT.goal) o.push('키로 취소');
-    for (const id of ROOM_IDS) for (const q of VIL[id].things) { V.go(id, 800, 450); villageClick(q.x - vCam(), q.y - 30); V.tick(5); const au = auIsOpen(); if (au && q.act !== 'auction') o.push(id + ' 엉뚱한 경매장'); auClose(); if (!au && !TOWN.open && !VT.ask && !VT.fade && scene === 'town' && VT.at === id) o.push(id + ' ' + thName(q) + ' 못 감 ' + VT.x + ',' + VT.y); scene = 'town'; }
+    for (const id of ROOM_IDS) for (const q of VIL[id].things) { V.go(id, 800, 450); villageClick(q.x - vCam(), q.y - 30); V.tick(8); const au = auIsOpen(); if (au && q.act !== 'auction') o.push(id + ' 엉뚱한 경매장'); auClose(); const mir = !!MIR; MIR = null; if (q.act === 'mirror' && !mir) o.push('거울이 안 열려요'); if (!au && !mir && !TOWN.open && !VT.ask && !VT.fade && scene === 'town' && VT.at === id) o.push(id + ' ' + thName(q) + ' 못 감 ' + VT.x + ',' + VT.y); scene = 'town'; }
     return o;
   }));
   await part('talk', () => check('talk', () => {
