@@ -6,8 +6,9 @@ const MATH_ESS = { n: 3, h: 5, x: 8, r: 10 };
 const SEAL = { col: '#7ff0ff', hi: '#3a8aa8', lo: '#1c4a62', rim: '#c8fbff' };
 // 수학 문제가 나오는 판인지. 이야기 · 시험 · 탑 · 오늘의 던전은 빼요 (공허의 틈도 special이면 자동으로 빠져요)
 const mathOn = () => !!(G && !DUNGEON.special && !G.tower && !G.daily && !G.mem && (!TEST_SEED || window.MATH_TEST));
-const mqOn = () => !!(scene === 'game' && G && G.mq);
-const mathHintPrice = () => Math.round(50 * DUNGEON.gold * DIFF.gold / 10) * 10;
+const mqCur = () => scene === 'town' ? MBD.q : G && G.mq;   // 열린 창: 마을은 문제 의뢰 게시판 (mboard.js)
+const mqOn = () => !!((scene === 'game' || scene === 'town') && mqCur());
+const mathHintPrice = () => scene === 'town' ? mbHintPrice(MBD.q.stage) : Math.round(50 * DUNGEON.gold * DIFF.gold / 10) * 10;
 const mStage = () => ({ n: 1, h: 2 })[DIFF.id] || 3;
 // 새 판 (newGame): 단원을 고르고 싸움방 몇 곳에 봉인 상자를 숨겨요
 function mathBegin() {
@@ -54,29 +55,31 @@ function mathElites() {
 }
 const mathLost = () => !!(G.math && G.math.failed && G.room.boss && Math.random() < .5);   // boxRoll이 물어봐요
 /* ───────── 창 조작 ───────── */
-function mqClose() { G.mq = null; keys.clear(); pressed.clear(); G.p.bufAtk = 0; paused = false; }   // 문제 풀다 설정을 열었어도 바로 이어서
+function mqClose() { if (scene === 'town') return mbClose(); G.mq = null; keys.clear(); pressed.clear(); G.p.bufAtk = 0; paused = false; }   // 문제 풀다 설정을 열었어도 바로 이어서
 const mqSay = (q, s, c = '#ffd98a') => { q.msg = s; q.mc = c; };
 function mqSubmit() {
-  const q = G.mq, r = mathCheck(q.p, q.in), key = JSON.stringify(q.in);
+  const q = mqCur(), r = mathCheck(q.p, q.in), key = JSON.stringify(q.in);
   if (r === 'empty') { mqSay(q, q.p.form === 'dec' ? '답을 숫자로 적어 주세요' : '분자와 분모를 모두 적거나, 자연수만 적어 주세요 (분모는 0이 될 수 없어요)'); sfx('deny'); return; }
   if (r === 'reduce') { mqSay(q, '값은 맞아요! 더 간단한 기약분수로 고쳐 봐요', '#9fffe0'); sfx('coin'); return; }
   if (r === 'ok') return mqGood();
   if (key === q.last) { mqSay(q, '방금 낸 답과 같아요 — 다시 한번 계산해 봐요'); sfx('deny'); return; }
   q.last = key; q.tries++; sfx('deny');
-  if (q.kind === 'boss' && q.tries < 2) { mqSay(q, '아쉬워요, 다시 생각해 봐요 — 기회가 1번 남았어요', '#ff9a8a'); return; }
+  if (q.kind === 'board' && q.tries < 2) mbMiss(q);
+  if (q.kind !== 'box' && q.tries < 2) { mqSay(q, '아쉬워요, 다시 생각해 봐요 — 기회가 1번 남았어요', '#ff9a8a'); return; }
   mqFail();
 }
 function mqGood() {
-  const q = G.mq; q.ph = 'good'; q.lock = .5; q.msg = ''; sfx('clear');
+  const q = mqCur(); q.ph = 'good'; q.lock = .5; q.msg = ''; sfx('clear');
+  if (q.kind === 'board') return mbWin(q);
   if (q.kind === 'boss') { G.math.boss = 1; return; }
   const g = mathHintPrice() * 3, e = MATH_ESS[DIFF.id]; G.gold += g; slot().ess += e; q.rew = `+${g} G   정수 +${e}`; G.room.seal.gone = true; writeSave();
 }
 function mqFail() {
-  const q = G.mq; q.ph = 'sol'; q.lock = .7; q.msg = ''; q.sureT = 0;
-  if (q.kind === 'boss') { G.math.boss = 1; G.math.failed = true; } else if (q.second) G.room.seal.gone = true;
+  const q = mqCur(); q.ph = 'sol'; q.lock = .7; q.msg = ''; q.sureT = 0;
+  if (q.kind === 'board') mbLose(q); else if (q.kind === 'boss') { G.math.boss = 1; G.math.failed = true; } else if (q.second) G.room.seal.gone = true;
 }
 function mqNext() {   // 풀이를 다 봤을 때
-  const q = G.mq; if (q.lock > 0) return;
+  const q = mqCur(); if (q.lock > 0) return; if (q.kind === 'board') return mbNext(q);
   if (q.kind === 'box' && q.ph === 'sol' && !q.second) { const p = mathNew(q.stage, q.p); Object.assign(q, { p, ph: 'ask', second: true, tries: 0, hint: false, lock: .3, ...mqIn(p) }); mqSay(q, '비슷한 문제예요 — 이번엔 할 수 있어요!', '#9fffe0'); sfx('open'); return; }
   mqClose();
   if (q.kind === 'boss' && q.ph === 'sol') mathElites();
@@ -84,20 +87,20 @@ function mqNext() {   // 풀이를 다 봤을 때
   else if (q.ph === 'good') { const s = sealAt(); sparks(s.x, s.y - 30, 1, true, '#7ff0ff'); G.nums.push({ wx: s.x, wy: s.y - 60, v: q.rew, t: 0, c: '#ffd84a' }); sfx('coin'); }
 }
 function mqHint() {
-  const q = G.mq, c = mathHintPrice(), sl = slot(); if (q.hint) return;
-  if (G.gold + sl.gold < c) { mqSay(q, `골드가 모자라요 — 힌트는 ${c} G예요`, '#ff9a8a'); sfx('deny'); return; }
-  const a = Math.min(G.gold, c); G.gold -= a; if (c > a) { sl.gold -= c - a; writeSave(); } q.hint = true; q.msg = ''; sfx('coin');   // 이번 판에서 주운 골드부터
+  const q = mqCur(), c = mathHintPrice(), sl = slot(); if (q.hint) return;
+  const pg = G ? G.gold : 0; if (pg + sl.gold < c) { mqSay(q, `골드가 모자라요 — 힌트는 ${c} G예요`, '#ff9a8a'); sfx('deny'); return; }
+  const a = Math.min(pg, c); if (G) G.gold -= a; if (c > a) { sl.gold -= c - a; writeSave(); } q.hint = true; q.msg = ''; if (q.kind === 'board') mbHinted(q); sfx('coin');   // 이번 판에서 주운 골드부터
 }
 function mqQuit() {
-  const q = G.mq;
-  if (q.kind === 'box') { mqClose(); sfx('door'); return; }   // 풀던 문제는 상자에 그대로
+  const q = mqCur();
+  if (q.kind !== 'boss') { mqClose(); sfx('door'); return; }   // 풀던 문제는 상자에 그대로
   if (q.sureT > 0) { if (q.sureT < 3.5) { q.sureT = 0; mqFail(); sfx('deny'); } return; }
   q.sureT = 4; mqSay(q, '포기하면 틀린 것과 같아요 — 정말 포기하려면 X를 한 번 더', '#ff9a8a'); sfx('deny');
 }
 const MQ_MAX = { w: 5, n: 5, d: 4, t: 9 };
 function mqKey(k) {
-  const q = G && G.mq; if (!q || q.lock > 0) return;
-  if (q.ph !== 'ask') { if (['ok', 'atk', 'quit'].includes(k)) mqNext(); return; }
+  const q = mqCur(); if (!q || q.lock > 0) return;
+  if (q.ph !== 'ask') { if (k === 'quit' && q.kind === 'board') mqClose(); else if (['ok', 'atk', 'quit'].includes(k)) mqNext(); return; }
   if (k !== 'quit' && q.sureT > 0) { q.sureT = 0; q.msg = ''; }
   const v = q.in[q.f];
   if (/^\d$/.test(k)) { if (v.length < MQ_MAX[q.f]) { q.in[q.f] = v === '0' ? k : v + k; sfx('block'); } }
@@ -114,18 +117,18 @@ function mqKeydown(e) {
   if (/^F\d+$/.test(c)) return false; e.preventDefault(); audioInit(); hasFocus = true;
   if (k && (!e.repeat || k === 'back')) mqKey(k); return true;
 }
-function mqTick(dt) { const q = G.mq; q.t += dt; q.lock = Math.max(0, q.lock - dt); if (q.sureT > 0) { q.sureT -= dt; if (q.sureT <= 0) q.msg = ''; } }
+function mqTick(dt) { const q = mqCur(); q.t += dt; q.lock = Math.max(0, q.lock - dt); if (q.sureT > 0) { q.sureT -= dt; if (q.sureT <= 0) q.msg = ''; } }
 /* ───────── 자리 ───────── */
 const MQP = { x: 70, y: 46, w: 820, h: 446 }, MQK = { x: 610, y: 98, w: 80, h: 52, g: 6 };
 function mqBtns() {
-  const q = G.mq, x = MQK.x, w = 252;
+  const q = mqCur(), x = MQK.x, w = 252;
   if (q.ph !== 'ask') return [{ k: 'ok', x, y: 416, w, h: 46 }];
   const L = ['7', '8', '9', '4', '5', '6', '1', '2', '3', q.p.form === 'dec' ? '.' : 'next', '0', 'back'].map((k, i) => ({ k, x: x + i % 3 * (MQK.w + MQK.g), y: MQK.y + Math.floor(i / 3) * (MQK.h + MQK.g), w: MQK.w, h: MQK.h }));
   L.push({ k: 'ok', x, y: 334, w, h: 44 }, { k: 'hint', x, y: 384, w, h: 44 }, { k: 'quit', x, y: 434, w, h: 40 }); return L;
 }
-const mqBoxes = () => G.mq.p.form === 'dec' ? [{ f: 't', x: 128, y: 366, w: 150, h: 48 }] : [{ f: 'w', x: 128, y: 366, w: 66, h: 48 }, { f: 'n', x: 204, y: 341, w: 78, h: 44 }, { f: 'd', x: 204, y: 395, w: 78, h: 44 }];
+const mqBoxes = () => mqCur().p.form === 'dec' ? [{ f: 't', x: 128, y: 366, w: 150, h: 48 }] : [{ f: 'w', x: 128, y: 366, w: 66, h: 48 }, { f: 'n', x: 204, y: 341, w: 78, h: 44 }, { f: 'd', x: 204, y: 395, w: 78, h: 44 }];
 function mqClick(x, y) {
-  const q = G.mq, on = r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h, b = mqBtns().find(on); if (b) { mqKey(b.k); return; }
+  const q = mqCur(), on = r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h, b = mqBtns().find(on); if (b) { mqKey(b.k); return; }
   if (q.ph === 'ask' && !(q.lock > 0)) { const c = mqBoxes().find(on); if (c) { q.f = c.f; sfx('swing'); } }
 }
 /* ───────── 글 그리기: {5/6} · {2 1/2}는 위아래로 쌓은 분수 ───────── */
@@ -160,12 +163,12 @@ function mDraw(L, x0, y0, col) {
 const mAns = p => `${new MNum(p.ans[0], p.ans[1], p.form === 'dec' ? 'd' : 'f')}${p.unit ? ' ' + p.unit : ''}`;
 const MQ_NAME = ['', '쉬운 계산', '섞어 풀기', '긴 문제'];
 function drawMath(t) {
-  const q = G.mq, p = q.p, P = MQP, boss = q.kind === 'boss', C0 = boss ? '#ff8a6a' : '#6ad8ff', LX = 96, LW0 = 488;
+  const q = mqCur(), p = q.p, P = MQP, boss = q.kind === 'boss', brd = q.kind === 'board', C0 = boss ? '#ff8a6a' : brd ? MB_LOOK[q.stage].c : '#6ad8ff', LX = 96, LW0 = 488;
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#08121c'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.strokeStyle = C0; ctx.lineWidth = 2; ctx.strokeRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C0; mFont(20); ctx.fillText(boss ? '보스방의 봉인' : '봉인 상자', LX, 72);
-  if (q.ph === 'ask') { ctx.fillStyle = '#c9b36a'; mFont(13); ctx.fillText(`가진 골드 ${(G.gold + slot().gold).toLocaleString()} G`, LX + 156, 73); }
-  ctx.textAlign = 'right'; ctx.fillStyle = '#a9bccb'; mFont(13); ctx.fillText(`${q.stage}단계 · ${q.stage === 1 ? (G.math.unit === 'f' ? '분수의 곱셈' : '소수의 곱셈') : MQ_NAME[q.stage]}${q.ph !== 'ask' ? '' : boss ? ` · 기회 ${2 - q.tries}번` : q.second ? ' · 한 번 더' : ''}`, 864, 72);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C0; mFont(20); ctx.fillText(boss ? '보스방의 봉인' : brd ? '문제 의뢰' : '봉인 상자', LX, 72);
+  if (q.ph === 'ask') { ctx.fillStyle = '#c9b36a'; mFont(13); ctx.fillText(`가진 골드 ${((G ? G.gold : 0) + slot().gold).toLocaleString()} G`, LX + 156, 73); }
+  ctx.textAlign = 'right'; ctx.fillStyle = '#a9bccb'; mFont(13); ctx.fillText(`${q.stage}단계 · ${q.stage === 1 ? ((brd ? p.u : G.math.unit) === 'f' ? '분수의 곱셈' : '소수의 곱셈') : MQ_NAME[q.stage]}${brd ? ` · ${q.no} / ${MB_N}번` : ''}${q.ph !== 'ask' ? '' : boss || brd ? ` · 기회 ${2 - q.tries}번` : q.second ? ' · 한 번 더' : ''}`, 864, 72);
   const B = mqBtns(), btn = (b, txt, bg, fg, s = 17) => { rr(b.x, b.y, b.w, b.h, 6, bg); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = fg; mFont(s); ctx.fillText(txt, b.x + b.w / 2, b.y + b.h / 2 + 1); };
   if (q.ph === 'ask') {
     const L = mFit(p.q, LW0, 224, q.stage === 3 ? [17, 16, 15, 14, 13] : [36, 28, 24, 20, 18, 16], q.stage === 3 ? 4 : 10); mDraw(L, LX, 98 + (q.stage === 3 ? 0 : Math.max(0, (214 - L.h) / 2)), '#fff4d8');
@@ -183,7 +186,7 @@ function drawMath(t) {
     for (const b of B) {
       if (b.k === 'ok') btn(b, 'Enter 정답 확인', '#ff9a3a', '#1a1008');
       else if (b.k === 'hint') btn(b, q.hint ? '힌트를 봤어요' : `H 힌트 보기  ${mathHintPrice()} G`, '#43390f', q.hint ? '#8f8458' : '#ffe28a', 15);
-      else if (b.k === 'quit') btn(b, boss ? q.sureT > 0 ? 'X 정말 포기할까요?' : 'X 포기하기 (두 번 눌러요)' : 'X 그냥 두고 가기', '#142230', q.sureT > 0 ? '#ff9a8a' : '#a9bccb', 13);
+      else if (b.k === 'quit') btn(b, boss ? q.sureT > 0 ? 'X 정말 포기할까요?' : 'X 포기하기 (두 번 눌러요)' : brd ? 'X 나중에 이어서 풀기' : 'X 그냥 두고 가기', '#142230', q.sureT > 0 ? '#ff9a8a' : '#a9bccb', 13);
       else btn(b, NM[b.k] || b.k, '#2a4358', '#fff', NM[b.k] ? 14 : 22);
     }
   } else {
@@ -192,10 +195,10 @@ function drawMath(t) {
     const S = mFit(p.steps, LW0, 128, [18, 17, 16, 15, 14, 13, 12], 5); mDraw(S, LX, 298, '#fff4d8');
     mDraw(mFit(['답  ' + mAns(p)], LW0, 44, [18, 16], 0), LX, 440, '#ffd84a');
     const cx = MQK.x + 126; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = good ? '#ffd84a' : '#ffb09a'; mFont(30); ctx.fillText(good ? '정답이에요!' : '아쉬워요', cx, 160);
-    if (!boss) boxIcon(SEAL, cx, 270, 3.2, good ? 6 : 0);
-    const T = good ? boss ? ['봉인이 풀렸어요', '보스와 정정당당하게 싸워요'] : ['봉인 상자가 열렸어요', q.rew] : boss ? ['봉인이 폭주해요!', `정예 ${DIFF.id === 'n' ? 1 : 2}마리가 더 나와요`, '상자가 나올 확률 50% 감소'] : q.second ? ['풀이를 잘 읽어 봐요', '다음 상자에서 다시 도전해요'] : ['풀이를 천천히 읽어 봐요', '비슷한 문제를 한 번 더 줄게요'];
+    if (brd) mbDots(SAVE.mbd.b[q.stage].r, cx, 222, MB_LOOK[q.stage].c); else if (!boss) boxIcon(SEAL, cx, 270, 3.2, good ? 6 : 0);
+    const T = brd ? good ? q.bonus ? [q.rew, '5문제 모두 정답!', `보너스 ${q.bonus}`] : ['의뢰 완수!', q.rew] : ['풀이를 천천히 읽어 봐요', '이 문제의 골드는 못 받아요'] : good ? boss ? ['봉인이 풀렸어요', '보스와 정정당당하게 싸워요'] : ['봉인 상자가 열렸어요', q.rew] : boss ? ['봉인이 폭주해요!', `정예 ${DIFF.id === 'n' ? 1 : 2}마리가 더 나와요`, '상자가 나올 확률 50% 감소'] : q.second ? ['풀이를 잘 읽어 봐요', '다음 상자에서 다시 도전해요'] : ['풀이를 천천히 읽어 봐요', '비슷한 문제를 한 번 더 줄게요'];
     T.forEach((s, i) => { ctx.textAlign = 'center'; ctx.fillStyle = i ? (good ? '#ffe28a' : '#ffd0c0') : '#fff'; fitText(s, cx, (boss ? 220 : 308) + i * 28, 250, 16, 12, true); });
-    btn(B[0], good ? boss ? 'Enter 보스와 싸우기' : 'Enter 닫기' : boss ? 'Enter 싸우러 가기' : q.second ? 'Enter 닫기' : 'Enter 한 번 더 풀기', q.lock > 0 ? '#7a5a34' : '#ff9a3a', '#1a1008', 16);
+    btn(B[0], brd ? q.no < MB_N ? 'Enter 다음 문제' : 'Enter 게시판으로' : good ? boss ? 'Enter 보스와 싸우기' : 'Enter 닫기' : boss ? 'Enter 싸우러 가기' : q.second ? 'Enter 닫기' : 'Enter 한 번 더 풀기', q.lock > 0 ? '#7a5a34' : '#ff9a3a', '#1a1008', 16);
   }
   ctx.restore();
 }

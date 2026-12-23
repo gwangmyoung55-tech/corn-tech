@@ -20,6 +20,7 @@ const VIL = {
     { x: 2420, y: V_TOP, win: DG_TAB, n: '던전 문', verb: '던전 고르기' },
     { x: 2270, y: 362, folk: 'bau', win: DG_TAB, face: 1 },
     { x: 1440, y: V_TOP, win: QUEST_TAB, n: '의뢰판', verb: '의뢰 보기' },
+    { x: MB_X, y: V_TOP, act: 'mboard', n: '문제 의뢰 게시판', verb: '문제 풀기' },
     { x: 1250, y: 372, folk: 'kong', face: 1 },
   ] },
   // top = 벽 아래 걸을 수 있는 가장 위, block = [x0, x1, y] 가구가 막는 자리(그 앞으로만 지나가요)
@@ -64,6 +65,8 @@ function vOpenOf(o) {
   if (o.act === 'store') { openTown(GEAR_TAB); stOpen(); return; }   // bag.js
   if (o.act === 'bed') { goSelect(); return; }
   if (o.act === 'auction') { auOpen(); return; }   // auction.js
+  if (o.act === 'mboard') { QST.sub = 2; openTown(QUEST_TAB); return; }   // mboard.js
+  if (o.win === QUEST_TAB && QST.sub === 2) QST.sub = 0;   // 의뢰판은 오늘의 의뢰부터
   if (o.win !== undefined) openTown(o.win);
 }
 function vUse(o) {
@@ -175,7 +178,7 @@ function drawStreet(t, cam) {
   // 광장: 울타리 · 우물 · 느티나무 · 긴 의자 · 의뢰판
   for (const x of [1105, 1235, 1365, 1495]) vSpr(M.broken && x === 1235 ? 'fence_down' : 'fence', x - cam, 320);
   for (const [x, r] of [[1205, 40], [1340, 80], [1440, 44]]) ell(x - cam, V_TOP + 2, r, 8, 'rgba(0,0,0,.35)');
-  vSpr('well', 1205 - cam, V_TOP + 3); vSpr(M.morning && VSPR.s.elm_bloom ? 'elm_bloom' : 'elm', 1340 - cam, V_TOP + 4); if (M.morning) elmName(1340 - cam, t); vSpr('bench', 1285 - cam, V_TOP + 7); vSpr('board', 1440 - cam, V_TOP + 4);
+  vSpr('well', 1205 - cam, V_TOP + 3); vSpr(M.morning && VSPR.s.elm_bloom ? 'elm_bloom' : 'elm', 1340 - cam, V_TOP + 4); if (M.morning) elmName(1340 - cam, t); mbBoard(MB_X - cam); vSpr('bench', 1285 - cam, V_TOP + 7); vSpr('board', 1440 - cam, V_TOP + 4);
   for (const b of VBLD) {
     const r = vBldRect(b), x = Math.round((r.x - cam) * SC) / SC; if (!r.w || x > W || x + r.w < 0) continue;
     ell(b.x - cam, V_TOP + 2, r.w * .47, 9, 'rgba(0,0,0,.35)'); if (b.im === undefined) vSpr(b.id, b.x - cam, V_TOP + 4); else ctx.drawImage(TOWN_IMG[b.im], x, r.y, r.w, r.h);

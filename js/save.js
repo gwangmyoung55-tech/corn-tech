@@ -9,7 +9,7 @@ const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 const NAME_MAX = 8;
 const cleanName = n => String(n || '').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
 // 운영자 캐릭터(op.js): 저장 전체가 함께 쓰는 것은 복사본으로 놀고, 저장에는 늘 진짜 것(OP_REAL)을 넣어요
-const OP_SHARED = ['book', 'bstar', 'ach', 'stats', 'daily', 'store'];
+const OP_SHARED = ['book', 'bstar', 'ach', 'stats', 'daily', 'store', 'mbd'];
 let OP_REAL = null;
 const isOp = (s = slot()) => !!(s && s.op);
 const recSlots = () => SAVE.slots.filter(s => !s.op);   // 업적을 셀 때 보는 캐릭터
@@ -86,7 +86,7 @@ function normSave(o) {
   const n = { v: 2, slots: o.slots.filter(x => x && typeof x === 'object' && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1), tut: o.tut ? 1 : 0 };
   if (n.cur >= n.slots.length) n.cur = n.slots.length - 1;
   if (n.cur < 0 && n.slots.length) n.cur = 0;
-  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store), auc: cleanAuc(o.auc) });
+  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store), mbd: normMbd(o.mbd), auc: cleanAuc(o.auc) });
 }
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -94,7 +94,7 @@ function loadSave() {
   OP_REAL = null; if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
-    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), auc: newAuc() };
+    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), mbd: normMbd({}), auc: newAuc() };
     if (old && typeof old.chars === 'object') for (const id of ORDER) {
       const q = old.chars[id]; if (!q) continue;
       const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;
