@@ -219,7 +219,7 @@ const SPK = {
   boss: { n: '고블린 대장', col: '#a8d070', foe: 'boss' }, rockking: { n: '골렘 왕', col: '#d8a878', foe: 'rockking' }, darkknight: { n: '흑철 기사단장', col: '#c88a9a', foe: 'darkknight' },
   icelord: { n: '서리 거인 왕', col: '#9fd8ff', foe: 'icelord' }, flamelord: { n: '화염 군주', col: '#ff9a5a', foe: 'flamelord' }, priestess: { n: '심해의 무녀', col: '#7fe0d8', foe: 'priestess' }, titan: { n: '폭풍 거신', col: '#b8c8ff', foe: 'titan' },
   spirit: { n: '숲의 정령', col: '#a8f0c0' }, king: { n: '공허의 왕', col: '#b48aff' }, hangyeol: { n: '한결', col: '#d8c8a8', sil: 'master' }, all: { n: '세 사람', col: '#ffe9a0' },
-  // 기억 속 사람들 (sil: 그림이 오기 전 빛나는 모습, memory.js memFig)
+  // 기억 속 사람들 (sil: memory.js memFig · 얼굴 drawMemFace)
   child: { n: '아이 □□', col: '#ffe9b8', sil: 'child' }, child2: { n: '아이의 목소리', col: '#e8dcc8', sil: 'child' }, youth: { n: '젊은 □□', col: '#ffe0a8', sil: 'youth' }, light: { n: '□□', col: '#e8d8ff', sil: 'light' }, haram: { n: '하람', col: '#ffe9a0', sil: 'light' },
   oldman: { n: '마을 사람', col: '#c9bfe0', sil: 'man' }, granny: { n: '늙은 여인', col: '#e0cdb8', sil: 'granny' }, letter: { n: '한결의 글', col: '#e8dcc0', sil: 'letter' },
 };

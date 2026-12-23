@@ -144,11 +144,11 @@ function vAskInput() {
 }
 /* ───────── 그리기: 도트 화면 (바탕 · 건물 · 사람) ─────────
    그림은 tools/art/build_village.py가 img/village.png 한 장에 모아 둬요. 좌표는 VSPR (village_data.js) */
-const VIMG = { all: bgImg('village'), far: bgImg('vil_far'), floor: bgImg('vil_floor'), faces: bgImg('village_faces') };
+const VIMG = { all: bgImg('village'), far: bgImg('vil_far'), floor: bgImg('vil_floor'), faces: bgImg('village_faces'), mem: bgImg('memory'), memf: bgImg('memory_faces') };
 for (const r of ROOM_IDS) VIMG[r] = bgImg('vil_room_' + r);
 // 한 조각 그리기: (x, y) = 발밑 기준점
-function vSpr(name, x, y, face = 1, a = 1) {
-  const f = VSPR.s[name], im = VIMG.all; if (!f || !imOk(im)) return; const [sx, sy, w, h, ax, ay] = f;
+function vSpr(name, x, y, face = 1, a = 1, D = VSPR, im = VIMG.all) {
+  const f = D.s[name]; if (!f || !imOk(im)) return; const [sx, sy, w, h, ax, ay] = f;
   x = Math.round(x * SC) / SC; y = Math.round(y * SC) / SC; if (x < -w / SC - 10 || x > W + w / SC + 10) return;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= a; ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1); ctx.drawImage(im, sx, sy, w, h, -ax / SC, -ay / SC, w / SC, h / SC); ctx.restore();
 }

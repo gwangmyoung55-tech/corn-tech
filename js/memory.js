@@ -221,39 +221,36 @@ function memWorld(cam, t) {
   }
   if (G.room.quiet) memScenery(cam, t);
 }
-function memFire(x, y, t) {
-  if (x < -200 || x > W + 200) return; vGlow(x, y - 16, 150 + Math.sin(t * 9) * 8, .34); for (const s of [-1, 1]) { ctx.save(); ctx.translate(x, y); ctx.rotate(s * .35); rr(-22, -6, 44, 9, 3, '#4a2e1c'); ctx.restore(); }
-  for (const [w, h, c] of [[15, 40, '#ff7a2a'], [10, 28, '#ffb84a'], [5, 16, '#fff0b0']]) { const f = 1 + .14 * Math.sin(t * 13 + w); poly(c, [[x - w, y - 4], [x - w * .5, y - h * .5 * f], [x + Math.sin(t * 7) * 3, y - h * f], [x + w * .6, y - h * .45 * f], [x + w, y - 4]]); }
+// 그림은 tools/art/build_memory.py가 img/memory.png에 모아 둬요. 좌표는 MSPR (memory_data.js)
+const mSpr = (n, x, y, face = 1, a = 1) => vSpr(n, x, y, face, a, MSPR, VIMG.mem);
+function memFire(x, y, t) { if (x < -200 || x > W + 200) return; vGlow(x, y - 16, 150 + Math.sin(t * 9) * 8, .34); mSpr('fire' + Math.floor(t * 9 + x * .01 + 99) % 4, x, y + 4); }
+function memBell(x, y, t, k) { vGlow(x, y + 26, 60, .35, '255,226,122'); const s = Math.sin(t * 16) * k; mSpr(s < -.35 ? 'bell1' : s > .35 ? 'bell2' : 'bell0', x, y - 10); }
+// 사람. kind child · youth · light · granny(줄 0 대기 · 1 말하기 · light 2 부르기 · granny 2 떠나기) · man(row = 마을 사람 번호 0~5, 5 문지기) · master(한결, 그림이 오기 전)
+const MEM_H = { child: .7, granny: .84 };
+function memFig(kind, x, y, face, t, a = 1, row = 0) {
+  if (kind === 'master') return memMaster(x, y, face, t, a); const k = MEM_H[kind] || 1, L = MSPR.fig[kind][row] || MSPR.fig[kind][0];
+  ctx.save(); ctx.globalAlpha *= a; ell(x, y, 20 * k, 5, 'rgba(0,0,0,.28)'); if (kind !== 'man') vGlow(x, y - 44 * k, 74 * k, kind === 'light' ? .34 : .18, kind === 'light' ? '216,192,255' : '255,232,176'); ctx.restore();
+  mSpr(L[Math.floor(t * (row ? 5 : 3.2) + 99) % L.length], x, y + (kind === 'man' ? Math.round(Math.sin(t * 1.6) * .6) : 0), face, a);
 }
-function memBell(x, y, t, k) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 16) * .22 * k); vGlow(0, 16, 50, .35, '255,226,122'); poly('#c9973a', [[-7, 0], [7, 0], [13, 22], [18, 30], [-18, 30], [-13, 22]]); poly('#f4d27a', [[-4, 2], [1, 2], [-3, 26], [-10, 26]]); circ(0, 33, 4, '#7a5418'); rr(-3, -8, 6, 8, 2, '#7a5418'); ctx.restore();
-}
-// 사람 모습 (그림이 오기 전: 빛나는 그림자). kind child · youth · light · man · granny
-const MEM_COL = { child: '#ffe9b8', youth: '#ffe0a8', light: '#f4ecff', man: '#c9bfe0', granny: '#d8c8b8', master: '#d8c8a8' };
-function memFig(kind, x, y, face, t, a = 1) {
-  const k = kind === 'child' ? .66 : kind === 'granny' ? .84 : 1, c = MEM_COL[kind], b = Math.sin(t * 2.2 + x * .01) * 1.2; ctx.save(); ctx.globalAlpha = a; vGlow(x, y - 44 * k, 74 * k, kind === 'man' ? .12 : .32, kind === 'light' ? '216,192,255' : '255,232,176');
-  ctx.translate(x, y); ctx.scale(face * k, k); ctx.globalAlpha = a * (kind === 'man' ? .5 : .88);
+function memMaster(x, y, face, t, a) {
+  const c = '#d8c8a8', b = Math.sin(t * 2.2 + x * .01) * 1.2; ctx.save(); ctx.globalAlpha = a; vGlow(x, y - 44, 74, .32, '255,232,176'); ctx.translate(x, y); ctx.scale(face, 1); ctx.globalAlpha = a * .88;
   rr(-9, -30, 7, 30, 3, c); rr(3, -30, 7, 30, 3, c); poly(c, [[-12, -62 + b], [12, -62 + b], [15, -22], [-15, -22]]); ctx.save(); ctx.translate(12, -58 + b); ctx.rotate(-.35 + Math.sin(t * 3) * .12); rr(-3, 0, 6, 28, 3, c); ctx.restore(); circ(0, -74 + b, 12, c);
-  if (kind === 'granny') { circ(-9, -82 + b, 6, c); rr(20, -48, 3, 48, 1, c); } else if (kind === 'master') { poly(c, [[-13, -78 + b], [-6, -90 + b], [8, -88 + b], [13, -76 + b]]); circ(-10, -90 + b, 5, c); ctx.save(); ctx.translate(-10, -30); ctx.rotate(.5); rr(-2, -6, 5, 44, 2, '#6a4a2a'); ctx.restore(); } else if (kind !== 'man') poly(c, [[-13, -76 + b], [-8, -90 + b], [2, -88 + b], [12, -84 + b], [12, -76 + b]]);
-  if (kind === 'light') { poly('rgba(180,140,255,.7)', [[-13, -62 + b], [-24, -14 + b * 2], [-10, -24]]); } ctx.restore();
+  poly(c, [[-13, -78 + b], [-6, -90 + b], [8, -88 + b], [13, -76 + b]]); circ(-10, -90 + b, 5, c); ctx.save(); ctx.translate(-10, -30); ctx.rotate(.5); rr(-2, -6, 5, 44, 2, '#6a4a2a'); ctx.restore(); ctx.restore();
 }
-function memTree(x, y, t) {
-  vGlow(x, y - 90, 130, .2, '255,240,190'); poly('#5a4660', [[x - 10, y], [x - 6, y - 70], [x + 6, y - 70], [x + 12, y]]); for (const [dx, dy, r] of [[0, -110, 42], [-32, -88, 28], [32, -90, 28]]) circ(x + dx, y + dy + Math.sin(t + dx) * 1.5, r, '#8f86a8'); circ(x - 10, y - 118, 22, '#a89fc0');
-  for (let i = 0; i < 4; i++) rr(x - 5, y - 52 + i * 8, i === 3 ? 6 : 9, 2, 1, i === 3 ? '#ffe9a0' : '#d8cfe8');
-}
-function memDoor(x, y, t, hand) {
-  vGlow(x, y - 90, 170, .26, '150,100,240'); rr(x - 62, y - 190, 124, 190, 10, '#2a2038'); rr(x - 52, y - 180, 104, 180, 6, '#120c1e'); for (const s of [-1, 1]) { rr(x + (s < 0 ? -48 : 3), y - 176, 45, 174, 3, '#4a3c60'); rr(x + (s < 0 ? -44 : 7), y - 168, 37, 70, 3, '#5c4c76'); rr(x + (s < 0 ? -44 : 7), y - 90, 37, 78, 3, '#5c4c76'); }
-  ctx.fillStyle = `rgba(196,160,255,${.55 + .25 * Math.sin(t * 2)})`; ctx.fillRect(x - 2, y - 176, 4, 174); if (hand) { rr(x - 3, y - 96, 18, 7, 3, '#e8d0b8'); for (let i = 0; i < 4; i++) rr(x + 10, y - 98 + i * 5, 11, 4, 2, '#e8d0b8'); rr(x - 3, y - 70, 6, 44, 2, '#3a2a4a'); rr(x - 2, y - 64, 4, 8, 1, '#c9a0e8'); }
-}
+function memTree(x, y, t) { vGlow(x, y - 110, 150, .2, '255,240,190'); mSpr('tree', x, y + 3); }
+function memDoor(x, y, t, id) { vGlow(x, y - 100, 180, .2 + .06 * Math.sin(t * 2), '150,100,240'); mSpr(id === 'fort' ? 'door_hand' : id === 'ice' ? 'door_snow' : 'door', x, y + (id === 'ice' ? 6 : 0)); }
 function memScenery(cam, t) {   // 고요한 기억의 장면: 걸을수록 보이는 것이 달라져요
-  const Q = G.mem, X = x => x - cam, y = CFG.floorTop + 14, id = Q.id, F = (kind, x, yy, f, i) => memFig(kind, X(x), yy, f, t + i * .7);
-  if (id === 'forest') memTree(X(790), y, t); else memDoor(X(1310), y, t, id === 'fort');
+  const Q = G.mem, X = x => x - cam, y = CFG.floorTop + 14, id = Q.id, F = (kind, x, yy, f, i) => memFig(kind, X(x), yy, f, t + i * .7, 1, i % 6);
+  if (id === 'forest') memTree(X(790), y, t); else memDoor(X(1310), y, t, id);
   if (id === 'mine') for (let i = 0; i < 6; i++) F('man', 760 + (i % 3) * 62 + (i > 2 ? 30 : 0), y + (i > 2 ? 26 : 6), -1, i);
-  if (id === 'fort') { for (let i = 0; i < 10; i++) F('man', 170 + (i % 5) * 58 + (i > 4 ? 28 : 0), y + (i > 4 ? 26 : 6), 1, i); for (let i = 0; i < 5; i++) F('man', 680 + i * 56, y + 10, 1, i); F('man', 1090, y + 10, 1, 0); }
+  if (id === 'fort') { for (let i = 0; i < 10; i++) F('man', 170 + (i % 5) * 58 + (i > 4 ? 28 : 0), y + (i > 4 ? 26 : 6), 1, i); for (let i = 0; i < 5; i++) F('man', 680 + i * 56, y + 10, 1, i); F('man', 1090, y + 10, 1, 5); }   // 겨울에는 문지기 할아버지 혼자
   if (id === 'ice' || id === 'fort') for (let i = 0; i < 70; i++) { const sx = (hash(i) * 1200 - cam * .3 + Math.sin(t + i) * 14) % W; if (id === 'fort' && sx + cam < 1010) continue; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(sx < 0 ? sx + W : sx, (hash(i + 90) * H + t * 34) % H, 2.5, 2.5); }
   Q.spots.forEach((s, i) => {
-    const on = i <= Q.at, next = i === Q.at + 1, x = X(s.x); if (next || on) vGlow(x, s.y, next ? 58 + Math.sin(t * 4) * 6 : 34, next ? .5 : .2, s.end ? '200,160,255' : '255,232,170'); ell(x, s.y, 26, 8, `rgba(255,240,200,${next ? .7 : .22})`);
-    if (on && s.who) { const a = i === Q.at ? 1 : .35, S = SPK[s.who]; memFig(S.sil, x + 46, s.y - 12, -1, t, a); }
+    const on = i <= Q.at, next = i === Q.at + 1, x = X(s.x); if (next || on) vGlow(x, s.y, next ? 58 + Math.sin(t * 4) * 6 : 34, next ? .5 : .2, s.end ? '200,160,255' : '255,232,170'); mSpr(next ? 'pool1' : 'pool0', x, s.y, 1, next ? .85 : .35);
+    if (on && s.who) { const a = i === Q.at ? 1 : .35, S = SPK[s.who]; 
+      if (S.sil === 'granny' && i < Q.at) { if (Q.spots[i + 1].who === s.who) return; s.gone = s.gone || t; const q = (t - s.gone) * 26; if (q < 190) memFig('granny', x + 46 + q, s.y - 12, 1, t, 1 - q / 190, 2); }   // 이름을 부르다 돌아가는 뒷모습
+      else memFig(S.sil, x + 46, s.y - 12, -1, t, a, S.sil === 'man' ? 2 : i !== Q.at ? 0 : s.who === 'haram' ? 2 : 1);
+    }
   });
 }
 const memRad = () => 150 + 400 * G.mem.lit;
@@ -286,5 +283,6 @@ const memMark = () => G.mem ? `   ·   ◈ ${G.room.quiet ? '고요한 기억' :
 // 대화창 얼굴 (story.js drawSpkFace)
 function drawMemFace(S, x, y, s, t) {
   if (S.sil === 'letter') { rr(x + s * .2, y + s * .14, s * .6, s * .74, 4, '#e8dcc0'); for (let i = 0; i < 6; i++) rr(x + s * .28, y + s * (.25 + i * .09), s * (i === 5 ? .24 : .44), 3, 1, '#6a5a48'); circ(x + s * .7, y + s * .78, 8, '#a83a3a'); return; }
-  ctx.save(); ctx.translate(x + s / 2, y + s * .46 + 126 * (S.sil === 'child' ? .66 : S.sil === 'granny' ? .84 : 1)); ctx.scale(1.7, 1.7); memFig(S.sil, 0, 0, 1, t); ctx.restore();
+  if (S.sil === 'master') { ctx.save(); ctx.translate(x + s / 2, y + s * .46 + 126); ctx.scale(1.7, 1.7); memFig('master', 0, 0, 1, t); ctx.restore(); return; }
+  const C = MSPR.fc, i = MSPR.face.indexOf(S === SPK.haram && scene === 'finale' ? 'child' : S.sil); if (imOk(VIMG.memf)) { ctx.imageSmoothingEnabled = true; ctx.drawImage(VIMG.memf, i * C, 0, C, C, x, y, s, s); }
 }
