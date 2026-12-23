@@ -23,6 +23,7 @@ function newGame(dg) {
   { const sl = slot(); G.scr = {}; if (!DUNGEON.special || DUNGEON.special === 'tower' || DUNGEON.special === 'memory') { G.scr = { ...sl.scr }; sl.scr = {}; writeSave(); } }
   if (DUNGEON.special === 'tower') G.tower = { f: TOWER_FROM - 1, start: TOWER_FROM, rule: '', ess: 0, best0: slot().tower || 0 };
   memBegin();   // 기억의 균열 (memory.js)
+  mathBegin();   // 봉인 상자 · 보스방 문제 (mathui.js)
   enterRoom(G.rooms[0], null);
   G.bannerText = DIFF.id === 'n' ? DUNGEON.name : `${DUNGEON.name} · ${DIFF.name}`; G.waveBanner = 1.8;
   if (DUNGEON.special) { G.bannerText = `${DUNGEON.name} · ${jobName()}`; G.dmgLog = []; G.dojoT = 0; }
@@ -227,7 +228,7 @@ function dropLoot(e) {
   const g = ETYPES[e.t].gold, boss = isBoss(e), n = boss ? 8 : e.elite ? 4 : 1 + (Math.random() < .4 ? 1 : 0), gm = DUNGEON.gold * DIFF.gold * (1 + GS().gold / 100);
   // 장비: 보스는 영웅 이상 확정, 졸개는 난이도마다 7 · 9 · 12%
   // 지옥 보스는 하나 더
-  const ng = boss ? (diffIdx() >= 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
+  const ng = e.noBox ? 0 : boss ? (diffIdx() >= 2 ? 2 : 1) : e.elite ? (hasU('lucky') ? 2 : 1) : Math.random() < GEAR_DROP_D[diffIdx()] ? 1 : 0;   // 전설 '행운': 정예 장비 2배
   const myth = ng > 0 && Math.random() < mythRoll(e);   // 신화 (2장-2a): 첫 장비가 신화로
   const bk = boss ? 'boss' : e.elite ? 'elite' : 'mob';   // 장비는 상자로 (box.js)
   for (let i = 0; i < ng; i++) { const b = boxRoll(bk, i === 0 && myth ? 5 : rollRarity(dropW(bk)), itemLv()); if (b) G.items.push({ k: 'box', b, x: e.x + i * 30, y: e.y, z: 20, vx: rand(-60, 60), vz: 460, t: 0 }); }
@@ -999,7 +1000,7 @@ function kill(e, dir) {
   if (e.t === 'priestess') waterClearBoss();   // 무녀가 쓰러지면 밀물 · 소용돌이도 끝
   e.dead = true; e.deadT = 0; e.state = 'dying'; e.vz = 520; sfx('edie'); dropLoot(e); e.z = Math.max(e.z, 1); e.vx = dir * 260; gainXp(xpOf(e));
   if (hasAf(e, 'split')) for (const s of [-1, 1]) {   // 분열: 작은 졸개 둘
-    const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.atkCd = 1.2 + Math.random();
+    const c = makeEnemy(e.t, clamp(e.x + s * 50, 60, RW - 60), clamp(e.y + s * 16, CFG.floorTop + 10, CFG.floorBot - 10)); c.hp = c.maxHp = Math.max(1, Math.round(c.maxHp * .4)); c.small = true; c.noBox = e.noBox; c.atkCd = 1.2 + Math.random();
     G.enemies.push(c);
   }
   if (isBoss(e)) { G.hitstop = .4; G.shake = 16; sfx('roar'); }
@@ -1565,6 +1566,7 @@ function step(dt) {
   memStep();   // 고요한 기억: 걷기만 (memory.js)
   if (pressed.has('restart')) { replay(); return; }
   if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk'))) { goTown(); return; }
+  mathStep(dt); if (G.mq) return;   // 수학 문제 (mathui.js)
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
   G.comboPop = Math.max(0, G.comboPop - dt * 5); G.denyT = Math.max(0, G.denyT - dt);
   bufferInput(dt);

@@ -11,6 +11,7 @@ function frame(now) {
   else if (pressed.has('opt') && !TALK && !(scene === 'title' && SEL.mode === 'del')) { openOpt(); pressed.clear(); }
   // 이야기 대화창이 떠 있으면 대화창만 입력을 받고 게임은 멈춰요 (story.js)
   if (TALK) { if (!OPT_OPEN) talkInput(dt); pressed.clear(); acc = 0; }
+  else if (mqOn()) { if (!OPT_OPEN) mqTick(dt); pressed.clear(); acc = 0; }   // 수학 문제 창: 게임은 멈춰요 (mathui.js)
   else if (scene === 'title') { selectInput(dt); pressed.clear(); }
   else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else if (scene === 'ending') { if (!OPT_OPEN) endingInput(dt); pressed.clear(); }
@@ -20,7 +21,7 @@ function frame(now) {
     if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); goSelect(); paused = false; pressed.clear(); }
     if (pressed.has('bag') && !paused && hasFocus && G && G.mode === 'play') { G.msg = '가방은 마을에서 열 수 있어요'; G.msgT = 1.8; sfx('deny'); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }
-    if (hasFocus && !paused && G && scene === 'game') { if (pressed.has('slow')) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game' && !TALK) { step(STEP); acc -= STEP; n++; pressed.clear(); } }
+    if (hasFocus && !paused && G && scene === 'game') { if (pressed.has('slow')) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game' && !TALK && !G.mq) { step(STEP); acc -= STEP; n++; pressed.clear(); } }
     else { acc = 0; if (pressed.has('restart')) { paused = false; replay(); } pressed.clear(); }
   }
   // 1) 게임 세계: 640×360 도트 화면
@@ -48,11 +49,12 @@ function frame(now) {
   else if (scene === 'ending') drawEnding(t);
   else {
     drawDark(cam, dt);
-    drawWorldUI(cam, t); memUI(cam, t);
+    drawWorldUI(cam, t); drawSealUI(cam); memUI(cam, t);
     drawHUD(t);
     drawTut(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
-    if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !OPT_OPEN && !TALK) drawPause();
+    if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !OPT_OPEN && !TALK && !G.mq) drawPause();
+    if (G.mq && !TALK) drawMath(t);
   }
   if (TALK) drawTalk(t);
   drawAchToast(t);   // 업적 · 도감 별 알림 (records.js) — 어느 화면에서든
@@ -67,6 +69,7 @@ cv.addEventListener('pointerdown', ev => {
   const r = cv.getBoundingClientRect(), lx = (ev.clientX - r.left) / r.width * W, ly = (ev.clientY - r.top) / r.height * H;
   if (OPT_OPEN) optClick(lx, ly);
   else if (TALK) talkClick(lx, ly);
+  else if (mqOn()) mqClick(lx, ly);
   else if (scene === 'ending') endingClick();
   else if (scene === 'title') selectClick(lx, ly);
   else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }

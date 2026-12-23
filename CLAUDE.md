@@ -27,6 +27,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/town.js` | 마을 **창**(메뉴) · 대장간(낀 장비 강화) · 수련장 · 상점 |
 | `js/box.js` | 전리품 상자: 쌓기(`slot.box`) · 여는 창(`TOWN.bx`) (gear.js 다음) |
 | `js/bag.js` | 가방 칸 수 `bagMax(slot)` · 함께 쓰는 창고 `SAVE.store` · 창고 창(`TOWN.st`) · I 키 (box.js 다음) |
+| `js/math.js` · `js/mathui.js` | 수학 문제 만들기 · 채점 / 문제 창(`G.mq`) · 봉인 상자 · 보스방 문제 (story.js 다음) — 13-2 |
 | `js/select.js` | 캐릭터 고르기 · 만들기 · 지우기 (`SEL`, `goSelect()`) |
 | `js/records.js` | 업적(`ACH`) · 도감(`BOOK`) 규칙 · 세기 · 알림 · 마을 '기록' 탭 (save.js보다 먼저 읽혀요) |
 | `js/story.js` | 이야기 글(`STORY`) · 대화창(`TALK`) · 엔딩(`ENDING`) · 다시 보기 목록 |
@@ -192,8 +193,10 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 13-1: **전리품 상자 · 드랍률**(12-22) — 설계 `docs/superpowers/specs/2026-12-22-loot-box-design.md`(사용자 승인), 계획 `docs/superpowers/plans/2026-12-22-loot-box.md`. 던전 장비는 모두 상자: 떨어질 때 `boxRoll(종류, 등급, 레벨)`(보스 · 클리어 상자도 여기 — 수학 묶음의 "틀리면 50% 감소"를 여기에) → 바닥 `{ k: 'box', b }` → `boxAdd` → 마을에서 `boxOpenOne`이 `makeGear(…, src)`로 만듦(세트는 상자의 던전). 신화 업적은 열 때 세요. 전설 · 세트 약 ×0.7(`DROP_W` · `CHEST_W`).
   **② 가방 · 창고 넣음:** 칸 수는 `slot.bagN`(24~48) — `BAG_MAX`(처음 24)를 직접 쓰지 말고 `bagMax(sl)`을 써요. 가방 화면은 네 줄씩(`bagTop` · `bagScroll`, `gCell`이 굴린 만큼 옮겨요). 창고 `SAVE.store = { n, items }`(`cleanStore`, 백업 코드에도 들어가요), 꺼내기 규칙 `storeNo(g, sl)`(무기 · 신화 같은 캐릭터, 장비 레벨 ≤ 내 레벨), 값 `BAG_PRICE` · `STORE_PRICE`. 잡화점이 12줄이면 `tpRow`가 설명을 창 아래에 그려요. 휴대폰 마을에 "가방" 버튼(`.vb`).
   `memory` 시험을 통째로 돌리면 `shots`가 TALK null로 멈춰요(13-1 전부터 있던 시험 문제, `shots`만 따로 돌리면 통과).
-  **다음 순서(사용자 승인):** ③ 수학 문제(5학년 분수의 곱셈 · 소수의 곱셈): 봉인 상자 + 보스방 입장 문제. 3단계 = 던전 난이도(보통 단순 계산 / 어려움 두 단원 섞기 / 지옥 · 균열 긴 문장제, 안 쓰는 숫자도 섞기), 골드 힌트 문제당 1번, 기회 2번, 보스 문제를 다 틀리면 정예 추가(보통 1 · 그 위 2) + 상자 확률 50% 감소. 탑 · 전직 시험 · 오늘의 던전에는 안 나와요.
-- 13-2: **수학 문제 (만드는 중)** — 설계 `docs/superpowers/specs/2026-12-22-math-design.md`. 문제 만들기 · 채점 `js/math.js`(`mathMake` · `mathCheck`, 틀 `M1` · `M2` · `M3`)만 있고 아직 index.html에 안 넣었어요. 시험 `node tools/test/math.js [개수] [견본 md]`. 화면 `js/mathui.js`는 사용자 확인 뒤에 만들어요.
+  ③ 수학 문제는 아래 13-2.
+- 13-2: **수학 문제**(12-23) — 설계 `docs/superpowers/specs/2026-12-22-math-design.md`(사용자 승인), 견본 `2026-12-23-math-samples.md`.
+  `js/math.js`: 만들기 `mathMake(단계, 단원, 최근 틀, 난수)` · 채점 `mathCheck` · 틀 `M1` · `M2` · `M3`(글 안의 분수는 `{5/6}` · `{2 1/2}`). `js/mathui.js`: 나오는 조건 `mathOn()` · 판 `G.math`(`mathBegin`) · 봉인 상자 `room.seal` · 열린 창 `G.mq`(있으면 게임이 멈추고 키는 audio.js가 `mqKeydown`으로 보냄) · `mathStep`(step 맨 앞) · 추가 정예 `mathElites`(`e.noBox` = 상자 · 신화 · 균열 조각 없음) · 50% `mathLost`(boxRoll). 새 특별 던전(공허의 틈)은 `special`이면 문제가 안 나와요.
+  씨앗 저장(`db_test_seed`) 시험에서는 꺼져 있어요 — 켜려면 `window.MATH_TEST = true`. 씨앗 없이 보스방에 들어가는 시험은 문제 창이 떠요. 시험 `node tools/test/math.js [개수] [견본 md]`(문제 · 채점) · `node tools/test/mathui.js`(부분: where,plan,box,boxfail,leave,boss,bossfail,quit,drop,hint,keys,time,tut,click,fit,fuzz,phone,shots · 캡처 /tmp/db-test/mathui/).
 - 14-1: **유저 경매장**(12-23) — 설계 `docs/superpowers/specs/2026-12-22-auction-house-design.md`(사용자 승인), 계획 `docs/superpowers/plans/2026-12-23-auction-house.md`, 서버 올리기 `server/README.md`.
   서버 `server/`(Cloudflare Worker + SQLite Durable Object 하나): 규칙 `src/rules.js`(가격 `PRICE`는 gear.js `RARITY` 값과 같아야 해요 — 바꾸면 둘 다) · 장부 `src/house.js` · 관리 페이지 `/admin`. **비밀번호 `ADMIN_PW`와 초대 코드는 절대 커밋하지 않아요** (저장소가 공개예요).
   게임 `js/auction.js`(village.js 다음): 덮개 창 `#au`, 잡화점 게시판 `auBoard`. **`AUC_URL`이 비어 있으면 게시판이 안 보여요.** 저장 `SAVE.auc = { pend, got }`(`cleanAuc`, 백업 코드에 안 들어가고 가져와도 지금 값을 지켜요). 골드 · 장비는 `auSend`(저장에서 빼면서 pend에 적고 보냄) · `auTake`(배정 → 저장 → 알림)로만 움직여요. 다른 탭이 거래하면 `AUC_STOP`이 이 탭의 저장을 막아요. 장비마다 `uid`(gear.js `gearUid`) — 장비를 복사하는 코드를 만들면 uid를 새로 줘요.

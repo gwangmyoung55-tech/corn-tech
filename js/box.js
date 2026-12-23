@@ -20,8 +20,9 @@ function cleanBox(v) {
   }
   return out;
 }
-// 던전에서 나오는 상자는 모두 여기를 거쳐요 (수학 묶음의 "문제를 틀리면 상자 50% 감소"도 여기에). 999개가 차면 null
+// 던전에서 나오는 상자는 모두 여기를 거쳐요 (보스 문제를 틀리면 여기서 50% 줄어요). 999개가 차면 null
 function boxRoll(k, r, lv) {
+  if (mathLost()) return null;   // 수학 문제 (mathui.js)
   const lying = (G.items || []).filter(it => it.k === 'box' && !it.got).length;
   if (boxCount(slot()) + lying >= BOX_MAX) {
     if (!G.boxFull) { G.boxFull = true; (G.tipQ = G.tipQ || []).push(`상자가 ${BOX_MAX}개라 더 못 모아요 — 마을에서 열어 주세요`); }

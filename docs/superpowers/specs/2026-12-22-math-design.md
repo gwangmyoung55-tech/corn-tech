@@ -1,6 +1,6 @@
 # 수학 문제 설계 — 봉인 상자 · 보스방의 봉인 (2026-12-22)
 
-상태: **사용자 확인 기다리는 중.** 예시 화면: `2026-12-22-math-mock.png`
+상태: **사용자 승인(12-23), 만들었어요.** 예시 화면: `2026-12-22-math-mock.png`
 
 ## 왜
 5학년 분수의 곱셈 · 소수의 곱셈을 던전 안에서 풀게 해요. 맞히면 이득, 보스방에서 틀리면 싸움이 어려워져서 문제를 풀려고 노력하게 만들어요.
@@ -72,7 +72,7 @@
 틀린 문제 기록 · 보호자 화면 · 학당 · 오늘의 수학 의뢰 · 다른 단원 · 끄는 설정. 모두 나중에 따로 정해요.
 
 ## 만드는 사람에게
-- `js/math.js`(**먼저 만들어 뒀어요**, 게임에는 아직 연결 안 함): 문제 만들기 · 채점만 (화면과 따로). 모든 계산은 정수 분자/분모로 해요 — 소수도 `분자/10^n`으로, 부동소수점을 쓰지 않아요. `mathMake(stage, unit, seen, rnd)` → `{ q: 줄, ans: [분자, 분모], form: 'frac'|'dec', unit, hint, steps }`, `mathCheck(p, input)` → `'ok'|'reduce'|'no'|'empty'`.
+- `js/math.js`: 문제 만들기 · 채점만 (화면과 따로). 모든 계산은 정수 분자/분모로 해요 — 소수도 `분자/10^n`으로, 부동소수점을 쓰지 않아요. `mathMake(stage, unit, seen, rnd)` → `{ q: 줄, ans: [분자, 분모], form: 'frac'|'dec', unit, hint, steps }`, `mathCheck(p, input)` → `'ok'|'reduce'|'no'|'empty'`.
 - `js/mathui.js`: 창 `MQ`(main.js가 `TALK`처럼 게임 걸음을 멈춤), 봉인 상자, 보스방 훅.
 - 판 상태 `G.math = { unit, stage, boxes, failed }`. `boxRoll`은 `G.math.failed`이고 보스방이면 50%로 null. 추가 정예에는 표시(`e.noBox`)를 달아 상자 · 신화 · 균열 조각을 안 줘요.
 - 나오는 조건은 한 함수 `mathOn()`: `DUNGEON.special` · `G.tower` · `G.daily` · `G.mem`이면 꺼짐. 공허의 틈을 만들 때 거기에도 더해요.

@@ -52,6 +52,7 @@ addEventListener('keydown', e => {
   if (typeof bkIsOpen === 'function' && bkIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); bkClose(); } return; }
   // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업)만 게임에 넘겨요
   if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
+  if (typeof mqKeydown === 'function' && mqKeydown(e)) return;   // 수학 문제 창 (mathui.js)
   const k = MAP[e.code]; if (!k) return; e.preventDefault();
   if (!keys.has(k)) {
     pressed.add(k); if (e.code === 'Escape') pressed.add('esc');   // 이야기 건너뛰기는 Esc만 (P는 안 돼요)

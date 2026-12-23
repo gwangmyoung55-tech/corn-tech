@@ -498,7 +498,7 @@ function riftKill(e) {
   if (!e.fake && !e.small) riftExecKill();
   if (!isRift()) return;
   if (hasAf(e, 'seed')) castZone(e.x, e.y, 90, 2, Math.round(ETYPES[e.t].dmg * 1.5), 'rift');
-  if (e.elite && !e.small) G.rsh = (G.rsh || 0) + RSH.elite;
+  if (e.elite && !e.small && !e.noBox) G.rsh = (G.rsh || 0) + RSH.elite;
 }
 /* ───────── 균열 보스: 똑똑한 기술 고르기 · 단계마다 부하 · 분신 돌진 · 폭주 ───────── */
 function brainBoss(e, d, dt) {
