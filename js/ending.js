@@ -46,7 +46,7 @@ function finClick(lx, ly) { if (FIN && FIN.steps[FIN.i].anim && vHit(TSKIP, lx, 
 // goTown 끝: 아직 못 본 엔딩이 있으면 이어서
 function voidTown() { const sl = slot(); if (!sl || TALK || !sl.void || !sl.void.end || scene !== 'town') return false; return startFinale(sl.void.end); }
 /* ───────── 그리기: 무대 (도트 화면) ───────── */
-const finHero = (c, x, y, f, t, a = 1, row = 'idle') => { if (!imgReady(c)) return; const R = SHEETS[c]; ell(x, y, 22, 5, 'rgba(0,0,0,.35)'); drawHeroSprite(c, c === FIN.sl.cls ? jobRowFor(c, FIN.sl.job, [row, Math.floor(t * 6) % R[row].length]) : [row, Math.floor(t * 6 + x) % R[row].length], x, y, f, a, false, null, 0, 1, c === FIN.sl.cls ? dyeOf(FIN.sl) : null); };
+const finHero = (c, x, y, f, t, a = 1, row = 'idle') => { if (!imgReady(c)) return; const R = SHEETS[c]; ell(x, y, 22, 5, 'rgba(0,0,0,.35)'); const me = c === FIN.sl.cls, cell = me ? jobRowFor(c, FIN.sl.job, [row, Math.floor(t * 6) % R[row].length]) : [row, Math.floor(t * 6 + x) % R[row].length]; if (me) decoWorld('fin', FIN.sl, cell, x, y, f, a); drawHeroSprite(c, cell, x, y, f, a, false, null, 0, 1, me ? dyeOf(FIN.sl) : null); };
 function drawFinWorld(t) {
   const F = FIN; if (!F) return; const S = F.steps[F.i]; if (S.end) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
   if (F.cast) {

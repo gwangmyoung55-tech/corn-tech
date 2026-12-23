@@ -296,6 +296,7 @@ function drawPlayer(p, cam, t) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 * k + .1 * Math.sin(t * 20);
     const g = ctx.createRadialGradient(x, y - 40, 4, x, y - 40, 60); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 60, y - 100, 120, 120); ctx.restore();
   }
+  decoWorld('game', slot(), f, x, y, p.face * (f[2] || 1), alpha, { wx: p.x, wy: y, a: decoDim(p) });   // 등 장식 (deco.js)
   if (imgReady(CH.id)) drawHeroSprite(CH.id, f, x, y, p.face * (f[2] || 1), alpha, p.state === 'hurt' && p.st < .07, ghosts, p.chillT > 0 ? Math.min(1, p.chillT * 2) * (.38 + .1 * Math.sin(t * 9)) : 0, 1, dyeOf(slot()));
   if (m) drawSwingFx(p, m, x, y);
   if (p.shield > 0) {   // 수호 보호막 (전설 '수호'): 남은 만큼 진한 푸른 막

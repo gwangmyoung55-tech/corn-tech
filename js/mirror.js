@@ -1,6 +1,7 @@
-// 던전 브레이커 — 거울: 머리 · 겉옷 · 포인트 색 고르기 (여관 벽거울 · 장비 탭 「꾸미기」 · 새 캐릭터 「색 고르기」)
-// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요. (select.js 다음, 색 자료 · 칠하기는 dye.js)
-/* MIR: null 닫힘 | { cls, job, d 입어 본 색, k 줄(0~2 부위 · 3 특별 · 4 단추), part 특별한 색을 입힐 부위, i 줄마다 커서, act 동작, buyT · buyId 사기 확인, msg, done(색) } */
+// 던전 브레이커 — 거울: 「색 · 등 · 이름표」 고르기 (여관 벽거울 · 장비 탭 「꾸미기」 · 새 캐릭터 「꾸미기」)
+// 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요. (select.js 다음, 색 자료 · 칠하기는 dye.js, 등 장식 · 이름표는 deco.js)
+/* MIR: null 닫힘 | { cls, job, d 입어 본 색, k 줄(0~2 부위 · 3 특별 · 4 단추), part 특별한 색을 입힐 부위, i 줄마다 커서, act 동작, buyT · buyId 사기 확인, msg, done(색, 꾸미기) }
+   tab 0 색 · 1 등 · 2 이름표 | e 달아 본 것(deco) | r · c 등 · 이름표 탭의 커서(줄 · 칸, 마지막 줄은 단추) | name · T 이름표에 쓸 이름 · 칭호 */
 let MIR = null;
 const MW = { x: 90, y: 44, w: 780, h: 452 }, MRX = MW.x + 372, MSW = 40;   // 창 · 색 칸 줄의 왼쪽 · 칸 간격
 const MROW = [MW.y + 78, MW.y + 134, MW.y + 190, MW.y + 254];
@@ -13,11 +14,11 @@ const mirBuyB = { x: MW.x + MW.w - 134, y: MW.y + 308, w: 110, h: 36 };
 const MIR_BTN = [['무작위', () => mirRandom()], ['원래대로', () => mirReset()], ['저장', () => mirSave()], ['닫기', () => mirClose()]];
 const mirBtnB = i => ({ x: MRX - 118 + i * 124, y: MW.y + 380, w: 116, h: 44 });
 const mirSay = (t, c = '#ffb0a0') => { MIR.msg = t; MIR.msgT = 2.6; MIR.msgC = c; };
-function mirOpen(cls, job, dye, done) {
-  const d = cleanDye(dye); MIR = { cls, job: job || '', d, k: 0, part: 0, i: [0, 0, 0, 0, 2], act: 0, at: 0, buyT: 0, buyId: '', msg: '', msgT: 0, msgC: '', done };
+function mirOpen(cls, job, dye, done, o = {}) {
+  const d = cleanDye(dye); MIR = { cls, job: job || '', d, k: 0, part: 0, i: [0, 0, 0, 0, 2], act: 0, at: 0, buyT: 0, buyId: '', msg: '', msgT: 0, msgC: '', done, tab: 0, e: cleanDeco(o.deco), r: 0, c: 0, name: o.name || '내 이름', T: o.T || null };
   mirSync(); keys.clear(); runReq = 0; sfx('coin');
 }
-function mirTown() { const s = slot(); if (s) mirOpen(s.cls, s.job, s.dye, d => { s.dye = d; writeSave(); townSay('새 모습이 됐어요!', '#ffd0e8'); }); }
+function mirTown() { const s = slot(); if (s) mirOpen(s.cls, s.job, s.dye, (d, k) => { s.dye = d; s.deco = k; writeSave(); townSay('새 모습이 됐어요!', '#ffd0e8'); }, { deco: s.deco, name: shownName(s), T: titleOf(s) }); }
 function mirClose() { const f = MIR && MIR.quit; MIR = null; TOWN.lockT = Math.max(TOWN.lockT || 0, .12); sfx('coin'); if (f) f(); }
 // 커서를 지금 입은 색에 맞추기
 function mirSync() {
@@ -29,38 +30,66 @@ function mirWear(r, i) {   // r줄 i번째 색을 입어 보기 (잠긴 색도 �
   if (r < 3) M.part = r; M.i[r] = i; if (id) M.d[DYE_K[part]] = id; else delete M.d[DYE_K[part]];
   M.buyT = 0; M.msgT = 0; sfx('coin');
 }
-const mirLocked = () => DYE_K.map(k => MIR.d[k]).find(id => id && !dyeOwn(id));
+const mirQ = id => DYES[id] || DECO[id], mirOwn = id => DYES[id] ? dyeOwn(id) : decoOwn(id);
+const mirLockOf = tab => (tab === 0 ? DYE_K.map(k => MIR.d[k]) : tab === 1 ? [MIR.e.b] : [MIR.e.f, MIR.e.n]).find(id => id && !mirOwn(id));
+const mirLocked = () => mirLockOf(MIR.tab);   // 보고 있는 탭에서 아직 없는 것
+/* ───────── 등 · 이름표 탭 ───────── */
+const MIR_TABS = ['색', '등', '이름표'];
+const mirTop = i => ({ x: MRX - 118 + i * 124, y: MW.y + 12, w: 116, h: 36 });
+const mirRows = () => { const L = MIR.tab === 1 ? DECO_LIST.b : DECO_LIST.f, R = [L.slice(0, 4), L.slice(4)]; if (MIR.tab === 2) R.push(DECO_LIST.n); return R; };
+const mirKey = r => MIR.tab === 1 ? 'b' : r === 2 ? 'n' : 'f';
+const mirTile = (r, c) => MIR.tab === 1 ? { x: MRX - 118 + c * 124, y: MW.y + 60 + r * 108, w: 116, h: 100 } : r < 2 ? { x: MRX - 118 + c * 124, y: MW.y + 60 + r * 74, w: 116, h: 66 } : { x: MRX - 36 + c * 69, y: MW.y + 212, w: 63, h: 54 };
+const mirE = k => MIR.e[k] || DECO_DEF[k];
+function mirGo(tab) { const M = MIR; M.tab = tab; M.buyT = 0; M.msgT = 0; M.r = M.c = 0; if (tab) mirRows().forEach((L, r) => { const c = L.indexOf(mirE(mirKey(r))); if (c >= 0 && r < 2) { M.r = r; M.c = c; } }); else mirSync(); sfx('coin'); }
+function mirPut(r, c) { const M = MIR, id = mirRows()[r][c]; if (id === undefined) return; const k = mirKey(r); M.r = r; M.c = c; if (id === DECO_DEF[k]) delete M.e[k]; else M.e[k] = id; M.buyT = 0; M.msgT = 0; sfx('coin'); }
+function mirInputDeco() {
+  const M = MIR, R = mirRows(), n = R.length, len = r => r === n ? MIR_BTN.length : R[r].length, worn = () => R[M.r][M.c] === mirE(mirKey(M.r));
+  const dy = (pressed.has('down') ? 1 : 0) - (pressed.has('up') ? 1 : 0), dx = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
+  if (dy) { M.r = (M.r + dy + n + 1) % (n + 1); const w = M.r < n && R[M.r].indexOf(mirE(mirKey(M.r))); M.c = M.r === n ? 2 : w >= 0 ? w : Math.min(M.c, len(M.r) - 1); sfx('coin'); }
+  if (dx) { if (M.r === n) { M.c = (M.c + dx + len(n)) % len(n); sfx('coin'); } else mirPut(M.r, worn() ? (M.c + dx + len(M.r)) % len(M.r) : M.c); }
+  if (pressed.has('atk') || pressed.has('start')) { if (M.r === n) MIR_BTN[M.c][1](); else if (!worn()) mirPut(M.r, M.c); else if (mirLocked()) mirBuy(); else { M.r = n; M.c = 2; sfx('coin'); } }
+}
 // 색을 얻는 법
-const dyeHow = id => { const q = DYES[id], a = q.a && ACH.find(z => z.id === q.a); return a ? `업적 「${a.n}」 — ${a.d}` : `${q.g.toLocaleString()} G`; };
+const dyeHow = id => { const q = mirQ(id), a = q.a && ACH.find(z => z.id === q.a); return a ? `업적 「${a.n}」 — ${a.d}` : `${q.g.toLocaleString()} G`; };
 function mirBuy() {
-  const M = MIR, id = mirLocked(), s = slot(), q = DYES[id]; if (!id) return;
+  const M = MIR, id = mirLocked(), s = slot(), q = mirQ(id); if (!id) return;
   if (!q.g) { mirSay(`「${q.n}」은 업적을 이루면 열려요`); sfx('deny'); return; }
-  if (M.make || !s) { mirSay('산 색은 캐릭터를 만든 뒤 여관 거울에서 골라요'); sfx('deny'); return; }
+  if (M.make || !s) { mirSay('골드로 사는 것은 캐릭터를 만든 뒤 여관 거울에서 골라요'); sfx('deny'); return; }
   if (s.gold < q.g) { mirSay(`골드가 ${(q.g - s.gold).toLocaleString()} G 모자라요`); sfx('deny'); return; }
   if (!(M.buyT > 0 && M.buyId === id)) { M.buyT = 3; M.buyId = id; mirSay(`${q.g.toLocaleString()} G를 써요 — 한 번 더 누르면 사요`, '#ffd84a'); sfx('block'); return; }
-  M.buyT = 0; if (dyeBuy(s, id)) { mirSay(`「${q.n}」 색을 샀어요! 모든 캐릭터가 쓸 수 있어요`, '#9fffe0'); sfx('open'); }
+  M.buyT = 0; if (DYES[id] ? dyeBuy(s, id) : decoBuy(s, id)) { mirSay(`「${q.n}」을 샀어요! 모든 캐릭터가 쓸 수 있어요`, '#9fffe0'); sfx('open'); }
 }
 function mirRandom() {   // 가진 색 안에서만, 지금과 다르게
   const M = MIR, was = dyeTag(M.d);
+  if (M.tab) {
+    const was = JSON.stringify(M.e), K = M.tab === 1 ? ['b'] : ['f', 'n'];
+    for (let n = 0; n < 9 && (n === 0 || JSON.stringify(M.e) === was); n++) { for (const k of K) { const L = DECO_LIST[k].filter(decoOwn); M.e[k] = L[Math.floor(Math.random() * L.length)]; } M.e = cleanDeco(M.e); }
+    mirGo(M.tab); return;
+  }
   for (let n = 0; n < 9 && (n === 0 || dyeTag(M.d) === was); n++) DYE_K.forEach(k => { const L = [null, ...DYE_LIST[k], ...DYE_SP.filter(dyeOwn)], id = L[Math.floor(Math.random() * L.length)]; if (id) M.d[k] = id; else delete M.d[k]; });
   M.buyT = 0; M.msgT = 0; mirSync(); sfx('coin');
 }
-function mirReset() { MIR.d = {}; MIR.buyT = 0; mirSync(); mirSay('원래 색으로 돌렸어요 — 저장을 눌러야 바뀌어요', '#cfe0d8'); sfx('coin'); }
+function mirReset() {
+  if (MIR.tab) { for (const k of MIR.tab === 1 ? ['b'] : ['f', 'n']) delete MIR.e[k]; mirGo(MIR.tab); mirSay('처음 모습으로 돌렸어요 — 저장을 눌러야 바뀌어요', '#cfe0d8'); return; }
+  MIR.d = {}; MIR.buyT = 0; mirSync(); mirSay('원래 색으로 돌렸어요 — 저장을 눌러야 바뀌어요', '#cfe0d8'); sfx('coin'); }
 function mirSave() {
-  const id = mirLocked(); if (id) { mirSay(`「${DYES[id].n}」은 아직 없는 색이에요 · ${dyeHow(id)}`); sfx('deny'); return; }
-  const M = MIR; M.done(cleanDye(M.d)); mirClose(); sfx('open');
+  const bad = [MIR.tab, 0, 1, 2].find(i => mirLockOf(i));   // 세 탭을 한꺼번에: 아직 없는 것이 있으면 그 탭으로
+  if (bad !== undefined) { const id = mirLockOf(bad); if (bad !== MIR.tab) mirGo(bad); mirSay(`「${mirQ(id).n}」은 아직 없어요 · ${dyeHow(id)}`); sfx('deny'); return; }
+  const M = MIR; M.done(cleanDye(M.d), cleanDeco(M.e)); mirClose(); sfx('open');
 }
 /* ───────── 입력 ───────── */
 function mirInput(dt) {
   const M = MIR; M.at += dt; M.msgT = Math.max(0, M.msgT - dt); M.buyT = Math.max(0, M.buyT - dt);
   if (pressed.has('jump') || pressed.has('pause') || pressed.has('char') || pressed.has('menu')) { mirClose(); return; }
+  if (pressed.has('A')) { M.act = (M.act + 1) % 3; M.at = 0; sfx('coin'); }
+  if (pressed.has('Q') || pressed.has('E')) { mirGo((M.tab + (pressed.has('Q') ? 2 : 1)) % 3); return; }
+  if (M.tab) { mirInputDeco(); return; }
   if (pressed.has('up') || pressed.has('down')) { M.k = (M.k + (pressed.has('up') ? 4 : 1)) % 5; if (M.k < 3) { M.part = M.k; mirSync(); } sfx('coin'); }
   const dx = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
   if (dx) {
     if (M.k === 4) { M.i[4] = (M.i[4] + dx + MIR_BTN.length) % MIR_BTN.length; sfx('coin'); }
     else { const n = mirList(M.k).length; let i = M.i[M.k]; const worn = (M.d[DYE_K[M.part]] || null) === mirList(M.k)[i]; if (worn) i = (i + dx + n) % n; mirWear(M.k, i); }   // 안 입은 줄은 커서 자리부터
   }
-  if (pressed.has('A')) { M.act = (M.act + 1) % 3; M.at = 0; sfx('coin'); }
   if (pressed.has('atk') || pressed.has('start')) {
     if (M.k === 4) MIR_BTN[M.i[4]][1]();
     else if ((M.d[DYE_K[M.part]] || null) !== mirList(M.k)[M.i[M.k]]) mirWear(M.k, M.i[M.k]);
@@ -69,13 +98,15 @@ function mirInput(dt) {
 }
 function mirClick(lx, ly) {
   const M = MIR;
-  for (let r = 0; r < 4; r++) {
+  for (let i = 0; i < 3; i++) if (vHit(mirTop(i), lx, ly)) { mirGo(i); return; }
+  if (M.tab) { const R = mirRows(); for (let r = 0; r < R.length; r++) for (let c = 0; c < R[r].length; c++) if (vHit(mirTile(r, c), lx, ly)) { mirPut(r, c); return; } }
+  else for (let r = 0; r < 4; r++) {
     for (let i = 0; i < mirList(r).length; i++) { const b = mirSw(r, i); if (lx >= b.x - 3 && lx < b.x + b.w + 3 && ly >= b.y - 6 && ly < b.y + b.h + 6) { M.k = r; mirWear(r, i); return; } }
     if (r < 3 && vHit(mirTab(r), lx, ly)) { M.k = M.part = r; mirSync(); sfx('coin'); return; }
   }
   for (let i = 0; i < 3; i++) if (vHit(mirActB(i), lx, ly)) { M.act = i; M.at = 0; sfx('coin'); return; }
   if (mirLocked() && vHit(mirBuyB, lx, ly)) { mirBuy(); return; }
-  for (let i = 0; i < MIR_BTN.length; i++) if (vHit(mirBtnB(i), lx, ly)) { M.k = 4; M.i[4] = i; MIR_BTN[i][1](); return; }
+  for (let i = 0; i < MIR_BTN.length; i++) if (vHit(mirBtnB(i), lx, ly)) { if (M.tab) { M.r = mirRows().length; M.c = i; } else { M.k = 4; M.i[4] = i; } MIR_BTN[i][1](); return; }
 }
 /* ───────── 그리기 ───────── */
 function mirFrame() {   // 지금 동작의 칸
@@ -103,8 +134,19 @@ function drawMirror(t) {
   const g = ctx.createLinearGradient(G0.x, G0.y, G0.x + G0.w, G0.y + G0.h); g.addColorStop(0, '#5b7480'); g.addColorStop(.5, '#40545f'); g.addColorStop(1, '#2d3c46'); rr(G0.x + 10, G0.y + 10, G0.w - 20, G0.h - 20, 8, g);
   ctx.save(); ctx.beginPath(); ctx.rect(G0.x + 10, G0.y + 10, G0.w - 20, G0.h - 20); ctx.clip();
   poly('rgba(255,255,255,.07)', [[G0.x + 30, G0.y], [G0.x + 80, G0.y], [G0.x + 10, G0.y + 150], [G0.x + 10, G0.y + 50]]);
-  const cx = G0.x + G0.w / 2, by = G0.y + G0.h - 36, d = dyeOf({ cls: M.cls, job: M.job, dye: M.d }); ell(cx, by, 56, 10, 'rgba(0,0,0,.35)'); drawHeroAt(M.cls, mirFrame(), cx - (M.act === 2 ? 14 : 0), by, 2.4, 1, d); ctx.restore();
+  const cx = G0.x + G0.w / 2, by = G0.y + G0.h - 36, d = dyeOf({ cls: M.cls, job: M.job, dye: M.d }); ell(cx, by, 56, 10, 'rgba(0,0,0,.35)'); drawHeroAt(M.cls, mirFrame(), cx - (M.act === 2 ? 14 : 0), by, 2.4, 1, d, { key: 'mir', id: mirE('b') });
+  const D = decoOf({ deco: M.e }, true); drawPlate(cx, by - 176, M.name, M.T, D, { max: G0.w - 28 }); ctx.restore();
   MIR_ACT.forEach((q, i) => box(mirActB(i), q[0], M.act === i, '#cfe0d8', 14));
+  MIR_TABS.forEach((n, i) => box(mirTop(i), n, M.tab === i, '#cfe0d8', 16));
+  if (M.tab) drawMirDeco(t, box); else drawMirDye(t, box);
+  const at = M.tab ? M.r === mirRows().length ? M.c : -1 : M.k === 4 ? M.i[4] : -1; MIR_BTN.forEach((q, i) => box(mirBtnB(i), q[0], at === i, i === 2 ? '#9fffe0' : '#fff1dc', 16));
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
+  if (M.msgT > 0) { ctx.fillStyle = M.msgC; fitText(M.msg, MW.x + 508, MW.y + 442, 500, 14, 11, true); }
+  else if (!touchUI()) fitText('Q E 탭 · ↑ ↓ 줄 · ← → 고르기 · Z 정하기 · A 동작 · X 닫기', MW.x + 508, MW.y + 442, 500, 12, 10);
+  ctx.restore();
+}
+function drawMirDye(t, box) {   // 색 탭
+  const M = MIR;
   // 오른쪽: 부위 줄
   for (let r = 0; r < 4; r++) {
     const b = mirTab(r), sel = r < 3 && M.part === r;
@@ -117,15 +159,32 @@ function drawMirror(t) {
   const tx = F.x + F.s + 14, lock = mirLocked(), nm = id => id ? DYES[id].n : '원래 색', tw = MW.x + MW.w - 24 - tx;
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff1dc'; fitText(DYE_K.map(k => `${dyeName(M.cls, M.job, k)} ${nm(M.d[k])}`).join('  /  '), tx, F.y + 18, tw, 14, 10, true);
   if (lock) {
-    const q = DYES[lock]; ctx.fillStyle = q.g ? '#ffd84a' : '#ffb05a'; fitText(`🔒 ${q.n} — ${q.g ? dyeHow(lock) : dyeHow(lock).split(' — ')[0]}`, tx, F.y + 42, tw - 122, 14, 10, true);
-    ctx.fillStyle = '#9fb3aa'; fitText(q.g ? '입어 보는 중이에요' : dyeHow(lock).split(' — ')[1] || '', tx, F.y + 63, tw - 122, 12, 10);
-    if (q.g) box(mirBuyB, M.buyT > 0 ? '정말 사기?' : '사기', false, '#ffd84a');
+    mirLockInfo(lock, tx, F.y + 42, tw, box);
   } else { ctx.fillStyle = '#9fb3aa'; fitText('산 색 · 업적으로 연 색은 모든 캐릭터가 함께 써요', tx, F.y + 42, tw, 12, 10); }
-  MIR_BTN.forEach((q, i) => box(mirBtnB(i), q[0], M.k === 4 && M.i[4] === i, i === 2 ? '#9fffe0' : '#fff1dc', 16));
-  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
-  if (M.msgT > 0) { ctx.fillStyle = M.msgC; fitText(M.msg, MW.x + 508, MW.y + 442, 500, 14, 11, true); }
-  else if (!touchUI()) fitText('↑ ↓ 줄 · ← → 색 · Z 정하기 · A 동작 · X 닫기', MW.x + 508, MW.y + 442, 500, 12, 10);
-  ctx.restore();
+}
+// 잠긴 것 안내 · 사기 단추 (세 탭이 같이 써요)
+function mirLockInfo(lock, tx, y, tw, box) {
+  const q = mirQ(lock); ctx.textAlign = 'left'; ctx.fillStyle = q.g ? '#ffd84a' : '#ffb05a'; fitText(`🔒 ${q.n} — ${q.g ? dyeHow(lock) : dyeHow(lock).split(' — ')[0]}`, tx, y, tw - 122, 14, 10, true);
+  ctx.fillStyle = '#9fb3aa'; fitText(q.g ? '미리 보는 중이에요' : dyeHow(lock).split(' — ')[1] || '', tx, y + 21, tw - 122, 12, 10);
+  if (q.g) box(mirBuyB, MIR.buyT > 0 ? '정말 사기?' : '사기', false, '#ffd84a');
+}
+function drawMirDeco(t, box) {   // 등 · 이름표 탭
+  const M = MIR, R = mirRows();
+  R.forEach((L, r) => L.forEach((id, c) => {
+    const b = mirTile(r, c), k = mirKey(r), q = DECO[id], worn = mirE(k) === id, on = M.r === r && M.c === c, own = decoOwn(id), cx = b.x + b.w / 2;
+    rr(b.x, b.y, b.w, b.h, 9, worn ? 'rgba(255,176,90,.24)' : 'rgba(255,255,255,.06)');
+    if (on || worn) { ctx.strokeStyle = on ? '#ffe07a' : 'rgba(255,217,138,.6)'; ctx.lineWidth = on ? 2.5 : 1.5; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); }
+    if (k === 'b') {
+      if (id) { ctx.save(); ctx.beginPath(); ctx.rect(b.x + 2, b.y + 2, b.w - 4, b.h - 24); ctx.clip(); BACK_ART[id]((col, a, x, y, w, h) => { ctx.globalAlpha = a * (own ? 1 : .5); ctx.fillStyle = col; ctx.fillRect(cx + 16 + Math.round(x) * 1.25, b.y + 40 + Math.round(y) * 1.25, w * 1.25, h * 1.25); }, t); ctx.restore(); }
+      else { ctx.strokeStyle = '#cfe0d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, b.y + 38, 13, 0, 7); ctx.moveTo(cx - 9, b.y + 47); ctx.lineTo(cx + 9, b.y + 29); ctx.stroke(); }
+    } else if (k === 'f') drawPlate(cx, b.y + 38, '이름', null, { f: id, n: mirE('n') }, { size: 13, a: own ? 1 : .55 });
+    else { circ(cx, b.y + 20, 12, 'rgba(0,0,0,.5)'); circ(cx, b.y + 20, 10, q.col); }
+    ctx.textAlign = 'center'; ctx.fillStyle = worn ? '#ffd98a' : '#cfe0d8'; fitText((own ? '' : '🔒 ') + (id ? q.n : '없음'), cx, b.y + b.h - 8, b.w - 8, 13, 10, true);
+  }));
+  if (M.tab === 2) { ctx.textAlign = 'left'; ctx.fillStyle = '#ffd98a'; ctx.font = `bold 15px ${FONT}`; ctx.fillText('이름 색', MRX - 110, MW.y + 244); }
+  const tx = MRX - 114, tw = MW.x + MW.w - 24 - tx, lock = mirLocked(); if (lock) { mirLockInfo(lock, tx, MW.y + 322, tw, box); return; }
+  const own = mirE(M.tab === 1 ? 'b' : 'f'); ctx.textAlign = 'left'; ctx.fillStyle = '#fff1dc'; fitText(M.tab === 1 ? (own ? DECO[own].n : '등 장식 없음') : `${DECO[own].n}${own === 'f_none' ? '' : ' 틀'} · ${DECO[mirE('n')].n} 이름`, tx, MW.y + 322, tw, 14, 11, true);
+  ctx.fillStyle = '#9fb3aa'; fitText(M.tab === 1 ? '던전에서는 싸움을 가리지 않게 조금 흐려져요' : '이름표는 마을에서 보여요 · 칭호는 기록 탭의 업적에서 달아요', tx, MW.y + 343, tw, 12, 10);
 }
 // 여관 벽거울 (drawRoom — 도트 화면)
 function mirWall(x, y) {

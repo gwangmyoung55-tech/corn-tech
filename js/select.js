@@ -17,7 +17,7 @@ const listBtns = () => {
 };
 const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()],
   [W / 2 - 150, 454, 300, 32, opMakeName(), () => opMakeBtn()],   // op.js
-  [W / 2 + 170, 454, 250, 32, Object.keys(SEL.dye).length ? '색 바꾸기' : '색 고르기', () => selDye()]];   // mirror.js
+  [W / 2 + 170, 454, 250, 32, Object.keys(SEL.dye).length + Object.keys(SEL.deco).length ? '꾸미기 바꾸기' : '꾸미기', () => selDye()]];   // mirror.js
 const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
 function goSelect() { MIR = null; scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
@@ -25,15 +25,15 @@ function goSelect() { MIR = null; scene = 'title'; SEL.mode = 'list'; sel = clam
 function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } VT.want = slot().clears || slot().vil.kong !== undefined ? 'inn' : 'new'; goTown(); }
 function openCreate() {
   if (SAVE.slots.length >= SLOT_MAX) { selSay(`캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요. 하나를 지우고 만들어요`); sfx('deny'); return; }
-  OPM.make = false; SEL.mode = 'create'; SEL.cls = 0; SEL.dye = {}; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');
+  OPM.make = false; SEL.mode = 'create'; SEL.cls = 0; SEL.dye = {}; SEL.deco = {}; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');
 }
 // 새 캐릭터의 색: 직업을 바꿔도 고른 색을 이어 써요
-function selDye() { hideName(); mirOpen(ORDER[SEL.cls], '', SEL.dye, d => { SEL.dye = d; }); MIR.make = true; MIR.quit = showName; }
+function selDye() { hideName(); mirOpen(ORDER[SEL.cls], '', SEL.dye, (d, k) => { SEL.dye = d; SEL.deco = k; }, { deco: SEL.deco, name: nameIn.value.trim() }); MIR.make = true; MIR.quit = showName; }
 function closeCreate() { SEL.mode = 'list'; hideName(); sfx('coin'); }
 function doCreate() {
   const err = makeSlot(nameIn.value, ORDER[SEL.cls], OPM.on && OPM.make);
   if (err) { selSay(err); sfx('deny'); showName(); return; }
-  slot().dye = cleanDye(SEL.dye); writeSave();
+  slot().dye = cleanDye(SEL.dye); slot().deco = cleanDeco(SEL.deco); writeSave();
   hideName(); sel = SAVE.cur; SEL.mode = 'list'; selSay(`${slot().name} 캐릭터를 만들었어요!`, '#9fffe0'); sfx('open');
 }
 function askDel() { if (!SAVE.slots[sel]) return; SEL.mode = 'del'; SEL.delYes = false; sfx('deny'); }
@@ -87,16 +87,17 @@ function drawBtns(L, focus) {
     ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : '#fff1dc'; ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 + 6);
   });
 }
-function drawHeroAt(id, f, cx, by, s, alpha, dye = null) {
+function drawHeroAt(id, f, cx, by, s, alpha, dye = null, bk = null) {   // bk: { key, id } 등 장식 (deco.js)
   if (!imgReady(id) || !f) return;
   const [sx, sy, w, h, ax, ay] = SHEETS[id][f[0]][f[1]];
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha;
+  if (bk && bk.id) decoBack(ctx, bk.key, bk.id, id, f, cx, by, 1, s, alpha);
   const dc = dye ? dyeCell(id, f[0], f[1], dye) : null;
   ctx.drawImage(dc || IMGS[id], dc ? 0 : sx, dc ? 0 : sy, w, h, cx - ax * s, by - ay * s, w * s, h * s); ctx.restore();
 }
-function drawHeroIdle(id, cx, by, s, on, t, job = '', dye = null) {   // 만들기 화면: 고른 직업만 대기 동작
+function drawHeroIdle(id, cx, by, s, on, t, job = '', dye = null, bk = null) {   // 만들기 화면: 고른 직업만 대기 동작
   const f = jobRowFor(id, job, ['idle', on ? Math.floor(t * 8) % SHEETS[id].idle.length : 0]);
-  drawHeroAt(id, f, cx, by, s, on ? 1 : .8, dye);
+  drawHeroAt(id, f, cx, by, s, on ? 1 : .8, dye, bk);
 }
 // 칸 캐릭터가 그릴 칸: 고른 칸은 승리 포즈 한 번(8칸/초) 뒤 대기 동작, 나머지는 대기 첫 칸. 줄은 그 칸 모습(갈래)으로 바꾼 이름
 function selHeroFrame(i, t) {
@@ -193,8 +194,8 @@ function drawSlotCard(i, t) {
   if (on) { ctx.save(); ctx.globalAlpha = .28 + .08 * Math.sin(t * 3); ell(cx, oy + 158, 48, 11, col); ctx.restore(); }   // 발밑 갈래 색 빛
   ell(cx, oy + 158, 38, 8, 'rgba(0,0,0,.4)');
   ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(R.x + 2, R.y + 2, R.w - 4, R.h - 4, 11) : ctx.rect(R.x + 2, R.y + 2, R.w - 4, R.h - 4); ctx.clip();   // 포즈가 칸 밖으로 안 나가게
-  drawHeroAt(s.cls, selHeroFrame(i, t), cx, oy + 158, 1.75, on ? 1 : .8, dyeOf(s)); ctx.restore();
-  ctx.textAlign = 'center'; ctx.fillStyle = on ? '#fff1dc' : '#b3c4bd'; fitText(s.name, cx, oy + 190, R.w - 12, 18, 12, true);
+  drawHeroAt(s.cls, selHeroFrame(i, t), cx, oy + 158, 1.75, on ? 1 : .8, dyeOf(s), { key: 'card' + i, id: decoOf(s).b }); ctx.restore();
+  drawPlate(cx, oy + 196, s.name, null, decoOf(s), { max: R.w - 14, size: 15, a: on ? 1 : .72 }); ctx.textAlign = 'center';
   // 갈래 이름 리본 (양 끝이 V자로 파인 띠)
   ctx.font = `bold 12px ${FONT}`; const tw = Math.min(R.w - 30, Math.max(56, ctx.measureText(jb.name).width + 16)), x0 = cx - tw / 2, x1 = cx + tw / 2, ry = oy + 200, rh = 17;
   ctx.fillStyle = on ? col : selA(col, .22); ctx.beginPath();
@@ -227,7 +228,7 @@ function drawCreate(t) {
   ORDER.forEach((id, i) => {
     const c = CHARS[id], on = i === SEL.cls, x = ccardX(i), y = CCARD.y, cx = x + CCARD.w / 2;
     cardFrame(x, y, CCARD.w, CCARD.h, c.color, on, t); drawEmblem(id, x + 10, y + 10, c.color);
-    ell(cx, y + 156, 44, 9, 'rgba(0,0,0,.4)'); drawHeroIdle(id, cx, y + 156, 2, on, t, '', on ? dyeOf({ cls: id, job: '', dye: SEL.dye }) : null);
+    ell(cx, y + 156, 44, 9, 'rgba(0,0,0,.4)'); drawHeroIdle(id, cx, y + 156, 2, on, t, '', on ? dyeOf({ cls: id, job: '', dye: SEL.dye }) : null, on ? { key: 'make' + i, id: decoOf({ deco: SEL.deco }).b } : null);
     ctx.textAlign = 'center'; bigText(c.job, cx, y + 192, 24, on ? '#fff1dc' : '#9fb3aa');
     ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#cfe0d8' : '#6f8580';
     const dl = c.desc.split(' · '); ctx.fillText(dl[0], cx, y + 214); if (dl[1]) ctx.fillText(dl.slice(1).join(' · '), cx, y + 230);
@@ -239,7 +240,7 @@ function drawCreate(t) {
   rr(W / 2 - 150, 404, 300, 44, 8, 'rgba(255,255,255,.08)');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
   drawBtns(createBtns(), OPM.make ? 2 : -1);
   ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
-  ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Tab 색 고르기 · Enter 만들기 · Esc 돌아가기`, W / 2, 530);
+  ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Tab 꾸미기 · Enter 만들기 · Esc 돌아가기`, W / 2, 530);
 }
 function drawDel() {
   const s = SAVE.slots[sel]; if (!s) return;

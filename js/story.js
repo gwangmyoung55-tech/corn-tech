@@ -405,7 +405,7 @@ function drawEnding(t) {
     const vic = jobRowFor(sl.cls, sl.job, ['victory', 0])[0], vn = (SHEETS[sl.cls][vic] || []).length;
     const f = vn ? [vic, Math.min(vn - 1, Math.floor((k - fin) * 8))] : jobRowFor(sl.cls, sl.job, ['idle', 0]);
     ell(W / 2, 414, 70, 12, 'rgba(255,255,255,.06)');
-    drawHeroAt(sl.cls, f, W / 2, 414, 3, up, dyeOf(sl));
+    drawHeroAt(sl.cls, f, W / 2, 414, 3, up, dyeOf(sl), { key: 'end', id: decoOf(sl).b });
     ctx.globalAlpha = up; bigText('— 1장 끝 —', W / 2, 462, 30, '#fff1dc', '#2a1f18');
     ctx.font = `15px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText('2장 「부르는 목소리」로 이어져요 · 가라앉은 신전으로', W / 2, 492);
     if (k > fin + END_FADE && Math.sin(t * 4) > -.2) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#ffd24a'; ctx.fillText(E.replay ? 'Enter — 돌아가기' : 'Enter — 마을로', W / 2, 520); }
