@@ -108,6 +108,7 @@ function villageInput(dt) {
   if (pressed.has('menu')) { openTown(); return; }
   if (pressed.has('char')) { goSelect(); return; }
   if ((pressed.has('atk') || pressed.has('start')) && VT.near) { vUse(VT.near); return; }
+  if (pressed.has('atk') && petPat()) return;   // 펫 쓰다듬기 (pet.js)
   // 걷기 · 달리기 (던전과 같은 빠르기). 눌러서 가는 중이면 그쪽으로
   let ix = axisX(), iy = axisY(); const P = CFG.player, w = VIL[VT.at].w;
   if (ix || iy) VT.goal = null;
@@ -134,6 +135,7 @@ function villageClick(lx, ly) {
   const x = lx + vCam();
   let hit = null, hd = 1e9;
   for (const o of vThings()) { const h = o.folk ? FOLK[o.folk].look.h : 120, d = Math.abs(o.x - x); if (d < (o.folk ? 34 : 48) && ly > o.y - h - 10 && ly < o.y + 16 && d < hd) { hit = o; hd = d; } }
+  if (!hit && petAt(x, ly)) { petPat(); return; }
   if (hit) VT.goal = { x: hit.x, y: Math.min(V_BOT, hit.y + 10), o: hit };
   else if (ly > (VIL[VT.at].top || V_TOP) - 20) VT.goal = { x: clamp(x, V_MINX + 4, VIL[VT.at].w - V_MINX), y: clamp(ly, vTop(x), V_BOT), o: null };
 }
@@ -238,6 +240,7 @@ function drawVillage(t) {
   // 사람: 발 높이 순서로
   const L = TALK && VT.cast ? VT.cast.map(q => ({ y: q.y, f: () => vCast(q, cam, t) })) : vThings().filter(q => q.folk).map(q => ({ y: q.y, f: () => { ell(q.x - cam, q.y, 20, 5, 'rgba(0,0,0,.4)'); drawFolk(q.folk, q.x - cam, q.y, Math.abs(VT.x - q.x) < 190 && Math.abs(VT.x - q.x) > 4 ? Math.sign(VT.x - q.x) : q.face, t, q.mv); } }));
   L.push({ y: VT.y, f: () => { ell(VT.x - cam, VT.y, 26, 6, 'rgba(0,0,0,.4)'); const f = jobFrame(heroFrame({ state: VT.mv ? 'walk' : 'idle', running: VT.run }, t)); decoWorld('vil', slot(), f, VT.x - cam, VT.y, VT.face, 1, { wx: VT.x, wy: VT.y }); if (imgReady(CH.id)) drawHeroSprite(CH.id, f, VT.x - cam, VT.y, VT.face, 1, false, null, 0, 1, dyeOf(slot())); } });
+  petVillage(cam, t);   // 펫은 사람들 뒤에 (pet.js)
   L.sort((a, b) => a.y - b.y).forEach(q => q.f());
 }
 /* ───────── 그리기: 글자 (선명한 화면) ───────── */
@@ -256,7 +259,7 @@ function drawVillageUI(t) {
     const S = b.im === undefined ? VSPR.bld[b.id].sign : null, [sx, sy, sw] = S || TOWN_SIGN[b.im], fs = Math.min(17, sw / SC / b.n.length);
     ctx.textAlign = 'center'; ctx.font = `bold ${fs}px ${FONT}`; out(b.n, S ? b.x - cam + sx / SC : r.x - cam + sx / SC, (S ? V_TOP + 4 : r.y) + sy / SC + fs * .36, '#ffe9c4');
   }
-  villagePlate(cam);   // 내 이름표 (deco.js)
+  petTag(cam); villagePlate(cam);   // 펫 이름 (pet.js) · 내 이름표 (deco.js)
   // 주민 이름 · 새 말 표시
   if (!(TALK && VT.cast)) for (const q of vThings()) if (q.folk) {
     const F = FOLK[q.folk], x = q.x - cam, y = q.y - F.look.h - 12; if (x < -40 || x > W + 40) continue;

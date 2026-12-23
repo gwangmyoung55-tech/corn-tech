@@ -186,6 +186,7 @@ function achCheck() {
     if (SAVE.ach[a.id] || !a.ok()) continue;
     SAVE.ach[a.id] = 1; giveReward(s, a.r); got.push(a.id);
     achToast(`업적 달성! ${a.n}`, rewardTxt(a.r) + (a.title ? ` · 칭호 「${a.title}」` : ''), a.star ? '#ffd24a' : '#c8a8ff');
+    for (const id of petList()) if (PETS[id].a === a.id) achToast(`새 친구! ${PETS[id].n}`, '여관 거울의 「펫」에서 데려올 수 있어요', '#ffd0e8');
   }
   if (got.length) writeSave();
   return got;

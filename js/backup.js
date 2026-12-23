@@ -16,7 +16,7 @@ function unb64u(t) {
 const bkPipe = async (bytes, S) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S)).arrayBuffer());
 
 async function bkEncode(save) {
-  const raw = new TextEncoder().encode(JSON.stringify({ v: 2, slots: save.slots, cur: save.cur, book: save.book, bstar: save.bstar, ach: save.ach, stats: save.stats, daily: save.daily, store: save.store, mbd: save.mbd, dyes: save.dyes, decos: save.decos }));
+  const raw = new TextEncoder().encode(JSON.stringify({ v: 2, slots: save.slots, cur: save.cur, book: save.book, bstar: save.bstar, ach: save.ach, stats: save.stats, daily: save.daily, store: save.store, mbd: save.mbd, dyes: save.dyes, decos: save.decos, pets: save.pets }));
   if (typeof CompressionStream === 'function') { try { return 'DB2-' + b64u(await bkPipe(raw, new CompressionStream('deflate-raw'))); } catch (e) {} }
   return 'DB1-' + b64u(raw);
 }

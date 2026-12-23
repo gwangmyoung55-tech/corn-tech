@@ -625,7 +625,7 @@ function gearCard(g, x, y, w, h, title, cmp) {
   }
   if (cmp) {
     // 바꾼 뒤 전체 능력치 (세트 개수 · 상한까지 반영)를 지금과 비교
-    const sl = slot(), a = gearStats({ eq: { ...sl.eq, [g.s]: g } }), b = gearStats(sl), cx = x + w / 2 + 14, rows = [], st = [];
+    const sl = slot(), a = gearStats({ ...sl, eq: { ...sl.eq, [g.s]: g } }), b = gearStats(sl), cx = x + w / 2 + 14, rows = [], st = [];
     const tier = (n, k) => n >= 6 && SETS[k].b6 ? 6 : n >= 4 ? 4 : n >= 2 ? 2 : 0;
     for (const k of Object.keys(SETS)) { const ta = tier(a.sets[k] || 0, k), tb = tier(b.sets[k] || 0, k); if (ta !== tb) rows.push([ta > tb, ta > tb ? `◆ ${SETS[k].name} ${ta}세트 켜짐` : `◆ ${SETS[k].name} ${tb}세트 꺼짐`]); }
     for (const u of a.ux) if (!b.ux.includes(u)) rows.push([true, `★ ${UNIQ[u].name} 얻음`]);

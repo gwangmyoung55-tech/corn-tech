@@ -910,6 +910,7 @@ function drawWorld(cam, t) {
   for (const it of G.items) shadow(it.x, it.y, it.z, .35);
   for (const e of G.enemies) if (!(e.dead && e.deadT > 1) && !e.fake && !(e.state === 'rburrow' && e.st > .3)) shadow(e.x, e.y, e.z, ETYPES[e.t].r);
   for (const q of G.projs) if (!(q.delay > 0) && q.kind !== 'up') shadow(q.x, q.y, Math.max(0, q.z), q.kind === 'fall' ? .3 : .5);
+  petGame(cam, t);   // 펫 (pet.js)
   const list = [{ y: p.y, d: () => drawPlayer(p, cam, t) }];
   for (const e of G.enemies) list.push({ y: e.y, d: () => drawEnemy(e, cam, t) });
   for (const q of G.projs) list.push({ y: q.y + .1, d: () => drawProj(q, cam, t) });
@@ -1165,6 +1166,7 @@ function drawHUD(t) {
   ctx.fillStyle = '#c9a25a'; ctx.fillRect(0, 470, W, 2); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 472, W, 2);
   orb(52, 503, 26, clamp(p.hp / CFG.player.hp, 0, 1), ['#ff6a52', '#9a1d14'], 'HP', p.hp);
   orb(W - 52, 503, 26, clamp(p.mp / CFG.player.mp, 0, 1), ['#62b6ff', '#1d4f9a'], 'MP', p.mp);
+  petHUD(t);
   const sl = slot(), lvT = `Lv${sl.lv}`;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = G.lvPop > 0 && Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a'; ctx.fillText(lvT, 92, 498); const lw = ctx.measureText(lvT).width + 6;
   ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = G.void && G.void.gold > 0 ? '#ffd84a' : voidLock() ? '#8f8a98' : '#ffe9c4'; ctx.fillText(heroName(), 92 + lw, 498); ctx.font = `bold 12px ${FONT}`; const jx = 92 + lw + ctx.measureText(heroName()).width * 1.4 + 6; ctx.fillStyle = jobColor(); ctx.fillText(jobName(), jx, 498); const goldX = Math.max(196, jx + ctx.measureText(jobName()).width + 10);

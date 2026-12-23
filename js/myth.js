@@ -89,7 +89,7 @@ function mythAfterHit(e, m, dir, mul, crit) {
   // 서리 4세트: 평타 동작이 4번 맞을 때마다 얼음 파편 3개
   stormSetHit(e, basic);   // 폭풍 6세트: 평타 8번마다 낙뢰 (storm.js)
   if (setN('frost') >= 4 && basic && !p.frostDone) { p.frostDone = true; p.frostN = (p.frostN || 0) + 1; if (p.frostN % 4 === 0) frostShards(e, dir); }
-  if (setN('blaze') >= 4 && m.skill && !m.tick && e.hp > 0) { if (!(e.burnT > 0)) e.burnTk = .5; e.burnT = MY.blazeT; e.burnMul = atkMul(); }   // 업화 4세트: 화상
+  if (setN('blaze') >= 4 && m.skill && !m.tick && e.hp > 0) { if (!(e.burnT > 0)) { e.burnTk = .5; e.burnMul = 0; } e.burnT = MY.blazeT; e.burnMul = Math.max(e.burnMul || 0, atkMul()); }   // 업화 4세트: 화상
   if (hasU('echo') && own && m.skill && !m.echoU && Math.random() < MY.echoP) G.echo.push({ t: .14, e, dir, mul: mul * MY.echoK, m: { ...m, echoU: true, clone: true, echo: undefined }, fx: 'cut' });   // 메아리
   if (hasU('chill') && crit && !m.tick) e.slowT = Math.max(e.slowT || 0, MY.slowT);   // 한기
 }

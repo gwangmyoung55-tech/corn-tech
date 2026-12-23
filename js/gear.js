@@ -190,6 +190,7 @@ function gearStats(sl) {
     if (it.m) { if (!it.brk && !s.myth) s.myth = it.m; else s.mythOff.push(k); }   // 신화 힘은 칸 순서로 첫 하나만 (부서진 것은 꺼짐)
     if (it.brk) continue; if (it.set) s.sets[it.set] = (s.sets[it.set] || 0) + 1; if (it.u && !s.ux.includes(it.u)) s.ux.push(it.u); }
   for (const k in s.sets) if (s.sets[k] >= 2) for (const [ok, v] of Object.entries(SETS[k].st2)) s[ok] += v;
+  for (const [ok, v] of Object.entries(petStats(sl))) s[ok] += v;   // 데리고 다니는 펫 (pet.js)
   for (const k in GCAP) s[k] = Math.min(GCAP[k], s[k]);
   return s;
 }

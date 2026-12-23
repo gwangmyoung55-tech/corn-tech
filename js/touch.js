@@ -72,7 +72,7 @@
     const inVil = shown && scene === 'town' && !TOWN.open && !VT.ask;   // 걷는 마을: 스틱 · 말 걸기 · 메뉴만
     pad.classList.toggle('show', !!(inGame || inVil) && !OPT_OPEN && !TALK && !MIR && !mqOn());
     pad.classList.toggle('town', !!inVil); pad.classList.toggle('quiet', memQuiet()); pad.classList.toggle('lock', voidLock());
-    const ab = pad.querySelector('.big'), at = inVil ? (!VT.near ? '…' : VT.near.folk ? '말 걸기' : VT.near.to === 'street' ? '나가기' : VT.near.to ? '들어가기' : '보기') : inGame && mathNear() ? '열기' : '공격'; if (ab.textContent !== at) ab.textContent = at;
+    const ab = pad.querySelector('.big'), at = inVil ? (!VT.near ? (petNear() ? '쓰다듬기' : '…') : VT.near.folk ? '말 걸기' : VT.near.to === 'street' ? '나가기' : VT.near.to ? '들어가기' : '보기') : inGame && mathNear() ? '열기' : '공격'; if (ab.textContent !== at) ab.textContent = at;
     pad.classList.toggle('paused', !!(inGame && !OPT_OPEN && (paused || (G.mode !== 'play'))));
     pad.classList.toggle('over', !!(inGame && G.mode !== 'play'));
     pad.classList.toggle('portrait', shown && innerHeight > innerWidth);
