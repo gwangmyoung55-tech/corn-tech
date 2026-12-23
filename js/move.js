@@ -5,7 +5,7 @@ function moveLink() { const a = document.createElement('a'); a.href = NEW_HOME; 
 // 캐릭터 고르기 화면에서만 보여요 (main.js가 화면마다 불러요, 바뀔 때만 고쳐요)
 let MOVE_ON = '';
 function moveBar() {
-  const want = scene !== 'title' || SEL.mode !== 'list' || OPT_OPEN || TALK || bkIsOpen() ? '' : moveOld() ? 'old' : SAVE.slots.length ? '' : 'new';
+  const want = scene !== 'title' || SEL.mode !== 'list' || OPT_OPEN || TALK || bkIsOpen() || opIsOpen() ? '' : moveOld() ? 'old' : SAVE.slots.length ? '' : 'new';
   if (want === MOVE_ON) return; MOVE_ON = want; const b = document.getElementById('move'); if (!b) return; b.textContent = ''; b.className = want && 'on ' + want; if (!want) return;
   const btn = (t, m) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.addEventListener('click', () => { audioInit(); bkOpen(m); }); return x; }, s = document.createElement('span');
   if (want === 'old') { s.textContent = '게임이 이사했어요! 저장을 내보낸 뒤 새 주소에서 가져오세요'; b.append(s, btn('저장 내보내기', 'exp'), moveLink()); }

@@ -15,7 +15,8 @@ const listBtns = () => {
   b.push([W / 2 + 90, 462, 140, 40, '설정', () => openOpt()]);
   return b;
 };
-const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()]];
+const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()],
+  ...(OPM.on ? [[W / 2 - 420, 460, 210, 34, `운영자 캐릭터: ${OPM.make ? '켜짐' : '꺼짐'}`, () => { OPM.make = !OPM.make; sfx('coin'); showName(); }]] : [])];   // op.js
 const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
 function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
@@ -23,11 +24,11 @@ function goSelect() { scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 
 function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } VT.want = slot().clears || slot().vil.kong !== undefined ? 'inn' : 'new'; goTown(); }
 function openCreate() {
   if (SAVE.slots.length >= SLOT_MAX) { selSay(`캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요. 하나를 지우고 만들어요`); sfx('deny'); return; }
-  SEL.mode = 'create'; SEL.cls = 0; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');
+  OPM.make = false; SEL.mode = 'create'; SEL.cls = 0; SEL.msg = ''; nameIn.value = ''; showName(); sfx('coin');
 }
 function closeCreate() { SEL.mode = 'list'; hideName(); sfx('coin'); }
 function doCreate() {
-  const err = makeSlot(nameIn.value, ORDER[SEL.cls]);
+  const err = makeSlot(nameIn.value, ORDER[SEL.cls], OPM.on && OPM.make);
   if (err) { selSay(err); sfx('deny'); showName(); return; }
   hideName(); sel = SAVE.cur; SEL.mode = 'list'; selSay(`${slot().name} 캐릭터를 만들었어요!`, '#9fffe0'); sfx('open');
 }
@@ -194,6 +195,7 @@ function drawSlotCard(i, t) {
   ctx.moveTo(x0 - 7, ry); ctx.lineTo(x1 + 7, ry); ctx.lineTo(x1 + 2, ry + rh / 2); ctx.lineTo(x1 + 7, ry + rh); ctx.lineTo(x0 - 7, ry + rh); ctx.lineTo(x0 - 2, ry + rh / 2); ctx.closePath(); ctx.fill();
   ctx.fillStyle = on ? '#0e1d18' : col; fitText(jb.name, cx, ry + 13, tw - 6, 12, 10, true);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#ffd84a' : '#7f918a'; ctx.fillText(`${s.gold.toLocaleString()} G`, cx, oy + 235);
+  if (s.op) { rr(cx - 27, oy + 30, 54, 17, 8, '#7fe8d0'); ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = '#0e2a24'; ctx.fillText('운영자', cx, oy + 43); }
 }
 function drawTitle(t) {
   panel(.45); ctx.textAlign = 'center';
@@ -229,7 +231,7 @@ function drawCreate(t) {
   ctx.fillText(['A', 'S', 'D', 'F'].map(k => `${k} ${c.moves[c.keys[k]].name}`).join('  ·  ') + (jobs.length ? `   |   Lv20 전직: ${jobs.map(j => j.name).join(' · ')}` : ''), W / 2, 380);
   ctx.textAlign = 'right'; bigText('이름', W / 2 - 170, 434, 20, '#fff1dc');
   rr(W / 2 - 150, 404, 300, 44, 8, 'rgba(255,255,255,.08)');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
-  drawBtns(createBtns(), -1);
+  drawBtns(createBtns(), OPM.make ? 2 : -1);
   ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
   ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Enter 만들기 · Esc 돌아가기`, W / 2, 516);
 }

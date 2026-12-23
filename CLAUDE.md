@@ -222,3 +222,9 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   시험 `node tools/test/void.js` (부분: open,save,floor,king,ally,steal,end,reward,menu,bright,play,shots,phone · 따로 time · 캡처 /tmp/db-test/void/).
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 공허의 틈 그림을 받으면 넣기, 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz 3,4에서 가끔 "tok over"가 한 번 나와요 — 다시 돌리면 통과, 얼음 균열 공격 차례 확인 필요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
+
+## 운영자 모드 (12-23)
+- 설계 `docs/superpowers/specs/2026-12-23-operator-design.md`, 코드 `js/op.js`, 시험 `tools/test/op.js [pw,tools,mix,block,save,phone]`.
+- 운영자 캐릭터 = `slot.op`. 저장 전체가 함께 쓰는 것(`OP_SHARED`)은 운영자로 노는 동안 복사본이고 진짜는 `OP_REAL`. 저장 · 내보내기는 꼭 `saveOut()`을 써요 (`SAVE`를 바로 쓰면 섞여요). 함께 쓰는 저장 값을 새로 만들면 `OP_SHARED`에도 넣어요.
+- `SAVE`를 통째로 바꿀 때는 먼저 `OP_REAL = null`. 업적 조건에서 캐릭터를 셀 때는 `recSlots()`.
+- 선생님 모드(수학 설정 · 학습 기록 · 반 전체)는 이야기만 했고 아직 안 정했어요.

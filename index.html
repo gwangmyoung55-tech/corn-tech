@@ -46,7 +46,28 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #bk button:focus-visible{outline:2px solid #ff9a3c;outline-offset:2px}
 #bkGo{background:rgba(255,154,60,.85)!important;color:#1a0e04!important}
 #bkGo.warn{background:rgba(220,70,50,.9)!important;color:#fff3dc!important}
-@media (max-width:700px){#bk .win{width:90%}}
+@media (max-width:700px){#bk .win,#op .win{width:90%}}
+/* 운영자 모드 (js/op.js) */
+#op{display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:5}
+#op.on{display:flex}
+#op .win{width:70%;max-height:94%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(4px,1.4vh,14px);padding:clamp(8px,2.2vh,20px) clamp(10px,2.4vh,22px);border:2px solid #7fe8d0;border-radius:12px;background:rgba(10,24,20,.97);color:#e8efe9;font:700 clamp(12px,2.2vh,18px) Galmuri11,sans-serif;outline:none}
+#op h2{margin:0;text-align:center;font-size:clamp(15px,3.2vh,24px);color:#d8fff4}
+#opBody{display:flex;flex-direction:column;gap:clamp(5px,1.6vh,14px)}
+#op p{margin:0;line-height:1.4;color:#b9ccc3}
+#op form{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#op .ln{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(5px,1vh,10px)}
+#op .ln.end{justify-content:center}
+#op .nm{width:3em;color:#7fe8d0}
+#op b{min-width:2.2em;text-align:center;color:#ffe9a0}
+#op b.wide{min-width:8.5em}
+#op button,#op input,#op select{min-height:clamp(32px,5.4vh,44px);box-sizing:border-box;padding:0 .9em;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(30,58,48,.95);color:#f0e6d2;font:inherit}
+#op input{background:#06120f;width:15em;max-width:100%;font-size:max(16px,1em)}
+#op button{cursor:pointer}
+#op button:hover{background:rgba(50,90,74,.95)}
+#op .go,#opBox{background:#7fe8d0!important;color:#0e2a24!important}
+#op :focus-visible{outline:2px solid #ff9a3c;outline-offset:2px}
+#opMsg{min-height:1.4em;text-align:center}
+#opMsg.bad{color:#ffb08a!important}
 /* 유저 경매장 (auction.js) · 새 주소 안내 (move.js) */
 #au,#auStop{display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:6}
 #au.on,#auStop.on{display:flex}
@@ -152,6 +173,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
     <div id="auBody"></div>
   </div></div>
   <div id="auStop" role="alertdialog" aria-label="다른 창에서 게임이 열려 있어요"><p>다른 창(탭)에서 경매장을 썼어요.<br>장비와 골드가 섞이지 않게 이 창은 멈췄어요. 새로 고치면 이어서 할 수 있어요.</p><button id="auReload" type="button">새로 고치기</button></div>
+  <div id="op" role="dialog" aria-modal="true" aria-labelledby="opTitle"><div class="win" tabindex="-1">
+    <h2 id="opTitle">운영자 모드</h2><div id="opBody"></div><p id="opMsg" aria-live="polite"></p>
+    <div class="ln end"><button id="opX" type="button">닫기</button></div>
+  </div></div>
   <div id="bk" role="dialog" aria-modal="true" aria-labelledby="bkTitle"><div class="win">
     <h2 id="bkTitle">저장 내보내기</h2>
     <textarea id="bkText" spellcheck="false" autocomplete="off" aria-label="저장 코드"></textarea>
@@ -181,6 +206,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/snd.js"></script>
 <script src="js/opt.js"></script>
 <script src="js/backup.js"></script>
+<script src="js/op.js"></script>
 <script src="js/music.js"></script>
 <script src="js/game.js"></script>
 <script src="js/myth.js"></script>

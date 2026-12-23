@@ -85,7 +85,7 @@ function stTop() {
   return T.top = clamp(clamp(T.top, r - STL.rows + 1, r), 0, Math.max(0, SAVE.store.n / STL.cols - STL.rows));
 }
 const stCell = i => ({ x: STL.gx + i % STL.cols * (STL.s + STL.g), y: STL.gy + (Math.floor(i / STL.cols) - stTop()) * (STL.s + STL.g), s: STL.s });
-function stOpen() { TOWN.rf = null; TOWN.st = { side: 'bag', i: 0, top: 0, sure: null, buyT: 0 }; if (TOWN.gc < NEQ) TOWN.gc = NEQ; sfx('coin'); }
+function stOpen() { if (isOp()) { townSay('운영자 캐릭터는 공용 창고를 쓸 수 없어요', '#ff8a7a'); sfx('deny'); return; } TOWN.rf = null; TOWN.st = { side: 'bag', i: 0, top: 0, sure: null, buyT: 0 }; if (TOWN.gc < NEQ) TOWN.gc = NEQ; sfx('coin'); }
 function stClose() { TOWN.st = null; sfx('coin'); }
 function stBuy() {
   const T = TOWN.st, sl = slot(), c = storeCost();

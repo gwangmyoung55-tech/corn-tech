@@ -30,16 +30,17 @@ const AU_ERR = {
 /* ───────── 저장 ───────── */
 function auSave() {   // 정말 저장됐는지까지 봐요
   if (AUC_STOP) return false; writeSave();
-  try { if (localStorage.getItem(SAVE_KEY) !== JSON.stringify(SAVE)) return false; localStorage.setItem(AU_MARK, auId()); return true; } catch (e) { return false; }
+  try { if (localStorage.getItem(SAVE_KEY) !== JSON.stringify(saveOut())) return false; localStorage.setItem(AU_MARK, auId()); return true; } catch (e) { return false; }
 }
 addEventListener('storage', e => { if (e.key === AU_MARK && !AUC_STOP) { AUC_STOP = true; const s = document.getElementById('auStop'); if (s) s.classList.add('on'); } });
 // 장비를 넣을 캐릭터: 무기 · 신화는 같은 직업에만
 const auBound = g => g.s === 'wpn' || g.r === 5, auFits = (g, sl) => !auBound(g) || g.ch === sl.cls;
 function auGive(sl, g) { if (!auFits(g, sl) || sl.bag.length >= bagMax(sl)) return false; g.ch = sl.cls; g.lk = false; sl.bag.push(g); return true; }
 function auRestore(P) {   // 거절된 것을 되돌려요. 자리가 없으면 false (pend에 남아 다음에 다시)
-  const mine = SAVE.slots.find(s => s.name === P.who) || slot();
-  if (P.item && ![mine, slot(), ...SAVE.slots].some(s => s && auGive(s, P.item))) return false;
-  if (P.gold && mine) mine.gold = Math.min(1e9, mine.gold + P.gold); return true;
+  const all = recSlots(), mine = all.find(s => s.name === P.who) || (isOp() ? all[0] : slot());   // 운영자 캐릭터에는 안 돌려줘요
+  if (P.item && ![mine, ...(isOp() ? [] : [slot()]), ...all].some(s => s && auGive(s, P.item))) return false;
+  if (P.gold && !mine) return false;
+  if (P.gold) mine.gold = Math.min(1e9, mine.gold + P.gold); return true;
 }
 /* ───────── 맡기기 ───────── */
 async function auSend(body, give) {   // give = { gold } 또는 { i: 가방 칸 }
@@ -114,6 +115,7 @@ function auIsOpen() { const e = auEl('au'); return !!e && e.classList.contains('
 const auG = n => Number(n).toLocaleString() + ' G';
 function auSay(t, bad) { const m = auEl('auMsg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
 function auOpen() {
+  if (isOp()) { townSay('운영자 캐릭터는 경매장을 쓸 수 없어요', '#ff8a7a'); sfx('deny'); return; }
   if (!AUME.dev) { AUME.dev = auId(); auMeSave(); }
   Object.assign(AU, { tab: 'buy', sel: '', sure: '', err: '', st: null, form: {} }); keys.clear(); auEl('au').classList.add('on'); auSay(''); sfx('open');
   clearInterval(AU.timer); let n = 0; AU.timer = setInterval(() => { if (document.hidden || !AUME.code) return; if (++n % 15 === 0 && !AU.busy && !AU.load) auLoad(); else auClock(); }, 1000);

@@ -15,6 +15,7 @@ const OPT_ROWS = [
   { n: '마을', k: 'walk', d: '걸어 다니기, 또는 예전처럼 바로 메뉴' },
   { n: '저장 내보내기', k: 'exp', d: '캐릭터 칸을 모두 글자 코드로 — 복사해 두세요' },
   { n: '저장 가져오기', k: 'imp', d: '코드로 캐릭터를 되살려요 · 지금 저장을 바꿔요' },
+  { n: '운영자 모드', k: 'op', d: '운영자 캐릭터의 레벨 · 골드 · 상자' },
   { n: '조작 안내 다시 보기', k: 'tut', d: '다음 던전에서 조작 안내를 다시 보여 줘요' },
   { n: '닫기', k: 'close', d: '' },
 ];
@@ -38,6 +39,7 @@ function optChange(i, dir) {
   else if (r.k === 'on') setSound(!OPT.on);
   else if (r.k === 'walk') { OPT.walk = !OPT.walk; saveOpt(); sfx('coin'); }
   else if (r.k === 'exp' || r.k === 'imp') bkOpen(r.k);   // 저장 백업 창 (backup.js)
+  else if (r.k === 'op') opOpen();   // 운영자 창 (op.js)
   else if (r.k === 'tut') { SAVE.tut = 0; writeSave(); sfx('coin'); }
   else if (r.k === 'close') closeOpt();
 }
@@ -51,8 +53,8 @@ function optInput() {
   else if (pressed.has('start') || pressed.has('atk')) { if (r.k === 'bgm' || r.k === 'sfx') optChange(OPT_I, OPT[r.k] >= 10 ? -10 : 1); else optChange(OPT_I, 1); }
   else if (pressed.has('opt') || pressed.has('pause') || pressed.has('jump')) closeOpt();
 }
-const OPT_ACT = { walk: () => OPT.walk ? '걷기' : '바로 메뉴', exp: () => '코드 만들기', imp: () => '코드 넣기', tut: () => SAVE.tut ? '다시 보기' : '다음에 보여요' };
-const OP = { x: W / 2 - 260, y: 62, w: 520, rowH: 41, top: 104 };   // 9줄 + 아래 안내 글이 창 안에 (줄 상자 35px)
+const OPT_ACT = { walk: () => OPT.walk ? '걷기' : '바로 메뉴', exp: () => '코드 만들기', imp: () => '코드 넣기', op: () => OPM.on ? '켜짐' : '열기', tut: () => SAVE.tut ? '다시 보기' : '다음에 보여요' };
+const OP = { x: W / 2 - 260, y: 60, w: 520, rowH: 40, top: 98 };   // 10줄 + 아래 안내 글이 창 안에 (줄 상자 35px)
 const optRowY = i => OP.top + i * OP.rowH;
 function optClick(lx, ly) {
   if (lx < OP.x || lx > OP.x + OP.w || ly < OP.y || ly > optRowY(OPT_ROWS.length)) { closeOpt(); return; }

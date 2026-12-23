@@ -48,7 +48,7 @@ async function bkOpen(mode) {
   bkMsg(mode === 'exp' ? '' : '지금 저장(캐릭터 칸 전부)이 코드 속 저장으로 바뀌어요. 바꾸기 전에 한 번 더 물어봐요.');
   bkEl('bk').classList.add('on'); sfx('coin');
   if (mode === 'exp') {
-    const code = await bkEncode(SAVE); if (BK.mode !== 'exp' || !bkIsOpen()) return;
+    const code = await bkEncode(saveOut()); if (BK.mode !== 'exp' || !bkIsOpen()) return;
     T.value = code; T.focus(); T.select(); T.scrollTop = 0;
     bkMsg(`캐릭터 ${SAVE.slots.length}명 · ${code.length.toLocaleString()}자 — 복사해서 메모장이나 메신저에 보관해 두세요`);
   } else T.focus();
@@ -58,7 +58,7 @@ function bkClose() { const e = bkEl('bk'); if (!e || !e.classList.contains('on')
 
 function bkApply(ns) {
   G = null; paused = false;
-  SAVE = { ...ns, tut: SAVE.tut, auc: SAVE.auc }; writeSave();   // 경매장 기록도 이 브라우저 것
+  OP_REAL = null; SAVE = { ...ns, tut: SAVE.tut, auc: SAVE.auc }; writeSave();   // 경매장 기록도 이 브라우저 것
   OPT_OPEN = false; bkClose(); goSelect(); sfx('door');
 }
 

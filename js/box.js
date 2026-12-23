@@ -5,15 +5,16 @@ const BOX = {
   mob:   { n: '졸개 상자',   col: '#d09a5a', hi: '#b47a40', lo: '#7a4c26', rim: '#e0c48a' },
   elite: { n: '정예 상자',   col: '#6ab8ff', hi: '#4a86c8', lo: '#28507e', rim: '#cfe8ff' },
   boss:  { n: '보스 상자',   col: '#ffd84a', hi: '#d8a428', lo: '#8a5c14', rim: '#fff0b0' },
-  clear: { n: '클리어 상자', col: '#c89cff', hi: '#8a5cc8', lo: '#50307e', rim: '#ecd8ff' }
+  clear: { n: '클리어 상자', col: '#c89cff', hi: '#8a5cc8', lo: '#50307e', rim: '#ecd8ff' },
+  op:    { n: '운영자 상자', col: '#7fe8d0', hi: '#3aa08a', lo: '#1e5a50', rim: '#d8fff4' }   // op.js
 };
 const BOX_MAX = 999;   // 캐릭터마다 모두 합쳐
 const boxCount = sl => (sl.box || []).reduce((a, x) => a + x.q.length, 0);
-const boxWhere = x => x.dg === 'tower' ? '도전의 탑' : x.d === 'v' ? '공허의 틈' : x.d === 'm' ? memOf(x.dg).n : `${DUNGEONS.find(D => D.id === x.dg).name} ${DIFFS.find(f => f.id === x.d).name}`;
+const boxWhere = x => x.dg === 'op' ? '운영자 도구' : x.dg === 'tower' ? '도전의 탑' : x.d === 'v' ? '공허의 틈' : x.d === 'm' ? memOf(x.dg).n : `${DUNGEONS.find(D => D.id === x.dg).name} ${DIFFS.find(f => f.id === x.d).name}`;
 function cleanBox(v) {
   const out = []; let left = BOX_MAX;
   for (const x of Array.isArray(v) ? v : []) {
-    if (!x || !BOX[x.k] || !Array.isArray(x.q) || !(x.dg === 'tower' ? x.d === 't' : x.dg === 'void' ? x.d === 'v' : x.d === 'm' ? memOf(x.dg) : DUNGEONS.some(D => D.id === x.dg) && DIFFS.some(f => f.id === x.d))) continue;
+    if (!x || !BOX[x.k] || !Array.isArray(x.q) || !(x.dg === 'op' ? x.d === 'op' && x.k === 'op' : x.dg === 'tower' ? x.d === 't' : x.dg === 'void' ? x.d === 'v' : x.d === 'm' ? memOf(x.dg) : DUNGEONS.some(D => D.id === x.dg) && DIFFS.some(f => f.id === x.d))) continue;
     const q = x.q.filter(Array.isArray).slice(0, left).map(([r, lv]) => [int(r, 0, 5), int(lv, 1, GLV_MAX)]); if (!q.length) continue;
     left -= q.length; const same = out.find(y => y.k === x.k && y.dg === x.dg && y.d === x.d);
     if (same) same.q.push(...q); else out.push({ k: x.k, dg: x.dg, d: x.d, q });

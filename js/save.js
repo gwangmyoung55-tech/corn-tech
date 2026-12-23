@@ -8,8 +8,20 @@ let SAVE = { v: 2, slots: [], cur: -1, tut: 0 };
 const int = (v, a, b) => clamp(Math.floor(+v || 0), a, b);
 const NAME_MAX = 8;
 const cleanName = n => String(n || '').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+// 운영자 캐릭터(op.js): 저장 전체가 함께 쓰는 것은 복사본으로 놀고, 저장에는 늘 진짜 것(OP_REAL)을 넣어요
+const OP_SHARED = ['book', 'bstar', 'ach', 'stats', 'daily', 'store'];
+let OP_REAL = null;
+const isOp = (s = slot()) => !!(s && s.op);
+const recSlots = () => SAVE.slots.filter(s => !s.op);   // 업적을 셀 때 보는 캐릭터
+function opSync() {   // 지금 캐릭터에 맞춰 바꿔 끼우기 (writeSave가 불러요)
+  if (isOp() === !!OP_REAL) return;
+  if (OP_REAL) { Object.assign(SAVE, OP_REAL); OP_REAL = null; return; }
+  OP_REAL = {}; for (const k of OP_SHARED) { OP_REAL[k] = SAVE[k]; SAVE[k] = JSON.parse(JSON.stringify(SAVE[k])); }
+}
+const saveOut = () => OP_REAL ? { ...SAVE, ...OP_REAL } : SAVE;   // 저장 · 내보내기에 넣을 모양
 function cleanSlot(o, cls) {
   const id = cls, c = Object.assign(newSlot(), o || {});
+  if (c.op) c.op = true; else delete c.op;   // 운영자 캐릭터 표시 (op.js)
   c.cls = id; c.name = cleanName(c.name) || CHARS[id].name;
   c.sk = Object.assign(newSlot().sk, c.sk); c.pot = Object.assign(newSlot().pot, c.pot);
   c.gold = int(c.gold, 0, 1e9); c.wpn = int(c.wpn, 0, 10); c.arm = int(c.arm, 0, 10); c.clears = int(c.clears, 0, 1e6); c.ess = int(c.ess, 0, 1e7); c.lv = int(c.lv, 1, LV_MAX); c.xp = int(c.xp, 0, 1e9); if (!jobOf(id, c.job)) c.job = '';
@@ -79,7 +91,7 @@ function normSave(o) {
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
   const ns = normSave(o);
-  if (ns) SAVE = ns;
+  OP_REAL = null; if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
     SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), auc: newAuc() };
@@ -96,8 +108,9 @@ function loadSave() {
   if (seed && !SAVE.slots.length) { SAVE.slots = ORDER.map(id => cleanSlot({ name: CHARS[id].name, sto: STORY_KEYS }, id)); SAVE.tut = 1; } // 시험이 조작 안내 · 이야기 창에 막히지 않게
   if (SAVE.cur >= SAVE.slots.length) SAVE.cur = SAVE.slots.length - 1;
   if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
+  opSync();
 }
-function writeSave() { if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function writeSave() { opSync(); if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveOut())); } catch (e) {} }
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const slot = () => SAVE.slots[SAVE.cur];
 const heroName = () => shownName(slot()) || (CH && CH.name) || '';   // 이름을 빼앗긴 동안만 ??? (void.js)
@@ -147,12 +160,12 @@ function useChar(id) {
   if (!(slot() && slot().cls === id)) { let i = SAVE.slots.findIndex(x => x.cls === id); if (i < 0 && SAVE.slots.length < SLOT_MAX) { SAVE.slots.push(cleanSlot({ name: CHARS[id].name }, id)); i = SAVE.slots.length - 1; } if (i < 0) return; SAVE.cur = sel = i; }
   applyChar(id);
 }
-function makeSlot(name, cls) {
+function makeSlot(name, cls, op) {
   name = cleanName(name);
   if (!name) return '이름을 적어 주세요';
   if (SAVE.slots.length >= SLOT_MAX) return `캐릭터는 ${SLOT_MAX}명까지 만들 수 있어요`;
   if (SAVE.slots.some(x => x.name === name)) return '같은 이름의 캐릭터가 이미 있어요';
-  SAVE.slots.push(cleanSlot({ name }, cls)); useSlot(SAVE.slots.length - 1); return '';
+  SAVE.slots.push(cleanSlot(op ? { name, op: true } : { name }, cls)); useSlot(SAVE.slots.length - 1); return '';
 }
 function deleteSlot(i) {
   if (!SAVE.slots[i]) return; SAVE.slots.splice(i, 1);

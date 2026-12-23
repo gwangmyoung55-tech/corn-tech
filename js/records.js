@@ -104,12 +104,12 @@ const ACH_STATS = ['elites', 'great', 'draws', 'awk', 'combo', 'nohit', 'sss', '
 const ACH_CATS = ['던전', '전투', '성장', '대장간', '탑', '수집'];
 const ST = k => (SAVE.stats && SAVE.stats[k]) || 0;
 // 던전 깬 기록은 저장 안 모든 칸을 함께 봐요 (어느 캐릭터로 깨도 돼요)
-const dgClear = (id, fs) => SAVE.slots.some(s => s.dg && s.dg[id] && fs.some(f => s.dg[id][f] && s.dg[id][f].c > 0));
+const dgClear = (id, fs) => recSlots().some(s => s.dg && s.dg[id] && fs.some(f => s.dg[id][f] && s.dg[id][f].c > 0));
 const dgN = fs => DUNGEONS.filter(D => dgClear(D.id, fs)).length;
 const ANYF = ['n', 'h', 'x'], HARDF = ['h', 'x'];   // 어려움으로 깨기 = 어려움 또는 지옥
-const bestRank = () => Math.max(-1, ...SAVE.slots.map(s => RANKS.indexOf(s.best)));
+const bestRank = () => Math.max(-1, ...recSlots().map(s => RANKS.indexOf(s.best)));
 const bossKills = () => BOOK_IDS.filter(t => ETYPES[t].boss).reduce((a, t) => a + (SAVE.book[t] || 0), 0);
-const threeN = () => ORDER.filter(id => SAVE.slots.some(s => s.cls === id && s.lv >= 10)).length;
+const threeN = () => ORDER.filter(id => recSlots().some(s => s.cls === id && s.lv >= 10)).length;
 // 강화: 지금 칸의 낀 장비 + 가방 장비 중 최고 (부서진 건 빼요)
 const enBest = () => { const s = slot(); let m = 0; for (const it of [...Object.values(s.eq || {}), ...(s.bag || [])]) if (it && !it.brk) m = Math.max(m, it.en || 0); return m; };
 const lvNow = () => slot().lv, towerNow = () => slot().tower || 0;
@@ -133,7 +133,7 @@ const ACH = [
   { id: 'elite30', cat: '전투', n: '정예 사냥꾼', d: '정예 몬스터 30마리', r: { ess: 20 }, title: '정예 사냥꾼', ok: upTo(() => ST('elites'), 30), prog: pr(() => ST('elites'), 30) },
   { id: 'boss50', cat: '전투', n: '보스 사냥꾼', d: '보스를 모두 합쳐 50번 쓰러뜨려요', r: { ess: 30 }, title: '보스 사냥꾼', ok: upTo(bossKills, 50), prog: pr(bossKills, 50) },
   { id: 'lv10', cat: '성장', n: '성장의 시작', d: 'Lv10', r: { gold: 1000 }, ok: upTo(lvNow, 10), prog: pr(lvNow, 10) },
-  { id: 'lv20', cat: '성장', n: '갈림길', d: '처음 전직해요', r: { gold: 3000 }, ok: () => SAVE.slots.some(s => s.job) },
+  { id: 'lv20', cat: '성장', n: '갈림길', d: '처음 전직해요', r: { gold: 3000 }, ok: () => recSlots().some(s => s.job) },
   { id: 'awk1', cat: '성장', n: '각성', d: '각성기를 처음 써요', r: { ess: 10 }, ok: upTo(() => ST('awk'), 1) },
   { id: 'lv30', cat: '성장', n: '노련한 모험가', d: 'Lv30', r: { ess: 30 }, title: '노련한 모험가', ok: upTo(lvNow, 30), prog: pr(lvNow, 30) },
   { id: 'three', cat: '성장', n: '세 갈래 길', d: '검사 · 도객 · 궁수를 모두 Lv10까지', r: { ess: 30 }, title: '만능 모험가', ok: upTo(threeN, 3), prog: pr(threeN, 3) },
@@ -151,11 +151,11 @@ const ACH = [
   { id: 'myth1', cat: '수집', n: '신화의 주인', d: '신화 장비를 처음 얻어요', r: { ess: 30 }, title: '신화의 주인', star: true, ok: upTo(() => ST('myth'), 1) },
   // 2장-2b 균열
   { id: 'rift1', cat: '던전', n: '균열을 걷는 자', d: '아무 균열이나 깨요', r: { ess: 50 }, title: '균열을 걷는 자', ok: () => dgN(['r']) >= 1 },
-  { id: 'mem1', cat: '던전', n: '첫 번째 기억', d: '기억 조각을 처음 찾아요', r: { ess: 40 }, ok: upTo(() => Math.max(0, ...SAVE.slots.map(memN)), 1) },
-  { id: 'mem5', cat: '던전', n: '이름을 찾아서', d: '기억 조각 5개를 모두 찾아요', r: { ess: 80 }, title: '이름을 불러 준 자', star: true, ok: upTo(() => Math.max(0, ...SAVE.slots.map(memN)), 5), prog: pr(() => Math.max(0, ...SAVE.slots.map(memN)), 5) },
-  { id: 'void1', cat: '던전', n: '문을 닫은 세 사람', d: '공허의 틈을 깨요', r: { ess: 80 }, ok: () => SAVE.slots.some(s => s.void && s.void.c > 0) },
-  { id: 'void5', cat: '던전', n: '집에 가자', d: '기억 다섯을 모아 진짜 끝을 봐요', r: { ess: 120 }, title: '이름을 부르는 사람', star: true, ok: () => SAVE.slots.some(s => s.void && s.void.c > 0 && (s.void.end === 'end_true' || s.sto.includes('end_true'))) },
-  { id: 'rset6', cat: '수집', n: '균열 세트 완성', d: '균열 세트 6개를 한꺼번에 껴요', r: { ess: 40 }, ok: () => SAVE.slots.some(s => RSET_KEYS.some(k => (gearStats(s).sets[k] || 0) >= 6)) }
+  { id: 'mem1', cat: '던전', n: '첫 번째 기억', d: '기억 조각을 처음 찾아요', r: { ess: 40 }, ok: upTo(() => Math.max(0, ...recSlots().map(memN)), 1) },
+  { id: 'mem5', cat: '던전', n: '이름을 찾아서', d: '기억 조각 5개를 모두 찾아요', r: { ess: 80 }, title: '이름을 불러 준 자', star: true, ok: upTo(() => Math.max(0, ...recSlots().map(memN)), 5), prog: pr(() => Math.max(0, ...recSlots().map(memN)), 5) },
+  { id: 'void1', cat: '던전', n: '문을 닫은 세 사람', d: '공허의 틈을 깨요', r: { ess: 80 }, ok: () => recSlots().some(s => s.void && s.void.c > 0) },
+  { id: 'void5', cat: '던전', n: '집에 가자', d: '기억 다섯을 모아 진짜 끝을 봐요', r: { ess: 120 }, title: '이름을 부르는 사람', star: true, ok: () => recSlots().some(s => s.void && s.void.c > 0 && (s.void.end === 'end_true' || s.sto.includes('end_true'))) },
+  { id: 'rset6', cat: '수집', n: '균열 세트 완성', d: '균열 세트 6개를 한꺼번에 껴요', r: { ess: 40 }, ok: () => recSlots().some(s => RSET_KEYS.some(k => (gearStats(s).sets[k] || 0) >= 6)) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
 const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : `정수 +${r.ess}`;
@@ -180,7 +180,7 @@ function drawAchToast(t) {
 /* ───────── 세기 · 살피기 ───────── */
 // 업적: 못 깬 것 중 조건을 채운 것을 모두 줘요 (보상은 지금 캐릭터). 새로 깬 id 배열
 function achCheck() {
-  const s = slot(); if (!s) return [];
+  const s = slot(); if (!s || isOp(s)) return [];   // 운영자 캐릭터는 업적 · 도감에 안 들어가요
   const got = [];
   for (const a of ACH) {
     if (SAVE.ach[a.id] || !a.ok()) continue;
@@ -192,7 +192,7 @@ function achCheck() {
 }
 // 몬스터를 쓰러뜨림 (kill): 도감 · 정예 · 도감 별 보상
 function recKill(e) {
-  if (!e || !BOOK_IDS.includes(e.t) || !slot()) return;   // 허수아비 · 시험관은 도감에 없어요
+  if (!e || !BOOK_IDS.includes(e.t) || !slot() || isOp()) return;   // 허수아비 · 시험관은 도감에 없어요
   SAVE.book[e.t] = (SAVE.book[e.t] || 0) + 1;
   if (e.elite) SAVE.stats.elites++;
   const n = bookStars(e.t);
@@ -207,14 +207,14 @@ function recKill(e) {
 }
 // 던전을 깸 (finish): 한 판 최고 콤보 · 안 맞고 · SSS
 function recFinish(r) {
-  if (!r) return;
+  if (!r || isOp()) return;
   SAVE.stats.combo = Math.max(SAVE.stats.combo || 0, r.mc || 0);
   if (r.h === 0) SAVE.stats.nohit++;
   if (r.rank === 'SSS') SAVE.stats.sss++;
   writeSave(); achCheck(); if (!DUNGEON.special || G.mem || G.void) qEvent('clear', { r });
 }
 // 강화 대성공 · 스킬 뽑기 · 각성기
-function recStat(k, n = 1) { SAVE.stats[k] = (SAVE.stats[k] || 0) + n; writeSave(); achCheck(); }
+function recStat(k, n = 1) { if (isOp()) return; SAVE.stats[k] = (SAVE.stats[k] || 0) + n; writeSave(); achCheck(); }
 /* ───────── 칭호 ───────── */
 // 달고 있는 칭호 (깬 기록이 있을 때만) → { n, star } | null
 const titleOf = sl => { const a = sl && sl.title && SAVE.ach[sl.title] ? achOf(sl.title) : null; return a && a.title ? { n: a.title, star: !!a.star } : null; };
