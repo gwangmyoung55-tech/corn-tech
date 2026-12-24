@@ -236,6 +236,6 @@ function drawQuestStory(t) {
     fitText(ok ? storyTitle(k) : '???', L.x + 54, y + 18, 400, 13, 11, true);
   });
   const y = L.sY + Q_SROWS * L.sH + 4;
-  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; fitText(s.sto.includes('home') ? '3장 「되돌리기」 — 기억의 균열은 준비 중이에요' : '던전에 처음 들어갈 때와 처음 깰 때 이야기가 이어져요', L.x + 34, y + 16, 700, 14, 12, true);
+  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; fitText(s.sto.includes('home') ? memOpen(s) ? '3장 「되돌리기」 — 던전 탭의 기억의 균열에서 이야기가 이어져요' : '3장 「되돌리기」 — 기억의 균열이 열리면 이야기가 이어져요' : '던전에 처음 들어갈 때와 처음 깰 때 이야기가 이어져요', L.x + 34, y + 16, 700, 14, 12, true);
   qHelp('↑↓ 고르기  ·  Enter 다시 보기  ·  A 오늘  S 이야기  D 문제  ·  ←→ 다른 탭  ·  X 나가기');
 }

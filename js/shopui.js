@@ -46,7 +46,7 @@ function shopClick(lx, ly) {
 }
 function shIcon(it, cx, cy, k) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
-  if (it.pot) potionIcon(0, 0, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', 1);
+  if (it.pot) potionIcon(0, 0, it.pot === 'hp' ? '#ff5a4a' : '#4aa8ff', ctx.globalAlpha);
   else if (it.box) { rr(-12, -6, 24, 15, 2, '#6b4626'); rr(-13, -10, 26, 7, 2, it.box.col); rr(-2, -5, 4, 6, 1, '#ffe9a0'); }
   else if (it.scroll) { rr(-9, -11, 18, 22, 2, '#f0e2c0'); rr(-11, -13, 22, 4, 2, '#b08a5a'); rr(-11, 9, 22, 4, 2, '#b08a5a'); rr(-5, -4, 10, 2, 1, it.scroll.col); rr(-5, 1, 10, 2, 1, it.scroll.col); }
   else if (it.bagRow) { rr(-5, -13, 10, 6, 3, '#6b4626'); rr(-3, -11, 6, 4, 2, '#171e26'); rr(-11, -8, 22, 20, 5, '#a8733c'); rr(-11, -8, 22, 9, 4, '#c8925a'); rr(-2, -2, 4, 6, 1, '#ffe9a0'); }
