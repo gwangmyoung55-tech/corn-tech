@@ -10,15 +10,15 @@ const ccardX = i => W / 2 + (i - 1) * (CCARD.w + CCARD.gap) - CCARD.w / 2;
 // 버튼: [x, y, w, h, 글자, 할 일]
 const listBtns = () => {
   const s = SAVE.slots[sel], b = [];
-  if (s) { b.push([W / 2 - 230, 462, 140, 40, '시작하기', () => enterSlot(sel)]); b.push([W / 2 - 70, 462, 140, 40, '지우기', () => askDel()]); }
-  else b.push([W / 2 - 150, 462, 220, 40, '새 캐릭터 만들기', () => openCreate()]);
+  if (s) { b.push([W / 2 - 230, 462, 140, 40, '시작하기', () => enterSlot(sel), '#ffb84a']); b.push([W / 2 - 70, 462, 140, 40, '지우기', () => askDel()]); }
+  else b.push([W / 2 - 150, 462, 220, 40, '새 캐릭터 만들기', () => openCreate(), '#7fe08a']);
   b.push([W / 2 + 90, 462, 140, 40, '설정', () => openOpt()]);
   return b;
 };
-const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate()], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()],
-  [W / 2 - 150, 454, 300, 32, opMakeName(), () => opMakeBtn()],   // op.js
-  [W / 2 + 170, 454, 250, 32, Object.keys(SEL.dye).length + Object.keys(SEL.deco).length + Object.keys(SEL.pet).length ? '꾸미기 바꾸기' : '꾸미기', () => selDye()]];   // mirror.js
-const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel()], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
+const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreate(), '#7fe08a'], [W / 2 + 300, 404, 120, 44, '돌아가기', () => closeCreate()],
+  [W / 2 - 150, 457, 300, 32, opMakeName(), () => opMakeBtn()],   // op.js
+  [W / 2 + 170, 457, 250, 32, Object.keys(SEL.dye).length + Object.keys(SEL.deco).length + Object.keys(SEL.pet).length ? '꾸미기 바꾸기' : '꾸미기', () => selDye()]];   // mirror.js
+const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel(), '#ff8a6a'], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
 function goSelect() { MIR = null; scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
 // 아직 한 번도 깨지 않은 캐릭터는 던전 탭 · 첫 던전 · 보통부터 보여 줘요 (빈 대장간 대신)
@@ -80,12 +80,8 @@ function selectClick(lx, ly) {
   }
 }
 /* ───────── 그리기 ───────── */
-function drawBtns(L, focus) {
-  L.forEach((b, i) => {
-    const on = focus === i; rr(b[0], b[1], b[2], b[3], 9, on ? 'rgba(255,154,60,.92)' : 'rgba(20,44,38,.92)');
-    ctx.strokeStyle = on ? '#fff3b0' : 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5; ctx.strokeRect(b[0] + .5, b[1] + .5, b[2] - 1, b[3] - 1);
-    ctx.textAlign = 'center'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : '#fff1dc'; ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 + 6);
-  });
+function drawBtns(L, focus) {   // 색이 있는 단추(b[6])는 늘 켜져 보여요 · focus = 고른 단추
+  L.forEach((b, i) => uiBtn({ x: b[0], y: b[1], w: b[2], h: b[3] }, b[4], b[6] || '#ffb84a', !!b[6] || focus === i, '', '', focus === i, 16));
 }
 function drawHeroAt(id, f, cx, by, s, alpha, dye = null, bk = null) {   // bk: { key, id } 등 장식 (deco.js)
   if (!imgReady(id) || !f) return;
@@ -122,18 +118,16 @@ function selRecord(s) {
     title: T ? T.n : '', star: !!(T && T.star),   // 달고 있는 칭호 (records.js)
     name: jb ? jb.name : c.job, color: jb ? jb.color : c.color, desc: jb ? `${jb.tag} — ${jb.desc}` : c.desc,
     chips: [
-      { k: '무기', v: w ? gnm(w, s.job) : '맨손', c: !w ? '#9fb3aa' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
+      { k: '무기', v: w ? gnm(w, s.job) : '맨손', c: !w ? '#a3b3b0' : w.brk ? '#ff7a5a' : RARITY[w.r].col },
       { k: '도전의 탑', v: s.tower ? `최고 ${s.tower}층` : '아직', c: '#c89cff' },
       { k: '클리어', v: `${n}번`, c: '#9fe0b0' },
-      deep ? { k: '가장 깊이', v: `${deep.D.name} ${deep.f.name}`, c: deep.f.col } : { k: '가장 깊이', v: '아직 없음', c: '#9fb3aa' }
+      deep ? { k: '가장 깊이', v: `${deep.D.name} ${deep.f.name}`, c: deep.f.col } : { k: '가장 깊이', v: '아직 없음', c: '#a3b3b0' }
     ]
   };
 }
 function drawBoard(s) {
   const B = SBOARD, R = s ? selRecord(s) : null;
-  rr(B.x, B.y, B.w, B.h, 10, 'rgba(6,16,13,.84)');
-  ctx.save(); ctx.globalAlpha = R ? .6 : .25; ctx.strokeStyle = R ? R.color : '#ffffff'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5, 10) : ctx.rect(B.x + .75, B.y + .75, B.w - 1.5, B.h - 1.5); ctx.stroke(); ctx.restore();
+  woodBox(B.x, B.y, B.w, B.h); woodPins(B.x, B.y, B.w, B.h, R ? R.color : '#8a6a3a');
   if (!R) { ctx.textAlign = 'center'; ctx.fillStyle = '#e8efe9'; fitText('빈 칸이에요 — Enter를 누르면 새 캐릭터를 만들어요', W / 2, B.y + 42, B.w - 32, 15, 12, true); return; }
   // 1줄: 갈래 이름(갈래 색) · 특징 — 설명, 가운데 맞춤 (넘치면 왼쪽부터 줄여 …)
   ctx.font = `bold 16px ${FONT}`; const tt = R.title ? `「${R.title}」` : '', tw = tt ? ctx.measureText(tt).width + 6 : 0, nw = ctx.measureText(R.name).width, gap = 12, room = B.w - 32 - tw - nw - gap;
@@ -148,8 +142,8 @@ function drawBoard(s) {
   const cw = (B.w - 24 - 3 * 8) / 4;
   R.chips.forEach((q, i) => {
     const x = B.x + 12 + i * (cw + 8), y = B.y + 40;
-    rr(x, y, cw, 22, 6, 'rgba(255,255,255,.06)');
-    ctx.textAlign = 'left'; ctx.font = `11px ${FONT}`; ctx.fillStyle = '#8fa39b'; ctx.fillText(q.k, x + 8, y + 15);
+    rr(x, y, cw, 22, 6, '#1a242d');
+    ctx.textAlign = 'left'; ctx.font = `11px ${FONT}`; ctx.fillStyle = '#93a2ab'; ctx.fillText(q.k, x + 8, y + 15);
     const kw = ctx.measureText(q.k).width; ctx.fillStyle = q.c; fitText(q.v, x + 8 + kw + 6, y + 15, cw - kw - 20, 13, 10, true);
   });
 }
@@ -158,15 +152,17 @@ const selA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const scardK = i => { const L = SEL.lift[i] || 0; return 1 - (1 - L) * (1 - L); };   // 부드럽게 멈추게
 function scardRect(i) { const k = scardK(i); return { x: scardX(i) - 4 * k, y: SCARD.y - 10 * k, w: SCARD.w + 8 * k, h: SCARD.h + 8 * k }; }
 // gold: ★ 칭호를 단 칸 — 테두리만 금색 (고르지 않아도 얇은 금테)
-function cardFrame(x, y, w, h, col, on, t, dashed = false, gold = false) {
+function cardFrame(x, y, w, h, col, on, t, dashed = false, gold = false) {   // 나무 틀 + 갈래 색 귀퉁이 (trainui.js uiFrame과 같은 모양, 칸 크기로 얇게)
+  if (on) uiGlow(x, y, w, h, 10); woodBox(x, y, w, h, on ? '#8a5a30' : '#5a3a20');
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, dashed ? selA('#ffffff', on ? .08 : .03) : selA(col, on ? .26 : .1)); g.addColorStop(.5, on ? 'rgba(16,36,31,.95)' : 'rgba(7,17,14,.86)'); g.addColorStop(1, on ? 'rgba(9,22,19,.96)' : 'rgba(4,11,9,.86)');
-  ctx.save(); if (on) { ctx.shadowColor = gold ? '#ffd24a' : col; ctx.shadowBlur = (dashed ? 8 : 14) + (dashed ? 3 : 6) * Math.sin(t * 3); } rr(x, y, w, h, 12, g); ctx.restore();
-  ctx.save(); ctx.lineWidth = on ? 3 : 1.5; ctx.strokeStyle = gold ? (on ? '#ffd24a' : 'rgba(255,210,74,.85)') : on ? col : dashed ? 'rgba(255,176,90,.38)' : 'rgba(255,255,255,.16)';
-  if (dashed) ctx.setLineDash([7, 5]);
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 12) : ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.stroke(); ctx.restore();
-  if (on && !dashed) { ctx.fillStyle = selA('#ffffff', .12); ctx.fillRect(x + 14, y + 4, w - 28, 1); }   // 위쪽 반짝 선
+  g.addColorStop(0, dashed ? selA('#ffffff', on ? .1 : .03) : selA(col, on ? .42 : .16)); g.addColorStop(.55, 'rgba(14,18,24,0)'); g.addColorStop(1, dashed ? 'rgba(14,18,24,0)' : selA(col, on ? .12 : .03));
+  rr(x + 5, y + 5, w - 10, h - 10, 4, g);
+  if (dashed) { ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = on ? GOLDEN : 'rgba(255,184,74,.32)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 11, y + 11, w - 22, h - 22); ctx.restore(); }
+  else { ctx.strokeStyle = gold ? '#ffd24a' : selA(col, on ? .75 : .3); ctx.lineWidth = gold ? 2 : 1; ctx.strokeRect(x + 6.5, y + 6.5, w - 13, h - 13); }
+  woodPins(x, y, w, h, gold ? '#ffd24a' : dashed ? '#8a6a3a' : col);
 }
+function woodBox(x, y, w, h, c = '#6b4424') { rr(x, y, w, h, 7, '#2b1a10'); rr(x + 1.5, y + 1.5, w - 3, h - 3, 6, c); rr(x + 5, y + 5, w - 10, h - 10, 4, '#0e1218'); }
+function woodPins(x, y, w, h, c) { for (const [a, b] of [[x, y], [x + w - 9, y], [x, y + h - 9], [x + w - 9, y + h - 9]]) { rr(a, b, 9, 9, 2, '#1c120a'); rr(a + 1.5, b + 1.5, 6, 6, 1.5, c); ctx.fillStyle = 'rgba(255,243,207,.8)'; ctx.fillRect(a + 2, b + 2, 2, 2); } }
 // 직업 문양 (10×10 도트, 2px): c = 갈래 색
 const EMBLEM = {
   aren: ['.........w', '........wb', '.......wb.', '......wb..', '.....wb...', '.g..wb....', '..gwb.....', '..hg......', '.h..g.....', 'c.........'],   // 곧은 검
@@ -185,12 +181,12 @@ function drawSlotCard(i, t) {
   ctx.textAlign = 'center';
   if (!s) {
     ctx.globalAlpha = on ? .6 + .4 * Math.sin(t * 4) : .35 + .15 * Math.sin(t * 2 + i); bigText('+', cx, oy + 120, 54, '#ffb05a'); ctx.globalAlpha = 1;
-    ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#ffe9c4' : '#6f8580'; ctx.fillText('새 캐릭터', cx, oy + 160); return;
+    ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? GOLDEN : '#8593a0'; ctx.fillText('새 캐릭터', cx, oy + 160); return;
   }
-  drawEmblem(s.cls, R.x + 8, R.y + 8, col);
+  drawEmblem(s.cls, R.x + 11, R.y + 11, col);
   const lv = `Lv${s.lv}`; ctx.font = `bold 12px ${FONT}`; const bw = ctx.measureText(lv).width + 14;   // 레벨 배지
-  rr(R.x + R.w - 8 - bw, R.y + 8, bw, 19, 9, on ? col : 'rgba(255,255,255,.13)');
-  ctx.fillStyle = on ? '#0e1d18' : '#cfe0d8'; ctx.fillText(lv, R.x + R.w - 8 - bw / 2, R.y + 22);
+  rr(R.x + R.w - 11 - bw, R.y + 11, bw, 19, 9, on ? col : '#26323c');
+  ctx.fillStyle = on ? '#0e1d18' : '#cfe0d8'; ctx.fillText(lv, R.x + R.w - 11 - bw / 2, R.y + 25);
   if (on) { ctx.save(); ctx.globalAlpha = .28 + .08 * Math.sin(t * 3); ell(cx, oy + 158, 48, 11, col); ctx.restore(); }   // 발밑 갈래 색 빛
   ell(cx, oy + 158, 38, 8, 'rgba(0,0,0,.4)');
   ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(R.x + 2, R.y + 2, R.w - 4, R.h - 4, 11) : ctx.rect(R.x + 2, R.y + 2, R.w - 4, R.h - 4); ctx.clip();   // 포즈가 칸 밖으로 안 나가게
@@ -220,7 +216,7 @@ function drawList(t) {
   drawSlotCard(sel, t);   // 고른 칸은 커지니까 맨 위에
   drawBoard(SAVE.slots[sel]);
   drawBtns(listBtns(), -1);
-  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#a3b3b0';
   ctx.fillText('← → 고르기 · Enter 시작/만들기 · Delete 지우기 · O 설정', W / 2, 526);
 }
 function drawCreate(t) {
@@ -230,7 +226,7 @@ function drawCreate(t) {
     cardFrame(x, y, CCARD.w, CCARD.h, c.color, on, t); drawEmblem(id, x + 10, y + 10, c.color);
     ell(cx, y + 156, 44, 9, 'rgba(0,0,0,.4)'); drawHeroIdle(id, cx, y + 156, 2, on, t, '', on ? dyeOf({ cls: id, job: '', dye: SEL.dye }) : null, on ? { key: 'make' + i, id: decoOf({ deco: SEL.deco }).b } : null);
     if (on) { const q = petOf({ pet: SEL.pet }); if (q) petDraw(ctx, q, 'sit', petAnim(q.id, 'sit', t), cx + 52, y + 162, -1, 1.4); }
-    ctx.textAlign = 'center'; bigText(c.job, cx, y + 192, 24, on ? '#fff1dc' : '#9fb3aa');
+    ctx.textAlign = 'center'; bigText(c.job, cx, y + 192, 24, on ? '#fff1dc' : '#a3b3b0');
     ctx.font = `12px ${FONT}`; ctx.fillStyle = on ? '#cfe0d8' : '#6f8580';
     const dl = c.desc.split(' · '); ctx.fillText(dl[0], cx, y + 214); if (dl[1]) ctx.fillText(dl.slice(1).join(' · '), cx, y + 230);
   });
@@ -238,18 +234,18 @@ function drawCreate(t) {
   ctx.textAlign = 'center'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffd98a';
   ctx.fillText(['A', 'S', 'D', 'F'].map(k => `${k} ${c.moves[c.keys[k]].name}`).join('  ·  ') + (jobs.length ? `   |   Lv20 전직: ${jobs.map(j => j.name).join(' · ')}` : ''), W / 2, 380);
   ctx.textAlign = 'right'; bigText('이름', W / 2 - 170, 434, 20, '#fff1dc');
-  rr(W / 2 - 150, 404, 300, 44, 8, 'rgba(255,255,255,.08)');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
+  rr(W / 2 - 150, 404, 300, 44, 8, '#0a0f14');   // 이름 칸 (위에 HTML 입력 칸이 겹쳐요)
   drawBtns(createBtns(), OPM.make ? 2 : -1);
-  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#a3b3b0';
   ctx.fillText(`↑ ↓ 직업 고르기 · 이름은 ${NAME_MAX}글자까지 (한글 · 영어 · 숫자) · Tab 꾸미기 · Enter 만들기 · Esc 돌아가기`, W / 2, 530);
 }
 function drawDel() {
   const s = SAVE.slots[sel]; if (!s) return;
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
-  rr(W / 2 - 260, 170, 520, 216, 14, 'rgba(30,12,10,.97)'); ctx.strokeStyle = '#ff7a5a'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 259, 171, 518, 214);
+  uiFrame(W / 2 - 260, 170, 520, 220, '#ff7a5a');
   ctx.textAlign = 'center'; bigText(`${s.name} (Lv${s.lv} ${clsJob(s).name})`, W / 2, 222, 24, '#fff1dc');
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffc8b0'; ctx.fillText('이 캐릭터를 지울까요?', W / 2, 256);
   ctx.font = `13px ${FONT}`; ctx.fillStyle = '#e0b8a8'; ctx.fillText('레벨 · 골드 · 장비가 모두 사라지고 되돌릴 수 없어요.', W / 2, 282);
   drawBtns(delBtns(), SEL.delYes ? 0 : 1);
-  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa'; ctx.fillText('← → 고르기 · Enter 정하기 · Esc 그만두기', W / 2, 372);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#a3b3b0'; ctx.fillText('← → 고르기 · Enter 정하기 · Esc 그만두기', W / 2, 372);
 }
