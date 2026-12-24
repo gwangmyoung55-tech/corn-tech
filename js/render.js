@@ -527,6 +527,12 @@ function drawDark(cam, dt) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
 }
 /* 글자는 도트 화면 위, 선명한 해상도에서 */
+// 큰 공격 예고: 머리 위 '!' (각성 효과 위에도 etefx.js가 한 번 더 그려요)
+const bangOn = e => (isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep';
+function drawBang(x, y, r) {
+  ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
+  ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
+}
 function drawWorldUI(cam, t) {
   const p = G.p;
   for (const e of G.enemies) if (e.elite && !e.dead) {   // 정예 이름표
@@ -565,15 +571,12 @@ function drawWorldUI(cam, t) {
       ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.moveTo(x, by - 10 * f); ctx.quadraticCurveTo(x + 6, by - 2, x, by + 4); ctx.quadraticCurveTo(x - 6, by - 2, x, by - 10 * f); ctx.fill();
       ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, by + 1, 2.4, 0, 7); ctx.fill(); ctx.restore();
     }
-    if ((isBoss(e) && ['wind', 'slamPrep', 'shockPrep', 'spinPrep', 'rainPrep', 'blinkIn'].includes(e.state)) || e.state === 'prep') {
-      ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = 6;
-      ctx.strokeText('!', x, y - 118 * r); ctx.fillText('!', x, y - 118 * r);
-    }
+    if (bangOn(e)) drawBang(x, y, r);
     if ((e.dazed > 0 || e.brokenT > 0) && pxReady('stun')) pxDraw('stun', 0, pxFrame('stun', t), x, y, SC * .8 / r); // 머리 위로 도는 별과 새
     else if (e.dazed > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe14a'; ctx.fillText('★', x + Math.cos(a) * 18 * r, y - 84 * r + Math.sin(a) * 5); }
   }
   if (slowMo && p.state === 'move') { const x = p.x - cam, y = p.y - p.z; ctx.font = `bold 15px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const nm = MOVES[p.move].label || MOVES[p.move].name; ctx.strokeText(nm, x, y - 108); ctx.fillStyle = '#ffe9c4'; ctx.fillText(nm, x, y - 108); }
-  drawAwk(cam, t);
+  eteLive(t); drawAwk(cam, t); eteWarn(cam, t);
   if (G.jdFlash > 0) {
     const g = ctx.createRadialGradient(W / 2, 240, 160, W / 2, 240, 560); g.addColorStop(0, 'rgba(120,220,255,0)'); g.addColorStop(1, `rgba(120,220,255,${G.jdFlash * .7})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
@@ -592,7 +595,7 @@ function drawAwk(cam, t) {
   const A = G.awk;
   if (A && A.d.sty === 'frenzy' && A.t > AWK_CUT && A.t < AWK_END - .2) { ctx.save(); ctx.globalAlpha = .12 + .1 * Math.sin(A.t * 30); ctx.fillStyle = '#ff2020'; ctx.fillRect(0, 0, W, 470); ctx.restore(); }   // 광도객: 붉게 고동
   for (const f of G.awkFx) {
-    if (f.k) { awkFxDraw(f, cam); continue; }
+    if (f.k) { if (!(f.top && A)) awkFxDraw(f, cam); continue; }
     const k = f.t / f.dur, x = f.x - cam, len = W * (f.fin ? 1.2 : .9);
     ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.a); ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 1 - k; ctx.fillStyle = A ? A.d.col : '#fff'; ctx.fillRect(-len / 2, -f.w * (1 - k) * 1.6, len, f.w * (1 - k) * 3.2);
@@ -603,6 +606,7 @@ function drawAwk(cam, t) {
   // 어둡게: 컷인 동안 짙게, 무진은 일섬 전까지 깜깜하게
   const dark = at < AWK_CUT ? Math.min(.6, at * 3) : CH.id === 'mujin' && at < d.hits[0] ? .82 : Math.max(0, .45 - (at - AWK_CUT) * .5);
   if (dark > 0) { ctx.fillStyle = `rgba(4,2,10,${dark})`; ctx.fillRect(0, 0, W, 470); }
+  for (const f of G.awkFx) if (f.top) awkFxDraw(f, cam);   // 어둠 위에 보이는 효과 (기 모임 · 빛기둥)
   if (CH.id === 'mujin' && at >= d.hits[0] && at < d.hits[0] + .12) { ctx.fillStyle = `rgba(255,255,255,${1 - (at - d.hits[0]) / .12})`; ctx.fillRect(0, 0, W, 470); }
   if (at < AWK_CUT + .15) {
     // 컷인: 비스듬한 띠 위에 캐릭터를 크게, 이름을 크게
@@ -839,6 +843,8 @@ function drawProj(q, cam, t) {
     else { ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot); circ(0, 0, 7, '#9c9a8e'); circ(-2, -2, 2.5, '#c9c7ba'); ctx.restore(); }
   }
 }
+// 바닥 예고 색 (render.js · etefx.js가 같이 써요)
+const zoneRGB = z => z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
 function drawWorld(cam, t) {
   const p = G.p;
   for (const e of G.enemies) if (e.state === 'spinPrep' || e.state === 'spin') { // 도끼 회오리: 바닥 경고 + 도는 고리
@@ -861,7 +867,7 @@ function drawWorld(cam, t) {
   memWorld(cam, t);   // 기억: 종 · 모닥불 · 닫히는 벽 · 고요한 기억 (memory.js)
   drawDoors(cam, t);   // 문은 바닥 장판 위 · 캐릭터 아래 (door.js)
   for (const z of G.zones) {
-    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
+    const x = z.x - cam, k = Math.min(1, z.t / z.delay), col = zoneRGB(z);
     if (!z.done) {
       ctx.save(); ctx.fillStyle = `rgba(${col},.18)`; ctx.strokeStyle = `rgba(${col},${.5 + .4 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, z.y, z.r, z.r * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

@@ -458,6 +458,8 @@ python3 -m http.server 8000
 
 장비 빛기둥 · 줍기 반짝임 · 치명타 · 클리어 상자 · 보스 땅울림(골렘 왕 찍기, 보스 내려찍기) · 덩굴 묶기 · 기절 별 · 쓰러짐 연기 · 보스 영혼 · 던전 날씨(숲 낙엽, 광산 불티, 요새 안개) 효과는 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT)로 뽑은 그림이에요. 자세한 건 `NOTICE-pixelfx.md`.
 
+직업 각성기 6개의 칼바람 · 참격 · 기 모임 · 폭발 · 불기둥 · 빛기둥은 Eteru-ThreeJS-VFX(SunneV, Apache-2.0)로 뽑아 고친 그림이에요. 자세한 건 `NOTICE-eteru.md`.
+
 ## 폴더
 
 | 경로 | 내용 |
@@ -467,6 +469,7 @@ python3 -m http.server 8000
 | `js/sheets.js` | 그림 시트 좌표표 (그림 도구가 자동으로 고쳐 써요) |
 | `js/sprites.js` | 캔버스 · 도트 그리기 · 캐릭터 3종 동작 · 각성기 표 |
 | `js/pxfx.js` | pixelfx 효과 그림 재생 (`img/px/`) |
+| `js/etefx.js` | Eteru 각성기 효과 그림 재생 (`img/ete/`) |
 | `js/gear.js` | 장비: 5칸 · 등급 · 옵션 · 드롭 · 가방 |
 | `js/bag.js` | 가방 늘리기 · 함께 쓰는 창고 · I 키 |
 | `js/save.js` | 저장(캐릭터 칸) · 성장 공식 |
