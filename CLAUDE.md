@@ -242,6 +242,11 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   요청서 `docs/던전브레이커_펫1·2_그림_요청서.pdf`(`tools/art/req_pet.py`). 원본 `art/pet_src/pet_<id>.webp` → `python3 tools/art/build_pet.py [미리보기.png]`(털색 고르는 규칙 `P` · 색 `RAMP`) → `img/pet_<id>.png`(털색 6벌이 위에서 아래로, 한 벌 높이 `ch`) + `PET_SH`. 키 25~32도트, 오른쪽 보기.
   자료 · 숫자는 `PETS` · `PM`(시작값). 저장 `slot.pet = { id, m: { 펫: { n, c } } }` · 산 것 `SAVE.pets`(`OP_SHARED` · 백업에도). 능력치 패시브는 `gearStats`가 한계 전에 더하고, 나머지 넷은 `petHurt/petDodge/petHit/petRoom`. 판 안에서는 시작할 때의 `G.pet`만 봐요. `gearStats({ eq })`처럼 일부만 넘기면 펫 몫이 빠지니 `{ ...sl, eq }`로 넘겨요.
   던전의 펫 자리(`PETF`)는 보이는 것일 뿐 판정에 안 써요. 시험 `node tools/test/pet.js [empty,rules,stats,fight,follow,mirror,phone,art,shots]`(그림 없는 펫은 색칠 동물로 채워요).
+- 14-7: **각성기 Eteru 효과**(12-24) — 직업 각성 6개의 하얀 도형을 Eteru 시트로 바꿨어요. `js/etefx.js`(awk.js 앞): 표 `ETE` · `eteOk(이름)` · `eteDraw` · 도트 고리 `eteShock` · 광검사 `eteSlam`/`eteDive`/`eteDebris` · 공격 예고를 효과 위에 다시 그리기 `eteWarn`. awk.js는 `eteFx(이름, 새것, 예전 도형)`으로 불러요: 시트를 못 읽으면 예전 도형이 나와요.
+  그림 전용 난수는 `eteHash`만 써요(게임 난수 `rand` 호출 수를 바꾸면 피해 숫자가 달라져요). 피해 · 시간은 그대로예요. render.js에 `zoneRGB` · `bangOn` · `drawBang`을 떼어 냈어요. 기본 직업 각성은 안 바꿨어요.
+  시트 굽는 도구 · 비교 시험 · 설계는 저장소 `gwangmyoung55-tech/dungeon-breaker-eteru-threejs-vfx`의 `tools/` · `docs/`. 고지 `NOTICE-eteru.md` · `LICENSE-eteru.txt`.
+- 14-8: **보스 공격 Eteru 효과**(12-24) — `js/bossfx.js`(etefx.js 다음, awk.js 앞): 그릴 때마다(`bfxTick`) 보스의 상태 · 영역 · 투사체를 지켜보다 바뀌는 순간 효과를 얹기만 해요. game.js는 안 건드리고 `Math.random`도 안 써요(`eteHash`만). 보스별 색 · 그림은 `BTH` · `BOSS_TH`(새 보스는 `BOSS_TH`에 한 줄), 시트는 `img/ete/b_*.png`(`ETE`에 더함, 못 읽으면 예전 그림).
+  render.js가 부르는 곳: `bfxTick` · `bfxList`(주인공 뒤) · `bfxWave`(얼음 · 번개 충격파) · `bfxSpinOk` · `bfxStar`(하얀 별 · 연기 숨김, pxfx.js도). 분신도 진짜와 똑같이 보여야 해요. 비교 시험은 위 저장소의 `tools/bossrun.sh <게임> <출력>` 두 번 → `bosscmp.py`(공격 63가지의 체력 · 자리 · 난수가 같은지).
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz "tok over"는 12-23에 고침: 서리 늑대 울부짖기 `rushQ`가 이제 `rushTick`에서 공격 차례가 날 때까지 `RUSH_WAIT` 2.5초 기다려요. 새 몰아치기는 `rushQ`로 예약해요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 

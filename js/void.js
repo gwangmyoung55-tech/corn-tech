@@ -301,7 +301,7 @@ function voidWorld(cam, t) {   // 바닥 위 · 캐릭터 아래
       else { ctx.globalAlpha = out; ctx.fillStyle = '#050309'; ctx.fillRect(x, h.y0, w, H2); ctx.fillStyle = 'rgba(190,170,240,.5)'; for (let i = 0; i < w / 9; i++) { const s = 4 + hash(i + h.x0) * 7; ctx.fillRect(x + i * 9, h.y0 + (hash(i * 5) * H2 + t * -20) % H2 + (H2 && 0), s * .6, s * .6); } ctx.fillStyle = '#e8e0ff'; for (let i = 0; i < w; i += 12) { ctx.fillRect(x + i, h.y0 - 2 + hash(i) * 4, 9, 3); ctx.fillRect(x + i, h.y1 - 3 + hash(i + 9) * 4, 9, 3); } ctx.globalAlpha = 1; }
       continue;
     }
-    if (on || out < 1) { if (h.k === 'root') voidRoots(h.x - cam, h.y, out, h.x); continue; }
+    if (on || out < 1) { if (h.k === 'root' && !eteOk('b_thorn')) voidRoots(h.x - cam, h.y, out, h.x); continue; }
     ctx.save(); ctx.fillStyle = `rgba(150,80,240,${.14 + .2 * k})`; ctx.strokeStyle = `rgba(214,170,255,${.6 + .35 * Math.sin(t * 20)})`; ctx.lineWidth = 2.5; ctx.beginPath();
     if (h.ell) ctx.ellipse(h.x - cam, h.y, h.rx, h.ry, 0, 0, 7); else if (h.k === 'blade') { ctx.rect(-10, h.y0 + 3, W + 20, h.y1 - h.y0 - 6); } else ctx.rect(h.x0 - cam, h.y0, h.x1 - h.x0, h.y1 - h.y0);
     ctx.fill(); ctx.stroke(); if (h.ell) { ctx.beginPath(); ctx.ellipse(h.x - cam, h.y, h.rx * k, h.ry * k, 0, 0, 7); ctx.fill(); } else if (h.k === 'sweep') ctx.fillRect(h.f > 0 ? h.x0 - cam : h.x1 - cam - (h.x1 - h.x0) * k, h.y0, (h.x1 - h.x0) * k, h.y1 - h.y0); ctx.restore();
