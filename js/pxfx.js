@@ -36,7 +36,7 @@ function pxDraw(k, v, f, x, y, sc, alpha) {
 /* ───────── 게임 속 한 번 재생하는 효과 ───────── */
 function pxSpawn(k, v, x, y, sc) { if (!G) return; G.pfx = G.pfx || []; G.pfx.push({ k, v: v || 0, x, y, sc: sc || SC, t: 0 }); }
 function pxUpdate(dt) { if (!G || !G.pfx) return; for (const f of G.pfx) f.t += dt; G.pfx = G.pfx.filter(f => f.t < pxDur(f.k)); }
-function pxDrawAll(cam) { if (!G || !G.pfx) return; for (const f of G.pfx) pxDraw(f.k, f.v, pxFrame(f.k, f.t), f.x - cam, f.y, f.sc); }
+function pxDrawAll(cam) { if (!G || !G.pfx) return; for (const f of G.pfx) if (!bfxStar(f)) pxDraw(f.k, f.v, pxFrame(f.k, f.t), f.x - cam, f.y, f.sc); }
 /* ───────── 덩굴에 묶인 적: 감기는 칸 → 묶인 동안 조이는 칸을 되풀이 → 풀리면 부서지는 칸 ───────── */
 // e.rootT: 묶인 뒤 지난 시간 · e.rootOff: 풀린 뒤 지난 시간 (game.js에서 셈)
 function pxRootFrame(e) {

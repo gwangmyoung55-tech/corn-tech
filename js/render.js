@@ -827,6 +827,7 @@ function drawProj(q, cam, t) {
     else if (q.kind === 'arrow' && q.fea && EFXS.e_feather && imgReady('efx')) drawFx('e_feather', Math.floor(t * 10) % 2, x, y, { face: f });   // 하피 깃털 화살
     else if (q.kind === 'arrow' && imgReady('efx')) drawFx('e_arrow', 0, x, y, { face: f });
     else if (q.kind === 'wave' && q.lava && EFXS.e_lavawave && imgReady('efx')) drawFx('e_lavawave', Math.floor(t * 10) % 3, x, q.y + 6, { face: f });
+    else if (q.kind === 'wave' && bfxWave(q, cam, t)) return;   // 얼음 · 번개 충격파 (bossfx.js)
     else if (q.kind === 'wave' && q.fx && EFXS[q.fx] && imgReady('efx')) drawFx(q.fx, Math.floor(t * (q.fx === 'e_twave' ? 8 : 14)) % 4, x, q.fx === 'e_wave' ? q.y - 44 : q.y + 4, q.fx === 'e_shock' ? { face: f, sx: 1.8, sy: 1.8 } : q.big ? { face: f, sx: 1.6, sy: 2.2 } : { face: f });
     else if (q.kind === 'bomb') { ctx.save(); ctx.translate(x, y); circ(0, 0, 9, '#2a2a30'); circ(-3, -3, 3, '#5a5a66'); if (Math.sin(t * 40) > 0) circ(5, -9, 3.5, '#ffd84a'); ctx.restore(); }
     else if (q.kind === 'arrow') { ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); drawArrow(34, false); ctx.restore(); }
@@ -847,11 +848,12 @@ function drawProj(q, cam, t) {
 const zoneRGB = z => z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '190,110,255' : z.kind === 'ice' || z.kind === 'icicle' ? '110,190,255' : FIRE(z.kind) ? '255,130,30' : z.kind === 'bolt' ? '255,240,110' : z.kind === 'geyser' ? '90,220,255' : z.kind === 'shock' ? '255,240,110' : '255,70,40';
 function drawWorld(cam, t) {
   const p = G.p;
+  bfxTick();   // 보스 공격 효과 (bossfx.js)
   for (const e of G.enemies) if (e.state === 'spinPrep' || e.state === 'spin') { // 도끼 회오리: 바닥 경고 + 도는 고리
     const x = e.x - cam, sp = e.state === 'spin';
     ctx.save(); ctx.fillStyle = `rgba(255,60,40,${sp ? .16 : .1 + .1 * Math.sin(t * 20)})`; ctx.strokeStyle = 'rgba(255,90,60,.8)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(x, e.y, 100, 40, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    if (sp) { ctx.globalCompositeOperation = 'lighter'; ctx.setLineDash([50, 26]);
+    if (sp && !bfxSpinOk(e)) { ctx.globalCompositeOperation = 'lighter'; ctx.setLineDash([50, 26]);
       for (let i = 0; i < 2; i++) { ctx.lineDashOffset = -t * (900 + i * 300); ctx.strokeStyle = i ? 'rgba(255,240,200,.8)' : 'rgba(255,140,70,.65)'; ctx.lineWidth = i ? 4 : 10; ctx.beginPath(); ctx.ellipse(x, e.y - 50 - i * 6, 105 - i * 10, 30, 0, 0, Math.PI * 2); ctx.stroke(); } }
     ctx.restore();
   }
@@ -929,6 +931,7 @@ function drawWorld(cam, t) {
   for (const s of G.stuck) list.push({ y: s.y + .05, d: () => drawFx('serin_fall', s.t < .08 ? 1 : s.t < .2 ? 2 : 3, s.x - cam, s.y, { face: s.f, alpha: s.t > .7 ? (1 - s.t) / .3 : 1, sx: s.big ? 2.4 : 1 }) });
   for (const it of G.items) list.push({ y: it.y - .1, d: () => drawItem(it, cam, t) });
   voidList(list, cam, t);   // 동료 · 구슬 (void.js)
+  bfxList(list, cam, t);   // 보스 공격 효과: 주인공 뒤 (bossfx.js)
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
@@ -955,6 +958,7 @@ function drawWorld(cam, t) {
   }
   ctx.globalAlpha = 1;
   for (const f of G.fx) {
+    if (bfxStar(f)) continue;
     const k = f.t / f.dur, r = (f.big ? 46 : 30) * (.6 + k);
     ctx.save(); ctx.translate(f.wx - cam, f.wy); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffffff'; ctx.beginPath();
     for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr2 = i % 2 ? r * .35 : r; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
