@@ -31,8 +31,8 @@ function bagScroll(d) {
   sfx('coin');
 }
 const BGH = () => GL.rows * (GL.bS + GL.bG) - GL.bG;
-const BGBAR = () => ({ x: TP.x + 419, y: GL.bagY, w: 20, h: BGH() });
-const MIRBTN = { x: 372, y: 92, w: 92, h: 28 };   // 「꾸미기」 (mirror.js)
+const BGBAR = () => ({ x: TP.x + 415, y: GL.bagY, w: 18, h: BGH() });
+const MIRBTN = { x: 384, y: 98, w: 88, h: 24 };   // 「꾸미기」 (mirror.js)
 const BGBTN = () => [{ k: 'store', n: 'Q 창고', x: TP.x + 212, w: 64 }, { k: 'plus', n: TOWN.bagT > 0 ? '정말?' : `+${BAG_STEP}칸`, x: TP.x + 280, w: 50 }].map(b => ({ ...b, y: GL.bagY - 27, h: 23 }));
 function scrollBar(r, top, vis, rows) {   // 위 절반을 누르면 위로, 아래 절반은 아래로
   if (rows <= vis) return;
@@ -49,9 +49,9 @@ function bagClick(lx, ly) {
 }
 function drawBagBar() {
   const sl = slot();
-  rr(MIRBTN.x, MIRBTN.y, MIRBTN.w, MIRBTN.h, 8, 'rgba(92,48,74,.95)'); ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffd0e8'; ctx.fillText(touchUI() ? '꾸미기' : 'W 꾸미기', MIRBTN.x + MIRBTN.w / 2, MIRBTN.y + 19);
+  rr(MIRBTN.x, MIRBTN.y, MIRBTN.w, MIRBTN.h, 8, 'rgba(92,48,74,.95)'); ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffd0e8'; ctx.fillText(touchUI() ? '꾸미기' : 'W 꾸미기', MIRBTN.x + MIRBTN.w / 2, MIRBTN.y + 17);
   for (const b of BGBTN()) {
-    const off = b.k === 'plus' && !bagCost(sl); rr(b.x, b.y, b.w, b.h, 7, off ? 'rgba(20,28,26,.85)' : b.k === 'plus' && TOWN.bagT > 0 ? 'rgba(110,60,20,.95)' : 'rgba(44,70,60,.95)');
+    const off = b.k === 'plus' && !bagCost(sl); rr(b.x, b.y, b.w, b.h, 7, off ? '#171e26' : b.k === 'plus' && TOWN.bagT > 0 ? 'rgba(110,60,20,.95)' : '#2b3a44');
     ctx.textAlign = 'center'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = off ? '#5f726b' : b.k === 'plus' ? '#ffd84a' : '#bfe8ff'; ctx.fillText(b.n, b.x + b.w / 2, b.y + 16);
   }
   scrollBar(BGBAR(), bagTop(), GL.rows, bagMax(sl) / GL.cols);
@@ -80,7 +80,7 @@ function storeTake(sl, i) {
   S.items.splice(i, 1); g.ch = sl.cls; sl.bag.push(g); writeSave(); return true;
 }
 /* ───────── 창고 창 (장비 탭 왼쪽): TOWN.st = { side: 'store' | 'bag', i: 고른 창고 칸, top, sure: 확인 중인 장비, buyT } ───────── */
-const STL = { x: 20, y: 124, w: 444, h: 340, gx: 32, gy: 164, s: 46, g: 4, cols: 8, rows: 4 };
+const STL = { x: 28, y: 126, w: 444, h: 356, gx: 40, gy: 166, s: 46, g: 4, cols: 8, rows: 4 };
 const stBtn = () => SAVE.store.n ? { x: STL.x + 268, y: STL.y + 8, w: 164, h: 26 } : { x: STL.x + 122, y: STL.y + 214, w: 200, h: 42 };
 const stBar = () => ({ x: STL.x + STL.w - 28, y: STL.gy, w: 20, h: STL.rows * (STL.s + STL.g) - STL.g });
 function stTop() {

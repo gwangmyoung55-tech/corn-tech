@@ -74,6 +74,7 @@ function qEnsure() {
 }
 /* ───────── 세기 · 받기 ───────── */
 function qEvent(kind, o = {}) {
+  if (DEMO) return;
   if (!slot() || !SAVE.daily) return; qEnsure();
   let fin = false;
   for (const q of SAVE.daily.q) {
@@ -139,7 +140,7 @@ function dailyFinish(r) {
 /* ───────── 마을 '의뢰' 탭 (town.js QUEST_TAB) ───────── */
 const QST = { sub: 0, i: 0, si: 0, mi: 0 };   // sub 2 = 문제 의뢰 게시판 (mboard.js)
 const Q_SROWS = 11;   // 이야기 목록에 한 번에 보이는 줄
-const QL = { x: 12, y: 122, w: 936, h: 406, tabX: 24, tabY: 130, tabW: 104, tabH: 28, tabGap: 8, rowY: 196, rowH: 58, dY: 392, dH: 96, sY: 176, sH: 25 };
+const QL = { x: 16, y: 88, w: 928, h: 408, tabX: 34, tabY: 103, tabW: 104, tabH: 28, tabGap: 8, rowY: 160, rowH: 62, dY: 374, dH: 108, sY: 142, sH: 28 };
 const Q_SUBS = [['오늘', 'A'], ['이야기', 'S'], ['문제', 'D']];
 function qDo(i) {
   if (i === 3) { sfx('door'); startDaily(); return; }
@@ -169,77 +170,72 @@ function questInput() {
 function questClick(lx, ly) {
   const L = QL;
   for (let i = 0; i < Q_SUBS.length; i++) { const x = L.tabX + i * (L.tabW + L.tabGap); if (lx >= x && lx < x + L.tabW && ly >= L.tabY && ly < L.tabY + L.tabH) { if (QST.sub !== i) { QST.sub = i; sfx('coin'); } return true; } }
-  if (lx < L.x + 8 || lx > L.x + L.w - 8) return false;
+  if (lx < L.x + 16 || lx > L.x + L.w - 16) return false;
   if (QST.sub === 0) {
     for (let i = 0; i < 4; i++) { const y = i < 3 ? L.rowY + i * L.rowH : L.dY, h = i < 3 ? L.rowH - 6 : L.dH; if (ly >= y && ly < y + h) { if (QST.i === i) qDo(i); else { QST.i = i; sfx('coin'); } return true; } }
   } else if (QST.sub === 2) return mbClick(lx, ly);
   else for (let o = storyOff(QST, Q_SROWS), i = o; i < Math.min(STORY_KEYS.length, o + Q_SROWS); i++) { const y = L.sY + (i - o) * L.sH; if (ly >= y && ly < y + L.sH - 3) { if (QST.si === i) storyReplay(STORY_KEYS[i]); else { QST.si = i; sfx('coin'); } return true; } }
   return false;
 }
-function qHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa8b3'; fitText(s, W / 2, QL.y + QL.h - 10, QL.w - 40, 12, 10); }
+const qHelp = s => uiFoot(s);
 function drawQuestTab(t) {
   qEnsure(); const L = QL;
-  rr(L.x, L.y, L.w, L.h, 12, 'rgba(3,10,8,.88)');
+  uiFrame(L.x, L.y, L.w, L.h, TABS[QUEST_TAB][1]);
   Q_SUBS.forEach(([nm, k], i) => {
-    const x = L.tabX + i * (L.tabW + L.tabGap), on = i === QST.sub;
-    rr(x, L.tabY, L.tabW, L.tabH, 7, on ? 'rgba(30,60,72,.95)' : 'rgba(14,24,30,.9)');
-    if (on) { ctx.fillStyle = '#7fe0ff'; ctx.fillRect(x + 8, L.tabY + L.tabH - 3, L.tabW - 16, 2); }
-    ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#eafaff' : '#7f96a0'; ctx.fillText(`${nm} ${k}`, x + L.tabW / 2, L.tabY + 19);
+    uiSub({ x: L.tabX + i * (L.tabW + L.tabGap), y: L.tabY, w: L.tabW, h: L.tabH }, `${nm} ${k}`, i === QST.sub, '#7fe0ff');
   });
   if (QST.sub === 0) drawQuestToday(t); else if (QST.sub === 2) drawMbTab(t); else drawQuestStory(t);
 }
 function drawQuestToday(t) {
-  const L = QL, D = SAVE.daily, s = slot(), rw = L.w - 16;
+  const L = QL, D = SAVE.daily, s = slot(), rw = L.w - 32;
   // 도장: 동그라미 5개 (지금 묶음) + 모은 수
   const k = D.stamps % 5;
-  ctx.textAlign = 'right'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`도장 ${D.stamps.toLocaleString()}개 · 다음 선물까지 ${5 - k}개`, L.x + L.w - 24 - 5 * 22, L.tabY + 19);
-  for (let i = 0; i < 5; i++) { const cx = L.x + L.w - 24 - (4 - i) * 22 - 8, cy = L.tabY + 14; circ(cx, cy, 8, i < k ? '#ffd24a' : 'rgba(255,255,255,.12)'); }
+  ctx.textAlign = 'right'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`도장 ${D.stamps.toLocaleString()}개 · 다음 선물까지 ${5 - k}개`, L.x + L.w - 28 - 5 * 22, L.tabY + 19);
+  for (let i = 0; i < 5; i++) { const cx = L.x + L.w - 28 - (4 - i) * 22 - 8, cy = L.tabY + 14; circ(cx, cy, 8, i < k ? '#ffd24a' : 'rgba(255,255,255,.12)'); }
   const [, mo, da] = D.day.split('-');
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; ctx.fillText(`오늘의 의뢰 (${+mo}월 ${+da}일 · 밤 12시에 바뀌어요)`, L.x + 22, L.rowY - 8);
   D.q.forEach((q, i) => {
     const y = L.rowY + i * L.rowH, h = L.rowH - 6, on = QST.i === i, ok = q.got >= q.need;
-    rr(L.x + 8, y, rw, h, 8, on ? 'rgba(26,50,60,.96)' : q.done ? 'rgba(14,22,18,.9)' : 'rgba(12,18,22,.92)');
-    if (on) { ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, h - 2); }
-    const ix = L.x + 30, iy = y + h / 2;
+    uiRow(L.x + 16, y, rw, h, on, q.done ? '#15211b' : ok ? '#2a2414' : '#151d25');
+    const ix = L.x + 38, iy = y + h / 2;
     rr(ix - 9, iy - 9, 18, 18, 4, q.done ? '#3fbf6a' : ok ? '#ffd24a' : 'rgba(255,255,255,.1)');
     if (q.done || ok) { ctx.strokeStyle = '#0b1a12'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ix - 5, iy); ctx.lineTo(ix - 1.5, iy + 4); ctx.lineTo(ix + 5, iy - 4); ctx.stroke(); }
-    ctx.textAlign = 'left'; ctx.fillStyle = q.done ? '#7f9a8a' : '#eef8f4'; fitText(qText(q), L.x + 52, y + 21, 430, 15, 12, true);
+    ctx.textAlign = 'left'; ctx.fillStyle = q.done ? '#7f9a8a' : '#eef8f4'; fitText(qText(q), L.x + 60, y + 21, 430, 15, 12, true);
     // 진행 막대
-    const bx = L.x + 52, bw = 300, by = y + 32; rr(bx, by, bw, 7, 3, 'rgba(255,255,255,.08)'); if (q.got) rr(bx, by, bw * q.got / q.need, 7, 3, q.done ? '#3f8f5a' : ok ? '#ffd24a' : '#5fb8d8');
+    const bx = L.x + 60, bw = 300, by = y + 32; rr(bx, by, bw, 7, 3, 'rgba(255,255,255,.08)'); if (q.got) rr(bx, by, bw * q.got / q.need, 7, 3, q.done ? '#3f8f5a' : ok ? '#ffd24a' : '#5fb8d8');
     ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#b8ccd4'; ctx.fillText(`${q.got}/${q.need}`, bx + bw + 10, by + 8);
     const r = qReward(s); ctx.textAlign = 'right';
-    if (q.done) { ctx.fillStyle = '#6fbf8a'; ctx.font = `bold 13px ${FONT}`; ctx.fillText('받았어요', L.x + L.w - 24, y + 30); }
-    else { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#ffd88a'; ctx.fillText(`+${r.gold.toLocaleString()} G · 정수 ${r.ess}`, L.x + L.w - 24, y + 21);
-      if (ok) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = Math.sin(t * 5) > -.4 ? '#ffe27a' : '#c8a850'; ctx.fillText('Enter 받기', L.x + L.w - 24, y + 41); } }
+    if (q.done) { ctx.fillStyle = '#6fbf8a'; ctx.font = `bold 13px ${FONT}`; ctx.fillText('받았어요', L.x + L.w - 32, y + 30); }
+    else { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#ffd88a'; ctx.fillText(`+${r.gold.toLocaleString()} G · 정수 ${r.ess}`, L.x + L.w - 32, y + 21);
+      if (ok) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = Math.sin(t * 5) > -.4 ? '#ffe27a' : '#c8a850'; ctx.fillText('Enter 받기', L.x + L.w - 32, y + 41); } }
   });
   // 오늘의 던전
   const P = dailyPlan(s), sd = s.daily.day === todayKey() ? s.daily : { best: 0, rank: '', first: 0 }, y = L.dY, on = QST.i === 3;
   ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; ctx.fillText('오늘의 던전 (어느 캐릭터든 그날 지도 · 규칙이 같아요)', L.x + 22, y - 8);
-  rr(L.x + 8, y, rw, L.dH, 10, on ? 'rgba(30,40,70,.96)' : 'rgba(14,16,30,.92)');
-  if (on) { ctx.strokeStyle = '#a8b8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, L.dH - 2); }
-  ctx.textAlign = 'left'; ctx.fillStyle = '#f2f4ff'; fitText(`${P.dg.name} ${DIFFS[P.diff].name}`, L.x + 26, y + 26, 300, 17, 13, true);
-  let cx = L.x + 26; ctx.font = `bold 12px ${FONT}`;
-  for (const rk of P.rules) { const R = DRULES[rk], tw = ctx.measureText(R.n).width + 18; rr(cx, y + 38, tw, 20, 9, 'rgba(255,255,255,.08)'); ctx.fillStyle = R.c; ctx.fillText(R.n, cx + 9, y + 52); cx += tw + 6; }
-  ctx.font = `11px ${FONT}`; ctx.fillStyle = '#9aa6c8'; fitText(P.rules.map(rk => DRULES[rk].d).join(' · '), cx + 6, y + 52, L.x + L.w - 190 - cx, 11, 10);
+  uiRow(L.x + 16, y, rw, L.dH, on);
+  { const ax = L.x + L.w - 376, aw = 356, g = ctx.createLinearGradient(ax, 0, ax + aw, 0), c = on ? '#22303c' : '#151d25'; dgPic({ dg: DUNGEONS.indexOf(P.dg) }, ax, y + 4, aw, L.dH - 8); g.addColorStop(0, c); g.addColorStop(1, selA(c, .35)); ctx.fillStyle = g; ctx.fillRect(ax - 1, y + 4, aw + 2, L.dH - 8); }   // 오늘 던전 그림
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f2f4ff'; fitText(`${P.dg.name} ${DIFFS[P.diff].name}`, L.x + 34, y + 28, 300, 17, 13, true);
+  let cx = L.x + 34; ctx.font = `bold 12px ${FONT}`;
+  for (const rk of P.rules) { const R = DRULES[rk], tw = ctx.measureText(R.n).width + 18; rr(cx, y + 42, tw, 20, 9, 'rgba(255,255,255,.08)'); ctx.fillStyle = R.c; ctx.fillText(R.n, cx + 9, y + 56); cx += tw + 6; }
+  ctx.font = `11px ${FONT}`; ctx.fillStyle = '#9aa6c8'; fitText(P.rules.map(rk => DRULES[rk].d).join(' · '), cx + 6, y + 56, L.x + L.w - 190 - cx, 11, 10);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#c8d4ff';
-  fitText(sd.best ? `오늘 최고 ${sd.best.toLocaleString()}점 (${sd.rank})${sd.first ? '' : ''}` : '아직 기록이 없어요', L.x + 26, y + 80, 300, 13, 11, true);
-  ctx.fillStyle = sd.first ? '#6f7a96' : '#9fe8ff'; fitText(sd.first ? '오늘 첫 클리어 보상 받음' : '하루 첫 클리어 정수 +15', L.x + 340, y + 80, 260, 12, 10);
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = on && Math.sin(t * 5) > -.4 ? '#ffe27a' : '#dfe6ff'; ctx.fillText('Enter 도전', L.x + L.w - 26, y + 56);
+  fitText(sd.best ? `오늘 최고 ${sd.best.toLocaleString()}점 (${sd.rank})${sd.first ? '' : ''}` : '아직 기록이 없어요', L.x + 34, y + 90, 300, 13, 11, true);
+  ctx.fillStyle = sd.first ? '#6f7a96' : '#9fe8ff'; fitText(sd.first ? '오늘 첫 클리어 보상 받음' : '하루 첫 클리어 정수 +15', L.x + 340, y + 90, 260, 12, 10);
+  uiBtn({ x: L.x + L.w - 164, y: y + 31, w: 132, h: 44 }, 'Enter 도전', '#ffb84a', on, '', '', false, 16);
   qHelp('↑↓ 고르기  ·  Enter 받기 / 도전  ·  A 오늘  S 이야기  D 문제  ·  ←→ 다른 탭  ·  X 나가기');
 }
 function drawQuestStory(t) {
   const L = QL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`${chapOf(STORY_KEYS[QST.si])}   ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
-  const o = storyOff(QST, Q_SROWS); storyBar(L.x + L.w - 6, L.sY, Q_SROWS * L.sH - 3, o, Q_SROWS);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`${chapOf(STORY_KEYS[QST.si])}   ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 28, L.tabY + 20);
+  const o = storyOff(QST, Q_SROWS); storyBar(L.x + L.w - 18, L.sY, Q_SROWS * L.sH - 3, o, Q_SROWS);
   STORY_KEYS.forEach((k, i) => {
     if (i < o || i >= o + Q_SROWS) return; const y = L.sY + (i - o) * L.sH, h = L.sH - 3, on = QST.si === i, ok = s.sto.includes(k);
-    rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(26,50,60,.96)' : 'rgba(12,18,22,.9)');
-    if (on) { ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
-    const ix = L.x + 26, iy = y + h / 2; rr(ix - 7, iy - 7, 14, 14, 3, ok ? '#3fbf6a' : 'rgba(255,255,255,.1)');
+    uiRow(L.x + 16, y, L.w - 40, h, on, '#13181f');
+    const ix = L.x + 34, iy = y + h / 2; rr(ix - 7, iy - 7, 14, 14, 3, ok ? '#3fbf6a' : 'rgba(255,255,255,.1)');
     ctx.textAlign = 'left'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = ok ? (k === 'ending' || k === 'spire_truth' ? '#ffd24a' : '#eef8f4') : '#5f6a70';
-    fitText(ok ? storyTitle(k) : '???', L.x + 44, y + 16, 400, 13, 11, true);
+    fitText(ok ? storyTitle(k) : '???', L.x + 54, y + 18, 400, 13, 11, true);
   });
   const y = L.sY + Q_SROWS * L.sH + 4;
-  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; fitText(s.sto.includes('home') ? '3장 「되돌리기」 — 기억의 균열은 준비 중이에요' : '던전에 처음 들어갈 때와 처음 깰 때 이야기가 이어져요', L.x + 26, y + 16, 700, 14, 12, true);
+  ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#c8a8ff'; fitText(s.sto.includes('home') ? '3장 「되돌리기」 — 기억의 균열은 준비 중이에요' : '던전에 처음 들어갈 때와 처음 깰 때 이야기가 이어져요', L.x + 34, y + 16, 700, 14, 12, true);
   qHelp('↑↓ 고르기  ·  Enter 다시 보기  ·  A 오늘  S 이야기  D 문제  ·  ←→ 다른 탭  ·  X 나가기');
 }

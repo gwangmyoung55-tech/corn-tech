@@ -38,7 +38,7 @@ function mbLose(q) { mbPut(q, 2); writeSave(); }
 function mbNext(q) { MBD.q = null; if (SAVE.mbd.day !== todayKey()) { mbEnsure(); townSay('날이 바뀌어서 새 문제가 왔어요!', '#9fffe0'); return; } if (!mbOpen(q.stage)) mbClose(); }
 function mbClose() { MBD.q = null; keys.clear(); pressed.clear(); TOWN.lockT = .15; }
 /* ───────── 의뢰 탭 '문제': 카드 세 장 ───────── */
-const mbCard = i => ({ x: 28 + i * 304, y: 196, w: 296, h: 296 });
+const mbCard = i => ({ x: 34 + i * 301, y: 164, w: 290, h: 316 });
 function mbDo(i) { const st = i + 1; if (!mbOpen(st)) { townSay(`${st}단계 문제는 오늘 다 풀었어요 — 내일 새 문제가 와요`, '#9fb3aa'); sfx('deny'); } }
 function mbInput(go) {
   if (pressed.has('up')) { QST.mi = (QST.mi + 2) % 3; sfx('coin'); }
@@ -57,17 +57,17 @@ function mbDots(r, cx, y, col, gap = 34, rad = 11) {
 }
 function drawMbTab(t) {
   mbEnsure(); const L = QL, D = SAVE.mbd, [, mo, da] = D.day.split('-');
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; fitText(`오늘의 문제 의뢰 (${+mo}월 ${+da}일 · 밤 12시에 바뀌어요 · 모든 캐릭터가 함께 하루 한 번)`, L.x + 22, 184, L.w - 44, 13, 11, true);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#9fd8e8'; fitText(`오늘의 문제 의뢰 (${+mo}월 ${+da}일 · 밤 12시에 바뀌어요 · 모든 캐릭터가 함께 하루 한 번)`, L.x + 22, 152, L.w - 44, 13, 11, true);
   for (const st of [1, 2, 3]) {
     const c = mbCard(st - 1), K = MB_LOOK[st], P = MB_PAY[st], s = D.b[st], on = QST.mi === st - 1, end = s.r.length >= MB_N, ok = s.r.filter(v => v === 1).length, miss = s.r.includes(2), cx = c.x + c.w / 2;
-    rr(c.x, c.y, c.w, c.h, 10, on ? 'rgba(26,50,60,.96)' : 'rgba(12,18,22,.92)'); if (on) { ctx.strokeStyle = K.c; ctx.lineWidth = 2; ctx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2); }
+    uiRow(c.x, c.y, c.w, c.h, on);
     ctx.fillStyle = K.c; ctx.fillRect(c.x + 14, c.y + 48, c.w - 28, 2);
     const T = (s2, y, size, col, bold = true) => { ctx.textAlign = 'center'; ctx.fillStyle = col; fitText(s2, cx, c.y + y, c.w - 28, size, 11, bold); };
     T(`${st}단계 문제 의뢰`, 34, 20, K.c); T(K.n, 76, 16, '#fff'); T(K.d, 98, 13, '#a9bccb', false);
     mbDots(s.r, cx, c.y + 130, K.c);
     T(`한 문제  ${P.one.toLocaleString()} G`, 176, 15, '#ffe28a'); T(miss ? '모두 정답 보너스는 내일 다시 도전해요' : `모두 정답  +${P.all.toLocaleString()} G`, 200, miss ? 12 : 15, miss ? '#8f9aa0' : '#ffd84a');
     if (end) { T(ok === MB_N ? '모두 정답! 보너스까지 받았어요' : `오늘 끝! ${MB_N}문제 중 ${ok}문제 정답`, 238, 14, '#9fffe0'); T('내일 새 문제가 와요', 266, 13, '#a9bccb', false); }
-    else { rr(c.x + 38, c.y + 226, c.w - 76, 44, 7, on ? '#ff9a3a' : '#2a4358'); T(s.r.length || s.tries || s.hint ? `Enter ${s.r.length + 1}번부터 이어서` : 'Enter 문제 풀기', 254, 16, on ? '#1a1008' : '#dfe9f0'); }
+    else { uiBtn({ x: c.x + 38, y: c.y + 240, w: c.w - 76, h: 44 }, s.r.length || s.tries || s.hint ? `Enter ${s.r.length + 1}번부터 이어서` : 'Enter 문제 풀기', '#ffb84a', on, '', '', false, 16); }
   }
   qHelp('↑↓ 고르기  ·  Enter 풀기  ·  A 오늘  S 이야기  D 문제  ·  ←→ 다른 탭  ·  X 나가기');
 }

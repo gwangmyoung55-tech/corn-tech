@@ -13,6 +13,7 @@ function frame(now) {
   if (TALK) { if (!OPT_OPEN) talkInput(dt); pressed.clear(); acc = 0; }
   else if (mqOn()) { if (!OPT_OPEN) mqTick(dt); pressed.clear(); acc = 0; }   // 수학 문제 창: 게임은 멈춰요 (mathui.js)
   else if (MIR) { if (!OPT_OPEN) mirInput(dt); pressed.clear(); }   // 거울 창 (mirror.js)
+  else if (jcOn(OPT_OPEN || paused ? 0 : dt)) { if (!OPT_OPEN) jcInput(dt); pressed.clear(); acc = 0; }   // 전직 카드 장면 (jobcard.js)
   else if (scene === 'title') { selectInput(dt); pressed.clear(); }
   else if (scene === 'town') { if (!OPT_OPEN) townInput(dt); pressed.clear(); }
   else if (scene === 'ending') { if (!OPT_OPEN) endingInput(dt); pressed.clear(); }
@@ -49,7 +50,7 @@ function frame(now) {
   // 3) 글자·HUD는 선명한 해상도로
   mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
-  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.skAsk) drawSkAsk(); if (TOWN.gres) drawGres(); if (MBD.q && !TALK) drawMath(t); }
+  else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.gres) drawGres(); if (MBD.q && !TALK) drawMath(t); }
   else if (scene === 'ending') drawEnding(t);
   else if (scene === 'finale') drawFinale(t);
   else {
@@ -62,6 +63,7 @@ function frame(now) {
     if (G.mq && !TALK) drawMath(t);
   }
   if (MIR) drawMirror(t);
+  if (JC && JC.scene === scene && !TALK) drawJobCards(t);
   if (TALK) drawTalk(t);
   drawAchToast(t);   // 업적 · 도감 별 알림 (records.js) — 어느 화면에서든
   if (OPT_OPEN) drawOpt(t);
@@ -77,6 +79,7 @@ cv.addEventListener('pointerdown', ev => {
   else if (TALK) talkClick(lx, ly);
   else if (mqOn()) mqClick(lx, ly);
   else if (MIR) mirClick(lx, ly);
+  else if (JC && !(JC.wait > 0)) jcClick();
   else if (scene === 'ending') endingClick();
   else if (scene === 'finale') finClick(lx, ly);
   else if (scene === 'title') selectClick(lx, ly);

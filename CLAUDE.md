@@ -26,6 +26,8 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 | `js/memory.js` | 기억의 균열(3장): 규칙 다섯 · 고요한 기억 · 고르는 창 · 마을 장면 셋 (save.js 앞) — 12-12 |
 | `js/void.js` · `js/ending.js` | 공허의 틈(4장): 지워지는 바닥 · 공허의 왕 · 동료 · 이름 빼앗기 (save.js 앞) · 두 엔딩 장면과 끝 화면(`scene = 'finale'`, story.js 뒤) — 12-14 |
 | `js/town.js` | 마을 **창**(메뉴) · 수련장 · 상점 (대장간 화면은 `js/forge.js`) |
+| `js/trainui.js` · `js/shopui.js` · `js/jobui.js` | 마을 창 공통 틀(`uiFrame` · `uiBtn` · `uiGlow` · `drawMenuTop`)과 수련장 / 잡화점 · 던전 · 아랫줄(`uiFoot` · `uiRow` · `uiSub`) / 전직 탭 (skdemo.js 다음 차례로) |
+| `js/jobskill.js` · `js/jobcard.js` · `js/skdemo.js` | 전직하면 바뀌는 뽑기 스킬 / 전직 카드 장면 / 창 안의 스킬 시범(`DEMO`일 때는 저장 · 소리 · 의뢰를 막아요) |
 | `js/box.js` | 전리품 상자: 쌓기(`slot.box`) · 여는 창(`TOWN.bx`) (gear.js 다음) |
 | `js/bag.js` | 가방 칸 수 `bagMax(slot)` · 함께 쓰는 창고 `SAVE.store` · 창고 창(`TOWN.st`) · I 키 (box.js 다음) |
 | `js/math.js` · `js/mathui.js` | 수학 문제 만들기 · 채점 / 문제 창(`G.mq`) · 봉인 상자 · 보스방 문제 (story.js 다음) — 13-2 |
@@ -85,6 +87,7 @@ HTML5 캔버스 2D 횡스크롤 벨트스크롤 액션 RPG. 빌드 없이 `index
 - `load` 화면 불러오기 · `job` 전직 · `airsk` 공중 스킬 · `grab` 잡기 · `bfuzz` 갈래별 마구 누르기 · `fuzzg` 오래 돌리기 · `px1` · `phase` 보스 단계
 - `jobart.js <캐릭터> <갈래> <키들>` 예: `node tools/test/jobart.js serin xbow ZASDF` → 스킬 화면 캡처
 - `jobar.js <캐릭터> ,<갈래>,<갈래>` → 스킬별 피해 · 순환 측정 (밸런스 확인)
+- `menu_*` 새 마을 창 시험: `node tools/test/menu_<run|train|shop|jobcard|jobgear|rest|tabs>.js <캡처 폴더>` — `FAIL` 줄이 없고 `errors []`면 통과. 창 자리를 직접 누르는 예전 시험(gacha · bag · gear2 · polish · records · quest · story · memory)은 새 창에 맞춰 아직 고치지 않았어요.
 - 테스트는 `_fuzz.html`을 만들어요. **커밋 전에 꼭 `rm -f _fuzz.html`.**
 
 ## 마무리 순서 (작업 하나 끝날 때마다)
@@ -94,6 +97,7 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
 - 로컬 `master` → 원격 브랜치 `dungeon-breaker`로 올려요. 커밋 메시지 끝에는 시스템이 알려 주는 Co-Authored-By 줄을 붙여요.
 - zip: `cd /home/user && rm -f dungeon-breaker.zip && zip -qr dungeon-breaker.zip dungeon-breaker -x "*/.git/*" "*.webp" "*/_fuzz.html" "*/tools/*"`
 - 게시: 아티팩트 slug `93588397-3e69-40ab-b2bb-816ea8bf37c2` (제목 "던전 브레이커", 나만 보기). `get_artifact`로 지금 버전을 확인하고 `publish_files`로 **바뀐 게임 파일만** 올려요 (tools/ · docs/ · art/는 올리지 않아요).
+- **두 곳을 같이 올려요:** 사용자가 쓰는 공개 주소는 GitHub Pages(이 가지)예요. 아티팩트만 올리면 공개 주소에는 적용되지 않아요.
 - 그 다음 사용자에게 한국어로 짧게 보고해요.
 
 ## 지금 상태 (2026-12-20)

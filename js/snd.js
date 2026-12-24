@@ -37,6 +37,7 @@ function playSnd(base, o = {}) {
 // sk · hurt는 앞 목소리가 끝나고 gap초가 지나야(hurt는 hurtP 확률로만) 내고, awk · die · win · job은 앞 목소리를 끊고 늘 내요.
 const VOICE = { gap: 1.1, hurtP: .35, last: -9, dur: 0, src: null, prev: '' };
 function voice(kind) {
+  if (typeof DEMO !== 'undefined' && DEMO) return false;
   if (typeof CH === 'undefined' || !CH) return false;
   const now = performance.now() / 1000, soft = kind === 'sk' || kind === 'hurt', base = `v_${CH.id}_${kind}`;
   if (soft && now - VOICE.last < Math.max(VOICE.gap, VOICE.dur)) return false;

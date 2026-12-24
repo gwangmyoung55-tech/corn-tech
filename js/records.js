@@ -165,7 +165,7 @@ const ACH_Q = [];
 const ACH_T = 3;
 function achToast(txt, sub, col) { ACH_Q.push({ txt, sub, col: col || '#ffd24a' }); }
 function drawAchToast(t) {
-  const q = ACH_Q[0]; if (!q) return; if (TALK || ENDING) { delete q.t0; return; }   // 이야기 중엔 가리지 않고, 끝난 뒤에 처음부터 보여 줘요
+  const q = ACH_Q[0]; if (!q) return; if (TALK || ENDING || JC) { delete q.t0; return; }   // 이야기 중엔 가리지 않고, 끝난 뒤에 처음부터 보여 줘요
   if (q.t0 === undefined) { q.t0 = t; sfx('coin'); }
   const dur = ACH_Q.length > 2 ? 1.8 : ACH_T, k = t - q.t0;   // 많이 밀려 있으면 빨리 넘겨요
   if (k > dur) { ACH_Q.shift(); return; }
@@ -180,6 +180,7 @@ function drawAchToast(t) {
 /* ───────── 세기 · 살피기 ───────── */
 // 업적: 못 깬 것 중 조건을 채운 것을 모두 줘요 (보상은 지금 캐릭터). 새로 깬 id 배열
 function achCheck() {
+  if (DEMO) return [];
   const s = slot(); if (!s || isOp(s)) return [];   // 운영자 캐릭터는 업적 · 도감에 안 들어가요
   const got = [];
   for (const a of ACH) {
@@ -229,7 +230,7 @@ function titleToggle(id) {
 }
 /* ───────── 마을 '기록' 탭: 작은 탭 [업적 A] [도감 S] [이야기 D] ───────── */
 const REC = { sub: 0, ai: 0, as: 0, bi: 0, si: 0 };   // 작은 탭 · 업적 고른 줄 · 맨 위 줄 · 도감 칸 · 이야기 줄
-const RECL = { x: 12, y: 122, w: 936, h: 406, tabX: 24, tabY: 130, tabW: 104, tabH: 28, tabGap: 8, listY: 168, rowH: 40, rows: 8 };
+const RECL = { x: 16, y: 88, w: 928, h: 408, tabX: 34, tabY: 103, tabW: 104, tabH: 28, tabGap: 8, listY: 140, rowH: 43, rows: 8 };
 const REC_SUBS = [['업적', 'A'], ['도감', 'S'], ['이야기', 'D']];
 const ACH_CAT_COL = { 던전: '#ff8a6a', 전투: '#ffb05a', 성장: '#9fe0b0', 대장간: '#ffd84a', 탑: '#c89cff', 수집: '#7fd8ff' };
 const recScroll = () => { REC.as = clamp(REC.as, Math.max(0, REC.ai - RECL.rows + 1), Math.min(REC.ai, ACH.length - RECL.rows)); };
@@ -251,21 +252,18 @@ function recClick(lx, ly) {
   for (let i = 0; i < REC_SUBS.length; i++) { const x = L.tabX + i * (L.tabW + L.tabGap); if (lx >= x && lx < x + L.tabW && ly >= L.tabY && ly < L.tabY + L.tabH) { if (REC.sub !== i) { REC.sub = i; sfx('coin'); } return true; } }
   if (REC.sub === 0) for (let j = 0; j < L.rows; j++) {
     const i = REC.as + j, y = L.listY + j * L.rowH;
-    if (i < ACH.length && lx >= L.x + 8 && lx < L.x + L.w - 16 && ly >= y && ly < y + L.rowH - 4) { if (REC.ai === i) titleToggle(ACH[i].id); else { REC.ai = i; sfx('coin'); } return true; }
+    if (i < ACH.length && lx >= L.x + 16 && lx < L.x + L.w - 24 && ly >= y && ly < y + L.rowH - 4) { if (REC.ai === i) titleToggle(ACH[i].id); else { REC.ai = i; sfx('coin'); } return true; }
   }
   if (REC.sub === 1) return bookClick(lx, ly);
   if (REC.sub === 2) return storyListClick(lx, ly);   // story.js
   return false;
 }
-function recHelp(s) { ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9f96b3'; fitText(s, W / 2, RECL.y + RECL.h - 10, RECL.w - 40, 12, 10); }
+const recHelp = s => uiFoot(s);
 function drawRecTab(t) {
   const L = RECL;
-  rr(L.x, L.y, L.w, L.h, 12, 'rgba(3,10,8,.88)');
+  uiFrame(L.x, L.y, L.w, L.h, TABS[REC_TAB][1]);
   REC_SUBS.forEach(([nm, k], i) => {
-    const x = L.tabX + i * (L.tabW + L.tabGap), on = i === REC.sub;
-    rr(x, L.tabY, L.tabW, L.tabH, 7, on ? 'rgba(60,44,90,.95)' : 'rgba(20,18,30,.9)');
-    if (on) { ctx.fillStyle = '#c8a8ff'; ctx.fillRect(x + 8, L.tabY + L.tabH - 3, L.tabW - 16, 2); }
-    ctx.textAlign = 'center'; ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = on ? '#f4ecff' : '#8f86a3'; ctx.fillText(`${nm} ${k}`, x + L.tabW / 2, L.tabY + 19);
+    uiSub({ x: L.tabX + i * (L.tabW + L.tabGap), y: L.tabY, w: L.tabW, h: L.tabH }, `${nm} ${k}`, i === REC.sub, '#c8a8ff');
   });
   if (REC.sub === 0) drawAchList(t);
   else if (REC.sub === 1) drawBook(t);
@@ -276,26 +274,25 @@ function lockIcon(x, y, c) {
   rr(x - 7, y - 1, 14, 10, 2, c);
 }
 function drawAchList(t) {
-  const L = RECL, s = slot(), done = ACH.filter(a => SAVE.ach[a.id]).length, rw = L.w - 24;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`업적 ${done} / ${ACH.length}`, L.x + L.w - 24, L.tabY + 20);
+  const L = RECL, s = slot(), done = ACH.filter(a => SAVE.ach[a.id]).length, rw = L.w - 44;
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`업적 ${done} / ${ACH.length}`, L.x + L.w - 28, L.tabY + 20);
   for (let j = 0; j < L.rows; j++) {
     const i = REC.as + j, a = ACH[i]; if (!a) break;
     const y = L.listY + j * L.rowH, h = L.rowH - 4, on = i === REC.ai, got = !!SAVE.ach[a.id], worn = s && s.title === a.id;
-    rr(L.x + 8, y, rw, h, 8, on ? 'rgba(44,34,66,.96)' : got ? 'rgba(18,26,22,.92)' : 'rgba(14,14,20,.9)');
-    if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, rw - 2, h - 2); }
-    const ix = L.x + 28, iy = y + h / 2;
+    uiRow(L.x + 16, y, rw, h, on, got ? '#17241f' : '#13181f');
+    const ix = L.x + 36, iy = y + h / 2;
     if (got) { circ(ix, iy, 10, a.star ? '#ffd24a' : '#3fbf6a'); ctx.strokeStyle = '#0b1a12'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ix - 5, iy); ctx.lineTo(ix - 1.5, iy + 4); ctx.lineTo(ix + 5, iy - 4); ctx.stroke(); }
     else lockIcon(ix, iy, '#56605c');
     // 이름 · 묶음 · 조건
-    ctx.textAlign = 'left'; ctx.fillStyle = got ? '#f4fbf6' : '#b4bfba'; fitText(a.n, L.x + 48, y + 16, 380, 15, 12, true);
-    ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = ACH_CAT_COL[a.cat]; ctx.fillText(a.cat, L.x + 48, y + 31); const cw = ctx.measureText(a.cat).width;
-    ctx.fillStyle = '#9fb3aa'; fitText(a.d, L.x + 48 + cw + 8, y + 31, 380 - cw - 8, 12, 10);
+    ctx.textAlign = 'left'; ctx.fillStyle = got ? '#f4fbf6' : '#b4bfba'; fitText(a.n, L.x + 56, y + 16, 380, 15, 12, true);
+    ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = ACH_CAT_COL[a.cat]; ctx.fillText(a.cat, L.x + 56, y + 31); const cw = ctx.measureText(a.cat).width;
+    ctx.fillStyle = '#9fb3aa'; fitText(a.d, L.x + 56 + cw + 8, y + 31, 380 - cw - 8, 12, 10);
     // 보상 · 칭호
     const rx = L.x + 470;
     ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = a.r.gold ? '#ffd84a' : '#9fe0ff'; ctx.fillText(rewardTxt(a.r), rx, y + 16);
     if (a.title) { ctx.fillStyle = a.star ? '#ffd24a' : '#c8a8ff'; fitText(`${a.star ? '★ ' : ''}칭호 「${a.title}」${worn ? '  · 달고 있음' : ''}`, rx, y + 31, 270, 12, 10, worn); }
     // 진행
-    const px = L.x + 8 + rw - 14; ctx.textAlign = 'right';
+    const px = L.x + 16 + rw - 14; ctx.textAlign = 'right';
     if (got) { ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#7fe08a'; ctx.fillText('달성!', px, y + 22); }
     else if (a.prog) {
       const [c, m] = a.prog(); ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${c} / ${m}`, px, y + 16);
@@ -303,8 +300,8 @@ function drawAchList(t) {
     } else { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#6f8580'; ctx.fillText('아직', px, y + 22); }
   }
   // 스크롤 막대
-  const H = L.rows * L.rowH - 4, bx = L.x + L.w - 11;
-  rr(bx, L.listY, 3, H, 2, 'rgba(255,255,255,.08)'); rr(bx, L.listY + H * REC.as / ACH.length, 3, H * L.rows / ACH.length, 2, '#c8a8ff');
+  const H = L.rows * L.rowH - 4, bx = L.x + L.w - 19;
+  rr(bx, L.listY, 3, H, 2, '#1c262f'); rr(bx, L.listY + H * REC.as / ACH.length, 3, H * L.rows / ACH.length, 2, '#c8a8ff');
   recHelp('↑↓ 고르기  ·  Enter 칭호 달기 / 떼기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
 }
 /* ───────── 기록 → 도감: 왼쪽 격자(던전별 줄) · 오른쪽 자세히 ───────── */
@@ -312,8 +309,8 @@ function drawAchList(t) {
 const bookPg = r => BOOK[r].rift ? 1 : 0;
 const bookPr = r => BOOK.slice(0, r).filter(q => !!q.rift === !!BOOK[r].rift).length;
 const BOOK_PGN = Math.max(BOOK.filter(q => !q.rift).length, BOOK.filter(q => q.rift).length);
-const BOOKL = { gx: 108, gy: 172, cell: Math.min(62, Math.floor(316 / BOOK_PGN) - 4), gap: 4,
-  lx: 26, dx: 516, dy: 166, dw: 418, dh: 334 };
+const BOOKL = { gx: 122, gy: 142, cell: Math.min(62, Math.floor(342 / BOOK_PGN) - 4), gap: 4,
+  lx: 34, dx: 508, dy: 142, dw: 420, dh: 338 };
 const bookPos = i => { let n = 0; for (let r = 0; r < BOOK.length; r++) { if (i < n + BOOK[r].t.length) return { r, c: i - n }; n += BOOK[r].t.length; } return { r: 0, c: 0 }; };
 const bookIdx = (r, c) => BOOK.slice(0, r).reduce((a, q) => a + q.t.length, 0) + c;
 const bookCell = i => { const { r, c } = bookPos(i), L = BOOKL; return { x: L.gx + c * (L.cell + L.gap), y: L.gy + bookPr(r) * (L.cell + L.gap), s: L.cell, pg: bookPg(r) }; };
@@ -351,12 +348,12 @@ function bookClick(lx, ly) {
 const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function drawBook(t) {
   const L = BOOKL;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 24, RECL.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`도감 ${bookN()} / ${BOOK_IDS.length}`, RECL.x + RECL.w - 28, RECL.tabY + 20);
   // 격자 (지금 쪽만)
   const pg = bookPg(bookPos(REC.bi).r);
   ctx.font = `bold 15px ${FONT}`; const cw = ctx.measureText(`도감 ${bookN()} / ${BOOK_IDS.length}`).width;   // 쪽 표시는 도감 수 왼쪽에
   ctx.textAlign = 'right'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = pg ? '#c89cff' : '#9fb3aa';
-  ctx.fillText(pg ? '균열 쪽 2/2 · ↑ 보통' : '보통 1/2 · ↓ 균열', RECL.x + RECL.w - 24 - cw - 14, RECL.tabY + 20);
+  ctx.fillText(pg ? '균열 쪽 2/2 · ↑ 보통' : '보통 1/2 · ↓ 균열', RECL.x + RECL.w - 28 - cw - 14, RECL.tabY + 20);
   BOOK.forEach((row, r) => {
     if (bookPg(r) !== pg) return;
     const y = L.gy + bookPr(r) * (L.cell + L.gap);
@@ -364,16 +361,15 @@ function drawBook(t) {
   });
   BOOK_IDS.forEach((id, i) => {
     const q = bookCell(i), on = i === REC.bi, n = SAVE.book[id] || 0, boss = ETYPES[id].boss; if (q.pg !== pg) return;
-    rr(q.x, q.y, q.s, q.s, 8, on ? 'rgba(50,40,74,.98)' : n ? 'rgba(22,30,28,.95)' : 'rgba(12,12,16,.95)');
+    uiRow(q.x, q.y, q.s, q.s, on, n ? '#1a2620' : '#0c1014');
     if (boss) { ctx.strokeStyle = 'rgba(255,120,90,.5)'; ctx.lineWidth = 1; ctx.strokeRect(q.x + 2.5, q.y + 2.5, q.s - 5, q.s - 5); }
-    if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(q.x + 1, q.y + 1, q.s - 2, q.s - 2); }
     ctx.save(); ctx.beginPath(); ctx.rect(q.x + 2, q.y + 2, q.s - 4, q.s - 4); ctx.clip();
     drawFoe(id, q.x + q.s / 2, q.y + q.s - 10, q.s - 10, q.s - 16, !n); ctx.restore();
     const st = bookStars(id); for (let k = 0; k < 3; k++) circ(q.x + q.s / 2 - 8 + k * 8, q.y + q.s - 5, 2.4, k < st ? '#ffd24a' : 'rgba(255,255,255,.14)');
   });
   // 자세히
   const id = BOOK_IDS[REC.bi], E = ETYPES[id], n = SAVE.book[id] || 0, seen = n > 0, boss = !!E.boss, st = bookStars(id), x = L.dx, y = L.dy;
-  rr(x, y, L.dw, L.dh, 10, 'rgba(16,14,24,.92)');
+  rr(x, y, L.dw, L.dh, 8, '#151d25');
   rr(x + 12, y + 12, 150, 150, 8, 'rgba(0,0,0,.35)');
   ell(x + 87, y + 148, 52, 8, 'rgba(0,0,0,.45)');
   drawFoe(id, x + 87, y + 148, 136, 128, !seen);

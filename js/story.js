@@ -413,7 +413,7 @@ function drawEnding(t) {
   ctx.restore();
 }
 /* ───────── 기록 → 이야기: 본 장면 목록 · 다시 보기 ───────── */
-const STORY_ROW = 29, STORY_ROWS = 11;
+const STORY_ROW = 31, STORY_ROWS = 11;
 // 장: 제목 · 마지막 장면
 const CHAPS = [['1장 「꺼지지 않는 불」', 'ending'], ['2장 「부르는 목소리」', 'spire_truth'], ['3장 「되돌리기」', 'record'], ['4장 「공허의 틈」', '']];
 const chapOf = k => CHAPS[CHAPS.findIndex(c => !c[1] || STORY_KEYS.indexOf(k) <= STORY_KEYS.indexOf(c[1]))][0];
@@ -440,23 +440,22 @@ function storyListInput() {
 }
 function storyListClick(lx, ly) {
   const L = RECL;
-  const o = storyOff(REC, STORY_ROWS); for (let i = o; i < Math.min(STORY_KEYS.length, o + STORY_ROWS); i++) { const y = L.listY + (i - o) * STORY_ROW; if (lx >= L.x + 8 && lx < L.x + L.w - 8 && ly >= y && ly < y + STORY_ROW - 3) { if (REC.si === i) storyReplay(STORY_KEYS[i]); else { REC.si = i; sfx('coin'); } return true; } }
+  const o = storyOff(REC, STORY_ROWS); for (let i = o; i < Math.min(STORY_KEYS.length, o + STORY_ROWS); i++) { const y = L.listY + (i - o) * STORY_ROW; if (lx >= L.x + 16 && lx < L.x + L.w - 8 && ly >= y && ly < y + STORY_ROW - 3) { if (REC.si === i) storyReplay(STORY_KEYS[i]); else { REC.si = i; sfx('coin'); } return true; } }
   return false;
 }
 function drawStoryList(t) {
   const L = RECL, s = slot(), seen = STORY_KEYS.filter(k => s.sto.includes(k)).length;
-  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`이야기 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 24, L.tabY + 20);
+  ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#e8dcff'; ctx.fillText(`이야기 ${seen} / ${STORY_KEYS.length}`, L.x + L.w - 28, L.tabY + 20);
   ctx.fillStyle = '#9f96b3'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(chapOf(STORY_KEYS[REC.si]), L.x + L.w - 150, L.tabY + 20);
-  const o = storyOff(REC, STORY_ROWS); storyBar(L.x + L.w - 6, L.listY, STORY_ROWS * STORY_ROW - 3, o, STORY_ROWS);
+  const o = storyOff(REC, STORY_ROWS); storyBar(L.x + L.w - 18, L.listY, STORY_ROWS * STORY_ROW - 3, o, STORY_ROWS);
   STORY_KEYS.forEach((k, i) => {
     if (i < o || i >= o + STORY_ROWS) return; const y = L.listY + (i - o) * STORY_ROW, h = STORY_ROW - 3, on = i === REC.si, ok = s.sto.includes(k);
-    rr(L.x + 8, y, L.w - 16, h, 6, on ? 'rgba(44,34,66,.96)' : 'rgba(16,14,24,.9)');
-    if (on) { ctx.strokeStyle = '#c8a8ff'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 9, y + 1, L.w - 18, h - 2); }
-    ctx.textAlign = 'left'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#8f86a3'; ctx.fillText(String(i + 1).padStart(2, '0'), L.x + 22, y + 18);
-    if (!ok) { ctx.fillStyle = '#5f5a6e'; ctx.font = `bold 14px ${FONT}`; ctx.fillText('???', L.x + 54, y + 18); return; }
-    ctx.fillStyle = ['ending', 'spire_truth', 'end_normal', 'end_true'].includes(k) ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 54, y + 18, 280, 14, 12, true);
+    uiRow(L.x + 16, y, L.w - 40, h, on, '#13181f');
+    ctx.textAlign = 'left'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = '#8f86a3'; ctx.fillText(String(i + 1).padStart(2, '0'), L.x + 28, y + 19);
+    if (!ok) { ctx.fillStyle = '#5f5a6e'; ctx.font = `bold 14px ${FONT}`; ctx.fillText('???', L.x + 60, y + 19); return; }
+    ctx.fillStyle = ['ending', 'spire_truth', 'end_normal', 'end_true'].includes(k) ? '#ffd24a' : '#f1e8ff'; fitText(storyTitle(k), L.x + 60, y + 19, 280, 14, 12, true);
     const first = storyLines(s, k).find(q => q.who === 'h') || storyLines(s, k)[0];
-    ctx.fillStyle = '#9f96b3'; fitText(first ? `“${first.text}”` : '', L.x + 350, y + 18, L.w - 16 - 350, 12, 10);
+    ctx.fillStyle = '#9f96b3'; fitText(first ? `“${first.text}”` : '', L.x + 350, y + 19, L.w - 40 - 350, 12, 10);
   });
   recHelp('↑↓ 고르기  ·  Enter 다시 보기  ·  A 업적  S 도감  D 이야기  ·  ←→ 다른 탭  ·  X 나가기');
 }

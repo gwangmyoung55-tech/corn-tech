@@ -61,7 +61,7 @@ function updateDojo(dt) {
 const dojoDps = () => { const L = G.dmgLog || []; if (!L.length) return 0; return Math.round(L.reduce((a, [, d]) => a + d, 0) / Math.max(1, Math.min(5, G.playT - L[0][0] + .5))); };
 function finishExam() {
   G.mode = 'clear'; G.endT = 0; const sl = slot(), b = jobOf(CH.id, JOB_TRY || sl.job) || JOBS[CH.id][0];
-  sl.job = b.id; JOB_TRY = ''; refreshMoves(); writeSave();
+  const was = sl.job; sl.job = b.id; JOB_TRY = ''; refreshMoves(); writeSave(); openJobCards(was, b.id, .9);   // 「전직 완료」를 잠깐 보여 주고 카드 장면으로
   G.result = { job: b }; sfx('clear'); sfx('roar'); voice('job'); bank();
   for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; G.parts.push({ wx: G.p.x, wy: G.p.y - 50, vx: Math.cos(a) * 520, vy: Math.sin(a) * 380, life: .8, max: .8, c: b.color, len: 18 }); }
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
@@ -190,7 +190,7 @@ function enterRoom(r, via) {
   G.lava = (r.lava || []).map(([x0, x1, y0, y1]) => ({ x0, x1, y0: y0 || CFG.floorTop - 6, y1: y1 || CFG.floorBot + 6, life: Infinity, seed: x0 * 5 + x1 })); G.vtT = r.vent ? r.vent * .8 : 0; p.burnT = 0;
   waterRoom(r);   // 신전 물웅덩이 · 해류 (water.js)
   stormRoom(r);   // 첨탑 돌풍 · 낙뢰 (storm.js)
-  G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.smoke = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
+  G.enemies = []; G.projs = []; G.tw = []; G.sum = []; G.link = null; G.zaps = []; G.sticky = []; G.smoke = []; G.items = []; G.parts = []; G.fx = []; G.nums = []; G.stuck = []; G.zones = []; G.pz = []; G.echo = []; G.efx = []; G.pfx = [];
   if (via === 'R') { p.x = 70; p.y = DOOR_Y; p.face = 1; }
   else if (via === 'L') { p.x = RW - 70; p.y = DOOR_Y; p.face = -1; }
   else if (via === 'U') { p.x = RW / 2; p.y = CFG.floorBot - 8; }
@@ -389,7 +389,7 @@ function startMove(name) {
   if (ix && !m.air) p.face = ix;
   const sk = keyOf(name), gs = GS(); p.dmgMul = atkMul() * (m.dk || 1) * (sk && m.skill ? skDmg(sk) * chainMul(p) * (1 + gs.skill / 100) : m.skill ? 1 + gs.skill / 100 : 1 + gs.basic / 100) * (p.jd > 0 ? (hasU('mirage') ? 1.5 : 1.3) : 1)
     * (m.skill && p.galeT > 0 ? 1.25 : 1) * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? 1.15 : 1) * (p.brewT > 0 ? 1.2 : 1);
-  p.manaHit = false;
+  p.manaHit = false; jobStart(p, m);
   p.state = 'move'; p.st = 0; p.move = name; p.mt = 0; p.hitSet = new Set(); p.nextQ = false; p.fired = 0; p.actIdx = -1; p.chargeT = 0; p.parried = false; p.iframe = false; p.hitAny = false; p.tpDone = false; p.loops = 0;
   if (!m.air) { p.vx = 0; p.vy = 0; }
   if (m.smoke) spawnSmoke(p, m.smoke);
@@ -419,6 +419,7 @@ function tryAirSkill(cancel) {
 function trySkill(k, cancel) {
   const p = G.p, m = MOVES[SK[k]];
   if (p.z > 0) return tryAirSkill(cancel);
+  if (jobRecast(k)) return true;   // 그림자 표창: 다시 누르면 이동 (jobskill.js)
   p.bufSk = null;
   if (p.cds[k] > 0 || p.mp < m.mp) { G.denyK = k; G.denyT = .4; sfx('deny'); return false; }
   p.mp -= m.mp; p.cds[k] = p.cdMax[k] = m.cd * skCd(k) * (1 - GS().cdr / 100);
@@ -449,7 +450,7 @@ function updatePlayer(dt) {
   p.st += dt;
   const ix = axisX(), iy = axisY();
   if (p.state !== 'move') p.iframe = false;
-  p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt);
+  p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt); p.windT = Math.max(0, (p.windT || 0) - dt); jobTick(p, dt);
   if (jobIs('xbow')) updateAmmo(p, dt);
   const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
@@ -515,11 +516,12 @@ function onLand(p) {
   else if (p.state === 'down' || p.state === 'dead') { G.shake = Math.max(G.shake, 3); sfx('thud'); }
 }
 // 광도객 「광기」: 콤보 1당 +1% (최대 +30%) · 피의 반격 버프 +20%
-const frenzySpd = () => jobIs('frenzy') ? 1 + Math.min(.3, G.combo * .01) + (G.p.rageT > 0 ? .2 : 0) : 1;
+const frenzySpd = () => jobIs('frenzy') ? (1 + Math.min(.3, G.combo * .01) + (G.p.rageT > 0 ? .2 : 0)) * jobSpd(G.p) : 1;
 function updateMove(p, dt) {
   const m = MOVES[p.move]; p.mt += dt * frenzySpd() * mythSpd(p, m);
   // 끝없는 난무: 키를 누르고 있으면 MP를 쓰며 베는 구간을 되풀이한다
   if (m.hold && p.mt >= m.holdT[1] && p.loops < m.hold.max && keys.has(p.chargeKey) && p.mp >= m.hold.mp) { p.mt = m.holdT[0]; p.actIdx = -1; p.mp -= m.hold.mp; p.loops++; }
+  jobMove(p, m);   // 변신한 뽑기 스킬 (jobskill.js)
   if (m.hang && p.mt < m.hang && p.z > 0) p.vz = Math.max(p.vz * .5, 0); // 공중 스킬: 잠깐 공중에 머문다
   // 차지: 스킬 키를 누르고 있으면 활을 당기는 프레임을 반복한다
   if (m.charge && p.mt >= m.chargeT[0] && p.fired === 0 && keys.has(p.chargeKey) && p.chargeT < m.charge.max) {
@@ -537,14 +539,15 @@ function updateMove(p, dt) {
     const a = m.acts[i];
     if (p.mt >= a[0] && p.mt <= a[1]) {
       if (p.actIdx !== i) {
-        p.actIdx = i; p.hitSet.clear(); mythAct(p, m, i);
+        p.actIdx = i; p.hitSet.clear(); mythAct(p, m, i); jobAct(p, m, i);
         if (i > 0) sfx(swingKey(m));
         if (m.snd) sfx(m.snd);
         if (m.parry && p.parried) { G.nums.push({ wx: p.x, wy: p.y - 110, v: '반격!', t: 0, c: '#d9b8ff', small: true }); }
         if (i === 0 && m.pull) pullIn(p, m.pull);
         if (i === 0 && m.echo && m.echo.fx === 'line') { const w = m.range[1] - m.range[0]; G.efx.push({ k: 'line', wx: p.x + p.face * (m.range[0] + m.range[1]) / 2, wy: p.y, w, face: p.face, t: -m.echo.delay, dur: .25 }); }
         if (i === m.acts.length - 1) {
-          if (m.boom) aoe(p.x + p.face * 40, p.y, m.boom, p.dmgMul, m);
+          if (m.boom) aoe(p.x + p.face * 40, p.y, m.boom, p.dmgMul * jobBoomK(p, m), m);
+          if (m.titan) spawnTitan(p, m);
           if (m.finWave) shootWave(p, { ...m, ...m.finWave }, m.finWave, m.finWave.kind || 'xwave');
           if (m.twister) spawnTwister(p, m);
           endParts(p, m);
@@ -559,7 +562,7 @@ function updateMove(p, dt) {
   }
   // 화살 · 화살비
   const shots = m.shoot || m.rain;
-  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) shootWave(p, m, m.wave); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; if (p.fired === shots.length && !(m.hits && m.hits.length)) endParts(p, m); }
+  if (shots) while (p.fired < shots.length && p.mt >= (shots[p.fired] - 1) / m.fps) { if (m.rain) arrowRain(p, m); else if (m.gshock) shootShock(p, m, m.gshock); else if (m.wave) (m.wave.dmg || m.wave.grow ? jobWave(p, m) : shootWave(p, m, m.wave)); else shootArrow(p, m); if (m.hopShot) p.vz = Math.max(p.vz, m.hopShot); p.fired++; if (p.fired === shots.length && !(m.hits && m.hits.length)) endParts(p, m); }
   if (p.bufAtk > 0 && m.next) { p.nextQ = true; p.bufAtk = 0; }
   if (m.autoFire && keys.has('atk')) p.nextQ = true;   // 석궁: 누르고 있으면 연발
   // 스킬로 끊기: 평타는 타격 순간부터, 스킬은 마지막 타격이 끝난 뒤부터
@@ -595,7 +598,7 @@ function meleeCheck(p, m, last) {
     if (dz < zr[0] || dz > zr[1]) continue;
     p.hitSet.add(e); p.hitAny = true;
     const dir = Math.sign(e.x - p.x) || p.face;
-    hitEnemy(e, hm, dir, p.dmgMul);
+    hitEnemy(e, hm, dir, p.dmgMul * (p.beatK || 1));
     if (m.echo) G.echo.push({ t: m.echo.delay, e, dir, mul: p.dmgMul * m.echo.mul, m: { ...hm, lift: m.echo.lift ?? hm.lift, kb: m.echo.kb ?? hm.kb, stop: .06, shake: 4, ...(m.echo.m || {}) }, fx: m.echo.fx });
     if (m.blade && !m.skill) { // 도객 평타: 맞은 자리에 칼이 지나간 방향으로 짧은 베인 선
       const A = m.sw ? m.sw[Math.min(p.actIdx, m.sw.length - 1)] : { cut: 0 };
@@ -627,7 +630,7 @@ function teleport(p, m) {
 }
 // 둘레 폭발: 타원 안의 적을 모두 친다
 function aoe(x, y, o, mul, base) {
-  const m = { ...base, dmg: o.dmg, lift: o.lift || 0, kb: o.kb || 220, stun: .6, stop: .08, shake: 7, heavy: true, skill: true, pierceGuard: true, final: null };
+  const m = { ...base, dmg: o.dmg, lift: o.lift || 0, kb: o.kb || 220, stun: .6, stop: .08, shake: 7, heavy: true, skill: true, pierceGuard: true, final: null, execK: 0, spike: false };
   G.efx.push({ k: 'ring', wx: x, wy: y, rx: o.rx, ry: o.ry, col: o.col || '#ffd27a', t: 0, dur: .38 });
   for (const e of G.enemies) {
     if (e.dead || e.z > 150) continue;
@@ -694,12 +697,12 @@ function updatePz(dt) {
 // o.both: 앞뒤로 · o.vys: 줄마다 위아래로 퍼지는 빠르기 (여러 발이면 차례로)
 function shootWave(p, m, o, kind) {
   const sc = o.scale || 1, wind = jobIs('wind'), life = o.life * (wind ? 1.3 : 1), mul = p.dmgMul * (wind ? 1.15 : 1);   // 풍검사 「바람의 칼날」
-  const dirs = o.both ? [p.face, -p.face] : [p.face];
+  const dirs = o.both ? [p.face, -p.face] : [p.face], from = G.projs.length;
   for (const f of dirs) for (let i = 0; i < (o.n || 1); i++) {
     const vy = o.vys ? o.vys[i % o.vys.length] : 0;
-    G.projs.push({ own: 'p', kind: kind || o.kind || 'swave', x: p.x + f * 40, y: p.y, z: p.z + 44, vx: f * o.speed, vy, life, delay: (o.vys ? Math.floor(i / o.vys.length) : i) * .14, m, mul, hit: new Set(), pierce: true, sc, hw: 30 * sc, hd: 34 * (sc > 1.2 ? 1.4 : 1) });
+    G.projs.push({ own: 'p', kind: kind || o.kind || 'swave', x: p.x + f * 40, y: p.y, z: p.z + 44, vx: f * o.speed, vy, life, delay: (o.vys ? Math.floor(i / o.vys.length) : i) * .14, dz: o.down || 0, m, mul, hit: new Set(), pierce: true, sc, hw: 30 * sc, hd: 34 * (sc > 1.2 ? 1.4 : 1) });
   }
-  sfx('wave'); G.shake = Math.max(G.shake, 2 + sc);
+  jobWaveAfter(p, from); sfx('wave'); G.shake = Math.max(G.shake, 2 + sc);
 }
 // 광검사: 땅을 타고 기어가는 충격파 (땅 가까이 있는 적만 맞는다)
 function shootShock(p, m, o) {
@@ -717,8 +720,8 @@ function spawnTwister(p, m) {
 // 소환: 소환물 n개가 주인공 둘레를 돌다가 every초마다 가까운 적에게 날아가 한 번 치고 돌아와요 (방을 나가면 사라져요)
 function spawnSummon(p, m) {
   const o = m.summon; G.sum = G.sum || [];
-  const hm = { dmg: o.dmg, kb: o.kb || 60, lift: o.lift || 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, mark: o.mark };
-  for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face, boom: o.boom || null, mimic: o.mimic || 0 });
+  const hm = { dmg: o.dmg, kb: o.kb || 60, lift: o.lift || 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, mark: o.mark, ...(o.mk || {}) };
+  for (let i = 0; i < o.n; i++) G.sum.push({ kind: o.kind || 'sword', i, n: o.n, t: 0, dur: o.dur, cd: .2 + i * o.every / o.n, every: o.every, range: o.range || 420, x: p.x, y: p.y, z: 60, m: hm, mul: p.dmgMul, fin: o.finale || null, col: o.col || '#9fe8ff', tgt: null, st: 0, face: p.face, boom: o.boom || null, mimic: o.mimic || 0, wv: o.wv ? { ...o.wv, life: o.wv.life * (jobIs('wind') ? 1.3 : 1) } : null, hunt: o.hunt || null, src: o });
   sfx('wave');
 }
 // 기술 끝(마지막 타격 · 타격이 없으면 마지막 화살)에 생기는 것: 소환 · 놓는 덫
@@ -729,16 +732,18 @@ function endParts(p, m) {
 }
 // 분신: 내 타격(틱 · 분신 타격 빼고)마다 분신 하나가 조금 늦게 한 번 더 쳐요
 function mimicHit(e, m, dir, mul) {
-  if (m.tick || m.clone || !G.sum) return;
+  if (m.tick || m.clone) return;
+  jobAvaHit(e, m, dir, mul); if (!G.sum) return;
   let i = 0; for (const q of G.sum) if (q.kind === 'clone' && q.t < q.dur && !(q.mySk && !m.skill)) {   // 그림자 동료(신화)는 스킬만 따라 해요
-    i++; G.echo.push({ t: .08 * i, e, m: { ...m, clone: true, echo: undefined }, dir, mul: mul * q.mimic, fx: 'cut' }); }
+    i++; G.echo.push({ t: .08 * i, e, m: { ...m, clone: true, echo: undefined, ...(q.hunt ? { kb: 0 } : {}) }, dir: q.hunt ? e.face : dir, mul: mul * q.mimic, fx: 'cut' }); }
 }
 function updateSummon(dt) {
   if (!G.sum || !G.sum.length) return;
   const p = G.p;
   for (const q of G.sum) {
     q.t += dt; q.cd -= dt;
-    if (q.kind === 'clone') {   // 분신: 주인공 뒤에 줄 서서 따라와요 (치는 건 mimicHit)
+    if (q.kind === 'clone' && jobHunt(q, dt)) { /* 영귀 군단: 적 뒤에 서요 (jobskill.js) */ }
+    else if (q.kind === 'clone') {   // 분신: 주인공 뒤에 줄 서서 따라와요 (치는 건 mimicHit)
       const k = Math.min(1, dt * 8); q.x += (p.x - p.face * (55 + 45 * q.i) - q.x) * k; q.y += (p.y + (q.i % 2 ? 14 : -14) - q.y) * k; q.z = p.z; q.face = p.face;
     } else if (q.tgt) {   // 날아가 치기
       q.st += dt; const e = q.tgt, k = Math.min(1, q.st / .12);
@@ -750,10 +755,10 @@ function updateSummon(dt) {
       if (q.cd <= 0 && q.t < q.dur) {
         let best = null, bd = q.range;
         for (const e of G.enemies) { if (e.dead || e.z > 220) continue; const d = Math.hypot(e.x - q.x, (e.y - q.y) * 2); if (d < bd) { bd = d; best = e; } }
-        if (best) { q.tgt = best; q.st = 0; q.cd = q.every; } else q.cd = .2;
+        if (best && (q.src.cross || q.src.drop)) jobHawk(q, best); else if (best && q.wv) jobSumShot(q, best); else if (best) { q.tgt = best; q.st = 0; q.cd = q.every; } else q.cd = .2;
       }
     }
-    if (q.t >= q.dur && !q.done) { q.done = true; if (q.fin && q.i === 0) aoe(p.x + p.face * 60, p.y, q.fin, q.mul, q.m); }
+    if (q.t >= q.dur && !q.done) { q.done = true; jobHawkEnd(q); if (q.fin && q.i === 0) aoe(p.x + p.face * 60, p.y, q.fin, q.mul, q.m); }
   }
   G.sum = G.sum.filter(q => q.t < q.dur + .2);
 }
@@ -762,13 +767,14 @@ function spawnZone(p, m, x, y, mul) {
   const o = m.zone; G.tw = G.tw || [];
   G.tw.push({ x: x !== undefined ? x : p.x + p.face * (o.off || 0), y: y !== undefined ? y : p.y, t: 0, dur: o.dur, rx: o.rx, ry: o.ry, tick: 0, every: o.every || .4, follow: !!o.follow, off: o.off || 0,
     zone: true, col: o.col || null, look: o.look || 'swirl', fin: o.finale || null, pull: o.pull || 0, mul: mul !== undefined ? mul : p.dmgMul,
-    m: { dmg: o.dmg, kb: o.kb || 0, lift: o.lift || 0, stun: .4, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true, mark: o.mark } });
+    m: { dmg: o.dmg, kb: o.kb || 0, lift: o.lift || 0, stun: .4, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true, mark: o.mark, bossK: o.bossK }, wv: o.wv || null, burst: o.burst || 0, guard: o.guard || 0, src: o });
   sfx('wave');
 }
 function updateTwister(dt) {
+  jobSerin(dt);   // 사슬 · 번개 · 붙은 폭탄 (jobskill.js)
   if (!G.tw) return;
   for (const q of G.tw) {
-    q.t += dt; q.tick -= dt;
+    q.t += dt; q.tick -= dt; jobZone(q, dt); jobTitan(q);
     if (q.follow) { q.x = G.p.x + G.p.face * q.off; q.y = G.p.y; }
     if (q.fin && q.t >= q.dur && !q.done) { q.done = true; aoe(q.x, q.y, q.fin, q.mul, { ...q.m, tick: false }); }
     for (const e of G.enemies) { if (e.dead || isBoss(e)) continue; const dx = q.x - e.x; if (q.pull && Math.abs(dx) < q.rx * 2.2 && Math.abs(e.y - q.y) < 90) { e.x += Math.sign(dx) * Math.min(Math.abs(dx), q.pull * dt); } }
@@ -798,7 +804,7 @@ function updateTraps(dt) {
   for (const q of G.traps || []) {
     q.t += dt; if (q.done) continue;
     const hit = q.t > .3 && G.enemies.some(e => !e.dead && e.z < 40 && Math.abs(e.x - q.x) < q.o.rx * .6 && Math.abs(e.y - q.y) < q.o.ry);
-    if (hit || q.t > 8) { q.done = true; aoe(q.x, q.y, q.o, q.mul, q.o.root ? { ...q.m, rootHit: q.o.root } : q.m); }
+    if (hit || q.t > 8) { q.done = true; aoe(q.x, q.y, q.o, q.mul, q.o.root ? { ...q.m, rootHit: q.o.root } : q.m); if (hit) jobTrap(q); }
   }
   if (G.traps) G.traps = G.traps.filter(q => !q.done);
 }
@@ -814,8 +820,8 @@ function shootArrow(p, m) {
   }
   const n = m.spread || 1, from = G.projs.length;
   for (let i = 0; i < n; i++)
-    G.projs.push({ own: 'p', zone: m.zone && m.zone.at === 'hit' ? m.zone : null, airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null });
-  mythArrows(p, m, from);   // 갈래 화살 · 바람 걸음 (myth.js)
+    G.projs.push({ own: 'p', zone: m.zone && m.zone.at === 'hit' ? m.zone : null, airShot: p.z > 20, kind, x: p.x + p.face * 34, y: p.y + (m.spray ? rand(-m.spray, m.spray) * .2 : 0), z: p.z + 46, vx: p.face * (a.speed || 900), vy: n > 1 ? (i - (n - 1) / 2) * 160 : m.spray ? rand(-m.spray, m.spray) : 0, life, m: hm, mul: p.dmgMul, hit: new Set(), pierce, power, vine: !!a.vine, boom, x0: p.x, trap: m.trap || null, back: m.back || null });
+  jobArrows(p, m, from, ch); mythArrows(p, m, from);   // 갈래 화살 · 바람 걸음 (myth.js)
   sfx(a.big ? 'wave' : 'shoot');
   if (a.big) G.shake = Math.max(G.shake, 2 + ch * 3);
 }
@@ -866,6 +872,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (e.root > 0 && e.vulnK) dmg *= 1 + e.vulnK;                  // 덩굴 화살 Lv5: 묶인 적은 더 아프다
   if (e.markT > 0) dmg *= 1 + MARK.k;                             // 특성 표식: 더 아프다
   dmg *= petDmg(G.p);                                             // 고슴도치 (pet.js)
+  dmg *= jobHitK(e, m, airNow, dir);                                    // 처형 · 표식 적 +10% (jobskill.js)
   dmg *= stormTailK(dir);                                         // 폭풍 4세트: 뒤바람 피해 +15% (storm.js)
   dmg *= crabBackK(e, dir);                                        // 게 방패병: 등 뒤는 더 아프다 (water.js)
   const gs = GS();
@@ -897,7 +904,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (m.mark) { if (!(e.markT > 0)) G.nums.push({ wx: e.x, wy: e.y - e.z - 112 * r, v: '표식', t: 0, c: '#ff8ab0', small: true }); e.markT = MARK.t; }
   if (jobIs('frenzy') && G.p.hp > 0 && !m.tick) G.p.hp = Math.min(CFG.player.hp, G.p.hp + dmg * .03);
   if (m.leech && G.p.hp > 0) { const P = CFG.player, h = Math.max(1, Math.round(dmg * m.leech)); G.p.hp = Math.min(P.hp, G.p.hp + h); if (Math.random() < .35) G.nums.push({ wx: G.p.x, wy: G.p.y - 96, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
-  uniqOnHit(m, crit); mythAfterHit(e, m, dir, mul, crit); petHit(e, m);
+  jobHit(e, m); uniqOnHit(m, crit); mythAfterHit(e, m, dir, mul, crit); petHit(e, m);
   if (crit && !m.tick && G.playT - (G.critFxAt || -9) > .12) { G.critFxAt = G.playT; pxSpawn('crit', 0, e.x, e.y - e.z - 44 * r, SC / .8); }
   if (crit) G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 92 * r, v: dmg + '!', t: 0, c: '#ff5a3c', big: !m.tick, crit: true });
   else G.nums.push({ wx: e.x + rand(-10, 10), wy: e.y - e.z - 86 * r, v: dmg, t: 0, c: strong ? '#ffb43c' : '#ffe27a', big: strong });
@@ -906,7 +913,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   else { sparks(e.x, e.y - e.z - 44 * r, dir, strong); sfx(crit ? 'crit' : m.shoot ? 'arrowhit' : strong ? 'heavy' : 'hit'); }
   G.hitstop = Math.max(G.hitstop, m.stop); G.shake = Math.max(G.shake, m.shake || 0);
   mimicHit(e, m, dir, mul);
-  if (e.hp <= 0) { kill(e, dir); return; }
+  jobShare(e, m, dmg);
+  if (e.hp <= 0) { jobKill(m); kill(e, dir); jobKillArea(e); return; }
   if (boss && !(e.brokenT > 0)) {
     if (e.brk === undefined) e.brk = brkMax(e);
     e.brk -= dmg / e.maxHp * 100 * BRK.k * (m.tick ? BRK.tick : m.skill || m.heavy ? BRK.skill : 1); e.brkAt = G.playT;
@@ -937,7 +945,7 @@ function hitEnemy(e, m, dir, mul = 1) {
 // 연막: 안의 적은 주인공을 놓쳐요 (공격 안 함 · 헤맴). 연기 안에서 주인공의 첫 타격 +50%
 function spawnSmoke(p, o) {
   G.smoke = G.smoke || [];
-  G.smoke.push({ x: p.x, y: p.y, rx: o.rx, ry: o.ry, t: 0, dur: o.dur, used: false, poison: o.poison || null, tk: 0, mul: p.dmgMul, seed: Math.random() * 9 });
+  G.smoke.push({ x: p.x, y: p.y, rx: o.rx, ry: o.ry, t: 0, dur: o.dur, used: !!o.mist, mist: o.mist || 0, drink: o.drink || 0, follow: !!o.follow, hide: !!o.hide, mark: !!o.mark, again: !!o.again, poison: o.poison || null, tk: 0, mul: p.dmgMul, seed: Math.random() * 9 });
   dust(p.x, p.y, 14); sfx('wave');
 }
 const inSmoke = (q, x, y) => { const nx = (x - q.x) / q.rx, ny = (y - q.y) / q.ry; return nx * nx + ny * ny <= 1; };
@@ -945,6 +953,7 @@ function updateSmoke(dt) {
   if (!G.smoke || !G.smoke.length) return;
   for (const q of G.smoke) {
     q.t += dt; q.tk -= dt; const tick = q.poison && q.tk <= 0; if (tick) q.tk = .5;
+    if (jobSmoke(q, dt)) continue;   // 피안개 (jobskill.js)
     for (const e of G.enemies) {
       if (e.dead || !inSmoke(q, e.x, e.y)) continue;
       e.lostT = .3; if (e.state === 'wind') toIdle(e);
@@ -957,7 +966,7 @@ function updateSmoke(dt) {
 const POISON_TICK = { kb: 0, lift: 0, stun: 0, stop: 0, shake: 0, skill: true, tick: true, pierceGuard: true };
 function poisonE(e, o, mul) {
   if (!(e.poisN > 0)) { e.poisTk = POISON.tick; G.nums.push({ wx: e.x, wy: e.y - e.z - 100 * ETYPES[e.t].r, v: '독', t: 0, c: '#9ef06a', small: true }); }
-  e.poisN = Math.min(POISON.max, (e.poisN || 0) + (o.n || 1)); e.poisT = Math.max(e.poisT || 0, o.dur); e.poisD = o.dmg; e.poisMul = mul;
+  e.poisN = Math.min(POISON.max, (e.poisN || 0) + (o.n || 1)); e.poisT = Math.max(e.poisT || 0, o.dur); e.poisD = o.dmg; e.poisMul = mul; e.poisV = o.vuln || 0; e.poisB = !!o.burst; e.poisO = o;
 }
 function updatePoison(e, dt) {
   if (!(e.poisN > 0)) return;
@@ -996,6 +1005,7 @@ function levelUp(lv) {
   for (let i = 0; i < 18; i++) G.parts.push({ wx: p.x + rand(-26, 26), wy: p.y - rand(0, 80), vx: rand(-60, 60), vy: rand(-260, -120), life: .7, max: .7, c: i % 2 ? '#ffe27a' : '#fff6c8', len: 8 });
   for (const t of jobLvt(CH.id, curJob(), lv)) if (t.L === lv) (G.tipQ = G.tipQ || []).unshift(`갈래 성장 — ${jobName()} Lv${lv}: ${t.n} (${t.d})`);
   for (const key of ['A', 'S', 'D', 'F']) TRAIT_LV[key].forEach((L, i) => { const t = traitsOf(CH.id, CH.keys[key])[i]; if (L === lv && t) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${CH.moves[CH.keys[key]].name}: ${t.n} (${t.d})`); });
+  { const i = JOB_NTRAIT.indexOf(lv), L = i < 0 ? [] : SKEYS.map(k => SK[k]).filter(id => jobMorph(CH.id, curJob(), id)); for (const id of L) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${MOVES[id].name}: ${traitsFor(CH.id, id, curJob())[i].n} (${traitsFor(CH.id, id, curJob())[i].d})`); }   // 끼운 뽑기 스킬만 알려요
 }
 function kill(e, dir) {
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
@@ -1100,10 +1110,10 @@ function hurtPlayer(dmg, dir, down) {
       const pm = MOVES[p.move], pk = keyOf(p.move);
       if (pm.parryMp) { p.mp = Math.min(CFG.player.mp, p.mp + pm.parryMp); G.nums.push({ wx: p.x, wy: p.y - 74, v: '+' + pm.parryMp + ' MP', t: 0, c: '#8fd0ff', small: true }); }
       if (pm.parryCd && pk) p.cds[pk] *= pm.parryCd;
-      if (pm.parryBoom) { aoe(p.x, p.y, pm.parryBoom, p.dmgMul, { ...pm, mark: pm.parryBoom.mark }); G.efx.push({ k: 'after', wx: p.x - p.face * 50, wy: p.y, face: p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); G.efx.push({ k: 'after', wx: p.x + p.face * 50, wy: p.y, face: -p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); }
-      if (pm.parryHeal) { const h = Math.round(CFG.player.hp * pm.parryHeal); p.hp = Math.min(CFG.player.hp, p.hp + h); G.nums.push({ wx: p.x, wy: p.y - 120, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
+      if (pm.parryBoom) { aoe(p.x, p.y, pm.parryBoom, p.dmgMul, { ...pm, mark: pm.parryBoom.mark, rootHit: pm.parryBoom.root || pm.rootHit }); G.efx.push({ k: 'after', wx: p.x - p.face * 50, wy: p.y, face: p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); G.efx.push({ k: 'after', wx: p.x + p.face * 50, wy: p.y, face: -p.face, f: jobFrame(heroFrame(p, 0)), t: 0, dur: .5 }); }
+      if (pm.parryHeal) { const h = Math.round(CFG.player.hp * pm.parryHeal * (p.bloodT > 0 ? 2 : 1)); p.hp = Math.min(CFG.player.hp, p.hp + h); G.nums.push({ wx: p.x, wy: p.y - 120, v: '+' + h, t: 0, c: '#7fe08a', small: true }); }
       if (pm.parryRage) { p.rageT = pm.parryRage; G.nums.push({ wx: p.x, wy: p.y - 136, v: '광폭!', t: 0, c: '#ff6a6a', small: true }); }
-      p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
+      jobParry(p, pm); p.parried = true; sfx('block'); G.hitstop = Math.max(G.hitstop, .08); sparks(p.x + p.face * 20, p.y - 50, -dir, true, '#e6d4ff'); G.nums.push({ wx: p.x, wy: p.y - 96, v: '흘려냄', t: 0, c: '#d9b8ff', small: true }); }
     return false;
   }
   if (CUR_E && CUR_E.elite) dmg *= CUR_E.raged ? 1.6 : 1.25;
@@ -1112,7 +1122,7 @@ function hurtPlayer(dmg, dir, down) {
   if (CUR_E) dmg *= voidMul(CUR_E.t, 'dmg');   // 공허의 틈: 원래 던전에 맞춘 세기 (투사체 · 바닥은 voidTag)
   if (hasScr('def')) dmg *= .85;   // 수호의 주문서
   dmg *= tideHurtK(p);   // 심해 4세트: 물 위 받는 피해 -20% (water.js)
-  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1)));
+  dmg = Math.max(1, Math.round(dmg * DIFF.dmg * defMul() * (setN('wall') >= 4 && p.hp < CFG.player.hp * .5 ? .8 : 1) * (jobIs('heavy') ? .9 : 1) * jobHurtK()));
   if (hasU('thorn')) thornBurst(p);
   dmg = riftHurt(p, dmg);   // 균열 바위 4세트 (brain.js)
   dmg = mythHurt(p, dmg); if (dmg <= 0) { G.hitstop = Math.max(G.hitstop, .04); sfx('block'); return false; }   // 수호 보호막이 다 막음
@@ -1515,13 +1525,15 @@ function updateProjs(dt) {
       continue;
     }
     if (pr.own === 'p') {
+      jobProj(pr);   // 회오리를 지난 검기 · 내려오는 검기 (jobskill.js)
       if (pr.vy) pr.y = clamp(pr.y + pr.vy * dt, CFG.floorTop - 10, CFG.floorBot + 10);
       if (pr.ground && Math.random() < .5) { const f = Math.sign(pr.vx) || 1; G.parts.push({ wx: pr.x - f * 20, wy: pr.y - rand(0, 10), vx: -f * rand(40, 120), vy: rand(-220, -80), life: .3, max: .3, c: '#ffb05a', len: 6 }); }
       for (const e of G.enemies) {
         if (e.dead || pr.hit.has(e) || pr.life <= 0) continue;
         const r = ETYPES[e.t].r;
         if (Math.abs(e.x - pr.x) < (pr.hw || 26) + Math.max(0, r - 1) * 40 && Math.abs(e.y - pr.y) < (pr.hd || 34) * (r > 1 ? 1.5 : 1) && (pr.ground ? e.z < 40 : pr.airShot ? Math.abs(e.z - (pr.z - 46)) < 95 : e.z < 130)) {
-          pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul * (jobIs('bow') && pr.x0 !== undefined ? 1 + clamp((Math.abs(e.x - pr.x0) - 100) / 400, 0, 1) * .25 : 1));   // 명궁 「명중」: 멀수록 세다
+          pr.hit.add(e); hitEnemy(e, pr.m, Math.sign(pr.vx), pr.mul * jobVolK(pr, e) * (jobIs('bow') && pr.x0 !== undefined ? 1 + clamp((Math.abs(e.x - pr.x0) - 100) / 400, 0, 1) * .25 : 1));   // 명궁 「명중」: 멀수록 세다
+          jobArrowHit(pr, e);
           if (pr.trap && !pr.trapped) { pr.trapped = true; aoe(e.x, e.y, pr.trap, pr.mul, pr.m); }
           if (pr.boom && !pr.boomed) { pr.boomed = true; aoe(e.x, e.y, pr.boom, pr.mul, pr.m); }
           if (pr.zone && !pr.zoned) { pr.zoned = true; spawnZone(G.p, pr, e.x, e.y, pr.mul); }

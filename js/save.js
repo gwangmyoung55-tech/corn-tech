@@ -113,7 +113,7 @@ function loadSave() {
   if (SAVE.cur < 0 && SAVE.slots.length) SAVE.cur = 0;
   opSync();
 }
-function writeSave() { opSync(); if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveOut())); } catch (e) {} }
+function writeSave() { if (typeof DEMO !== 'undefined' && DEMO) return; opSync(); if (typeof AUC_STOP !== 'undefined' && AUC_STOP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveOut())); } catch (e) {} }
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const slot = () => SAVE.slots[SAVE.cur];
 const heroName = () => shownName(slot()) || (CH && CH.name) || '';   // 이름을 빼앗긴 동안만 ??? (void.js)

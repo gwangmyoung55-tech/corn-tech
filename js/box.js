@@ -53,7 +53,7 @@ function boxIcon(k, x, y, s, lid = 0) {
   R('#1a100c', -2, -11 - lid, 4, 5); R(B.rim, -1, -10 - lid, 2, 3);
 }
 /* ───────── 상자 창 (장비 탭 왼쪽): TOWN.bx = { i, ph: 'list' | 'shake' | 'open', t, g, sure } ───────── */
-const BXL = { x: 20, y: 124, w: 444, h: 340, rowY: 168, rowH: 34, n: 7 }, BX_SHAKE = .6;
+const BXL = { x: 28, y: 126, w: 444, h: 356, rowY: 172, rowH: 34, n: 7 }, BX_SHAKE = .6;
 const BXBTN = () => ({ x: TP.x + 104, y: GL.bagY - 27, w: 104, h: 23 });
 const bxTop = () => Math.max(0, Math.min(TOWN.bx.i - 3, (slot().box || []).length - BXL.n));
 const bxRow = v => ({ x: BXL.x + 10, y: BXL.rowY + v * (BXL.rowH + 3), w: BXL.w - 20, h: BXL.rowH });

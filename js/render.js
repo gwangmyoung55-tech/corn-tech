@@ -741,6 +741,10 @@ function drawBladeZone(q, cam, t) {
 // 풍검사 회오리: 하늘빛 바람 줄기가 돌며 솟는다
 function drawTwister(q, cam, t) {
   if (q.look === 'blades') return drawBladeZone(q, cam, t);
+  if (q.look === 'fire') return drawFire(q, cam, t);
+  if (q.look === 'saw') return drawSaw(q, cam, t);
+  if (q.look === 'gravity') return drawGravity(q, cam, t);
+  if (q.look === 'titan') return drawTitan(q, cam);
   const x = q.x - cam, k = q.t < .15 ? q.t / .15 : q.t > q.dur ? Math.max(0, 1 - (q.t - q.dur) / .25) : 1, H = 170 * k;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, q.y - 60, 6, x, q.y - 60, q.rx * 1.6); g.addColorStop(0, `rgba(160,225,255,${.35 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - q.rx * 2, q.y - H - 20, q.rx * 4, H + 40);
@@ -756,6 +760,7 @@ function drawProj(q, cam, t) {
   const x = q.x - cam, y = q.y - q.z;
   if (q.own === 'p') {
     const f = Math.sign(q.vx) || 1;
+    if (q.kind === 'hawk') { drawFx('e_sk_hawk', Math.floor(t * 14) % 4, x, y, { face: f, sx: q.sc, sy: q.sc }); return; }   // 천공의 매
     ctx.save(); ctx.translate(x, y);
     ctx.restore();
     if (q.kind === 'gshock') { // 광검사 충격파: 땅을 가르며 기어가는 주황빛 파동
@@ -784,7 +789,7 @@ function drawProj(q, cam, t) {
       for (let i = 3; i >= 0; i--) drawFx('aren_slash', 1, x - f * i * sp * .022, y, { face: f, sx: sc * .62, sy: sc * (1.05 - i * .08), add: i > 0, alpha: i ? .45 - i * .1 : 1 });
       return;
     }
-    if (q.kind === 'star' && EFXS.e_sk_star && imgReady('efx')) { drawFx('e_sk_star', Math.floor(t * 20) % 2, x, y, { rot: t * 12 }); return; }
+    if (q.kind === 'star' && EFXS.e_sk_star && imgReady('efx')) { drawFx('e_sk_star', Math.floor(t * 20) % 2, x, y, { rot: t * 12, sx: (q.back ? 1.7 : 1) * (q.sc || 1) }); return; }
     if (q.kind === 'star') {   // 표창: 빙글빙글 도는 네 갈래 칼날
       ctx.save(); ctx.translate(x, y); ctx.rotate(t * 24); ctx.fillStyle = '#d8dee8'; ctx.strokeStyle = '#5a5f6e'; ctx.lineWidth = 1;
       ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 10, a = i * Math.PI / 4; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(r, 0); } ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -923,7 +928,8 @@ function drawWorld(cam, t) {
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
   for (const q of G.tw || []) drawTwister(q, cam, t);
   for (const q of G.sum || []) drawSummon(q, cam, t);
-  for (const q of G.smoke || []) drawSmoke(q, cam, t);
+  drawSerinFx(cam, t);
+  for (const q of G.smoke || []) { drawSmoke(q, cam, t); if (q.mist) drawMist(q, cam, t); }
   for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
     const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
     ctx.save(); ctx.translate(x, q.y);

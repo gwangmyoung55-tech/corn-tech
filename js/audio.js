@@ -12,6 +12,7 @@ function tone(f0, f1, dur, type, g, delay) { const o = AC.createOscillator(), gn
 // 새 소리 키에 표본이 없을 때 대신 낼 전자음 (snd.js 표본이 먼저)
 const SFX_FALL = { swingM: ['swing'], stab: ['swing'], crit: ['heavy'], arrowhit: ['hit'], edie: ['thud'], awkboom: ['heavy', 'roar'], ham: ['heavy'], fsucc: ['clear'], fgreat: ['clear', 'flash'], ffail: ['block', 'deny'], fbreak: ['roar', 'thud'], card: ['coin'], rare: ['clear'], lvup: ['open', 'coin'], gate: ['open'] };
 function sfx(k) {
+  if (typeof DEMO !== 'undefined' && DEMO) return;   // 스킬 시범은 소리 없이 (skdemo.js)
   if (!AC || !soundOn) return;
   if (typeof playSnd === 'function' && playSnd(k)) return;
   for (const f of SFX_FALL[k] || [k]) synth(f);
@@ -54,6 +55,7 @@ addEventListener('keydown', e => {
   // 이름 입력 칸에서는 글자를 그대로 쓰고, Enter(만들기) · Esc(돌아가기) · ↑↓(직업) · Tab(색 고르기)만 게임에 넘겨요
   if (e.target && e.target.tagName === 'INPUT') { if (e.isComposing || e.keyCode === 229) return; const q = { Enter: 'start', Escape: 'pause', ArrowUp: 'up', ArrowDown: 'down', Tab: scene === 'title' && SEL.mode === 'create' ? 'dye' : '' }[e.code] || ''; if (q) { e.preventDefault(); pressed.add(q); } return; }
   if (typeof mqKeydown === 'function' && mqKeydown(e)) return;   // 수학 문제 창 (mathui.js)
+  if (e.code === 'Tab' && scene === 'town' && TOWN.open) { e.preventDefault(); if (!e.repeat) pressed.add(e.shiftKey ? 'tabL' : 'tab'); return; }   // 메뉴: 다른 가게로
   const k = MAP[e.code]; if (!k) return; e.preventDefault();
   if (!keys.has(k)) {
     pressed.add(k); if (e.code === 'Escape') pressed.add('esc');   // 이야기 건너뛰기는 Esc만 (P는 안 돼요)

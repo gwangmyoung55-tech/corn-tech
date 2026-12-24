@@ -504,7 +504,7 @@ JOBS.mujin[1].passive = { n: '광기', d: '콤보 1당 1% 빨라짐(최대 +30%)
 const NO_SR = { ...NO_MJ, vine: undefined, spread: undefined, rain: undefined, rainArea: undefined, rainFin: undefined, boomFull: undefined, boomHit: undefined, arrow: undefined };
 Object.assign(JOBS.serin[0], {   // 명궁
   moves: {
-    s5: m => ({ ...NO_SR, name: '속박 화살', icon: 'vine', cd: 6, mp: 14, ...(SHEETS.serin.bow_A ? { frames: all('serin', 'bow_A'), shoot: [4] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 34, kb: 0, stun: .4, stop: .05, shake: 1, rootHit: 1.8, arrow: { speed: 980, life: .7, pierce: true },
+    s5: m => ({ ...NO_SR, name: '속박 화살', icon: 'vine', cd: 6, mp: 14, ...(SHEETS.serin.bow_A ? { frames: all('serin', 'bow_A'), shoot: [4] } : { frames: m.frames, shoot: [5] }), fps: 14, dmg: 46, kb: 0, stun: .4, stop: .05, shake: 1, rootHit: 1.8, arrow: { speed: 980, life: .7, pierce: true },
       up: { 3: { rootHit: 2.6 }, 5: { rootVuln: .2 } },
       upTxt: { 3: '더 오래 묶는다', 5: '묶인 적은 받는 피해 +20%' } }),
     s2: m => ({ ...NO_SR, name: '바람 화살', icon: 'flip', cd: 5, mp: 12, ...(SHEETS.serin.bow_S ? { frames: all('serin', 'bow_S'), inv: [2, 5], go: [2, 5, -150], shoot: [4] } : { frames: all('serin', 's2'), inv: [2, 6], go: [2, 6, -150], shoot: [5] }), fps: 14, spread: 3, dmg: 18, kb: 220, lift: 160, stun: .5, stop: .05, shake: 2, arrow: { speed: 1000, life: .65, pierce: true },
@@ -538,14 +538,14 @@ Object.assign(JOBS.serin[1], {   // 석궁사
       trap: { rx: 110, ry: 44, dmg: 12, lift: 380, col: '#ff8a5a' },
       up: { 3: { trap: { rx: 130, ry: 50, dmg: 15, lift: 400, col: '#ff8a5a' } }, 5: { spread: 2 } },
       upTxt: { 3: '덫 폭발이 커진다', 5: '덫 볼트 두 발' } }),
-    s2: m => ({ ...NO_SR, name: '구르기 연사', icon: 'flip', cd: 5, mp: 10, ...(SHEETS.serin.xbow_S ? { frames: all('serin', 'xbow_S'), inv: [1, 4], go: [1, 3, -170] } : { frames: all('serin', 's2'), inv: [2, 6], go: [2, 6, -170] }), fps: 14, shoot: [4, 6], spread: 2, dmg: 9, kb: 120, stun: .4, stop: .03, shake: 1, arrow: { speed: 1050, life: .55 },
+    s2: m => ({ ...NO_SR, name: '구르기 연사', icon: 'flip', cd: 5, mp: 10, ...(SHEETS.serin.xbow_S ? { frames: all('serin', 'xbow_S'), inv: [1, 4], go: [1, 3, -170] } : { frames: all('serin', 's2'), inv: [2, 6], go: [2, 6, -170] }), fps: 14, shoot: [4, 6], spread: 2, fanK: .55, dmg: 9, kb: 120, stun: .4, stop: .03, shake: 1, arrow: { speed: 1050, life: .55 },
       up: { 3: { spread: 3 }, 5: { dmg: 11, lift: 200 } },
       upTxt: { 3: '한 번에 세 발씩', 5: '볼트가 세지고 적을 띄운다' } }),
     s3: m => ({ ...NO_SR, name: '급속 장전', icon: 'charge', cd: 8, mp: 14, frames: rowOr('serin', 'xbow_D', fr('s3', 0, 1, 2, 3)), fps: 12, reloadNow: 8, dmg: 0, hits: [],
       up: { 3: { cd: 7 }, 5: { reloadNow: 12 } },
       upTxt: { 3: '쿨타임 -1초', 5: '강화 볼트 12발' } }),
-    s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => SHEETS.serin.xbow_F ? ['xbow_F', i % 6] : ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 4, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
-      up: { 3: { dmg: 5 }, 5: { arrow: { speed: 1100, life: .6, pierce: true } } },
+    s4: m => ({ ...NO_SR, name: '볼트 폭풍', icon: 'rain', cd: 9, mp: 26, frames: Array.from({ length: 20 }, (_, i) => SHEETS.serin.xbow_F ? ['xbow_F', i % 6] : ['atk1', 2 + (i % 2)]), fps: 10, shoot: Array.from({ length: 20 }, (_, i) => i + 1), spray: 90, dmg: 6.5, kb: 70, stun: .3, stop: .01, shake: 1, arrow: { speed: 1100, life: .55 },
+      up: { 3: { dmg: 8.2 }, 5: { arrow: { speed: 1100, life: .6, pierce: true } } },
       upTxt: { 3: '볼트 피해 +25%', 5: '볼트가 꿰뚫는다' } })
   },
   traits: {
@@ -585,7 +585,7 @@ const JOB_LVTS = {
   heavy: [{ L: 22, n: '무쇠 팔', d: '모든 스킬 피해 +10%', mv: { '*': dkx(1.1) } },
     { L: 25, n: '대지 진동', d: '굉파 충격파가 한 줄 더 나가요', mv: { s5: m => m.gshock ? { gshock: { ...m.gshock, n: (m.gshock.n || 1) + 1 } } : {} } },
     { L: 28, n: '단단한 손잡이', d: '차지 회전 모으는 시간 -30%', mv: { s4: m => m.charge ? { charge: { ...m.charge, max: m.charge.max * .7 } } : {} } }, AWK30('굉천 각성')],
-  shade: [{ L: 22, n: '그림자 칼날', d: '모든 스킬이 맞은 적에게 표식을 남겨요', mv: { '*': () => ({ mark: true }) } },
+  shade: [{ L: 22, n: '그림자 칼날', d: '표식 적에게 스킬 피해 +10%', mv: { '*': () => ({ markK: .1 }) } },
     { L: 25, n: '그림자 걸음', d: '그림자 도약 쿨타임 -25%', mv: { s5: m => ({ cd: m.cd * .75 }) } },
     { L: 28, n: '영일섬 심화', d: '영일섬 피해 +20%', mv: { s3: dkx(1.2) } }, AWK30('무영 각성')],
   frenzy: [{ L: 22, n: '광기 절약', d: '모든 스킬 마력 -15%', mv: { '*': m => ({ mp: Math.round(m.mp * .85) }) } },
@@ -681,14 +681,14 @@ function prepMove(m) {
 function movesAt(c, lvOf, plv = 1, job = '') {
   const out = {}, br = jobOf(c.id, job);
   for (const k in c.moves) {
-    const key = SKEYS.find(K => c.keys[K] === k), b = jobBase(c, k, job), lv = b.skill && !b.airSk ? lvOf(k) : 1;   // 레벨은 기술별, 특성은 처음 스킬의 원래 키로
+    const b = jobBase(c, k, job), lv = b.skill && !b.airSk ? lvOf(k) : 1;   // 레벨은 기술별, 특성은 처음 스킬의 원래 키로
     let m = { ...b };
     if (b.up) for (const L of [3, 5]) if (lv >= L && b.up[L]) m = { ...m, ...b.up[L] };
     const tr = (br && br.traits && br.traits[k]) || traitsOf(c.id, k);
-    if (key) tr.forEach((t, i) => { if (plv >= TRAIT_LV[key][i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성
+    const tl = traitLv(c, k, job); if (tl) tr.forEach((t, i) => { if (plv >= tl[i]) m = { ...m, ...t.f(m) }; }); // 캐릭터 레벨 특성 (변신한 뽑기 스킬은 Lv24 · 32)
     if (br) {
       const bk = (JOB_BAL[br.id] || {})[k]; if (bk) m.dk = (m.dk || 1) * bk;                                   // 갈래 피해 맞추기
-      if (k.startsWith('n_') && br.nb) m = { ...m, ...br.nb.f(m) };                                            // 뽑기 스킬 갈래 보너스
+      if (k.startsWith('n_') && br.nb && !jobMorph(c.id, job, k)) m = { ...m, ...br.nb.f(m) };                                            // 뽑기 스킬 갈래 보너스
       for (const t of jobLvt(c.id, job, plv)) for (const q in t.mv || {}) if (q === k || (q === '*' && m.skill)) m = { ...m, ...t.mv[q](m) };   // 갈래 성장
     }
     out[k] = prepMove(m);
