@@ -3,7 +3,7 @@
 /* MIR: null 닫힘 | { cls, job, d 입어 본 색, k 줄(0~2 부위 · 3 특별 · 4 단추), part 특별한 색을 입힐 부위, i 줄마다 커서, act 동작, buyT · buyId 사기 확인, msg, done(색, 꾸미기) }
    tab 0 색 · 1 등 · 2 이름표 · 3 펫(p = slot.pet 모양, 펫 그림이 하나라도 있을 때만) | e 달아 본 것(deco) | r · c 등 · 이름표 탭의 커서(줄 · 칸, 마지막 줄은 단추) | name · T 이름표에 쓸 이름 · 칭호 */
 let MIR = null;
-const MW = { x: 90, y: 44, w: 780, h: 452 }, MRX = MW.x + 372, MSW = 40;   // 창 · 색 칸 줄의 왼쪽 · 칸 간격
+const MW = { x: 90, y: 44, w: 780, h: 460 }, MRX = MW.x + 372, MSW = 40;   // 창 · 색 칸 줄의 왼쪽 · 칸 간격
 const MROW = [MW.y + 78, MW.y + 134, MW.y + 190, MW.y + 254];
 const MIR_ACT = [['서기', 'idle'], ['걷기', 'walk'], ['베기', 'atk']];
 const mirList = r => r < 3 ? [null, ...DYE_LIST[DYE_K[r]]] : DYE_SP;
@@ -120,7 +120,7 @@ function mirFrame() {   // 지금 동작의 칸
 }
 function mirSwatch(b, id, on, worn, t) {
   const x = b.x + b.w / 2, y = b.y + b.h / 2, r = 14;
-  if (on) { ctx.save(); ctx.globalAlpha = .5 + .2 * Math.sin(t * 5); circ(x, y, r + 6, '#ffb05a'); ctx.restore(); }
+  if (on) { ctx.save(); ctx.shadowColor = GOLDEN; ctx.shadowBlur = 12; circ(x, y, r + 5, GOLDEN); ctx.restore(); circ(x, y, r + 3, '#0a0f14'); }
   circ(x, y, r + 2, worn ? '#fff6d8' : 'rgba(0,0,0,.55)');
   if (!id) { circ(x, y, r, '#26332f'); ctx.strokeStyle = '#cfe0d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke(); return; }
   const q = DYES[id], g = ctx.createLinearGradient(x + 9, y + 11, x - 8, y - 11);
@@ -128,10 +128,11 @@ function mirSwatch(b, id, on, worn, t) {
   circ(x, y, r, g);
   if (!dyeOwn(id)) { circ(x, y, r, 'rgba(6,14,12,.5)'); rr(x - 6, y - 2, 12, 9, 2, '#fff1dc'); ctx.strokeStyle = '#fff1dc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2, 4, Math.PI, 0); ctx.stroke(); }
 }
+const mirBack = (b, on, worn) => { uiRow(b.x, b.y, b.w, b.h, on, worn ? '#2e2716' : '#151d25'); if (worn) { uiBox(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 6); ctx.strokeStyle = 'rgba(255,217,138,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); } };   // 칸 바탕: 고른 칸은 금빛, 쓰고 있는 것은 금테
 function drawMirror(t) {
-  const M = MIR, box = (b, txt, on, col, size = 15) => { rr(b.x, b.y, b.w, b.h, 9, on ? 'rgba(255,154,60,.92)' : 'rgba(44,70,60,.95)'); if (on) { ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.5; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); } ctx.textAlign = 'center'; ctx.font = `bold ${size}px ${FONT}`; ctx.fillStyle = on ? '#2a1206' : col || '#fff1dc'; ctx.fillText(txt, b.x + b.w / 2, b.y + b.h / 2 + 5); };
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H);
-  rr(MW.x, MW.y, MW.w, MW.h, 16, 'rgba(8,20,18,.98)'); ctx.strokeStyle = 'rgba(255,208,150,.55)'; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(MW.x + 1, MW.y + 1, MW.w - 2, MW.h - 2, 15); else ctx.rect(MW.x + 1, MW.y + 1, MW.w - 2, MW.h - 2); ctx.stroke();
+  const M = MIR, box = (b, txt, on, col, z = 15) => { const c = { '#9fffe0': '#7fe08a', '#ffd84a': '#ffd84a' }[col]; uiBtn(b, txt, on ? '#ffb84a' : c, on || !!c, '', '', on, z); };   // 저장은 초록 · 사기는 금빛
+  ctx.save(); ctx.fillStyle = 'rgba(4,6,12,.7)'; ctx.fillRect(0, 0, W, H);
+  uiFrame(MW.x, MW.y, MW.w, MW.h, '#ff9ad0');
   ctx.textAlign = 'left'; bigText('거울', MW.x + 26, MW.y + 38, 24, '#fff1dc');
   // 왼쪽: 나무 테 거울 속 내 캐릭터 · 얼굴 · 동작
   const G0 = { x: MW.x + 26, y: MW.y + 54, w: 204, h: 264 }; rr(G0.x, G0.y, G0.w, G0.h, 14, '#7a4d28'); rr(G0.x + 4, G0.y + 4, G0.w - 8, G0.h - 8, 11, '#a56c3a');
@@ -140,8 +141,8 @@ function drawMirror(t) {
   poly('rgba(255,255,255,.07)', [[G0.x + 30, G0.y], [G0.x + 80, G0.y], [G0.x + 10, G0.y + 150], [G0.x + 10, G0.y + 50]]);
   const cx = G0.x + G0.w / 2, by = G0.y + G0.h - 36, d = dyeOf({ cls: M.cls, job: M.job, dye: M.d }); ell(cx, by, 56, 10, 'rgba(0,0,0,.35)'); drawHeroAt(M.cls, mirFrame(), cx - (M.act === 2 ? 14 : 0), by, 2.4, 1, d, { key: 'mir', id: mirE('b') });
   const D = decoOf({ deco: M.e }, true); drawPlate(cx, by - 176, M.name, M.T, D, { max: G0.w - 28 }); { const q = petOf({ pet: M.p }, true); if (q) petDraw(ctx, q, M.act === 1 ? 'walk' : M.act === 2 ? 'joy' : 'sit', petAnim(q.id, M.act === 1 ? 'walk' : M.act === 2 ? 'joy' : 'sit', M.at), cx + 62, by + 12, M.act === 1 ? 1 : -1, 2.1); } ctx.restore();
-  MIR_ACT.forEach((q, i) => box(mirActB(i), q[0], M.act === i, '#cfe0d8', 14));
-  MIR_TABS.slice(0, mirTabs()).forEach((n, i) => box(mirTop(i), n, M.tab === i, '#cfe0d8', 16));
+  MIR_ACT.forEach((q, i) => uiSub(mirActB(i), q[0], M.act === i, '#ff9ad0'));
+  MIR_TABS.slice(0, mirTabs()).forEach((n, i) => uiSub(mirTop(i), n, M.tab === i, '#ff9ad0'));
   if (M.tab === 3) drawMirPet(t, box); else if (M.tab) drawMirDeco(t, box); else drawMirDye(t, box);
   const at = M.tab ? M.r === (M.tab === 3 ? mirPetRows() : mirRows()).length ? M.c : -1 : M.k === 4 ? M.i[4] : -1; MIR_BTN.forEach((q, i) => box(mirBtnB(i), q[0], at === i, i === 2 ? '#9fffe0' : '#fff1dc', 16));
   ctx.textAlign = 'center'; ctx.font = `12px ${FONT}`; ctx.fillStyle = '#9fb3aa';
@@ -154,12 +155,12 @@ function drawMirDye(t, box) {   // 색 탭
   // 오른쪽: 부위 줄
   for (let r = 0; r < 4; r++) {
     const b = mirTab(r), sel = r < 3 && M.part === r;
-    if (r < 3) { rr(b.x, b.y, b.w, b.h, 8, sel ? 'rgba(255,176,90,.22)' : 'rgba(255,255,255,.05)'); ctx.textAlign = 'left'; ctx.fillStyle = sel ? '#ffd98a' : '#cfe0d8'; fitText(dyeName(M.cls, M.job, DYE_K[r]), b.x + 10, b.y + 25, b.w - 16, 15, 11, true); }
+    if (r < 3) { mirBack(b, false, sel); ctx.textAlign = 'left'; ctx.fillStyle = sel ? '#ffd98a' : '#cfe0d8'; fitText(dyeName(M.cls, M.job, DYE_K[r]), b.x + 10, b.y + 25, b.w - 16, 15, 11, true); }
     else { ctx.textAlign = 'left'; ctx.fillStyle = '#ffd98a'; ctx.font = `bold 15px ${FONT}`; ctx.fillText('특별한 색', b.x + 10, b.y + 18); ctx.fillStyle = '#9fb3aa'; fitText(`→ ${dyeName(M.cls, M.job, DYE_K[M.part])}`, b.x + 10, b.y + 35, b.w - 16, 12, 10); }
     mirList(r).forEach((id, i) => mirSwatch(mirSw(r, i), id, M.k === r && M.i[r] === i, (M.d[DYE_K[r < 3 ? r : M.part]] || null) === id, t));
   }
   // 얼굴 · 지금 색 · 얻는 법
-  const F = { x: MRX - 118, y: MW.y + 288, s: 76 }; rr(F.x, F.y, F.s, F.s, 10, 'rgba(255,255,255,.08)'); drawCutFace({ cls: M.cls, job: M.job, dye: M.d }, F.x, F.y, F.s);
+  const F = { x: MRX - 118, y: MW.y + 288, s: 76 }; rr(F.x - 2, F.y - 2, F.s + 4, F.s + 4, 9, '#6b4424'); rr(F.x, F.y, F.s, F.s, 7, '#151d25'); drawCutFace({ cls: M.cls, job: M.job, dye: M.d }, F.x, F.y, F.s);
   const tx = F.x + F.s + 14, lock = mirLocked(), nm = id => id ? DYES[id].n : '원래 색', tw = MW.x + MW.w - 24 - tx;
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff1dc'; fitText(DYE_K.map(k => `${dyeName(M.cls, M.job, k)} ${nm(M.d[k])}`).join('  /  '), tx, F.y + 18, tw, 14, 10, true);
   if (lock) {
@@ -176,8 +177,8 @@ function drawMirDeco(t, box) {   // 등 · 이름표 탭
   const M = MIR, R = mirRows();
   R.forEach((L, r) => L.forEach((id, c) => {
     const b = mirTile(r, c), k = mirKey(r), q = DECO[id], worn = mirE(k) === id, on = M.r === r && M.c === c, own = decoOwn(id), cx = b.x + b.w / 2;
-    rr(b.x, b.y, b.w, b.h, 9, worn ? 'rgba(255,176,90,.24)' : 'rgba(255,255,255,.06)');
-    if (on || worn) { ctx.strokeStyle = on ? '#ffe07a' : 'rgba(255,217,138,.6)'; ctx.lineWidth = on ? 2.5 : 1.5; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); }
+    mirBack(b, on, worn);
+    
     if (k === 'b') {
       if (id) { ctx.save(); ctx.beginPath(); ctx.rect(b.x + 2, b.y + 2, b.w - 4, b.h - 24); ctx.clip(); BACK_ART[id]((col, a, x, y, w, h) => { ctx.globalAlpha = a * (own ? 1 : .5); ctx.fillStyle = col; ctx.fillRect(cx + 16 + Math.round(x) * 1.25, b.y + 40 + Math.round(y) * 1.25, w * 1.25, h * 1.25); }, t); ctx.restore(); }
       else { ctx.strokeStyle = '#cfe0d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, b.y + 38, 13, 0, 7); ctx.moveTo(cx - 9, b.y + 47); ctx.lineTo(cx + 9, b.y + 29); ctx.stroke(); }
@@ -227,14 +228,14 @@ function drawMirPet(t, box) {
   const M = MIR, R = mirPetRows(), cur = petOf({ pet: M.p }, true);
   R.forEach((L, r) => { if (!mirPetLast(r)) L.forEach((id, c) => {
     const b = mirPetTile(r, c), worn = (M.p.id || null) === id, on = M.r === r && M.c === c, own = petOwn(id), cx = b.x + b.w / 2;
-    rr(b.x, b.y, b.w, b.h, 9, worn ? 'rgba(255,176,90,.24)' : 'rgba(255,255,255,.06)');
-    if (on || worn) { ctx.strokeStyle = on ? '#ffe07a' : 'rgba(255,217,138,.6)'; ctx.lineWidth = on ? 2.5 : 1.5; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); }
+    mirBack(b, on, worn);
+    
     if (id) petDraw(ctx, { id, c: ((M.p.m || {})[id] || {}).c || 0 }, 'sit', worn ? petAnim(id, 'sit', t) : 0, cx, b.y + 43, 1, Math.min(1.3, 38 / petH(id)), own ? 1 : .5);
     else { ctx.strokeStyle = '#cfe0d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, b.y + 25, 11, 0, 7); ctx.moveTo(cx - 7, b.y + 32); ctx.lineTo(cx + 7, b.y + 18); ctx.stroke(); }
     ctx.textAlign = 'center'; ctx.fillStyle = worn ? '#ffd98a' : '#cfe0d8'; fitText((own ? '' : '🔒 ') + (id ? PETS[id].n : '없음'), cx, b.y + b.h - 6, b.w - 6, 12, 9, true);
   }); else L.forEach((v, c) => {
-    const b = mirPetTile(r, c), on = M.r === r && M.c === c; if (c === 0) { box(b, '', on, '#fff1dc'); ctx.textAlign = 'center'; ctx.fillStyle = on ? '#2a1a0e' : '#fff1dc'; fitText(`이름: ${cur ? cur.n : ''}  ✎`, b.x + b.w / 2, b.y + 27, b.w - 14, 15, 10, true); return; }
-    const x = b.x + b.w / 2, y = b.y + b.h / 2, worn = cur && cur.c === v; if (on) circ(x, y, 19, 'rgba(255,176,90,.7)'); circ(x, y, 16, worn ? '#fff6d8' : 'rgba(0,0,0,.55)'); circ(x, y, 13, PET_COAT[v][1]);
+    const b = mirPetTile(r, c), on = M.r === r && M.c === c; if (c === 0) { box(b, '', on, '#fff1dc'); ctx.textAlign = 'center'; ctx.fillStyle = on ? '#15100a' : '#fff1dc'; fitText(`이름: ${cur ? cur.n : ''}  ✎`, b.x + b.w / 2, b.y + 27, b.w - 14, 15, 10, true); return; }
+    const x = b.x + b.w / 2, y = b.y + b.h / 2, worn = cur && cur.c === v; if (on) { ctx.save(); ctx.shadowColor = GOLDEN; ctx.shadowBlur = 12; circ(x, y, 19, GOLDEN); ctx.restore(); } circ(x, y, 16, worn ? '#fff6d8' : 'rgba(0,0,0,.55)'); circ(x, y, 13, PET_COAT[v][1]);
     if (v === 0) { ctx.fillStyle = '#2a1a0e'; ctx.textAlign = 'center'; fitText('원래', x, y + 4, 24, 11, 8, true); }
   }); });
   const tx = MRX - 114, tw = MW.x + MW.w - 24 - tx, lock = mirLocked(), q = cur && PETS[cur.id], s = M.make ? null : slot(); ctx.textAlign = 'left';
