@@ -247,6 +247,8 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   시트 굽는 도구 · 비교 시험 · 설계는 저장소 `gwangmyoung55-tech/dungeon-breaker-eteru-threejs-vfx`의 `tools/` · `docs/`. 고지 `NOTICE-eteru.md` · `LICENSE-eteru.txt`.
 - 14-8: **보스 공격 Eteru 효과**(12-24) — `js/bossfx.js`(etefx.js 다음, awk.js 앞): 그릴 때마다(`bfxTick`) 보스의 상태 · 영역 · 투사체를 지켜보다 바뀌는 순간 효과를 얹기만 해요. game.js는 안 건드리고 `Math.random`도 안 써요(`eteHash`만). 보스별 색 · 그림은 `BTH` · `BOSS_TH`(새 보스는 `BOSS_TH`에 한 줄), 시트는 `img/ete/b_*.png`(`ETE`에 더함, 못 읽으면 예전 그림).
   render.js가 부르는 곳: `bfxTick` · `bfxList`(주인공 뒤) · `bfxWave`(얼음 · 번개 충격파) · `bfxSpinOk` · `bfxStar`(하얀 별 · 연기 숨김, pxfx.js도). 분신도 진짜와 똑같이 보여야 해요. 비교 시험은 위 저장소의 `tools/bossrun.sh <게임> <출력>` 두 번 → `bosscmp.py`(공격 63가지의 체력 · 자리 · 난수가 같은지).
+- 14-9: **일반 스킬 Eteru 효과**(12-25) — `js/skillfx.js`(bossfx.js 다음, awk.js 앞): `skTick`이 주인공의 `p.move` · `p.actIdx`와 `G.fx` · `G.efx` · `G.projs`를 지켜보다 갈래 색 효과를 얹기만 해요. game.js는 안 건드리고 `Math.random`도 안 써요(`eteHash`만). 갈래별 색 · 그림은 `SKT`(새 갈래는 한 줄), 시트는 `img/ete/s_*.png`(못 읽으면 예전 그림).
+  render.js 연결: `skTick` · `skList` · `skSwingOk`(예전 궤적 대신) · `skHide`(예전 고리 · 기둥 숨김) · `skTwist` · `skXWave`. 불 회오리(`look: 'fire'`)는 예전 불꽃도 꼭 함께 그려요(불똥이 게임 난수를 써서 건너뛰면 전투 흐름이 달라져요). 비교 시험은 위 저장소의 `tools/skrun.sh`.
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz "tok over"는 12-23에 고침: 서리 늑대 울부짖기 `rushQ`가 이제 `rushTick`에서 공격 차례가 날 때까지 `RUSH_WAIT` 2.5초 기다려요. 새 몰아치기는 `rushQ`로 예약해요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 

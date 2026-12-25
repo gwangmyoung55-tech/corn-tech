@@ -240,6 +240,7 @@ function drawNick(x, y, a, L, k, big) {
 }
 // 베기 궤적 · 일섬 · X자 · 회전 고리 — 이펙트 시트가 오기 전까지 코드로 그린다
 function drawSwingFx(p, m, x, y) {
+  if (skSwingOk(p, m)) return;   // 새 스킬 효과가 대신 그려요 (skillfx.js)
   const f = p.face;
   if (m.ring && p.mt >= m.acts[0][0] && p.mt <= m.lastAct) {
     ctx.save(); ctx.translate(x, y); ctx.scale(f * CFG.PS, CFG.PS); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(120,225,255,.55)'; ctx.setLineDash([60, 28]); ctx.lineDashOffset = -p.mt * 700;
@@ -744,6 +745,7 @@ function drawBladeZone(q, cam, t) {
 }
 // 풍검사 회오리: 하늘빛 바람 줄기가 돌며 솟는다
 function drawTwister(q, cam, t) {
+  if (skTwist(q, cam)) return;   // 회오리 · 불 회오리 (skillfx.js)
   if (q.look === 'blades') return drawBladeZone(q, cam, t);
   if (q.look === 'fire') return drawFire(q, cam, t);
   if (q.look === 'saw') return drawSaw(q, cam, t);
@@ -773,6 +775,7 @@ function drawProj(q, cam, t) {
       if (imgReady('efx')) drawFx('e_shock', Math.floor(t * 14) % 4, x, q.y + 4, { face: f, sx: 1.6 * sc, sy: 1.6 * sc });
       return;
     }
+    if (q.kind === 'xwave' && skXWave(q, cam)) return;   // skillfx.js
     if (q.kind === 'swave' || q.kind === 'xwave') {
       const sc = q.sc || 1, sp = Math.abs(q.vx) || 1;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -849,6 +852,7 @@ const zoneRGB = z => z.kind === 'rift' ? '200,80,255' : z.kind === 'magic' ? '19
 function drawWorld(cam, t) {
   const p = G.p;
   bfxTick();   // 보스 공격 효과 (bossfx.js)
+  skTick();   // 주인공 스킬 효과 (skillfx.js)
   for (const e of G.enemies) if (e.state === 'spinPrep' || e.state === 'spin') { // 도끼 회오리: 바닥 경고 + 도는 고리
     const x = e.x - cam, sp = e.state === 'spin';
     ctx.save(); ctx.fillStyle = `rgba(255,60,40,${sp ? .16 : .1 + .1 * Math.sin(t * 20)})`; ctx.strokeStyle = 'rgba(255,90,60,.8)'; ctx.lineWidth = 2.5;
@@ -917,7 +921,7 @@ function drawWorld(cam, t) {
     } else { const a = 1 - (z.t - z.delay) / .35; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${col},.6)`; ctx.beginPath(); ctx.ellipse(x, z.y - 10, z.r * 1.1, z.r * .6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   }
   for (const z of G.pz) drawVine(z, cam, t);
-  for (const f of G.efx) if (f.k === 'ring') drawRing(f, cam);
+  for (const f of G.efx) if (f.k === 'ring' && !skHide(f)) drawRing(f, cam);
   const shadow = (x, y, z, r) => { const s = 1 - Math.min(z, 220) / 440; ell(x - cam, y, 24 * r * s, 7 * r * s, 'rgba(0,0,0,.38)'); };
   shadow(p.x, p.y, p.z, CFG.PS);
   for (const it of G.items) shadow(it.x, it.y, it.z, .35);
@@ -932,9 +936,10 @@ function drawWorld(cam, t) {
   for (const it of G.items) list.push({ y: it.y - .1, d: () => drawItem(it, cam, t) });
   voidList(list, cam, t);   // 동료 · 구슬 (void.js)
   bfxList(list, cam, t);   // 보스 공격 효과: 주인공 뒤 (bossfx.js)
+  skList(list, cam);   // 주인공 스킬 효과 (skillfx.js)
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
-  for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0) drawSkillFx(f, cam, t);
+  for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0 && !skHide(f)) drawSkillFx(f, cam, t);
   for (const q of G.tw || []) drawTwister(q, cam, t);
   for (const q of G.sum || []) drawSummon(q, cam, t);
   drawSerinFx(cam, t);

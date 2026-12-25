@@ -136,8 +136,8 @@ function bfxDebris(f, cam) {   // 속성 색 조각이 튀어 올랐다 떨어�
   ctx.restore();
 }
 // 효과에 덮인 바닥 예고를 효과 위(주인공 아래)에 한 번 더
-function bfxWarn(cam, t) {
-  const L = BFX.filter(f => f.k === 'ete' && f.t >= 0); if (!L.length) return;
+function bfxWarn(cam, t, X = BFX) {
+  const L = X.filter(f => f.k === 'ete' && f.t >= 0); if (!L.length) return;
   const ring = (x, y, rx, ry, c, k) => {
     if (!L.some(f => Math.abs(f.x - x) < rx + ETE[f.name].w * f.sc * .75 && y > f.y - ETE[f.name].h * f.sc * 1.6 && y - ry < f.y + 40)) return;
     ctx.fillStyle = `rgba(${c},.2)`; ctx.strokeStyle = `rgba(${c},${.75 + .25 * Math.sin(t * 20)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x - cam, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
