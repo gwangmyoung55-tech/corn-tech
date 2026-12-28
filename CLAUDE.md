@@ -249,6 +249,8 @@ cd /home/user/dungeon-breaker && rm -f _fuzz.html && git add -A && git commit -q
   render.js가 부르는 곳: `bfxTick` · `bfxList`(주인공 뒤) · `bfxWave`(얼음 · 번개 충격파) · `bfxSpinOk` · `bfxStar`(하얀 별 · 연기 숨김, pxfx.js도). 분신도 진짜와 똑같이 보여야 해요. 비교 시험은 위 저장소의 `tools/bossrun.sh <게임> <출력>` 두 번 → `bosscmp.py`(공격 63가지의 체력 · 자리 · 난수가 같은지).
 - 14-9: **일반 스킬 Eteru 효과**(12-25) — `js/skillfx.js`(bossfx.js 다음, awk.js 앞): `skTick`이 주인공의 `p.move` · `p.actIdx`와 `G.fx` · `G.efx` · `G.projs`를 지켜보다 갈래 색 효과를 얹기만 해요. game.js는 안 건드리고 `Math.random`도 안 써요(`eteHash`만). 갈래별 색 · 그림은 `SKT`(새 갈래는 한 줄), 시트는 `img/ete/s_*.png`(못 읽으면 예전 그림).
   render.js 연결: `skTick` · `skList` · `skSwingOk`(예전 궤적 대신) · `skHide`(예전 고리 · 기둥 숨김) · `skTwist` · `skXWave`. 불 회오리(`look: 'fire'`)는 예전 불꽃도 꼭 함께 그려요(불똥이 게임 난수를 써서 건너뛰면 전투 흐름이 달라져요). 비교 시험은 위 저장소의 `tools/skrun.sh`.
+- 14-10: **캐릭터 그림 다듬기**(12-28) — 전직 · 스킬 줄마다 달랐던 옷 · 피부 색을 맞추고, 번진 마지막 칸은 깨끗한 칸을 다시 쓰게(`sheets.js`) 하고, 적 그림의 자홍 찌꺼기 · 구멍을 고쳤어요. 자세 · 칸 크기 · 숫자는 그대로예요. 스크립트 `tools/polish_chars.py`는 저장소 `gwangmyoung55-tech/dungeon-breaker-eteru-threejs-vfx`에 있어요.
+  **염색 부위 그림 · 등 자리는 일부러 다시 굽지 않았어요:** 자세가 같아서 예전 자료가 그대로 맞고, 다시 구우면 광도객 각성 4번 칸(`frenzy_awk/4`)의 머리색이 바지로 가고 등 장식이 다리로 내려가요. 그래서 `back_pos.py --check`는 "다름"이라고 나와요(정상). 다음에 다시 구울 땐 이 칸을 `dye_fix.json` · `back_fix.json`으로 먼저 손봐요.
 - 다음 할 일: 새 이야기 네 묶음을 모두 만들었어요. 실제로 놀아 보고 숫자 맞추기. 균열 · 신전 · 첨탑 숫자는 놀아 보고 맞춰요. (riftfuzz "tok over"는 12-23에 고침: 서리 늑대 울부짖기 `rushQ`가 이제 `rushTick`에서 공격 차례가 날 때까지 `RUSH_WAIT` 2.5초 기다려요. 새 몰아치기는 `rushQ`로 예약해요)
 - 작업 폴더: 새 대화에서는 저장소가 `/home/user/corn-tech`(브랜치 `dungeon-breaker`)로 받아질 수 있어요. 테스트 경로를 위해 `ln -sfn /home/user/corn-tech /home/user/dungeon-breaker`를 먼저 해요. 그때 푸시는 `git push origin dungeon-breaker`.
 
