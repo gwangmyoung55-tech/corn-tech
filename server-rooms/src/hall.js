@@ -1,0 +1,83 @@
+// 실시간 방 규칙: 누가 어느 방에 있는지만 알아요. 싸움은 여기를 거치지 않아요 (시계 · 난수는 밖에서 받아요)
+export const DAY_MAX = 500, IDLE_MS = 5 * 60e3, BACK_MS = 20e3, ROOM_MAX = 200;
+const int = (v, a, b) => { v = Math.floor(+v); return v >= a && v <= b ? v : a; };
+const word = v => typeof v === 'string' ? v.replace(/[^a-z]/g, '').slice(0, 12) : '';
+export const cleanCard = c => ({ cls: word(c && c.cls), job: word(c && c.job), lv: int(c && c.lv, 1, 99) });
+
+export class Hall {
+  constructor({ now, rand }) { this.now = now; this.rand = rand; this.ppl = new Map(); this.rooms = new Map(); this.day = ''; this.used = 0; this.out = []; }
+  // 잠들었다 깨어날 때를 위해 통째로 꺼내고 넣어요
+  save() { return { ppl: [...this.ppl], rooms: [...this.rooms], day: this.day, used: this.used }; }
+  load(o) { this.ppl = new Map(o.ppl); this.rooms = new Map(o.rooms); this.day = o.day; this.used = o.used; }
+
+  enter(id, o) {
+    return this.run(() => {
+      for (const [k, p] of this.ppl) if (p.pid === o.pid) { this.say(k, { k: 'err', e: 'twice' }); this.ppl.delete(k); const r = this.rooms.get(p.no); if (r) this.seat(r, o.pid).id = null; }
+      const p = { pid: o.pid, nick: o.nick, card: cleanCard(o.card), v: int(o.v, 0, 1e6), no: null }; this.ppl.set(id, p);
+      this.say(id, { k: 'in', nick: p.nick });
+      for (const r of this.rooms.values()) { const s = this.seat(r, p.pid); if (!s) continue; if (r.v !== p.v) { this.drop(r, p.pid); break; } s.id = id; s.gone = 0; p.no = r.no; this.tell(r, true); this.lists(); return; }
+      this.say(id, this.list());
+    });
+  }
+  on(id, m) {
+    return this.run(() => {
+      const p = this.ppl.get(id); if (!p || !m || typeof m !== 'object') return;
+      if (m.k === 'make') this.make(id, p); else if (m.k === 'join') this.join(id, p, m.no);
+      else if (m.k === 'out') { this.quit(p); this.lists(); }
+      else if (m.k === 'sig') { const r = this.rooms.get(p.no), f = r && r.seats.find(s => s.pid !== p.pid); if (f && f.id) { const s = { k: 'sig' }; if (m.d !== undefined) s.d = m.d; if (m.c !== undefined) s.c = m.c; this.say(f.id, s); } }
+    });
+  }
+  leave(id) {
+    return this.run(() => {
+      const p = this.ppl.get(id); if (!p) return; this.ppl.delete(id);
+      const r = this.rooms.get(p.no); if (!r) return; const s = this.seat(r, p.pid); s.id = null; s.gone = this.now();
+      for (const f of r.seats) if (f.id) this.say(f.id, { k: 'away' });
+      this.lists();
+    });
+  }
+  // 때때로 불러요: 안 돌아온 자리와 오래 혼자인 방 치우기
+  tick() {
+    return this.run(() => {
+      const t = this.now(); let ch = false;
+      for (const r of [...this.rooms.values()]) {
+        for (const s of r.seats.slice()) if (!s.id && t - s.gone >= BACK_MS) { this.drop(r, s.pid); ch = true; }
+        if (r.seats.length === 1 && r.seats[0].id && t - r.since >= IDLE_MS) { const id = r.seats[0].id; this.rooms.delete(r.no); this.ppl.get(id).no = null; this.say(id, { k: 'err', e: 'idle' }); ch = true; }
+      }
+      if (ch) this.lists();
+    });
+  }
+
+  make(id, p) {
+    this.quit(p);
+    if (this.rooms.size >= ROOM_MAX) { this.lists(); return this.say(id, { k: 'err', e: 'busy' }); }
+    let no; do no = String(Math.floor(this.rand() * 9000) + 1000); while (this.rooms.has(no));
+    const r = { no, v: p.v, host: p.pid, since: this.now(), seats: [this.sit(id, p)] }; this.rooms.set(no, r); p.no = no; this.tell(r); this.lists();
+  }
+  join(id, p, no) {
+    const r = typeof no === 'string' && this.rooms.get(no), e = e => this.say(id, { k: 'err', e });
+    if (!r) return e('gone'); if (r.no === p.no) return;
+    if (r.seats.length > 1) return e('full'); if (!r.seats[0].id) return e('gone'); if (r.v !== p.v) return e('ver');
+    const d = new Date(this.now()).toISOString().slice(0, 10); if (d !== this.day) { this.day = d; this.used = 0; }
+    if (this.used >= DAY_MAX) return e('day');
+    this.used++; this.quit(p); r.seats.push(this.sit(id, p)); p.no = r.no; this.tell(r, true); this.lists();
+  }
+  sit(id, p) { return { pid: p.pid, nick: p.nick, card: p.card, id, gone: 0 }; }
+  seat(r, pid) { return r.seats.find(s => s.pid === pid); }
+  quit(p) { const r = this.rooms.get(p.no); p.no = null; if (r) this.drop(r, p.pid); }
+  drop(r, pid) {
+    r.seats = r.seats.filter(s => s.pid !== pid); if (!r.seats.length) { this.rooms.delete(r.no); return; }
+    r.host = r.seats[0].pid; r.since = this.now(); this.tell(r);
+  }
+  // 방 모습을 둘에게. 둘 다 있으면 새로 이을 수 있게 중계 이름표도 (index.js가 채워요)
+  tell(r, link) {
+    const all = r.seats.length > 1 && r.seats.every(s => s.id);
+    for (const s of r.seats) if (s.id) {
+      const f = r.seats.find(o => o !== s); this.say(s.id, { k: 'room', no: r.no, host: r.host === s.pid, foe: f ? { nick: f.nick, card: f.card } : null });
+      if (link && all) this.say(s.id, { k: 'ice' });
+    }
+  }
+  list() { return { k: 'list', rooms: [...this.rooms.values()].filter(r => r.seats.length === 1 && r.seats[0].id).slice(0, 50).map(r => ({ no: r.no, nick: r.seats[0].nick, card: r.seats[0].card })) }; }
+  lists() { const l = this.list(); for (const [id, p] of this.ppl) if (!p.no) this.say(id, l); }
+  say(to, msg) { this.out.push({ to, msg }); }
+  run(f) { this.out = []; f(); return this.out; }
+}

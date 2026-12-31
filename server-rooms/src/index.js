@@ -1,0 +1,79 @@
+// 던전 브레이커 실시간 방: 방 목록과 소개만 맡아요. 싸움은 두 게임이 중계로 바로 주고받아요
+import { DurableObject } from 'cloudflare:workers';
+import { Hall } from './hall.js';
+
+const MAX_MSG = 9000, PER_SEC = 30, MAX_BAD = 20, MAX_CONN = 500, HELLO_MS = 10e3, TICK_MS = 10e3, ICE_TTL = 7200;
+const origins = env => env.ORIGINS.split(',').map(s => s.trim());
+
+export default {
+  async fetch(req, env) {
+    const text = (s, status) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (new URL(req.url).pathname !== '/ws' || req.headers.get('upgrade') !== 'websocket') return text('던전 브레이커 실시간 방 서버예요', 404);
+    if (!origins(env).includes(req.headers.get('origin') || '')) return text('bad', 403);
+    return env.ROOMS.get(env.ROOMS.idFromName('main'), { locationHint: 'apac' }).fetch(req);
+  },
+};
+
+export class RoomHall extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.rate = new WeakMap();
+    this.hall = new Hall({ now: () => Date.now(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    ctx.blockConcurrencyWhile(async () => { const s = await ctx.storage.get('hall'); if (s) this.hall.load(s); });
+  }
+  async fetch(req) {
+    if (this.ctx.getWebSockets().length >= MAX_CONN) return new Response('busy', { status: 503 });
+    const [a, b] = Object.values(new WebSocketPair()), id = crypto.randomUUID();
+    this.ctx.acceptWebSocket(b, [id]); b.serializeAttachment({ id, ip: req.headers.get('cf-connecting-ip') || '-', st: 0, t: Date.now() });
+    await this.wake(); return new Response(null, { status: 101, webSocket: a });
+  }
+  async webSocketMessage(ws, raw) {
+    const r = this.rate.get(ws) || { t: 0, n: 0, bad: 0 }, t = Date.now(); this.rate.set(ws, r);
+    if (t - r.t >= 1000) { r.t = t; r.n = 0; }
+    let m = null; if (typeof raw === 'string' && raw.length <= MAX_MSG && ++r.n <= PER_SEC) try { m = JSON.parse(raw); } catch (e) {}
+    if (!m || typeof m !== 'object') { if (++r.bad >= MAX_BAD) this.bye(ws); return; }
+    const a = ws.deserializeAttachment();
+    if (a.st === 2) return this.send(this.hall.on(a.id, m), m.k !== 'sig');
+    if (a.st === 0 && m.k === 'hello') return this.hello(ws, a, m);
+  }
+  // 초대 코드는 경매장에 물어봐요. 여기에는 남기지 않아요
+  async hello(ws, a, m) {
+    a.st = 1; ws.serializeAttachment(a); let r = null;
+    try {
+      r = await (await this.env.AUCTION.fetch('https://auction/api', { method: 'POST', headers: { origin: origins(this.env)[0], 'content-type': 'application/json', 'cf-connecting-ip': a.ip, authorization: 'Bearer ' + String(m.code || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 40) }, body: '{"op":"state"}' })).json();
+    } catch (e) { console.error('auction', e.message); }
+    const e = !r ? 'down' : !r.ok ? (r.err === 'wait' ? 'wait' : r.err === 'code' ? 'code' : 'down') : r.ban ? 'ban' : '';
+    if (e) { this.put(ws, { k: 'err', e }); return this.bye(ws); }
+    if (ws.readyState !== WebSocket.OPEN) return;   // 묻는 사이에 나갔어요
+    a.st = 2; delete a.ip; ws.serializeAttachment(a); await this.send(this.hall.enter(a.id, { pid: r.pid, nick: r.nick, card: m.card, v: m.v }), true);
+  }
+  async webSocketClose(ws) { await this.gone(ws); }
+  async webSocketError(ws) { await this.gone(ws); }
+  async gone(ws) { const a = ws.deserializeAttachment(); if (a.st === 2) { a.st = 3; ws.serializeAttachment(a); await this.send(this.hall.leave(a.id), true); } }
+  async alarm() {
+    const t = Date.now(); for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a.st < 2 && t - a.t >= HELLO_MS - 500) { this.put(ws, { k: 'err', e: 'slow' }); this.bye(ws); } }
+    await this.send(this.hall.tick(), true);
+  }
+
+  async send(out, save) {
+    // 말은 기다리지 않고 바로 보내요: 다른 사람 일이 끼어들어 순서가 바뀌지 않게
+    for (const { to, msg } of out) if (msg.k !== 'ice') for (const ws of this.ctx.getWebSockets(to)) { this.put(ws, msg); if (msg.e === 'twice') this.bye(ws); }
+    if (save) {   // 잠들어도 방을 잊지 않게 잠깐 적어 두고, 아무도 없으면 하루 경기 수만 남겨요
+      this.ctx.storage.put('hall', this.hall.save()); await this.wake();
+    }
+    const who = out.filter(o => o.msg.k === 'ice').map(o => o.to); if (!who.length) return;
+    const servers = await this.ice(); for (const id of who) for (const ws of this.ctx.getWebSockets(id)) this.put(ws, { k: 'ice', servers });
+  }
+  // 두 명이 모였을 때만 2시간짜리 중계 이름표. 열쇠는 서버 비밀 값에만 있어요
+  async ice() {
+    if (this.env.ICE_TEST) return JSON.parse(this.env.ICE_TEST);
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${this.env.TURN_ID}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: 'Bearer ' + this.env.TURN_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: ICE_TTL }) });
+      if (r.ok) return (await r.json()).iceServers; console.error('ice', r.status);
+    } catch (e) { console.error('ice', e.message); }
+    return null;
+  }
+  async wake() { if ((this.hall.rooms.size || this.ctx.getWebSockets().some(w => w.deserializeAttachment().st < 2)) && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + TICK_MS); }
+  put(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) {} }
+  bye(ws) { try { ws.close(4000, 'bye'); } catch (e) {} }
+}
