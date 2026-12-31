@@ -5,6 +5,7 @@
 const DECO = {
   b_petal: { n: '벚꽃잎' }, b_ice: { n: '얼음 결정', a: 'dg_ice' }, b_ember: { n: '불씨 고리', a: 'dg_lava' }, b_star: { n: '별 고리', a: 'dg_spire' }, b_sword: { n: '빛의 검', g: 150000 }, b_wing: { n: '빛 날개', g: 300000 },
   f_none: { n: '글자만', tt: '#cfe0d8' }, f_wood: { n: '나무', bg: '#5a3a20', ed: '#a9713f', tt: '#ecc08c' }, f_silver: { n: '은', bg: '#434d59', ed: '#c6d0dc', tt: '#dbe4ee', a: 'lv30' }, f_gold: { n: '금', bg: '#5e4310', ed: '#ffd24a', tt: '#ffdf80', g: 200000 },
+  f_arena: { n: '결투장', bg: '#3a1420', ed: '#ff8a5a', tt: '#ffc09a', a: 'duel10' },
   f_ice: { n: '얼음', bg: '#17395c', ed: '#8fdcff', tt: '#a9e4ff', a: 'dg_ice' }, f_lava: { n: '용암', bg: '#4a120c', ed: '#ff7a3a', tt: '#ffa06c', a: 'dg_lava' }, f_star: { n: '별', bg: '#2a1c58', ed: '#b79cff', tt: '#cbb8ff', a: 'dg_spire' },
   n_white: { n: '흰색', col: '#fff6e6' }, n_gold: { n: '금색', col: '#ffd84a' }, n_sky: { n: '하늘', col: '#9fe0ff' }, n_pink: { n: '분홍', col: '#ffb3d4' }, n_lime: { n: '연두', col: '#c6f28a' }, n_orange: { n: '주황', col: '#ffb46a' },
 };

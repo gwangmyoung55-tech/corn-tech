@@ -181,7 +181,7 @@ function mythUpdate(dt) {
     if (p.shadowCd <= 0 && alive) { p.shadowCd = MY.shadowCd; G.sum.push({ kind: 'clone', i: 0, n: 1, t: 0, dur: MY.shadowT, cd: 1e9, every: 99, range: 0, x: p.x - p.face * 55, y: p.y, z: 0, m: {}, mul: 1, fin: null, col: '#b89cff', tgt: null, st: 0, face: p.face, boom: null, mimic: MY.shadowMimic, mySk: true }); myNum('그림자 동료', '#b89cff'); sfx('flash'); }
   }
   if (hasM('m_hawk') && !G.sum.some(q => q.myH))   // 매의 벗: 늘 곁에 (방을 옮기면 다시 불러요)
-    G.sum.push({ kind: 'hawk', i: 0, n: 1, t: 0, dur: 1e9, cd: 1, every: MY.hawkEvery, range: 520, x: p.x, y: p.y, z: 60, m: { dmg: MY_U * MY.hawkK, kb: 60, lift: 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, myth: true }, mul: atkMul(), fin: null, col: '#ffd27a', tgt: null, st: 0, face: p.face, boom: null, mimic: 0, myH: true });
+    G.sum.push({ kind: 'hawk', src: {}, i: 0, n: 1, t: 0, dur: 1e9, cd: 1, every: MY.hawkEvery, range: 520, x: p.x, y: p.y, z: 60, m: { dmg: MY_U * MY.hawkK, kb: 60, lift: 0, stun: .3, stop: .02, shake: 0, skill: true, pierceGuard: true, myth: true }, mul: atkMul(), fin: null, col: '#ffd27a', tgt: null, st: 0, face: p.face, boom: null, mimic: 0, myH: true });
   if (hasM('m_iaido') && !p.iaiReady && G.playT - (p.iaiT ?? -99) >= MY.iaiT && alive) { p.iaiReady = true; myNum('일섬 준비', '#d9b8ff', { h: 128 }); }
   // 적: 느림 · 화상
   for (const e of G.enemies.slice()) {

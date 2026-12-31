@@ -41,7 +41,7 @@ const PARTS = (process.argv[2] || 'data,save,walk,door,click,talk,win,busy,quick
   await part('walk', () => check('walk', () => {
     const o = []; V.go('street', 1000); V.tick(1, ['right']); const a = VT.x - 1000; V.go('street', 1000); runReq = 1; V.tick(1, ['right']); const r = VT.x - 1000;
     if (Math.abs(a - 220) > 8) o.push('걷기 ' + a); if (Math.abs(r / a - 1.75) > .05) o.push('달리기 ' + r);
-    V.tick(20, ['right']); if (VT.x !== 2600 - 60) o.push('오른쪽 끝 ' + VT.x); V.tick(30, ['left']); if (VT.x !== 60 || VT.at !== 'street') o.push('왼쪽 끝 ' + VT.x);
+    V.tick(20, ['right']); if (VT.x !== 3060 - 60) o.push('오른쪽 끝 ' + VT.x); V.tick(30, ['left']); if (VT.x !== 60 || VT.at !== 'street') o.push('왼쪽 끝 ' + VT.x);
     V.tick(3, ['up']); if (VT.y !== V_TOP) o.push('위'); V.tick(3, ['down']); if (VT.y !== V_BOT) o.push('아래'); return o;
   }));
   await part('door', () => check('door', () => {

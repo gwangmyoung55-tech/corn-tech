@@ -20,7 +20,7 @@ const createBtns = () => [[W / 2 + 170, 404, 120, 44, '만들기', () => doCreat
   [W / 2 + 170, 457, 250, 32, Object.keys(SEL.dye).length + Object.keys(SEL.deco).length + Object.keys(SEL.pet).length ? '꾸미기 바꾸기' : '꾸미기', () => selDye()]];   // mirror.js
 const delBtns = () => [[W / 2 - 150, 304, 140, 44, '지우기', () => doDel(), '#ff8a6a'], [W / 2 + 10, 304, 140, 44, '그만두기', () => { SEL.mode = 'list'; }]];
 function selSay(t, c) { SEL.msg = t; SEL.msgT = 2.6; SEL.msgC = c || '#ffb0a0'; }
-function goSelect() { MIR = null; scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
+function goSelect() { MIR = null; if (G && G.duel) G = null; scene = 'title'; SEL.mode = 'list'; sel = clamp(SAVE.cur, 0, SLOT_MAX - 1); SEL.lift = Array(SLOT_MAX).fill(0); SEL.poseI = -1; hideName(); }
 // 아직 한 번도 깨지 않은 캐릭터는 던전 탭 · 첫 던전 · 보통부터 보여 줘요 (빈 대장간 대신)
 function enterSlot(i) { if (!useSlot(i)) return; sfx('door'); if (!slot().clears) { TOWN.tab = DG_TAB; TOWN.idx = 0; TOWN.diff = 0; } VT.want = slot().clears || slot().vil.kong !== undefined ? 'inn' : 'new'; goTown(); }
 function openCreate() {

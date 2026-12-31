@@ -83,13 +83,19 @@ function cleanAuc(o) {
   }
   return a;
 }
+// 결투장(duelui.js): win = 친구를 이긴 수 · pend = 서버에 아직 못 보낸 결과들 (먼저 생긴 것부터)
+function cleanDuel(o) {
+  const d = { win: 0, pend: [] }; if (!o || typeof o !== 'object') return d; d.win = int(o.win, 0, 1e6);
+  for (const p of Array.isArray(o.pend) ? o.pend.slice(-50) : []) if (p && typeof p === 'object' && typeof p.id === 'string' && typeof p.foe === 'string' && ['win', 'loss', 'draw'].includes(p.res)) d.pend.push({ id: p.id, pid: String(p.pid || ''), foe: p.foe, res: p.res });
+  return d;
+}
 // 저장 모양 정리: 칸 거르기 · 자르기 · cleanSlot · cur 맞추기. 저장 모양이 아니면 null (백업 가져오기도 이걸 써요)
 function normSave(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.slots)) return null;
   const n = { v: 2, slots: o.slots.filter(x => x && typeof x === 'object' && CHARS[x.cls]).slice(0, SLOT_MAX).map(x => cleanSlot(x, x.cls)), cur: int(o.cur, -1, SLOT_MAX - 1), tut: o.tut ? 1 : 0 };
   if (n.cur >= n.slots.length) n.cur = n.slots.length - 1;
   if (n.cur < 0 && n.slots.length) n.cur = 0;
-  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store), mbd: normMbd(o.mbd), auc: cleanAuc(o.auc), dyes: cleanDyes(o.dyes), decos: cleanDecos(o.decos), pets: cleanPets(o.pets) });
+  return Object.assign(n, normRec(o), { daily: normDaily(o.daily), store: cleanStore(o.store), mbd: normMbd(o.mbd), auc: cleanAuc(o.auc), duel: cleanDuel(o.duel), dyes: cleanDyes(o.dyes), decos: cleanDecos(o.decos), pets: cleanPets(o.pets) });
 }
 function loadSave() {
   let o = null; try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -97,7 +103,7 @@ function loadSave() {
   OP_REAL = null; if (ns) SAVE = ns;
   else { // 예전 저장(캐릭터 3명 따로)에서 키운 적 있는 캐릭터만 칸으로 옮겨요
     let old = null; try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
-    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), mbd: normMbd({}), auc: newAuc(), dyes: {}, decos: {}, pets: {} };
+    SAVE = { v: 2, slots: [], cur: -1, tut: 0, ...normRec({}), daily: normDaily({}), store: newStore(), mbd: normMbd({}), auc: newAuc(), duel: cleanDuel(null), dyes: {}, decos: {}, pets: {} };
     if (old && typeof old.chars === 'object') for (const id of ORDER) {
       const q = old.chars[id]; if (!q) continue;
       const used = q.lv > 1 || q.xp > 0 || q.gold > 0 || q.clears > 0 || q.job || (q.bag && q.bag.length) || (q.eq && Object.keys(q.eq).length) || q.wpn > 0 || q.arm > 0;

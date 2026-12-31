@@ -5,7 +5,7 @@ const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#
 const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0'], ['기록', '#c8a8ff'], ['의뢰', '#7fe0ff']];
 const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, QUEST_TAB = 7, NT = TABS.length;
 function goTown() {
-  bank(); const back = !!G, won = back && G.mode === 'clear';
+  bank(); const back = !!G, won = back && G.mode === 'clear' && !G.duel, du = back && G.duel ? G.mode : '';
   if (G && G.ending) { G.ending = false; startEnding(false); return; }   // 용암 심연을 처음 깼으면 엔딩부터 (story.js)
   scene = 'town'; paused = false; MBD.q = null; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.memAsk = null; TOWN.gres = null; trCancel();
   if (JOB_TRY) { JOB_TRY = ''; refreshMoves(); }
@@ -20,6 +20,7 @@ function goTown() {
   storyTown();   // 첨탑 뒤: 진실 → 돌아온 마을 (story.js)
   memTown();   // 못 본 기억 · 무진이 떠난 새벽 (memory.js)
   voidTown();   // 아직 못 본 엔딩 이어 보기 (ending.js)
+  if (du) duBack(du === 'clear');   // 결투를 마치면 결투장 앞으로 (duelui.js)
 }
 function townSay(m, c) { TOWN.msg = m; TOWN.msgC = c || '#9fffe0'; TOWN.msgT = 2.6; }
 function townItems() {
@@ -148,9 +149,9 @@ function townClick(lx, ly) {
   if (TOWN.tab === JOB_TAB) jobClick(lx, ly);
 }
 // 마을 그림 (도트 화면 위, 화면 고정): 고른 가게 건물과 그 앞에 선 캐릭터
-const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate'].map(bgImg);
+const TOWN_IMG = ['town_forge', 'town_training', 'town_shop', 'town_gate', 'arena'].map(bgImg);
 // 간판 자리 (그림 픽셀): [가운데 x, 가운데 y, 너비]
-const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55]];
+const TOWN_SIGN = [[181, 91, 45], [155, 74, 32], [159, 67, 35], [104, 21, 55], [144, 22, 52]];
 function drawTownWorld(t) {
   if (!TOWN.open) { drawVillage(t); return; }
   if (TOWN.tab === 0) { drawForgeRoom(t); return; }

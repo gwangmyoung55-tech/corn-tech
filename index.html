@@ -87,6 +87,29 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #au button:hover:not(:disabled){background:linear-gradient(#42535e,#26333c)}
 #au button:disabled{opacity:.45;cursor:default}
 #au button:focus-visible,#au select:focus-visible,#au input:focus-visible,#auStop button:focus-visible{outline:2px solid #ffd59a;outline-offset:1px}
+#du{display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:6}
+#du.on{display:flex}
+#du .win{--c:#ff8a5a;border:3px solid #ff8a5a;outline:2px solid #2b1a10;background:#0e1218;width:min(94%,760px);height:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(4px,1vh,9px);padding:clamp(6px,1.2vh,12px);color:#e8efe9;font:700 clamp(12px,2vh,16px)/1.35 Galmuri11,sans-serif}
+#du .bar,#duTabs{display:flex;align-items:center;gap:8px}
+#du .sp{flex:1}
+#du h2{margin:0;font-size:clamp(14px,2.8vh,22px);color:#fff1dc}
+#du h3{margin:4px 0 0;font-size:1em;color:#ffc09a}
+#du p{margin:0;overflow-wrap:anywhere}
+#du button{font:inherit;color:#f0e6d2;min-height:clamp(32px,4.8vh,42px);border-radius:8px;border:1px solid #0a0f14;background:linear-gradient(#33414a,#1d272e);padding:0 .9em;cursor:pointer;flex:none}
+#du button:disabled{opacity:.45;cursor:default}
+#du button:focus-visible{outline:2px solid #ffd59a;outline-offset:1px}
+#duTabs .on{background:#2a1c12;border:2px solid #6b4424;box-shadow:inset 0 -3px 0 #ff8a5a}
+#du .go{background:linear-gradient(#ff9a62,#b8552c);color:#15100a}
+#du a{color:#ffc09a}
+#duMsg{min-height:1.4em;color:#bfe8d6}
+#duMsg.bad,#du .bad{color:#ffb0a0}
+#du .dim{color:#a3b3b0;font-weight:400}
+#duBody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#du .rw{flex:none;display:flex;align-items:center;gap:10px;padding:4px 10px;background:#151d25;border-radius:8px;border:1px solid #0a0f14}
+#du .rw.me{border-color:#6b4424;background:#1f1a18}
+#du .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+#du .no{min-width:2em;color:#ffd84a}
+#du .ic{flex:none;width:auto;height:clamp(42px,8vh,60px);image-rendering:pixelated}
 #auTabs{display:flex;gap:6px}
 #auTabs button,#au .seg button{background:#1a222b;color:#9fadb3}
 #auTabs .on,#au .seg .on{background:#2a1c12!important;color:#fff1dc!important;border:2px solid #6b4424!important;box-shadow:inset 0 -3px 0 #ffb84a}
@@ -179,6 +202,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
     <p id="auMsg" aria-live="polite"></p>
     <div id="auBody"></div>
   </div></div>
+  <div id="du" role="dialog" aria-modal="true" aria-labelledby="duTitle"><div class="win" tabindex="-1">
+    <div class="bar"><h2 id="duTitle">결투장</h2><div id="duTabs"></div><span class="sp"></span><button id="duX" type="button">닫기</button></div>
+    <p id="duMsg" aria-live="polite"></p>
+    <div id="duBody"></div>
+  </div></div>
   <div id="auStop" role="alertdialog" aria-label="다른 창에서 게임이 열려 있어요"><p>다른 창(탭)에서 경매장을 썼어요.<br>장비와 골드가 섞이지 않게 이 창은 멈췄어요. 새로 고치면 이어서 할 수 있어요.</p><button id="auReload" type="button">새로 고치기</button></div>
   <div id="op" role="dialog" aria-modal="true" aria-labelledby="opTitle"><div class="win" tabindex="-1">
     <h2 id="opTitle">운영자 모드</h2><div id="opBody"></div><p id="opMsg" aria-live="polite"></p>
@@ -215,6 +243,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/pet_data.js"></script>
 <script src="js/pet.js"></script>
 <script src="js/save.js"></script>
+<script src="js/duel_core.js"></script>
 <script src="js/gacha.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/snd_data.js"></script>
@@ -242,10 +271,12 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/bossfx.js"></script>
 <script src="js/skillfx.js"></script>
 <script src="js/awk.js"></script>
+<script src="js/duel.js"></script>
 <script src="js/pxfx.js"></script>
 <script src="js/town.js"></script>
 <script src="js/village.js"></script>
 <script src="js/auction.js"></script>
+<script src="js/duelui.js"></script>
 <script src="js/forge.js"></script>
 <script src="js/select.js"></script>
 <script src="js/mirror.js"></script>

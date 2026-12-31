@@ -177,7 +177,10 @@ ETYPES.dummy = { name: '수련 인형', ai: 'dummy', dummy: true, hp: 3000, spee
   skin: { base: 'golem', hue: '#c8945a', a: .8, lift: 'rgba(255,225,180,.1)' }, look: { rock: '#b08a5a', rockS: '#7a5a38', rockH: '#e0c090', glow: '#ffd27a' } };
 ETYPES.examiner = { ...ETYPES.darkknight, name: '시험관 그림자', hp: 2600, gold: [0, 0],
   skin: { base: 'darkknight', hue: '#8a5ad8', a: .7, lift: 'rgba(210,170,255,.12)' } };
+// 결투장 분신 (duel.js): 체력 · 그림 · 움직임은 모두 duel.js가 정해요
+ETYPES.duel = { name: '분신', ai: 'duel', hp: 100, speed: 0, r: .9, wind: 1, rec: 1, reach: 0, dmg: 0, gold: [0, 0], look: {} };
 const JOB_DG = {
+  duel: { id: 'duel', special: 'duel', name: '결투장', boss: 'duel', gold: 0, rec: 0, bgFrom: 'fort', bgTint: ['rgba(190,90,50,.45)', 'rgba(50,10,0,.18)'], tint: ['rgba(170,90,60,.55)', 'rgba(40,10,0,.3)'], rooms: [{ id: 'a1', gx: 0, gy: 0, w: 1200, foes: [] }] },
   dojo: { id: 'dojo', special: 'dojo', name: '전직 체험', boss: 'dummy', gold: 0, rec: 0, tint: null, rooms: [
     { id: 'd1', gx: 0, gy: 0, w: 1500, foes: [['dummy', 760], ['dummy', 1080]] }] },
   exam: { id: 'exam', special: 'exam', name: '전직 시험', boss: 'examiner', gold: 0, rec: 0, bgFrom: 'fort', bgTint: ['rgba(120,70,190,.5)', 'rgba(30,0,50,.18)'], tint: ['rgba(110,70,170,.55)', 'rgba(20,0,40,.3)'], rooms: [

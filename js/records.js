@@ -132,6 +132,8 @@ const ACH = [
   { id: 'rk_sss', cat: '전투', n: '완벽주의자', d: 'SSS 랭크로 깨요', r: { ess: 30 }, title: '완벽주의자', ok: () => ST('sss') >= 1 || bestRank() >= 6 },
   { id: 'elite30', cat: '전투', n: '정예 사냥꾼', d: '정예 몬스터 30마리', r: { ess: 20 }, title: '정예 사냥꾼', ok: upTo(() => ST('elites'), 30), prog: pr(() => ST('elites'), 30) },
   { id: 'boss50', cat: '전투', n: '보스 사냥꾼', d: '보스를 모두 합쳐 50번 쓰러뜨려요', r: { ess: 30 }, title: '보스 사냥꾼', ok: upTo(bossKills, 50), prog: pr(bossKills, 50) },
+  { id: 'duel1', cat: '전투', n: '첫 결투 승리', d: '결투장에서 친구의 분신을 이겨요', r: {}, title: '결투가', ok: upTo(() => SAVE.duel.win, 1) },
+  { id: 'duel10', cat: '전투', n: '결투장의 별', d: '친구의 분신을 10번 이겨요', r: {}, title: '결투장의 별', ok: upTo(() => SAVE.duel.win, 10), prog: pr(() => SAVE.duel.win, 10) },
   { id: 'lv10', cat: '성장', n: '성장의 시작', d: 'Lv10', r: { gold: 1000 }, ok: upTo(lvNow, 10), prog: pr(lvNow, 10) },
   { id: 'lv20', cat: '성장', n: '갈림길', d: '처음 전직해요', r: { gold: 3000 }, ok: () => recSlots().some(s => s.job) },
   { id: 'awk1', cat: '성장', n: '각성', d: '각성기를 처음 써요', r: { ess: 10 }, ok: upTo(() => ST('awk'), 1) },
@@ -158,7 +160,7 @@ const ACH = [
   { id: 'rset6', cat: '수집', n: '균열 세트 완성', d: '균열 세트 6개를 한꺼번에 껴요', r: { ess: 40 }, ok: () => recSlots().some(s => RSET_KEYS.some(k => (gearStats(s).sets[k] || 0) >= 6)) }
 ];
 const achOf = id => ACH.find(a => a.id === id);
-const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : `정수 +${r.ess}`;
+const rewardTxt = r => r.gold ? `+${r.gold.toLocaleString('en-US')} G` : r.ess ? `정수 +${r.ess}` : '꾸미기 · 칭호';
 function giveReward(s, r) { if (r.gold) s.gold += r.gold; if (r.ess) s.ess += r.ess; }
 /* ───────── 알림 (화면 위 가운데, 차례로 3초) ───────── */
 const ACH_Q = [];

@@ -49,6 +49,7 @@ let slowMo = false;
 let lastTap = { k: '', t: 0 }, runReq = 0;
 addEventListener('keydown', e => {
   // 저장 백업 창이 열려 있으면 글자 칸에 그대로 쓰고 게임 키로 안 보내요. Esc는 창 닫기 (backup.js)
+  if (typeof duIsOpen === 'function' && duIsOpen()) { duKey(e); return; }
   if (typeof auIsOpen === 'function' && auIsOpen()) { auKey(e); return; }
   if (typeof bkIsOpen === 'function' && bkIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); bkClose(); } return; }
   if (typeof opIsOpen === 'function' && opIsOpen()) { if (e.code === 'Escape') { e.preventDefault(); opClose(); } return; }   // 운영자 창 (op.js)

@@ -1,7 +1,7 @@
 // 던전 브레이커 — 걷는 마을: 거리 + 방 다섯 곳 · 문 · 말 걸기 · 창 열기
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요. (town.js의 메뉴는 TOWN.open일 때 "창"으로 떠요)
 /* ───────── 장소 ───────── */
-const VST_W = 2600, V_NEAR = 70, V_FADE = .25, V_TOP = CFG.floorTop + 12, V_BOT = CFG.floorBot;
+const VST_W = 3060, V_NEAR = 70, V_FADE = .25, V_TOP = CFG.floorTop + 12, V_BOT = CFG.floorBot;
 // 거리의 건물: im = TOWN_IMG 번호(없으면 VSPR 새 그림), door = 그림 가운데에서 문까지
 const VBLD = [
   { id: 'chief', n: '촌장 집', x: 220, door: VSPR.bld.chief.door / SC },
@@ -10,13 +10,15 @@ const VBLD = [
   { id: 'inn', n: '여관', x: 1680, door: VSPR.bld.inn.door / SC },
   { id: 'dojo', n: '수련장', x: 2060, im: 1, door: 0 },
   { id: 'gate', n: '던전 문', x: 2420, door: 0 },
+  { id: 'arena', n: '결투장', x: 2815, im: 4, door: 0 },   // 방이 아니라 창이 열려요 (duelui.js)
 ];
 // 말을 걸거나 쓸 수 있는 것: folk 주민 · to 문 · win 창(탭) · act 특별한 일
 const doorOf = b => ({ x: b.x + b.door, y: V_TOP, to: b.id, n: b.n, verb: '들어가기' });
 const VOUT = { x: 84, y: 392, to: 'street', n: '밖으로', verb: '나가기' };
 const VIL = {
   street: { n: '마을 거리', w: VST_W, things: [
-    ...VBLD.filter(b => b.id !== 'gate').map(doorOf),
+    ...VBLD.filter(b => b.id !== 'gate' && b.id !== 'arena').map(doorOf),
+    { x: 2815, y: V_TOP, act: 'arena', n: '결투장', verb: '들어가기' },
     { x: 2420, y: V_TOP, win: DG_TAB, n: '던전 문', verb: '던전 고르기' },
     { x: 2270, y: 362, folk: 'bau', win: DG_TAB, face: 1 },
     { x: 1440, y: V_TOP, win: QUEST_TAB, n: '의뢰판', verb: '의뢰 보기' },
@@ -65,6 +67,7 @@ function vOpenOf(o) {
   if (o.act === 'desk') { REC.sub = 0; openTown(REC_TAB); return; }
   if (o.act === 'store') { openTown(GEAR_TAB); stOpen(); return; }   // bag.js
   if (o.act === 'bed') { goSelect(); return; }
+  if (o.act === 'arena') { duOpen(); return; }   // duelui.js
   if (o.act === 'auction') { auOpen(); return; }   // auction.js
   if (o.act === 'mboard') { QST.sub = 2; openTown(QUEST_TAB); return; }   // mboard.js
   if (o.win === QUEST_TAB && QST.sub === 2) QST.sub = 0;   // 의뢰판은 오늘의 의뢰부터
@@ -171,7 +174,7 @@ function vTile(im, off, y) {
   if (!imOk(im)) return; const w = im.naturalWidth / SC, h = im.naturalHeight / SC;
   for (let i = Math.floor(off / w); i * w - off < W; i++) { const x = Math.round((i * w - off) * SC) / SC; ctx.save(); if (i & 1) { ctx.translate(x + w, 0); ctx.scale(-1, 1); } else ctx.translate(x, 0); ctx.drawImage(im, 0, y, w, h); ctx.restore(); }
 }
-const VLAMP = [410, 790, 1150, 1545, 1870, 2222], VLAMP_OFF = [790, 1870];   // 3장엔 몇 개가 꺼지고 하나는 쓰러져요
+const VLAMP = [410, 790, 1150, 1545, 1870, 2222, 2610], VLAMP_OFF = [790, 1870];   // 3장엔 몇 개가 꺼지고 하나는 쓰러져요
 function drawStreet(t, cam) {
   const M = villageMood(VT.mood || folkStage(slot()));   // mood: 엔딩 장면이 정한 때 (ending.js)
   ctx.save(); ctx.imageSmoothingEnabled = false;

@@ -33,6 +33,7 @@ function newGame(dg) {
   if (G.mem) memBanner();
   if (G.void) { G.bannerText = '공허의 틈'; G.waveBanner = 1.6; G.tipQ = ['바닥이 하얗게 빛나면 곧 지워져요 — 비켜서거나 뛰어요']; }
   if (G.tower) { towerBanner(); G.tipQ = ['도전의 탑 — 층을 깰 때마다 정수 · 골드를 받아요 · P → Enter로 언제든 마을로 (얻은 건 그대로)']; }
+  duelBegin();   // 결투장 (duel.js)
   if (!storyEnter(tutStart)) tutStart();   // 처음 들어가면 이야기 (story.js) → 끝나면 조작 안내 (tut.js)
 }
 // 같은 곳에서 다시 (R)
@@ -297,7 +298,7 @@ function finish() {
   storyBoss();   // 처음 깨면 클리어 화면 전에 이야기 (story.js)
   const p = G.p; if (!['dead', 'down'].includes(p.state)) { p.state = 'victory'; p.st = 0; p.move = null; p.vx = 0; p.vz = Math.min(p.vz, 0); }
 }
-function gameOver() { G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('die'); bank(); }
+function gameOver() { if (G.duel) return; G.p.state = 'dead'; G.mode = 'over'; G.endT = 0; voice('die'); bank(); }
 // 이번 판에 주운 골드를 캐릭터 지갑에 넣는다 (한 판에 한 번만)
 function bank(bonus = 0) {
   if (!G || G.banked) return; G.banked = true; sweepGear();
@@ -440,7 +441,7 @@ function startDodge() {
   mythDodge(p);
 }
 function updatePlayer(dt) {
-  const p = G.p, P = CFG.player, can = G.mode === 'play';
+  const p = G.p, P = CFG.player, can = G.mode === 'play' && !duelOff();
   p.inv = Math.max(0, p.inv - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); p.potCd = Math.max(0, p.potCd - dt); p.grabCd = Math.max(0, (p.grabCd || 0) - dt); p.airCd = Math.max(0, (p.airCd || 0) - dt); if (p.z <= 0 && p.state !== 'move') { p.airSkUsed = false; if (p.state !== 'jump') p.jcSk = false; } p.jd = Math.max(0, p.jd - dt); p.galeT = Math.max(0, (p.galeT || 0) - dt); p.huntT = Math.max(0, (p.huntT || 0) - dt); p.brewT = Math.max(0, (p.brewT || 0) - dt);
   riftSetUpdate(p, dt);   // 균열 바위 갑옷이 천천히 빠져요 (brain.js)
   if (pressed.has('awk') && can) tryAwk();
@@ -500,6 +501,7 @@ function updatePlayer(dt) {
 function usePotion(t) {
   const p = G.p, P = POT[t], sl = slot(), max = t === 'hp' ? CFG.player.hp : CFG.player.mp;
   if (p.state === 'dead' || p.potCd > 0) return;
+  if (G.duel) { G.denyK = P.key; G.denyT = .4; G.msg = '결투에서는 물약을 못 써요'; G.msgT = 1.4; sfx('deny'); return; }
   if (ruleOn('nopot')) { G.denyK = P.key; G.denyT = .4; G.msg = G.tower ? '갈증의 층 — 물약을 못 써요' : '갈증 — 물약을 못 써요'; G.msgT = 1.4; sfx('deny'); return; }
   if (sl.pot[t] <= 0 || p[t] >= max) { G.denyK = P.key; G.denyT = .4; sfx('deny'); return; }
   if (DUNGEON.special !== 'dojo') { sl.pot[t]--; writeSave(); } p.potCd = 1; G.potUsed = true; habitPot();
@@ -854,6 +856,7 @@ function bossBreak(e, dir) {
   pxSpawn('burst', 3, e.x, e.y - e.z - 50 * r, SC * .55);
 }
 function hitEnemy(e, m, dir, mul = 1) {
+  if (duelOff() || G.duel && e.inv > 0) return;   // 결투: 판 사이 · 일어나는 동안은 안 맞아요
   if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
   if (riftParry(e, m)) return;          // 균열 흑철 기사단장 받아치기 자세 (brain.js)
   if (riftWallBlock(e, m)) return;      // 균열 서리 거인 왕 얼음 거울: 벽 너머 적은 안 맞아요
@@ -893,7 +896,7 @@ function hitEnemy(e, m, dir, mul = 1) {
   if (towerRule('glass')) dmg *= 1.5;
   dmg = memHit(e, dmg);   // 약속의 종 힘 (memory.js)
   if (hasScr('atk')) dmg *= 1.15;                                    // 힘의 주문서
-  dmg = Math.max(1, Math.round(dmg));
+  dmg = G.duel ? duelIn(e, m, dmg) : Math.max(1, Math.round(dmg));
   if (e.elite) e.lastHit = G.playT;
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
   e.hp -= dmg; voidClamp(e); e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
@@ -1008,6 +1011,7 @@ function levelUp(lv) {
   { const i = JOB_NTRAIT.indexOf(lv), L = i < 0 ? [] : SKEYS.map(k => SK[k]).filter(id => jobMorph(CH.id, curJob(), id)); for (const id of L) (G.tipQ = G.tipQ || []).unshift(`특성 열림 — ${MOVES[id].name}: ${traitsFor(CH.id, id, curJob())[i].n} (${traitsFor(CH.id, id, curJob())[i].d})`); }   // 끼운 뽑기 스킬만 알려요
 }
 function kill(e, dir) {
+  if (G.duel) { e.state = 'air'; e.st = 0; e.z = Math.max(1, e.z); e.vz = 380; e.vx = dir * 260; e.bounced = true; return; }   // 결투: 보상 없이 쓰러지기만
   if (ETYPES[e.t].deathLava) lavaSpot(e.x, e.y, 70, 5); // 용암 골렘: 쓰러진 자리에 용암
   coralBurst(e);   // 산호 골렘: 산호 조각 (water.js)
   rockBurst(e);    // 돌 포탑: 돌 조각 (storm.js)
@@ -1102,7 +1106,7 @@ function lavaTide(e, d) {
   }
 }
 function hurtPlayer(dmg, dir, down) {
-  const p = G.p; if (memSafe()) return false;
+  const p = G.p; if (memSafe() || duelOff()) return false;
   if (G.mode === 'play' && p.state === 'dodge' && p.st < .22 && !p.jdUsed) { justDodge(dir); return false; }
   if (G.mode !== 'play' || p.inv > 0 || ['dodge', 'down', 'getup', 'dead', 'victory', 'awk'].includes(p.state)) return false;
   if (p.iframe) { // 무적 프레임: 흘려베기면 막아내고 반격 준비
@@ -1126,6 +1130,7 @@ function hurtPlayer(dmg, dir, down) {
   if (hasU('thorn')) thornBurst(p);
   dmg = riftHurt(p, dmg);   // 균열 바위 4세트 (brain.js)
   dmg = mythHurt(p, dmg); if (dmg <= 0) { G.hitstop = Math.max(G.hitstop, .04); sfx('block'); return false; }   // 수호 보호막이 다 막음
+  if (G.duel) dmg = duelCap('me', dmg);   // 결투: 1초에 깎이는 양 (duel.js)
   if (hasAf(CUR_E, 'vamp') && !CUR_E.dead) { const h = Math.round(CUR_E.maxHp * .06); CUR_E.hp = Math.min(CUR_E.maxHp, CUR_E.hp + h); G.nums.push({ wx: CUR_E.x, wy: CUR_E.y - 100, v: '+' + h, t: 0, c: '#ff7ab0', small: true }); }
   p.hp = Math.max(voidMinHp(), p.hp - dmg); mythAfterHurt(p); petHurt(p); G.hitsTaken++; G.flashRed = .5; p.awk = Math.min(100, p.awk + 4);
   G.shake = Math.max(G.shake, down ? 9 : 5); G.hitstop = Math.max(G.hitstop, down ? .08 : .05);
@@ -1133,6 +1138,7 @@ function hurtPlayer(dmg, dir, down) {
   if (jobIs('heavy') && p.state === 'move' && p.move && MOVES[p.move].skill && p.hp > 0) { // 철갑: 안 밀린다
     G.nums.push({ wx: p.x, wy: p.y - p.z - 110, v: '철갑', t: 0, c: '#ffb05a', small: true }); sfx('block'); return true;
   }
+  if (G.duel && !CUR_E && !down && p.hp > 0 && duelFlinch()) return true;   // 결투: 화살은 잠깐에 한 번만 멈칫
   p.move = null; p.vy = 0; p.chain = 0;
   if (down || p.hp <= 0) { p.state = 'down'; p.st = 0; p.vx = dir * 260; p.vz = Math.max(p.vz, 380); }
   else { p.state = 'hurt'; p.st = 0; p.stunT = .32; p.vx = dir * 200; windPushK(p, dir); }   // 바람 기사 찌르기는 크게 밀려요 (storm.js)
@@ -1151,10 +1157,12 @@ function justDodge(dir) {
 // 각성기
 function tryAwk() {
   const p = G.p;
+  if (G.duel && (duelOff() || G.duel.awkMe)) { G.denyK = 'V'; G.denyT = .4; if (!duelOff()) { G.msg = '각성기는 한 경기에 한 번이에요'; G.msgT = 1.4; } sfx('deny'); return; }
   if (G.awk || p.awk < 100 || p.z > 0 || !['idle', 'walk', 'move', 'hurt'].includes(p.state)) { if (p.awk < 100) { G.denyK = 'V'; G.denyT = .4; sfx('deny'); } return; }
   p.awk = 0; p.state = 'awk'; p.st = 0; p.move = null; p.vx = 0; p.iframe = false;
   G.awk = { t: 0, d: awkOf(), done: new Set() }; G.awkFx = []; G.waveBanner = 0; G.tipT = 0;
   sfx('roar'); sfx('charge'); voice('awk'); G.shake = 6;
+  if (G.duel) { G.duel.awkMe = true; G.duel.awkD = 0; return; }
   recStat('awk'); qEvent('awk');
 }
 function awkTargets() { return G.enemies.filter(e => !e.dead && e.x > G.camX - 40 && e.x < G.camX + W + 40); }
@@ -1609,7 +1617,7 @@ function step(dt) {
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt); mythUpdate(dt); petUpdate(dt);
   if (isRift()) riftUpdate(dt);   // 균열: 신호 · 버릇 · 몰아치기 (brain.js)
-  for (const e of G.enemies.slice()) { CUR_E = e; const n = G.projs.length, m = G.zones.length; updateEnemy(e, dt); voidTag(e, n, m); } CUR_E = null;
+  for (const e of G.enemies.slice()) { CUR_E = e; const n = G.projs.length, m = G.zones.length; if (G.duel) duelFoe(e, dt); else updateEnemy(e, dt); voidTag(e, n, m); } CUR_E = null;
   separate(dt);
   updateProjs(dt); updateTwister(dt); updateSummon(dt); updateSmoke(dt); updateTraps(dt); updateZones(dt); updateIce(dt); updateLava(dt); updateWater(dt); updateStorm(dt); memUpdate(dt); voidUpdate(dt); if (!G || scene !== 'game') return; updatePz(dt); updateEcho(dt); updateFx(dt); updateItems(dt);
   if (G.combo > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
@@ -1630,7 +1638,7 @@ function step(dt) {
       else { sfx('gate'); G.msg = '문이 열렸다'; G.msgT = 1.6; }
     }
   }
-  if (G.mode === 'play') tryDoors();
+  if (G.duel) duelStep(dt); else if (G.mode === 'play') tryDoors();
   if (DUNGEON.special === 'dojo' && G.mode === 'play') updateDojo(dt);
   const target = clamp(G.p.x - W / 2, 0, RW - W);
   G.camX += (target - G.camX) * Math.min(1, dt * 7);
