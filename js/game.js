@@ -856,7 +856,7 @@ function bossBreak(e, dir) {
   pxSpawn('burst', 3, e.x, e.y - e.z - 50 * r, SC * .55);
 }
 function hitEnemy(e, m, dir, mul = 1) {
-  if (duelOff() || G.duel && e.inv > 0) return;   // 결투: 판 사이 · 일어나는 동안은 안 맞아요
+  if (duelOff() || G.duel && (e.inv > 0 || G.duel.live && e.hp <= 0)) return;   // 결투: 판 사이 · 일어나는 동안은 안 맞아요
   if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
   if (riftParry(e, m)) return;          // 균열 흑철 기사단장 받아치기 자세 (brain.js)
   if (riftWallBlock(e, m)) return;      // 균열 서리 거인 왕 얼음 거울: 벽 너머 적은 안 맞아요
@@ -899,7 +899,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   dmg = G.duel ? duelIn(e, m, dmg) : Math.max(1, Math.round(dmg));
   if (e.elite) e.lastHit = G.playT;
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
-  e.hp -= dmg; voidClamp(e); e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
+  if (G.duel && G.duel.live) liveHitOut(e, m, dmg, dir); else e.hp -= dmg;   // 실시간: 체력은 맞는 쪽이 정해요 (live.js)
+  voidClamp(e); e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
   if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
   if (m.rootHit && !isBoss(e) && !e.dead) { if (!(e.root > 0)) { e.rootT = 0; e.rootOff = undefined; } e.root = Math.max(e.root || 0, m.rootHit); e.vulnK = Math.max(e.vulnK || 0, m.rootVuln || 0); }

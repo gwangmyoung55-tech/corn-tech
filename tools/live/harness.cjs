@@ -21,4 +21,33 @@ async function rooms({ boot: opt = {} } = {}) {
   };
   return { S, origin, join, errs: () => all.flatMap(o => o.errs), close: async () => { await b.close(); srv.close(); await S.close(); } };
 }
-module.exports = { rooms, serve, wall, ROOT };
+/* ───────── 가짜 인터넷 ───────── */
+// fa · fb: 칸에 덮어쓸 것 { cls, job, lv, ... }. delay · jitter: ms, loss: 0~1 (꼭 가는 길은 잃는 대신 늦게 와요)
+async function pair({ delay = 50, jitter = 0, loss = 0, seed = 7, fa = {}, fb = {}, start = true } = {}) {
+  const srv = await serve(), b = await chromium.launch(), cx = await b.newContext({ viewport: { width: 960, height: 1210 } }), pg = await cx.newPage(), errs = []; await wall(cx);
+  pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await cx.addInitScript(() => {
+    if (window.top === window) return; const m = new Map([['db_test_seed', '1']]);
+    Object.defineProperty(window, 'localStorage', { value: { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } } });
+    let s = 1; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; window.__seed = v => { s = v; };
+    let q = []; window.requestAnimationFrame = f => { q.push(f); return q.length; }; window.__now = 1000; performance.now = () => window.__now; window.__frame = () => { const c = q; q = []; c.forEach(f => f(window.__now)); };
+  });
+  await pg.goto(`http://localhost:${srv.address().port}/__pair`);
+  try { await pg.evaluate(async o => {
+    const mk = () => new Promise(ok => { const f = document.createElement('iframe'); f.style.cssText = 'display:block;width:960px;height:600px;border:0'; f.onload = () => ok(f.contentWindow); f.src = '/index.html'; document.body.append(f); });
+    const W = [await mk(), await mk()]; let r = o.seed; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }, net = [], last = [0, 0];
+    const P = window.PAIR = { W, a: W[0], b: W[1], t: 0, net, o, cut: false, full: false, bytes: 0,
+      // 한 걸음: 둘 다 1/60초. full이면 진짜 화면 고리(frame)로, 아니면 규칙만 (그림은 0.5초에 한 번)
+      step(n = 1) { for (let i = 0; i < n; i++) { P.t += 1000 / 60; P.i = (P.i || 0) + 1; W.forEach((w, k) => { w.__now = 1000 + P.t; if (P.hide === k) return; if (P.full) w.__frame(); else { w.eval('if (G && G.duel) { step(1 / 60); pressed.clear(); if (G.duel && G.duel.live) liveTick(); }'); if (P.i % 30 === 0) { w.eval('acc = -1'); w.__frame(); } } if (P.i % 15 === 0) w.eval('lnTick()'); });
+        for (let j = 0; j < net.length;) if (net[j].at <= P.t) { const m = net.splice(j, 1)[0]; if (!P.cut && P.hide !== m.to) W[m.to].lnGot(m.s); } else j++; } },
+      till(f, ms = 5000) { for (let i = 0; i < ms * .06; i++) { if (f(P)) return true; P.step(); } return false; } };
+    W.forEach((w, k) => {
+      w.__seed(o.seed + k * 101); w.eval('useSlot(0)'); w.__o = JSON.stringify(k ? o.fb : o.fa); w.eval(`{ const o = JSON.parse(__o), s = SAVE.slots[0]; SAVE.slots[0] = cleanSlot({ ...s, ...(o.cls && o.cls !== s.cls ? { load: null, skl: {}, eq: {}, job: '' } : {}), ...o }, o.cls || s.cls); useSlot(0); } hasFocus = true; paused = false`);
+      w.lnRaw = (s, sure) => { P.bytes += s.length; if (P.cut || !sure && rnd() < o.loss) return true; let at = P.t + o.delay + (rnd() - .5) * 2 * o.jitter; if (sure) { while (rnd() < o.loss) at += o.delay * 2 + 50; at = last[k] = Math.max(at, last[k]); } net.push({ at, to: 1 - k, s }); return true; };
+      w.eval(`Object.assign(LN, { ph: 'on', want: true, in: true, ws: { readyState: 1, send() {}, close() {} }, ice: [], no: '1234', host: ${!k}, foe: { nick: '${k ? '가온' : '나래'}', card: lnCard() }, nick: '${k ? '나래' : '가온'}', heard: 1000 }); lnRelink = () => { LN.asked = (LN.asked || 0) + 1; };`);
+    });
+    if (o.start) { const S = W.map(w => w.eval('duelClean(duelSnap(slot()))')); W.forEach((w, k) => { w.__f = JSON.stringify(S[1 - k]); w.eval('liveStart(JSON.parse(__f))'); }); P.till(() => W.every(w => w.eval("G.duel.ph === 'fight'")), 5000); }
+  }, { delay, jitter, loss, seed, fa, fb, start }); } catch (e) { await b.close(); srv.close(); throw e; }
+  return { pg, errs, ev: (f, a) => pg.evaluate(f, a), step: n => pg.evaluate(n => PAIR.step(n), n), shot: p => pg.screenshot({ path: p }), close: async () => { await b.close(); srv.close(); } };
+}
+module.exports = { rooms, pair, serve, wall, ROOT };
