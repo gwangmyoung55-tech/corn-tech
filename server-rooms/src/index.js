@@ -47,7 +47,7 @@ export class RoomHall extends DurableObject {
     if (ws.readyState !== WebSocket.OPEN) return;   // 묻는 사이에 나갔어요
     a.st = 2; delete a.ip; ws.serializeAttachment(a); await this.send(this.hall.enter(a.id, { pid: r.pid, nick: r.nick, card: m.card, v: m.v }), true);
   }
-  async webSocketClose(ws) { await this.gone(ws); }
+  async webSocketClose(ws) { this.bye(ws); await this.gone(ws); }   // 닫는 인사에 바로 답해요
   async webSocketError(ws) { await this.gone(ws); }
   async gone(ws) { const a = ws.deserializeAttachment(); if (a.st === 2) { a.st = 3; ws.serializeAttachment(a); await this.send(this.hall.leave(a.id), true); } }
   async alarm() {
