@@ -2,7 +2,7 @@
 
 장비와 맡긴 골드의 장부예요. 게임 저장은 여전히 각자의 브라우저에 있어요.
 
-- `src/rules.js` 규칙 · 숫자 · 값 검사 — `src/house.js` 거래 장부 — `src/index.js` 요청 받기 — `src/admin.html` 관리 페이지
+- `src/rules.js` 규칙 · 숫자 · 값 검사 — `src/house.js` 거래 장부 — `src/duel.js` 결투장(분신 등록 · 결과 · 순위) — `src/index.js` 요청 받기 — `src/admin.html` 관리 페이지
 - 시험: `npm install` 뒤 `npm test` (장부) · 저장소 맨 위에서 `node tools/test/auction.js` (브라우저 두 개)
 
 ## 처음 올리기

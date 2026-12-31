@@ -1,6 +1,7 @@
 // 경매장 장부: 모든 거래를 여기서 한 번에 하나씩 처리해요.
 // db = { all(sql, ...a) → 줄들, run(sql, ...a), tx(fn) } — Durable Object의 SQLite와 시험용 node:sqlite가 같은 모양이에요
 import { R, floorPrice, feeOf, nextBid, cleanNick, cleanItem, isInt, okId } from './rules.js';
+import { DUEL_TABLES, duelState, duelPut, duelEnd } from './duel.js';   // 결투장
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS players (pid TEXT PRIMARY KEY, hash TEXT UNIQUE NOT NULL, hint TEXT NOT NULL, nick TEXT UNIQUE, ban INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL)`,
@@ -14,7 +15,7 @@ const TABLES = [
 const no = err => ({ ok: false, err });
 
 export class House {
-  constructor(db, { now, rand }) { this.db = db; this.now = now; this.rand = rand; for (const q of TABLES) db.run(q); }
+  constructor(db, { now, rand }) { this.db = db; this.now = now; this.rand = rand; for (const q of [...TABLES, ...DUEL_TABLES]) db.run(q); }
   one(q, ...a) { return this.db.all(q, ...a)[0]; }
 
   /* ── 사람 ── */
@@ -45,12 +46,14 @@ export class House {
       const p = this.one('SELECT * FROM players WHERE pid = ?', pid); if (!p || !p.nick) return no('code');
       if (!b || typeof b !== 'object') return no('bad');
       if (b.op === 'state') return this.state(p);
+      if (b.op === 'duel') return duelState(this, p);
+      if (b.op === 'duelPut') return duelPut(this, p, b);
       if (b.op === 'claim' || b.op === 'ack') return okId(b.mid) && okId(b.dev) ? this[b.op](p, b) : no('bad');
-      if (!['put', 'bid', 'cancel'].includes(b.op) || !okId(b.id)) return no('bad');
+      if (!['put', 'bid', 'cancel', 'duelEnd'].includes(b.op) || !okId(b.id)) return no('bad');
       // 같은 번호가 다시 오면 새로 처리하지 않고 처음 답을 돌려줘요
       const old = this.one('SELECT pid, ans FROM ops WHERE id = ?', b.id);
       if (old) return old.pid === pid ? JSON.parse(old.ans) : no('other');
-      const ans = this[b.op](p, b);
+      const ans = b.op === 'duelEnd' ? duelEnd(this, p, b) : this[b.op](p, b);
       this.db.run('INSERT INTO ops (id, pid, ans, made) VALUES (?, ?, ?, ?)', b.id, pid, JSON.stringify(ans), this.now());
       return ans;
     });
