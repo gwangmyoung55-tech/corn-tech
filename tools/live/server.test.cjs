@@ -31,3 +31,11 @@ test('인사 전에는 아무 말도 안 듣고, 이상한 말이 쌓이면 끊�
 test('1초에 너무 많이 보내면 끊어요', async () => { const o = await go((await S.person('빠름')).code); await o.k('in'); for (let i = 0; i < 80; i++) o.send({ k: 'zz' }); await o.till(() => o.shut); });
 test('인사를 안 하면 곧 끊는다고 알려요', async () => { const o = link(); await o.open(); await o.till(() => o.got.some(m => m.e === 'slow'), 18000); });
 test('기록에 초대 코드가 안 남아요', async () => { const p = await S.person('비밀'); const o = await go(p.code); await o.k('in'); o.w.close(); await wait(200); A.ok(!S.log.join('').includes(p.code)); });
+
+test('살아 있다는 말이 없는 상대는 물어볼 때 나간 걸로 알려 줘요 · 살아 있으면 조용해요', async () => {
+  const a = await go((await S.person('하나')).code), b = await go((await S.person('두리')).code); await a.k('list'); await b.k('list'); a.send({ k: 'make' }); const no = (await a.k('room')).no; b.send({ k: 'join', no }); await b.k('room');
+  for (let i = 0; i < 4; i++) { b.w.send('ping'); await wait(2200); } a.send({ k: 'foe' }); await wait(500); A.ok(!a.got.some(m => m.k === 'away')); await wait(7500); a.send({ k: 'foe' }); await a.k('away'); a.w.close(); b.w.close();
+});
+test('인사 안 한 연결은 한 곳에서 몇 개까지만', async () => {
+  const L = []; for (let i = 0; i < 14; i++) L.push(link()); await wait(1500); A.ok(L.some(o => o.status === 429), 'status ' + L.map(o => o.status)); for (const o of L) o.w.terminate();
+});

@@ -20,11 +20,11 @@ function lfPack(q, deep) {
 const lfInt = v => Number.isInteger(v) && v >= 0 && v < 1e9;
 Object.assign(LN_K, {
   x: {
-    n: v => Array.isArray(v) && v.length <= LF.n ? v.filter(q => Array.isArray(q) && LF_L[q[0]] && lfInt(q[1]) && q[2] && typeof q[2] === 'object' && !Array.isArray(q[2])).map(q => [q[0], q[1], lfPack(q[2])]) : undefined,
+    n: v => Array.isArray(v) && v.length <= LF.n ? v.filter(q => Array.isArray(q) && lfInt(q[0]) && LF_L[q[0]] && lfInt(q[1]) && q[2] && typeof q[2] === 'object' && !Array.isArray(q[2])).map(q => [q[0], q[1], lfPack(q[2])]) : undefined,
     u: v => Array.isArray(v) && v.length <= LF.u ? v.filter(q => Array.isArray(q) && lfInt(q[0]) && q.length === 9 && q.every(Number.isFinite)).map(q => [q[0], ...q.slice(1).map(x => lfN('', x))]) : undefined,
     d: v => Array.isArray(v) && v.length <= LF.d ? v.filter(lfInt) : undefined,
   },
-  e: { q: lnNum(0, 9), c: lnNum(0, 1e9), i: lnNum(0, 1e9), rt: lnNum(0, LF.root), sl: lnNum(0, LF.slow), px: lnNum(-LF.pull, LF.pull), py: lnNum(-120, 120), gr: lnNum(0, 1), no: lnNum(0, 1) },
+  e: { q: lnNum(0, 1e9), c: lnNum(0, 1e9), i: lnNum(0, 1e9), rt: lnNum(0, LF.root), sl: lnNum(0, LF.slow), px: lnNum(-LF.pull, LF.pull), py: lnNum(-120, 120), gr: lnNum(0, 1), no: lnNum(0, 1) },
 });
 /* ───────── 같은 셈으로 움직이기. false면 끝난 것 ───────── */
 function lfMove(k, q, dt) {
@@ -101,12 +101,12 @@ function lfStatOut(force) {
   if (e.slowT > 0) { o.sl = Math.min(LF.slow, e.slowT); e.slowT = 0; any = true; }
   if (Math.abs(L.pullX) + Math.abs(L.pullY) > 1) { o.px = clamp(Math.round(L.pullX), -LF.pull, LF.pull); o.py = clamp(Math.round(L.pullY), -120, 120); any = true; } L.pullX = L.pullY = 0;
   if (L.grab === 1) { L.grab = 2; o.gr = 1; any = true; } if (L.grabNo) { L.grabNo = false; o.no = 1; any = true; }
-  if (any) { if (o.rt || o.sl) L.stI = L.hitN; const id = ++L.pullN; for (const q of L.pulls) if (!q[3]) q[3] = id; lnSend({ k: 'e', q: lrNo(), c: id, i: L.hitN > L.hitSent ? L.hitN : 0, ...o }, true); } L.hitSent = L.hitN;
+  if (any) { if (o.rt || o.sl) L.stI = L.hitN; const id = ++L.pullN; for (const q of L.pulls) if (!q[3]) q[3] = id; lnSend({ k: 'e', q: lrEp(), c: id, i: L.hitN > L.hitSent ? L.hitN : 0, ...o }, true); } L.hitSent = L.hitN;
 }
 const lfSafe = p => p.hp <= 0 || p.inv > 0 || p.iframe || ['dodge', 'down', 'getup', 'dead', 'victory', 'awk', 'grab'].includes(p.state);
 function lfStatIn(m) {
   const D = G.duel, L = D.live, p = G.p; L.pullGot = Math.max(L.pullGot, m.c); if (m.no && p.state === 'grab') { p.state = 'idle'; p.st = 0; p.grabE = null; p.grabShots = null; p.inv = Math.min(p.inv, .1); G.nums.push({ wx: p.x, wy: p.y - 118, v: '풀렸어요', t: 0, c: '#9fd3ff', small: true }); }
-  if (m.q !== lrNo() || D.ph !== 'fight' || G.mode !== 'play') return; const ok = m.i > 0 && L.hr && L.hr.has(m.i) ? L.hr.get(m.i) === 'hit' : !lfSafe(p);
+  if (m.q !== lrEp() || D.ph !== 'fight' || G.mode !== 'play') return; const ok = m.i > 0 && L.hr && L.hr.has(m.i) ? L.hr.get(m.i) === 'hit' : !lfSafe(p);
   if (m.gr) { if (lfSafe(p) || p.z > 2) L.grabNo = true; else { L.heldT = GRAB[D.foe.f.cls].hold + .12; Object.assign(p, { state: 'hurt', st: 0, stunT: L.heldT, move: null, vx: 0, vy: 0, airHit: false }); sfx('block'); } }
   if (!ok) return;
   if (m.rt > 0) { if (!(p.lvRoot > 0)) p.lvRootT = 0; p.lvRoot = Math.max(p.lvRoot || 0, m.rt); p.lvRootOff = undefined; } if (m.sl > 0) chillP(m.sl);

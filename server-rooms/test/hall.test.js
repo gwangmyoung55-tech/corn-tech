@@ -78,3 +78,18 @@ test('save → load 뒤에도 신호가 상대에게 가요', () => {
   const s = setup(); s.pair(); const h2 = new Hall({ now: () => s.c.t, rand: Math.random }); h2.load(JSON.parse(JSON.stringify(s.h.save())));
   assert.deepEqual(h2.on('b', { k: 'sig', c: 1 }), [{ to: 'a', msg: { k: 'sig', c: 1 } }]); assert.equal(h2.used, 1);
 });
+
+test('서버가 새로 켜지면 없어진 사람과 방을 정리해요', () => {
+  const s = setup(); s.pair(); s.enter('c'); s.on('c', { k: 'make' }); const h = new Hall({ now: () => s.c.t, rand: Math.random }); h.load(JSON.parse(JSON.stringify(s.h.save())));
+  const out = h.sync(new Set(['a'])); assert.ok(out.some(o => o.to === 'a' && o.msg.k === 'away')); assert.ok(out.every(o => o.to === 'a')); assert.equal(h.ppl.size, 1); assert.deepEqual(h.list().rooms, []);
+  s.c.t += 21e3; h.tick(); assert.equal(h.rooms.size, 1); assert.equal(h.list().rooms.length, 1);
+});
+test('한 사람은 하루 60번까지만 들어가요 · 날이 바뀌면 다시', () => {
+  const s = setup(); s.enter('a'); s.enter('b'); s.enter('c'); s.on('a', { k: 'make' }); const no = s.last('a', 'room').no; for (let i = 0; i < 60; i++) { s.on('b', { k: 'join', no }); s.on('b', { k: 'out' }); } assert.deepEqual(s.errs('b'), []);
+  s.on('b', { k: 'join', no }); assert.deepEqual(s.errs('b'), ['day']); s.on('c', { k: 'join', no }); assert.deepEqual(s.errs('c'), []); s.on('c', { k: 'out' }); s.c.t += 864e5; s.on('b', { k: 'join', no }); assert.deepEqual(s.errs('b'), ['day']);
+});
+test('상대가 있는지 물으면 살펴볼 연결을 알려 줘요', () => { const s = setup(); s.pair(); assert.equal(s.h.foeOf('a'), 'b'); assert.equal(s.h.foeOf('x'), null); s.leave('b'); assert.equal(s.h.foeOf('a'), null); });
+test('같은 방의 같은 두 사람이면 이름표 열쇠가 같아요 (서버가 다시 써요) · 다른 사람이면 달라요', () => {
+  const s = setup(), key = out => out.find(o => o.msg.k === 'ice').key; s.enter('a'); s.enter('b'); s.enter('c'); s.on('a', { k: 'make' }); const no = s.last('a', 'room').no;
+  const one = key(s.on('b', { k: 'join', no })); s.on('b', { k: 'out' }); assert.equal(key(s.on('b', { k: 'join', no })), one); s.on('b', { k: 'out' }); assert.notEqual(key(s.on('c', { k: 'join', no })), one);
+});

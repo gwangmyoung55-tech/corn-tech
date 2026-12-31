@@ -19,7 +19,7 @@ async function rooms({ boot: opt = {} } = {}) {
     if (init) await pg.addInitScript(init); await pg.goto(origin + '/index.html', { waitUntil: 'load' }); await pg.waitForTimeout(300); await pg.evaluate(() => useSlot(0));
     const o = { pg, cx, errs, ...p, till: (f, a, ms = 15000) => pg.waitForFunction(f, a, { timeout: ms }) }; all.push(o); return o;
   };
-  return { S, origin, join, errs: () => all.flatMap(o => o.errs), close: async () => { await b.close(); srv.close(); await S.close(); } };
+  return { S, origin, join, clear: async () => { for (const o of all) await o.cx.close().catch(() => {}); }, errs: () => all.flatMap(o => o.errs), close: async () => { await b.close(); srv.close(); await S.close(); } };
 }
 /* ───────── 가짜 인터넷 ───────── */
 // fa · fb: 칸에 덮어쓸 것 { cls, job, lv, ... }. delay · jitter: ms, loss: 0~1 (꼭 가는 길은 잃는 대신 늦게 와요)
@@ -44,7 +44,7 @@ async function pair({ delay = 50, jitter = 0, loss = 0, seed = 7, fa = {}, fb = 
     W.forEach((w, k) => {
       w.__seed(o.seed + k * 101); w.eval('useSlot(0)'); w.__o = JSON.stringify(k ? o.fb : o.fa); w.eval(`{ const o = JSON.parse(__o), s = SAVE.slots[0]; SAVE.slots[0] = cleanSlot({ ...s, ...(o.cls && o.cls !== s.cls ? { load: null, skl: {}, eq: {}, job: '' } : {}), ...o }, o.cls || s.cls); useSlot(0); } hasFocus = true; paused = false`);
       w.lnRaw = (s, sure) => { P.bytes += s.length; if (P.cut || !sure && rnd() < o.loss) return true; let at = P.t + o.delay + (rnd() - .5) * 2 * o.jitter; if (sure) { while (rnd() < o.loss) at += o.delay * 2 + 50; at = last[k] = Math.max(at, last[k]); } net.push({ at, to: 1 - k, s }); return true; };
-      w.eval(`Object.assign(LN, { ph: 'on', want: true, in: true, ws: { readyState: 1, send() {}, close() {} }, ice: [], no: '1234', host: ${!k}, foe: { nick: '${k ? '가온' : '나래'}', card: lnCard() }, nick: '${k ? '나래' : '가온'}', heard: 1000 }); lnRelink = () => { LN.asked = (LN.asked || 0) + 1; };`);
+      w.eval(`Object.assign(LN, { ph: 'on', want: true, in: true, ws: { readyState: 1, send(s) { if (s === 'ping') LN.pongAt = performance.now(); }, close() {} }, ice: [], no: '1234', host: ${!k}, foe: { nick: '${k ? '가온' : '나래'}', card: lnCard() }, nick: '${k ? '나래' : '가온'}', heard: 1000 }); lnRelink = () => { LN.asked = (LN.asked || 0) + 1; };`);
     });
     if (o.start) { const S = W.map(w => w.eval('duelClean(duelSnap(slot()))')); W.forEach((w, k) => { w.__f = JSON.stringify(S[1 - k]); w.eval('liveStart(JSON.parse(__f))'); }); P.till(() => W.every(w => w.eval("G.duel.ph === 'fight'")), 5000); }
   }, { delay, jitter, loss, seed, fa, fb, start }); } catch (e) { await b.close(); srv.close(); throw e; }

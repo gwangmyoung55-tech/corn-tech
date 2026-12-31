@@ -2,7 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Hall } from './hall.js';
 
-const MAX_MSG = 9000, PER_SEC = 30, MAX_BAD = 20, MAX_CONN = 500, HELLO_MS = 10e3, TICK_MS = 10e3, ICE_TTL = 7200;
+const MAX_MSG = 9000, PER_SEC = 30, MAX_BAD = 20, MAX_CONN = 500, HELLO_MS = 10e3, TICK_MS = 10e3, ICE_TTL = 7200, ICE_KEEP = 3600e3, QUIET_MS = 7e3, MAX_NEW = 10;
 const origins = env => env.ORIGINS.split(',').map(s => s.trim());
 
 export default {
@@ -16,15 +16,18 @@ export default {
 
 export class RoomHall extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.rate = new WeakMap();
+    super(ctx, env); this.rate = new WeakMap(); this.iceBox = new Map();
     this.hall = new Hall({ now: () => Date.now(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    ctx.blockConcurrencyWhile(async () => { const s = await ctx.storage.get('hall'); if (s) this.hall.load(s); });
+    ctx.blockConcurrencyWhile(async () => { const s = await ctx.storage.get('hall'); if (!s) return; this.hall.load(s);
+      const live = new Set(ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(a => a.st === 2).map(a => a.id)), out = this.hall.sync(live);   // 새로 켜졌으면 없어진 연결 정리
+      if (out.length || live.size !== s.ppl.length) await this.send(out, true); });
   }
   async fetch(req) {
     if (this.ctx.getWebSockets().length >= MAX_CONN) return new Response('busy', { status: 503 });
+    const ip = req.headers.get('cf-connecting-ip') || '-'; if (this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); return a.st < 2 && a.ip === ip; }).length >= MAX_NEW) return new Response('slow', { status: 429 });
     const [a, b] = Object.values(new WebSocketPair()), id = crypto.randomUUID();
-    this.ctx.acceptWebSocket(b, [id]); b.serializeAttachment({ id, ip: req.headers.get('cf-connecting-ip') || '-', st: 0, t: Date.now() });
+    this.ctx.acceptWebSocket(b, [id]); b.serializeAttachment({ id, ip, st: 0, t: Date.now() });
     await this.wake(); return new Response(null, { status: 101, webSocket: a });
   }
   async webSocketMessage(ws, raw) {
@@ -33,6 +36,7 @@ export class RoomHall extends DurableObject {
     let m = null; if (typeof raw === 'string' && raw.length <= MAX_MSG && ++r.n <= PER_SEC) try { m = JSON.parse(raw); } catch (e) {}
     if (!m || typeof m !== 'object') { if (++r.bad >= MAX_BAD) this.bye(ws); return; }
     const a = ws.deserializeAttachment();
+    if (a.st === 2 && m.k === 'foe') return this.look(ws, a);
     if (a.st === 2) return this.send(this.hall.on(a.id, m), m.k !== 'sig');
     if (a.st === 0 && m.k === 'hello') return this.hello(ws, a, m);
   }
@@ -46,6 +50,12 @@ export class RoomHall extends DurableObject {
     if (e) { this.put(ws, { k: 'err', e }); return this.bye(ws); }
     if (ws.readyState !== WebSocket.OPEN) return;   // 묻는 사이에 나갔어요
     a.st = 2; delete a.ip; ws.serializeAttachment(a); await this.send(this.hall.enter(a.id, { pid: r.pid, nick: r.nick, card: m.card, v: m.v }), true);
+  }
+  // 상대가 아직 있나: 게임은 4초마다 ping을 보내요. 조용하면 나간 걸로 해요
+  async look(ws, a) {
+    const id = this.hall.foeOf(a.id), f = id && this.ctx.getWebSockets(id)[0]; if (!id) return this.put(ws, { k: 'away' });
+    if (f) { const p = this.ctx.getWebSocketAutoResponseTimestamp(f), r = this.rate.get(f); if (Date.now() - Math.max(p ? +p : 0, r ? r.t : 0, f.deserializeAttachment().t) < QUIET_MS) return; this.bye(f); return this.gone(f); }
+    await this.send(this.hall.leave(id), true);
   }
   async webSocketClose(ws) { this.bye(ws); await this.gone(ws); }   // 닫는 인사에 바로 답해요
   async webSocketError(ws) { await this.gone(ws); }
@@ -62,7 +72,12 @@ export class RoomHall extends DurableObject {
       this.ctx.storage.put('hall', this.hall.save()); await this.wake();
     }
     const who = out.filter(o => o.msg.k === 'ice').map(o => o.to); if (!who.length) return;
-    const servers = await this.ice(); for (const id of who) for (const ws of this.ctx.getWebSockets(id)) this.put(ws, { k: 'ice', servers });
+    const servers = await this.iceFor(out.find(o => o.msg.k === 'ice').key); for (const id of who) for (const ws of this.ctx.getWebSockets(id)) this.put(ws, { k: 'ice', servers });
+  }
+  // 같은 방의 같은 두 사람이면 한 시간 동안 같은 이름표를 다시 써요
+  async iceFor(key) {
+    const t = Date.now(); for (const [k, v] of this.iceBox) if (t - v.t > ICE_KEEP) this.iceBox.delete(k);
+    const old = this.iceBox.get(key); if (old) return old.s; const s = await this.ice(); if (s) this.iceBox.set(key, { t, s }); return s;
   }
   // 두 명이 모였을 때만 2시간짜리 중계 이름표. 열쇠는 서버 비밀 값에만 있어요
   async ice() {

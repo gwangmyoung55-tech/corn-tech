@@ -1,6 +1,6 @@
 // 두 게임이 진짜 방 서버로 만나 이어지는지
 const test = require('node:test'), A = require('node:assert/strict'), { rooms } = require('./harness.cjs');
-let R; test.before(async () => { R = await rooms(); }); test.after(() => R && R.close());
+let R; test.before(async () => { R = await rooms(); }); test.after(() => R && R.close()); test.afterEach(() => R.clear());   // 창이 쌓이면 느려져요
 const ph = p => p.till(q => LN.ph === q, 'on');
 async function meet(n1, n2) {
   const a = await R.join(n1), b = await R.join(n2); await a.pg.evaluate(() => lnOpen()); await b.pg.evaluate(() => lnOpen()); await a.till(() => LN.ph === 'in'); await b.till(() => LN.ph === 'in');
@@ -40,3 +40,12 @@ test('받은 말 검사: 이상한 것은 버려요', async () => {
   A.deepEqual(await a.pg.evaluate(() => { const g = []; LN.on = m => g.push(m); lnGot('{'); lnGot('x'.repeat(20000)); lnGot('{"k":"rd","on":3}'); for (let i = 0; i < 2000; i++) lnGot('{"k":"rd","on":4}'); return [g[0].on, g.length < 400]; }), [3, true]);
 });
 test('게임 오류가 없어요', () => A.deepEqual(R.errs(), []));
+
+test('답 없는 방 서버는 스스로 끊고 다시 붙어요 · 못 붙어도 이어진 게임은 그대로', async () => {
+  const { a, b } = await meet('파랑', '하양'); await a.pg.evaluate(() => { window.old = LN.ws; LN.ws.send = () => {}; }); await a.till(() => LN.ws && LN.ws !== old && LN.in, null, 16000);
+  await a.pg.evaluate(() => { window.WebSocket = class { constructor() { throw Error('x'); } }; LN.ws.close(); }); await a.pg.waitForTimeout(4000); A.deepEqual(await a.pg.evaluate(() => [LN.ph, LN.want]), ['on', true]); await b.pg.evaluate(() => lnOff());
+});
+test('잇는 도중에 멈춰도 다음 방에서는 이어져요', async () => {
+  const { a, b, no } = await meet('초록', '노랑'); await a.pg.evaluate(() => { const P = RTCPeerConnection.prototype, f = P.setRemoteDescription; P.setRemoteDescription = () => new Promise(() => { window.hung = true; }); window.fix = () => { P.setRemoteDescription = f; }; }); await b.pg.evaluate(() => { LN.pc.close(); lnRelink(); }); await a.till(() => window.hung, null, 8000);
+  await b.pg.evaluate(() => lnOut()); await a.till(() => !LN.foe); await a.pg.evaluate(() => fix()); await b.till(no => LN.rooms.some(r => r.no === no), no); await b.pg.evaluate(no => lnJoin(no), no); await a.till(() => LN.ph === 'on', null, 9000); await ph(b);
+});

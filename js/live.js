@@ -10,9 +10,9 @@ const liveOn = () => !!(G && G.duel && G.duel.live && scene === 'game');
 const lvFr = v => Array.isArray(v) && v.length <= LV.frMax && v.every(q => Array.isArray(q) && Number.isFinite(q[0]) && typeof q[1] === 'string' && Number.isInteger(q[2])) ? v.map(q => [clamp(q[0], 0, 1000), q[1], q[2], q[3] === -1 ? -1 : 1]) : undefined;
 const lvId = v => typeof v === 'string' && v.length < 24 ? v : undefined, lvDir = v => v === 1 || v === -1 ? v : undefined;
 Object.assign(LN_K, {
-  s: { q: lnNum(0, 9), n: lnNum(0, 1e9), t: lnNum(0, 1e12), et: lnNum(0, 1e12), eh: lnNum(0, 1e5), x: lnNum(0, 4000), y: lnNum(-1000, 2000), z: lnNum(0, 900), vx: lnNum(-2000, 2000), vy: lnNum(-2000, 2000), fc: lvDir, st: lnNum(0, LV_ST.length - 1), fr: lvFr, mv: lvId, mt: lnNum(0, 20), hp: lnNum(0, 1), awk: lnNum(0, 100), inv: lnNum(0, 1), pn: lnNum(0, 1e9) },
+  s: { q: lnNum(0, 1e9), n: lnNum(0, 1e9), t: lnNum(0, 1e12), et: lnNum(0, 1e12), eh: lnNum(0, 1e5), x: lnNum(0, 4000), y: lnNum(-1000, 2000), z: lnNum(0, 900), vx: lnNum(-2000, 2000), vy: lnNum(-2000, 2000), fc: lvDir, st: lnNum(0, LV_ST.length - 1), fr: lvFr, mv: lvId, mt: lnNum(0, 20), hp: lnNum(0, 1), awk: lnNum(0, 100), inv: lnNum(0, 1), pn: lnNum(0, 1e9) },
   h: { i: lnNum(0, 1e9), dmg: lnNum(0, 1e6), dir: lvDir, lift: lnNum(0, 700), kb: lnNum(0, 420), stun: lnNum(0, .6), far: lnNum(0, 1), tk: lnNum(0, 1), awk: lnNum(0, 1) },
-  a: { q: lnNum(0, 9), i: lnNum(0, 1e9), n: lnNum(0, 1e9), r: lnNum(0, 2), hp: lnNum(0, 1) },
+  a: { q: lnNum(0, 1e9), i: lnNum(0, 1e9), n: lnNum(0, 1e9), r: lnNum(0, 2), hp: lnNum(0, 1) },
 });
 /* ───────── 시작 ───────── */
 // f: 상대 캐릭터(duelClean을 거친 것), who: { nick }
@@ -25,7 +25,7 @@ const liveHp = () => Math.max(0, G.p.hp) / CFG.player.hp;
 const liveSt = p => LV_ST.indexOf(p.state === 'hurt' ? (p.airHit ? 'air' : 'hurt') : p.state === 'grab' ? 'move' : p.state === 'dead' ? 'down' : LV_ST.includes(p.state) ? p.state : 'idle');
 function liveState() {
   const p = G.p, L = G.duel.live, mv = p.state === 'move' && p.move || '';
-  return { k: 's', q: lrNo(), et: L.sT || 0, eh: Math.round(lnNow() - L.sAt), n: ++L.n, t: Math.round(lnNow()), x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(Math.max(0, p.z)), vx: Math.round(p.vx || 0), vy: Math.round(p.vy || 0), fc: p.face < 0 ? -1 : 1, st: Math.max(0, liveSt(p)), fr: L.fr.map(q => [Math.round(lnNow() - q[0]), q[1], q[2], q[3]]), mv, mt: Math.round((mv ? p.mt : 0) * 1000) / 1000, hp: liveHp(), awk: Math.round(p.awk || 0), pn: L.pullGot, inv: ['down', 'getup'].includes(p.state) || p.inv > .3 ? 1 : 0 };
+  return { k: 's', q: lrEp(), et: L.sT || 0, eh: Math.round(lnNow() - L.sAt), n: ++L.n, t: Math.round(lnNow()), x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(Math.max(0, p.z)), vx: Math.round(p.vx || 0), vy: Math.round(p.vy || 0), fc: p.face < 0 ? -1 : 1, st: Math.max(0, liveSt(p)), fr: L.fr.map(q => [Math.round(lnNow() - q[0]), q[1], q[2], q[3]]), mv, mt: Math.round((mv ? p.mt : 0) * 1000) / 1000, hp: liveHp(), awk: Math.round(p.awk || 0), pn: L.pullGot, inv: ['down', 'getup'].includes(p.state) || p.inv > .3 ? 1 : 0 };
 }
 // 한 화면마다 (맞아서 잠깐 멈춘 동안에도): 그림이 바뀌면 적어 두고 1초에 15번 보내요
 function liveTick() {
@@ -41,10 +41,10 @@ function liveGot(m) {
   if (!G || !G.duel || !G.duel.live) return; const L = G.duel.live;
   if (m.k === 's') liveSeen(L, m); else if (m.k === 'h') liveHitIn(m); else if (m.k === 'a') liveAns(L, m); else if (m.k === 'x') lfIn(m); else if (m.k === 'e') lfStatIn(m); else liveRoundGot(m);
 }
-function liveSetHp(L, m) { if (m.q === lrNo() && m.n > L.fn) { L.fn = m.n; const e = G.duel.e; e.hp = m.hp * e.maxHp; } }
+function liveSetHp(L, m) { if (m.q === lrEp() && m.n > L.fn) { L.fn = m.n; const e = G.duel.e; e.hp = m.hp * e.maxHp; } }
 function liveSeen(L, m) {
   L.sAt = lnNow(); L.sT = m.t; if (m.et > 0) { const r = Math.max(0, (lnNow() - m.et - m.eh) / 2); L.lat = L.lat ? L.lat + (r - L.lat) * .1 : r; }   // 가는 데 걸리는 시간
-  if (m.q !== lrNo()) return;   // 지난 판의 말
+  if (m.q !== lrEp()) return;   // 지난 판의 말
   const d = lnNow() - m.t; L.off = L.off === null || Math.abs(d - L.off) > 2000 ? d : Math.min(L.off + .5, d);   // 가장 빨리 온 말을 기준으로 (시계가 어긋나면 천천히 따라가요)
   if (L.buf.length && m.n <= L.buf[L.buf.length - 1].n) return; L.buf.push(m); if (L.buf.length > 30) L.buf.shift();
   for (const q of m.fr) { const t = m.t - q[0]; if (!L.trk.length || t > L.trk[L.trk.length - 1].t) L.trk.push({ t, f: [q[1], q[2], q[3]] }); } if (L.trk.length > 60) L.trk.splice(0, L.trk.length - 60);
@@ -84,7 +84,7 @@ function liveHitIn(h) {
     if (ok && p.state === 'hurt') liveKnock(p, h);
   }
   L.hr.set(h.i, r); if (L.hr.size > 60) L.hr.delete(L.hr.keys().next().value);
-  lnSend({ k: 'a', q: lrNo(), i: h.i, n: ++L.n, r: ['hit', 'dodge', 'block'].indexOf(r), hp: liveHp() }, true); return r;
+  lnSend({ k: 'a', q: lrEp(), i: h.i, n: ++L.n, r: ['hit', 'dodge', 'block'].indexOf(r), hp: liveHp() }, true); return r;
 }
 // 밀리기 · 뜨기: 적이 맞을 때(hitEnemy)와 같은 느낌으로. 오래 띄울수록 덜 떠요
 function liveKnock(p, h) {

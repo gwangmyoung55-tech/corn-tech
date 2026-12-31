@@ -15,14 +15,14 @@ LN.change = () => {
   if (luShow()) duDraw();
 };
 function luGot(m) {
-  if (m.k === 'f') LU.f = m.f; else if (m.k === 'rd') LU.foeRd = m.on > 0; else if (m.k === 'start' && !LN.host && LU.f && LU.rd) return luGo(); else if (m.k === 'bye') return; else return;
+  if (m.k === 'f') LU.f = m.f; else if (m.k === 'rd') LU.foeRd = m.on > 0; else if (m.k === 'start' && !LN.host && LU.f) { LN.ep = m.q; return luGo(); } else if (m.k === 'bye') return; else return;
   luCount(); if (luShow()) duDraw();
 }
 function luReady() { LU.rd = !LU.rd; lnSend({ k: 'rd', on: LU.rd ? 1 : 0 }, true); sfx(LU.rd ? 'open' : 'coin'); luCount(); duDraw(); }
 // 둘 다 준비하면 3초. 다 세면 방장이 시작을 알려요
 function luCount() {
   const on = LU.rd && LU.foeRd && !!LU.f; if (!on) { LU.at = 0; return; } if (!LU.at) { LU.at = lnNow(); sfx('charge'); } clearTimeout(LU.timer);
-  LU.timer = setTimeout(function f() { if (!LU.at || !luShow()) return; if (lnNow() - LU.at >= LU_CD && LN.host) { if (lnSend({ k: 'start' }, true)) return luGo(); } duDraw(); LU.timer = setTimeout(f, 200); }, 200);
+  LU.timer = setTimeout(function f() { if (!LU.at || !luShow()) return; if (lnNow() - LU.at >= LU_CD && LN.host) { if (lnSend({ k: 'start', q: lrNew() }, true)) return luGo(); } duDraw(); LU.timer = setTimeout(f, 200); }, 200);
 }
 function luGo() { const f = LU.f; luReset(); LU.go = true; duClose(true); LU.go = false; liveStart(f); }
 /* ───────── 그리기: 글자는 모두 textContent ───────── */

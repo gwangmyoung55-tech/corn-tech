@@ -20,7 +20,7 @@ function frame(now) {
   else if (scene === 'finale') { if (!OPT_OPEN) finInput(dt); pressed.clear(); }
   else {
     if (!paused && memQuiet() && pressed.has('esc')) { memSkip(); pressed.clear(); }   // 고요한 기억 건너뛰기
-    if (pressed.has('pause')) { if (liveOn()) { G.msg = '실시간 결투는 멈출 수 없어요'; G.msgT = 1.4; } else paused = !paused; pressed.delete('pause'); }
+    if (pressed.has('pause')) { if (liveOn()) { if (G.mode === 'play' && lnNow() - (G.quitAt || -1e4) < 2500) { goTown(); pressed.clear(); } else if (G.mode === 'play') { G.quitAt = lnNow(); G.msg = '실시간 결투는 못 멈춰요. 한 번 더 누르면 기권해요'; G.msgT = 2.4; } } else paused = !paused; pressed.delete('pause'); }
     if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus && !liveOn())) { bank(); goSelect(); paused = false; pressed.clear(); }
     if (pressed.has('bag') && !paused && hasFocus && G && G.mode === 'play') { G.msg = '가방은 마을에서 열 수 있어요'; G.msgT = 1.8; sfx('deny'); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }

@@ -5,8 +5,8 @@
 const LIVE_URL = 'wss://dungeon-breaker-rooms.dungeon-breaker.workers.dev/ws';   // 방 서버. 비우면 실시간 탭이 사라져요
 const LIVE_TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? localStorage.getItem('db_live_url') : null;
 const LIVE_V = 1;   // 실시간 약속의 판: 주고받는 말이나 싸움 규칙이 바뀌면 올려요 (다르면 새로고침하라고 알려요)
-const LN_T = { link: 15000, quiet: 3000, retry: 4000, beat: 700, ping: 25000 }, LN_MAX = 16000, LN_RATE = 300;
-const LN = { ph: 'off', no: '', host: false, foe: null, away: false, rooms: [], err: '', nick: '', ws: null, in: false, want: false, dialAt: 0, tries: 0, pingAt: 0, ice: null, pc: null, fast: null, safe: null, g: 0, linkT: 0, linkAt: 0, links: 0, heard: 0, sentAt: 0, rate: [0, 0], q: Promise.resolve(), timer: 0, on: () => {}, change: () => {} };
+const LN_T = { link: 15000, quiet: 3000, retry: 4000, beat: 700, ping: 25000, pingOn: 4000, pong: 6000 }, LN_MAX = 16000, LN_RATE = 300;
+const LN = { ph: 'off', no: '', host: false, foe: null, away: false, rooms: [], err: '', nick: '', ws: null, in: false, want: false, dialAt: 0, tries: 0, pingAt: 0, pongAt: 0, lone: '', ep: 0, ice: null, pc: null, fast: null, safe: null, g: 0, linkT: 0, linkAt: 0, links: 0, heard: 0, sentAt: 0, rate: [0, 0], q: Promise.resolve(), timer: 0, on: () => {}, change: () => {} };
 const lnUrl = () => LIVE_TEST ?? LIVE_URL, lnCan = () => !!lnUrl() && duOn(), lnNow = () => performance.now();
 const lnIce = (servers, test = LIVE_TEST !== null) => test ? { iceServers: servers } : { iceServers: servers, iceTransportPolicy: 'relay' };   // 늘 중계로만: 서로의 인터넷 주소가 안 보여요
 const lnSet = o => { Object.assign(LN, o); LN.change(); };
@@ -26,27 +26,31 @@ const lnCard = () => { const s = slot(); return { cls: s.cls, job: s.job || '', 
 function lnOpen() { if (!lnCan() || LN.want) return; if (!LN.timer) LN.timer = setInterval(lnTick, 250); lnSet({ want: true, ph: 'dial', err: '', no: '', foe: null, rooms: [], tries: 0 }); lnDial(); }
 function lnOff(err = '') { LN.want = false; lnDrop(); const w = LN.ws; LN.ws = null; LN.in = false; if (w) w.close(); clearInterval(LN.timer); LN.timer = 0; lnSet({ ph: 'off', no: '', foe: null, rooms: [], err }); }
 function lnDial() {
-  let w; try { w = new WebSocket(lnUrl()); } catch (e) { return lnOff('down'); } LN.ws = w; LN.in = false;
+  let w; try { w = new WebSocket(lnUrl()); } catch (e) { return lnNoHall('down'); } LN.ws = w; LN.in = false;
   w.onopen = () => { if (LN.ws === w) lnTell({ k: 'hello', code: AUME.code, v: LIVE_V, card: lnCard() }); };
-  w.onmessage = e => { if (LN.ws !== w || e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && typeof m === 'object') lnHall(m); };
-  w.onclose = () => { if (LN.ws !== w) return; LN.ws = null; LN.in = false; if (!LN.want) return; if (++LN.tries > (LN.ph === 'dial' ? 1 : 6)) return lnOff('down'); LN.dialAt = lnNow() + 600 * LN.tries; };
+  w.onmessage = e => { if (LN.ws !== w) return; LN.pongAt = lnNow(); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && typeof m === 'object') lnHall(m); };
+  w.onclose = () => { if (LN.ws !== w) return; LN.ws = null; LN.in = false; if (!LN.want) return; if (++LN.tries > (LN.ph === 'dial' ? 1 : 6)) return lnNoHall('down'); LN.dialAt = lnNow() + 600 * LN.tries; };
 }
+// 방 서버에 못 붙음: 두 게임이 이어져 있으면 싸움은 그대로 두고 조금 뒤에 다시 붙어 봐요
+function lnNoHall(e) { if (LN.ph !== 'on') return lnOff(e); const w = LN.ws; LN.ws = null; LN.in = false; if (w) w.close(); LN.tries = 0; LN.dialAt = lnNow() + 6000; }
 const lnTell = m => { if (LN.ws && LN.ws.readyState === 1) { LN.ws.send(JSON.stringify(m)); return true; } return false; };
 const lnMake = () => { LN.err = ''; return lnTell({ k: 'make' }); }, lnJoin = no => { LN.err = ''; return lnTell({ k: 'join', no: String(no) }); };
-function lnOut() { lnTell({ k: 'out' }); lnDrop(); lnSet({ ph: LN.want ? 'in' : 'off', no: '', foe: null }); }
+function lnOut() { lnTell({ k: 'out' }); lnDrop(); lnSet({ ph: !LN.want ? 'off' : LN.in ? 'in' : 'dial', no: '', foe: null }); }
 const lnFoe = f => f && typeof f === 'object' && typeof f.nick === 'string' ? { nick: f.nick.slice(0, 12), card: { cls: ORDER.includes((f.card || {}).cls) ? f.card.cls : ORDER[0], job: String((f.card || {}).job || ''), lv: int((f.card || {}).lv, 1, 99) } } : null;
 function lnHall(m) {
-  if (m.k === 'in') { LN.in = true; LN.tries = 0; LN.nick = String(m.nick || ''); if (LN.ph === 'dial') lnSet({ ph: 'in' }); }
+  const keep = liveOn() && lnWell();   // 싸움이 잘 이어지는 동안은 방 소식만으로 안 끝내요
+  if (m.k === 'in') { LN.in = true; LN.tries = 0; LN.pingAt = 0; LN.nick = String(m.nick || ''); if (LN.ph === 'dial') lnSet({ ph: 'in' }); }
   else if (m.k === 'away') lnSet({ away: true });
-  else if (m.k === 'list') { lnSet({ rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 50).map(r => { const f = lnFoe(r); return f && { ...f, no: String(r.no) }; }).filter(Boolean) }); if (LN.no) { lnDrop(); lnSet({ ph: 'in', no: '', foe: null }); } }   // 목록은 방 밖에서만 와요
-  else if (m.k === 'room') { const foe = lnFoe(m.foe); if (!foe) lnDrop(); lnSet({ away: false, no: String(m.no), host: !!m.host, foe, ph: !foe ? 'room' : LN.ph === 'on' ? 'on' : 'link' }); if (foe && LN.ph === 'link' && !LN.linkT) LN.linkT = lnNow(); }
+  else if (m.k === 'list') { lnSet({ rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 50).map(r => { const f = lnFoe(r); return f && { ...f, no: String(r.no) }; }).filter(Boolean) }); if (LN.no && keep) LN.lone = 'foe'; else if (LN.no) { lnDrop(); lnSet({ ph: 'in', no: '', foe: null }); } }   // 목록은 방 밖에서만 와요
+  else if (m.k === 'room') { const foe = lnFoe(m.foe); if (!foe && keep) { LN.lone = 'me'; return; } LN.lone = ''; if (!foe) lnDrop(); lnSet({ away: false, no: String(m.no), host: !!m.host, foe, ph: !foe ? 'room' : LN.ph === 'on' ? 'on' : 'link' }); if (foe && LN.ph === 'link' && !LN.linkT) LN.linkT = lnNow(); }
   else if (m.k === 'ice') { if (Array.isArray(m.servers)) LN.ice = m.servers; if (!LN.ice) { lnDrop(); lnSet({ ph: 'room', err: 'link' }); return; } if (!lnWell()) lnRelink(); }
-  else if (m.k === 'sig') { LN.q = LN.q.then(() => lnSig(m)).catch(() => {}); }
-  else if (m.k === 'err') { const e = String(m.e); if (['code', 'ban', 'wait', 'down', 'slow', 'twice'].includes(e)) lnOff(e); else { if (e === 'idle') lnDrop(), Object.assign(LN, { ph: 'in', no: '', foe: null }); lnSet({ err: e }); } }
+  else if (m.k === 'sig') { LN.q = LN.q.then(() => Promise.race([lnSig(m), new Promise(r => setTimeout(r, 3000))])).catch(() => {}); }
+  else if (m.k === 'err') { const e = String(m.e); if (['code', 'ban', 'wait', 'down', 'slow', 'twice'].includes(e)) ['wait', 'down', 'slow'].includes(e) ? lnNoHall(e) : lnOff(e); else { if (e === 'idle') lnDrop(), Object.assign(LN, { ph: 'in', no: '', foe: null }); lnSet({ err: e }); } }
 }
 /* ───────── 두 게임 잇기: 방장이 먼저 부르고(offer) 손님이 답해요. g = 몇 번째 부름인지 (늦게 온 옛 신호 거르기) ───────── */
 const lnWell = () => LN.ph === 'on' && lnNow() - LN.heard < 1500;
-function lnDrop() { const p = LN.pc; LN.pc = LN.fast = LN.safe = null; LN.linkT = 0; if (p) p.close(); }
+function lnDrop() { const p = LN.pc; LN.pc = LN.fast = LN.safe = null; LN.linkT = 0; LN.lone = ''; LN.q = Promise.resolve();   // 멈춘 신호가 다음 방까지 막지 않게
+  if (p) p.close(); }
 function lnRelink() {
   if (!LN.foe || !LN.ice) return; if (LN.ph !== 'link' || !LN.linkT) { LN.linkT = lnNow(); lnSet({ ph: 'link' }); } LN.linkAt = lnNow();
   if (LN.host) lnCall(); else lnTell({ k: 'sig', d: { type: 'again' } });
@@ -70,7 +74,8 @@ async function lnSig(m) {
 function lnTick() {
   const t = lnNow(); if (!LN.want) return;
   if (!LN.ws && t >= LN.dialAt) lnDial();
-  if (LN.in && t - LN.pingAt > LN_T.ping) { LN.pingAt = t; if (LN.ws && LN.ws.readyState === 1) LN.ws.send('ping'); }
+  if (LN.in && LN.ws && LN.pingAt > LN.pongAt && t - LN.pingAt > LN_T.pong) { const w = LN.ws; w.onclose(); w.close(); return; }   // 답이 없으면 끊고 다시 붙어요
+  if (LN.in && t - LN.pingAt > (LN.ph === 'on' || LN.ph === 'link' ? LN_T.pingOn : LN_T.ping) && !(LN.pingAt > LN.pongAt)) { LN.pingAt = t; if (LN.ws && LN.ws.readyState === 1) LN.ws.send('ping'); }
   if (LN.ph === 'on') { if (t - LN.sentAt > LN_T.beat) lnSend({ k: '~' }); if (t - LN.heard > LN_T.quiet) lnRelink(); }
   else if (LN.ph === 'link') { if (LN.linkT && t - LN.linkT > LN_T.link) { lnDrop(); lnSet({ ph: 'room', err: 'link' }); } else if (LN.ice && LN.linkAt && t - LN.linkAt > LN_T.retry) lnRelink(); }
 }
