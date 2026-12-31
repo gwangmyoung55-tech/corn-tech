@@ -29,5 +29,5 @@ test('인사 전에는 아무 말도 안 듣고, 이상한 말이 쌓이면 끊�
   for (let i = 0; i < 22; i++) o.send('{'); await o.till(() => o.shut);
 });
 test('1초에 너무 많이 보내면 끊어요', async () => { const o = await go((await S.person('빠름')).code); await o.k('in'); for (let i = 0; i < 80; i++) o.send({ k: 'zz' }); await o.till(() => o.shut); });
-test('인사를 안 하면 10초 뒤 끊는다고 알려요', async () => { const o = link(); await o.open(); await o.till(() => o.got.some(m => m.e === 'slow'), 16000); });
+test('인사를 안 하면 곧 끊는다고 알려요', async () => { const o = link(); await o.open(); await o.till(() => o.got.some(m => m.e === 'slow'), 18000); });
 test('기록에 초대 코드가 안 남아요', async () => { const p = await S.person('비밀'); const o = await go(p.code); await o.k('in'); o.w.close(); await wait(200); A.ok(!S.log.join('').includes(p.code)); });

@@ -73,7 +73,10 @@ export class RoomHall extends DurableObject {
     } catch (e) { console.error('ice', e.message); }
     return null;
   }
-  async wake() { if ((this.hall.rooms.size || this.ctx.getWebSockets().some(w => w.deserializeAttachment().st < 2)) && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + TICK_MS); }
+  async wake() {   // 인사를 기다리는 연결이 있으면 5초, 방만 있으면 10초마다
+    const wait = this.ctx.getWebSockets().some(w => w.deserializeAttachment().st < 2); if (!wait && !this.hall.rooms.size) return;
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + (wait ? 5e3 : TICK_MS));
+  }
   put(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) {} }
   bye(ws) { try { ws.close(4000, 'bye'); } catch (e) {} }
 }
