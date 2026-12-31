@@ -60,7 +60,7 @@ function liveAgain() { const L = G.duel.live; if (G.mode === 'play' || G.endT < 
 function liveAgainGo() { const L = G.duel.live; if (L.host && L.again && L.foeAgain) { lnSend({ k: 'start' }, true); liveRestart(); } }
 const liveRestart = () => liveStart(G.duel.foe.f, { nick: G.duel.foe.nick });
 // 결투를 떠나기: 상대에게 알리고 방에서 나와요
-function liveLeave() { if (!G || !G.duel || !G.duel.live) return; lnSend({ k: 'bye' }, true); LN.on = () => {}; setTimeout(lnOut, 150); }
+function liveLeave() { if (!G || !G.duel || !G.duel.live) return; lnSend({ k: 'bye' }, true); LN.on = () => {}; DU.back = 'live'; setTimeout(() => { if (liveOn()) return; lnOut(); if (!luShow()) lnOff(); }, 150); }   // 작별 말이 나갈 틈을 줘요
 // 판 진행 말 받기 (liveGot에서)
 function liveRoundGot(m) {
   const D = G.duel, L = D.live, now = m.q === lrNo() && G.mode === 'play' && D.ph !== 'end' && D.ph !== 'lost';

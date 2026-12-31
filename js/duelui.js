@@ -9,8 +9,8 @@ const duBtn = (t, f, cls, off) => { const b = auMk('button', cls || '', t); b.ty
 function duSay(t, bad) { const m = duEl('duMsg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
 const duOn = () => !!AUME.code && aucOn() && !moveOld();   // Claude 링크에서는 서버에 못 가요 (move.js)
 /* ───────── 열기 · 닫기 ───────── */
-function duOpen() { Object.assign(DU, { tab: 'foe', st: null, err: '' }); keys.clear(); duEl('du').classList.add('on'); duSay(''); sfx('open'); duDraw(); duLoad(); setTimeout(() => { if (duIsOpen()) duEl('du').querySelector('.win').focus(); }, 0); }
-function duClose(quiet) { if (!duIsOpen()) return; duEl('du').classList.remove('on'); if (quiet !== true) sfx('coin'); const g = duEl('game'); if (g) g.focus(); }
+function duOpen() { Object.assign(DU, { tab: DU.back || 'foe', back: '', st: null, err: '' }); keys.clear(); duEl('du').classList.add('on'); duSay(''); sfx('open'); if (DU.tab === 'live') luTab(true); duDraw(); duLoad(); setTimeout(() => { if (duIsOpen()) duEl('du').querySelector('.win').focus(); }, 0); }
+function duClose(quiet) { if (!duIsOpen()) return; duEl('du').classList.remove('on'); if (!liveOn() && !LU.go) luTab(false); if (quiet !== true) sfx('coin'); const g = duEl('game'); if (g) g.focus(); }
 function duKey(e) { if (e.key === 'Escape' || e.code === 'KeyX') { e.preventDefault(); duClose(); } }
 duEl('duX').addEventListener('click', duClose); duEl('du').addEventListener('pointerdown', e => { if (e.target.id === 'du') duClose(); });
 /* ───────── 서버 ───────── */
@@ -63,7 +63,8 @@ function duFace(f) {   // 서 있는 모습 (그림을 아직 못 읽었으면 �
 function duRow(foe, sub, btn) { return auMk('div', 'rw', null, [duFace(foe.f), auMk('div', 'tx', null, [auMk('b', '', foe.nick), auMk('span', 'dim', `${duJob(foe.f)} Lv${foe.f.lv}${sub ? ' · ' + sub : ''}`)]), btn]); }
 function duDraw() {
   const S = DU.st, B = duEl('duBody'), op = isOp(), on = duOn();
-  duEl('duTabs').replaceChildren(...[['foe', '상대'], ['rank', '순위']].map(([k, n]) => duBtn(n, () => { DU.tab = k; sfx('coin'); duDraw(); }, DU.tab === k ? 'on' : '')));
+  duEl('duTabs').replaceChildren(...[['foe', '분신'], ...(lnUrl() ? [['live', '실시간']] : []), ['rank', '순위']].map(([k, n]) => duBtn(n, () => { if (DU.tab === k) return; luTab(k === 'live'); DU.tab = k; sfx('coin'); duDraw(); }, DU.tab === k ? 'on' : '')));
+  duEl('du').classList.toggle('live', DU.tab === 'live'); if (DU.tab === 'live') { luDraw(B); return; }
   if (DU.tab === 'rank') { B.replaceChildren(...duRank(S, on)); return; }
   const me = duelSnap(slot()), L = [];
   const put = on ? duBtn(S && S.me.f ? '지금 모습으로 다시 등록' : '지금 모습으로 등록', duPut, 'go', op || !S) : null; if (put) put.id = 'duPut';
