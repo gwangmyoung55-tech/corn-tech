@@ -453,7 +453,7 @@ function updatePlayer(dt) {
   if (p.state !== 'move') p.iframe = false;
   p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt); p.windT = Math.max(0, (p.windT || 0) - dt); jobTick(p, dt);
   if (jobIs('xbow')) updateAmmo(p, dt);
-  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p), slip = p.z <= 0 && onIce(p.x, p.y);
+  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p) * (p.lvRoot > 0 ? 0 : 1), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
@@ -1614,7 +1614,7 @@ function step(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; for (const e of G.enemies) e.jit = Math.max(0, (e.jit || 0) - dt); G.p.jit = Math.max(0, G.p.jit - dt); return; }
   for (const e of G.enemies) e.jit = 0; G.p.jit = 0;
   G.jdFlash = Math.max(0, G.jdFlash - dt);
-  if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
+  if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT && !(G.duel && G.duel.live)) { updateFx(dt); return; } }   // 실시간 결투는 안 멈춰요
   else if (G.awkFx.length) { for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur); }   // 각성이 끝난 뒤에도 남은 효과(광검사 마무리 그림 등)는 끝까지 흐르고 사라져요
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt); mythUpdate(dt); petUpdate(dt);

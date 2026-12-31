@@ -186,6 +186,7 @@ function deleteSlot(i) {
 const loopF = (row, fps, t) => [row, Math.floor(t * fps) % CH.rows[row].length];
 const seqF = (row, k) => { const n = CH.rows[row].length; return [row, clamp(Math.floor(k * n), 0, n - 1)]; };
 function heroFrame(p, t) {
+  if (p.lf) return p.lf;   // 실시간 결투의 상대 (live_fx.js)
   switch (p.state) {
     case 'idle': return loopF('idle', 8, t);
     case 'walk': return p.running ? loopF('run', 14, t) : loopF('walk', 12, t);

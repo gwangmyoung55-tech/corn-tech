@@ -593,16 +593,20 @@ function drawWorldUI(cam, t) {
   }
   ctx.globalAlpha = 1;
 }
+function awkLine(f, k, cam, col) {
+  const x = f.x - cam, len = W * (f.fin ? 1.2 : .9);
+  ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.a); ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 1 - k; ctx.fillStyle = col; ctx.fillRect(-len / 2, -f.w * (1 - k) * 1.6, len, f.w * (1 - k) * 3.2);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-len / 2, -f.w * (1 - k) * .5, len, f.w * (1 - k)); ctx.restore();
+}
 function drawAwk(cam, t) {
   const A = G.awk;
   if (A && A.d.sty === 'frenzy' && A.t > AWK_CUT && A.t < AWK_END - .2) { ctx.save(); ctx.globalAlpha = .12 + .1 * Math.sin(A.t * 30); ctx.fillStyle = '#ff2020'; ctx.fillRect(0, 0, W, 470); ctx.restore(); }   // 광도객: 붉게 고동
   for (const f of G.awkFx) {
     if (f.k) { if (!(f.top && A)) awkFxDraw(f, cam); continue; }
-    const k = f.t / f.dur, x = f.x - cam, len = W * (f.fin ? 1.2 : .9);
-    ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.a); ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 1 - k; ctx.fillStyle = A ? A.d.col : '#fff'; ctx.fillRect(-len / 2, -f.w * (1 - k) * 1.6, len, f.w * (1 - k) * 3.2);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(-len / 2, -f.w * (1 - k) * .5, len, f.w * (1 - k)); ctx.restore();
+    awkLine(f, f.t / f.dur, cam, A ? A.d.col : '#fff');
   }
+  if (liveOn()) lfAwk(cam);
   if (!A) return;
   const d = A.d, at = A.t;
   // 어둡게: 컷인 동안 짙게, 무진은 일섬 전까지 깜깜하게
@@ -701,6 +705,18 @@ function drawSmoke(q, cam, t) {
     const k = (q.seed + i * 2.39) % 6.283, rr = .35 + (i % 5) * .13, x = q.x - cam + Math.cos(k + t * .4) * q.rx * rr, y = q.y + Math.sin(k + t * .3) * q.ry * rr - 30 - (i % 3) * 18;
     ctx.globalAlpha = a * (.6 + (i % 3) * .15); circ(x, y, 26 + (i % 4) * 8, i % 2 ? '#8a8a98' : '#a6a6b4');
   }
+  ctx.restore();
+}
+const drawStuck = (s, cam) => drawFx('serin_fall', s.t < .08 ? 1 : s.t < .2 ? 2 : 3, s.x - cam, s.y, { face: s.f, alpha: s.t > .7 ? (1 - s.t) / .3 : 1, sx: s.big ? 2.4 : 1 });
+// 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
+function drawTrap(q, cam, t) {
+  const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
+  ctx.save(); ctx.translate(x, q.y);
+  const tk = q.m && q.m.icon;
+  if ((tk === 'btrap' || tk === 'bomb') && EFXS.e_sk_traps && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_sk_traps', tk === 'btrap' ? (q.done ? 1 : 0) : (bl ? 3 : 2), 0, 2, { sx: 1.3 }); }
+  else if (EFXS.e_xtrap && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_xtrap', bl ? 1 : 0, 0, 3, { sx: 1.3 }); if (bl) circ(5, -5, 3, 'rgba(255,110,60,.6)'); }
+  else { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke(); ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a'); }
+  if (on) { ctx.strokeStyle = `rgba(255,120,80,${bl ? .5 : .2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, q.o.rx * .6, q.o.ry, 0, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
 function drawSummon(q, cam, t) {
@@ -923,6 +939,7 @@ function drawWorld(cam, t) {
     } else { const a = 1 - (z.t - z.delay) / .35; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${col},.6)`; ctx.beginPath(); ctx.ellipse(x, z.y - 10, z.r * 1.1, z.r * .6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   }
   for (const z of G.pz) drawVine(z, cam, t);
+  if (liveOn()) lfUnder(cam, t);
   for (const f of G.efx) if (f.k === 'ring' && !skHide(f)) drawRing(f, cam);
   const shadow = (x, y, z, r) => { const s = 1 - Math.min(z, 220) / 440; ell(x - cam, y, 24 * r * s, 7 * r * s, 'rgba(0,0,0,.38)'); };
   shadow(p.x, p.y, p.z, CFG.PS);
@@ -934,11 +951,12 @@ function drawWorld(cam, t) {
   for (const e of G.enemies) list.push({ y: e.y, d: () => drawEnemy(e, cam, t) });
   for (const q of G.projs) list.push({ y: q.y + .1, d: () => drawProj(q, cam, t) });
   // 땅에 꽂힌 화살: 흙먼지 두 칸 → 꽂힌 채로 있다가 사라진다
-  for (const s of G.stuck) list.push({ y: s.y + .05, d: () => drawFx('serin_fall', s.t < .08 ? 1 : s.t < .2 ? 2 : 3, s.x - cam, s.y, { face: s.f, alpha: s.t > .7 ? (1 - s.t) / .3 : 1, sx: s.big ? 2.4 : 1 }) });
+  for (const s of G.stuck) list.push({ y: s.y + .05, d: () => drawStuck(s, cam) });
   for (const it of G.items) list.push({ y: it.y - .1, d: () => drawItem(it, cam, t) });
   voidList(list, cam, t);   // 동료 · 구슬 (void.js)
   bfxList(list, cam, t);   // 보스 공격 효과: 주인공 뒤 (bossfx.js)
   skList(list, cam);   // 주인공 스킬 효과 (skillfx.js)
+  if (liveOn()) lfList(list, cam, t);
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const e of G.enemies) if (!e.dead && (e.root > 0 || e.rootOff < 1.1)) drawRoot(e, cam, t);
   for (const f of G.efx) if (f.k !== 'ring' && f.t >= 0 && !skHide(f)) drawSkillFx(f, cam, t);
@@ -946,16 +964,8 @@ function drawWorld(cam, t) {
   for (const q of G.sum || []) drawSummon(q, cam, t);
   drawSerinFx(cam, t);
   for (const q of G.smoke || []) { drawSmoke(q, cam, t); if (q.mist) drawMist(q, cam, t); }
-  for (const q of G.traps || []) { // 덫 볼트: 땅에 박힌 볼트 · 깜빡이는 불빛
-    const x = q.x - cam, on = q.t > .3, bl = on && Math.floor(t * (q.t > 6 ? 12 : 4)) % 2;
-    ctx.save(); ctx.translate(x, q.y);
-    const tk = q.m && q.m.icon;
-    if ((tk === 'btrap' || tk === 'bomb') && EFXS.e_sk_traps && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_sk_traps', tk === 'btrap' ? (q.done ? 1 : 0) : (bl ? 3 : 2), 0, 2, { sx: 1.3 }); }
-    else if (EFXS.e_xtrap && imgReady('efx')) { ell(0, 0, 16, 5, 'rgba(0,0,0,.3)'); drawFx('e_xtrap', bl ? 1 : 0, 0, 3, { sx: 1.3 }); if (bl) circ(5, -5, 3, 'rgba(255,110,60,.6)'); }
-    else { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(8, -16); ctx.stroke(); ell(0, 0, 12, 4, 'rgba(0,0,0,.35)'); circ(0, -4, 4, bl ? '#ff5a3a' : '#7a2a1a'); }
-    if (on) { ctx.strokeStyle = `rgba(255,120,80,${bl ? .5 : .2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, q.o.rx * .6, q.o.ry, 0, 0, 7); ctx.stroke(); }
-    ctx.restore();
-  }
+  for (const q of G.traps || []) drawTrap(q, cam, t);
+  if (liveOn()) lfOver(cam, t);   // 상대의 효과 (live_fx.js)
   pxDrawAll(cam);
   if (!G.mem || G.mem.id !== 'forest') pxWeather(cam, t);   // 기억 속 숲에는 고운 낙엽이 안 날려요
   for (const q of G.parts) {
