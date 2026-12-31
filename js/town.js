@@ -5,6 +5,7 @@ const TOWN = { tab: 0, idx: 0, gc: 0, dg: 0, diff: 0, msg: '', msgT: 0, msgC: '#
 const TABS = [['대장간', '#ff9a4a'], ['수련장', '#9fd3ff'], ['잡화점', '#7fe08a'], ['던전', '#ff6a4a'], ['장비', '#ffd84a'], ['전직', '#ff9ad0'], ['기록', '#c8a8ff'], ['의뢰', '#7fe0ff']];
 const DG_TAB = 3, GEAR_TAB = 4, JOB_TAB = 5, REC_TAB = 6, QUEST_TAB = 7, NT = TABS.length;
 function goTown() {
+  liveLeave();   // 실시간 결투였으면 상대에게 알리고 방에서 나와요
   bank(); const back = !!G, won = back && G.mode === 'clear' && !G.duel, du = back && G.duel ? G.mode : '';
   if (G && G.ending) { G.ending = false; startEnding(false); return; }   // 용암 심연을 처음 깼으면 엔딩부터 (story.js)
   scene = 'town'; paused = false; MBD.q = null; TOWN.msgT = 0; TOWN.cheer = 0; TOWN.rf = null; TOWN.towerAsk = null; TOWN.memAsk = null; TOWN.gres = null; trCancel();

@@ -33,8 +33,8 @@ function duelCap(who, dmg) {
   const L = D.took[who] = D.took[who].filter(q => q[0] > G.playT - 1), left = (who === 'me' ? CFG.player.hp : e.maxHp) * DUEL.burst - L.reduce((a, q) => a + q[1], 0);
   dmg = Math.max(1, Math.min(dmg, Math.floor(left))); L.push([G.playT, dmg]); return dmg;
 }
-function duelRoundEnd() {
-  const D = G.duel, e = D.e, p = G.p, r = duelRound(Math.max(0, p.hp) / CFG.player.hp, Math.max(0, e.hp) / e.maxHp);
+function duelRoundEnd(live) {
+  const D = G.duel, e = D.e, p = G.p, r = live || duelRound(Math.max(0, p.hp) / CFG.player.hp, Math.max(0, e.hp) / e.maxHp);
   D.L.push(r); D.ph = 'end'; D.phT = 0; G.projs = []; G.zones = []; G.waveBanner = DU_END; G.bannerText = r === 'draw' ? '비겼어요' : r === 'me' ? '이겼어요!' : '졌어요'; G.shake = 8; sfx(r === 'me' ? 'clear' : 'thud');
 }
 function duelFinish(r) {
@@ -43,7 +43,7 @@ function duelFinish(r) {
 }
 // 한 프레임 끝에서: 쓰러짐 · 시간 · 판 바꾸기
 function duelStep(dt) {
-  const D = G.duel; if (G.mode !== 'play') return; D.phT += dt;
+  const D = G.duel; if (G.mode !== 'play' || D.live) return; D.phT += dt;   // 실시간은 liveRoundTick이 맡아요
   if (D.ph === 'ready') { if (D.phT >= DU_READY) { D.ph = 'fight'; D.phT = 0; } return; }
   if (D.ph === 'end') { if (D.phT < DU_END) return; const r = duelMatch(D.L); if (r) duelFinish(r); else duelReset(); return; }
   D.t = Math.max(0, D.t - dt); if (G.p.hp <= 0 || D.e.hp <= 0 || D.t <= 0) duelRoundEnd();
@@ -197,12 +197,12 @@ function drawDuelHud() {
     for (let i = 0; i < DUEL.need; i++) { const cx = L ? x + bw - 8 - i * 18 : x + 8 + i * 18; ctx.beginPath(); ctx.arc(cx, y + 27, 6, 0, 7); ctx.fillStyle = i < wins(f) ? '#ffd84a' : 'rgba(0,0,0,.55)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke(); }
   };
   ctx.save(); one(W / 2 - 40 - bw, clamp(G.p.hp / CFG.player.hp, 0, 1), heroName(), 'me', '#4fb04f'); one(W / 2 + 40, clamp(D.e.hp / D.e.maxHp, 0, 1), `${D.foe.nick} Lv${D.foe.f.lv}`, 'foe', '#e04848');
-  ctx.textAlign = 'center'; bigText(String(Math.ceil(D.t)), W / 2, y + 17, 28, D.t <= 10 ? '#ff8a6a' : '#fff1dc'); ctx.restore();
+  ctx.textAlign = 'center'; bigText(String(Math.ceil(D.t)), W / 2, y + 17, 28, D.t <= 10 ? '#ff8a6a' : '#fff1dc'); ctx.restore(); if (D.live) drawLiveHud();
 }
 function drawDuelEnd(t) {
   const D = G.duel, a = clamp(G.endT / .6, 0, 1), r = D.res, n = k => D.L.filter(x => x === k).length; ctx.save(); ctx.globalAlpha = a; panel(.62); ctx.textAlign = 'center';
-  bigText(r === 'me' ? '승리!' : r === 'foe' ? '패배' : '무승부', W / 2, 190, 66, r === 'me' ? '#ffd84a' : r === 'foe' ? '#ff8a7a' : '#cfe0d8');
+  bigText(r === 'me' ? '승리!' : r === 'foe' ? '패배' : r === 'void' ? '무효' : '무승부', W / 2, 190, 66, r === 'me' ? '#ffd84a' : r === 'foe' ? '#ff8a7a' : '#cfe0d8');
   ctx.font = `bold 22px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${heroName()}  ${n('me')} : ${n('foe')}  ${D.foe.nick}`, W / 2, 250);
   ctx.font = `bold 17px ${FONT}`; ctx.fillStyle = '#9fffe0'; ctx.fillText(D.note || '져도 잃는 것은 없어요', W / 2, 290);
-  if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText('Enter 결투장으로   ·   R 다시 싸우기', W / 2, 440, 22, '#ffb05a'); } ctx.restore();
+  if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText(!D.live ? 'Enter 결투장으로   ·   R 다시 싸우기' : D.live.left || LN.ph !== 'on' ? 'Enter 나가기' : D.live.again ? '상대를 기다리는 중   ·   Enter 나가기' : 'R 한 판 더   ·   Enter 나가기', W / 2, 440, 22, '#ffb05a'); } ctx.restore();
 }

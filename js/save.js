@@ -83,9 +83,9 @@ function cleanAuc(o) {
   }
   return a;
 }
-// 결투장(duelui.js): win = 친구를 이긴 수 · pend = 서버에 아직 못 보낸 결과들 (먼저 생긴 것부터)
+// 결투장(duelui.js): win = 친구를 이긴 수 · live = 실시간 결투를 이긴 수 · pend = 서버에 아직 못 보낸 결과들 (먼저 생긴 것부터)
 function cleanDuel(o) {
-  const d = { win: 0, pend: [] }; if (!o || typeof o !== 'object') return d; d.win = int(o.win, 0, 1e6);
+  const d = { win: 0, live: 0, pend: [] }; if (!o || typeof o !== 'object') return d; d.win = int(o.win, 0, 1e6); d.live = int(o.live, 0, 1e6);
   for (const p of Array.isArray(o.pend) ? o.pend.slice(-50) : []) if (p && typeof p === 'object' && typeof p.id === 'string' && typeof p.foe === 'string' && ['win', 'loss', 'draw'].includes(p.res)) d.pend.push({ id: p.id, pid: String(p.pid || ''), foe: p.foe, res: p.res });
   return d;
 }

@@ -1597,8 +1597,9 @@ function updateFx(dt) {
 function step(dt) {
   voidStep();   // 이름을 빼앗긴 동안 잠금 (void.js)
   memStep();   // 고요한 기억: 걷기만 (memory.js)
-  if (pressed.has('restart')) { replay(); return; }
-  if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk'))) { goTown(); return; }
+  const live = !!(G.duel && G.duel.live);   // 실시간 결투: R은 끝난 뒤 '한 판 더', 나가기는 Enter만 (live_round.js)
+  if (pressed.has('restart')) { if (live) liveAgain(); else { replay(); return; } }
+  if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk') && !live)) { goTown(); return; }
   mathStep(dt); if (G.mq) return;   // 수학 문제 (mathui.js)
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
   G.comboPop = Math.max(0, G.comboPop - dt * 5); G.denyT = Math.max(0, G.denyT - dt);

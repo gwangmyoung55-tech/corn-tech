@@ -6,7 +6,7 @@ const LIVE_URL = 'wss://dungeon-breaker-rooms.dungeon-breaker.workers.dev/ws';  
 const LIVE_TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? localStorage.getItem('db_live_url') : null;
 const LIVE_V = 1;   // 실시간 약속의 판: 주고받는 말이나 싸움 규칙이 바뀌면 올려요 (다르면 새로고침하라고 알려요)
 const LN_T = { link: 15000, quiet: 3000, retry: 4000, beat: 700, ping: 25000 }, LN_MAX = 16000, LN_RATE = 300;
-const LN = { ph: 'off', no: '', host: false, foe: null, rooms: [], err: '', nick: '', ws: null, in: false, want: false, dialAt: 0, tries: 0, pingAt: 0, ice: null, pc: null, fast: null, safe: null, g: 0, linkT: 0, linkAt: 0, links: 0, heard: 0, sentAt: 0, rate: [0, 0], q: Promise.resolve(), timer: 0, on: () => {}, change: () => {} };
+const LN = { ph: 'off', no: '', host: false, foe: null, away: false, rooms: [], err: '', nick: '', ws: null, in: false, want: false, dialAt: 0, tries: 0, pingAt: 0, ice: null, pc: null, fast: null, safe: null, g: 0, linkT: 0, linkAt: 0, links: 0, heard: 0, sentAt: 0, rate: [0, 0], q: Promise.resolve(), timer: 0, on: () => {}, change: () => {} };
 const lnUrl = () => LIVE_TEST ?? LIVE_URL, lnCan = () => !!lnUrl() && duOn(), lnNow = () => performance.now();
 const lnIce = (servers, test = LIVE_TEST !== null) => test ? { iceServers: servers } : { iceServers: servers, iceTransportPolicy: 'relay' };   // 늘 중계로만: 서로의 인터넷 주소가 안 보여요
 const lnSet = o => { Object.assign(LN, o); LN.change(); };
@@ -37,8 +37,9 @@ function lnOut() { lnTell({ k: 'out' }); lnDrop(); lnSet({ ph: LN.want ? 'in' : 
 const lnFoe = f => f && typeof f === 'object' && typeof f.nick === 'string' ? { nick: f.nick.slice(0, 12), card: { cls: ORDER.includes((f.card || {}).cls) ? f.card.cls : ORDER[0], job: String((f.card || {}).job || ''), lv: int((f.card || {}).lv, 1, 99) } } : null;
 function lnHall(m) {
   if (m.k === 'in') { LN.in = true; LN.tries = 0; LN.nick = String(m.nick || ''); if (LN.ph === 'dial') lnSet({ ph: 'in' }); }
+  else if (m.k === 'away') lnSet({ away: true });
   else if (m.k === 'list') { lnSet({ rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 50).map(r => { const f = lnFoe(r); return f && { ...f, no: String(r.no) }; }).filter(Boolean) }); if (LN.no) { lnDrop(); lnSet({ ph: 'in', no: '', foe: null }); } }   // 목록은 방 밖에서만 와요
-  else if (m.k === 'room') { const foe = lnFoe(m.foe); if (!foe) lnDrop(); lnSet({ no: String(m.no), host: !!m.host, foe, ph: !foe ? 'room' : LN.ph === 'on' ? 'on' : 'link' }); if (foe && LN.ph === 'link' && !LN.linkT) LN.linkT = lnNow(); }
+  else if (m.k === 'room') { const foe = lnFoe(m.foe); if (!foe) lnDrop(); lnSet({ away: false, no: String(m.no), host: !!m.host, foe, ph: !foe ? 'room' : LN.ph === 'on' ? 'on' : 'link' }); if (foe && LN.ph === 'link' && !LN.linkT) LN.linkT = lnNow(); }
   else if (m.k === 'ice') { if (Array.isArray(m.servers)) LN.ice = m.servers; if (!LN.ice) { lnDrop(); lnSet({ ph: 'room', err: 'link' }); return; } if (!lnWell()) lnRelink(); }
   else if (m.k === 'sig') { LN.q = LN.q.then(() => lnSig(m)).catch(() => {}); }
   else if (m.k === 'err') { const e = String(m.e); if (['code', 'ban', 'wait', 'down', 'slow', 'twice'].includes(e)) lnOff(e); else { if (e === 'idle') lnDrop(), Object.assign(LN, { ph: 'in', no: '', foe: null }); lnSet({ err: e }); } }

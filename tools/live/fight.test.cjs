@@ -1,6 +1,6 @@
 // 두 화면에서 서로 움직이고 때리기 (가짜 시계 · 가짜 인터넷)
 const test = require('node:test'), A = require('node:assert/strict'), { pair } = require('./harness.cjs');
-const LV = { cls: 'aren', lv: 20 }, open = []; test.after(() => Promise.all(open.map(p => p.close())));
+const LV = { cls: 'aren', lv: 20 }, open = [], errs = []; test.afterEach(async () => { for (const p of open.splice(0)) { errs.push(...p.errs); await p.close(); } });
 const go = async o => { const p = await pair({ fa: LV, fb: LV, ...o }); open.push(p); await p.ev(() => {
   const P = PAIR; window.near = (d = 50) => { P.b.eval(`Object.assign(G.p, { x: RW / 2 + ${d / 2}, y: DOOR_Y, face: -1 })`); P.a.eval(`Object.assign(G.p, { x: RW / 2 - ${d / 2}, y: DOOR_Y, face: 1 })`); P.step(20); };
   window.hp = () => ({ aMine: P.a.eval('G.p.hp / CFG.player.hp'), bMine: P.b.eval('G.p.hp / CFG.player.hp'), aFoe: P.a.eval('G.duel.e.hp / G.duel.e.maxHp'), bFoe: P.b.eval('G.duel.e.hp / G.duel.e.maxHp') }); window.hit = (o = {}) => P.a.eval(`liveHitOut(G.duel.e, ${JSON.stringify({ dmg: 1, stun: .3, kb: 100, stop: 0, ...o })}, ${o.amt || 60}, 1)`);
@@ -47,4 +47,4 @@ test('이상한 피해 · 모르는 그림이 와도 안 멈추고 한도 안', 
     const S = JSON.parse(PAIR.a.eval('JSON.stringify(liveState())')); for (const o of [{ fr: [[0, 'nope', 0, 1]] }, { fr: [[0, 'idle', 999, 1]] }, { fr: [[0, 'constructor', 0, 1]] }, { x: 1e9, y: -1e9, z: 1e9 }, { mv: '__proto__' }, { hp: 5 }, { fr: 5 }]) { s({ ...S, n: S.n + 50, t: S.t + 900, ...o }); PAIR.step(4); PAIR.W[1].eval('acc = -1'); PAIR.b.__frame(); } return [hp().bMine, PAIR.b.eval('[G.duel.e.x, G.duel.e.y, G.duel.e.hp <= G.duel.e.maxHp, RW]')]; });
   A.ok(r[0] >= 1 - .2 - .35 - .02, 'hp ' + r[0]); A.ok(r[1][0] >= 0 && r[1][0] <= r[1][3]); A.ok(r[1][2]);
 });
-test('오류가 없어요', () => A.deepEqual(open.flatMap(p => p.errs), []));
+test('오류가 없어요', () => A.deepEqual(errs, []));
