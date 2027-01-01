@@ -7,7 +7,7 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000), t = now / 1000; last = now;
   if (scene === 'title') titleCam += dt * 30;
   // 설정 창이 열려 있으면 입력은 설정 창만 받아요 (게임은 멈춰 있어요)
-  if (OPT_OPEN) { optInput(); pressed.clear(); acc = 0; }
+  if (OPT_OPEN) { optInput(); pressed.clear(); if (liveOn()) keys.clear(); else acc = 0; }   // 실시간 결투는 설정 창을 열어도 계속돼요
   else if (pressed.has('opt') && !TALK && !MIR && !(scene === 'title' && SEL.mode === 'del')) { openOpt(); pressed.clear(); }
   // 이야기 대화창이 떠 있으면 대화창만 입력을 받고 게임은 멈춰요 (story.js)
   if (TALK) { if (!OPT_OPEN) talkInput(dt); pressed.clear(); acc = 0; }
@@ -20,13 +20,14 @@ function frame(now) {
   else if (scene === 'finale') { if (!OPT_OPEN) finInput(dt); pressed.clear(); }
   else {
     if (!paused && memQuiet() && pressed.has('esc')) { memSkip(); pressed.clear(); }   // 고요한 기억 건너뛰기
-    if (pressed.has('pause')) { paused = !paused; pressed.delete('pause'); }
-    if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus)) { bank(); goSelect(); paused = false; pressed.clear(); }
+    if (pressed.has('pause')) { if (liveOn()) { if (G.mode === 'play' && lnNow() - (G.quitAt || -1e4) < 2500) { goTown(); pressed.clear(); } else if (G.mode === 'play') { G.quitAt = lnNow(); G.msg = '실시간 결투는 못 멈춰요. 한 번 더 누르면 기권해요'; G.msgT = 2.4; } } else paused = !paused; pressed.delete('pause'); }
+    if (pressed.has('char') && (paused || G.mode !== 'play' || !hasFocus && !liveOn())) { bank(); goSelect(); paused = false; pressed.clear(); }
     if (pressed.has('bag') && !paused && hasFocus && G && G.mode === 'play') { G.msg = '가방은 마을에서 열 수 있어요'; G.msgT = 1.8; sfx('deny'); }
     if (pressed.has('start') && paused) { goTown(); pressed.clear(); }
-    if (hasFocus && !paused && G && scene === 'game') { if (pressed.has('slow')) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game' && !TALK && !G.mq) { step(STEP); acc -= STEP; n++; pressed.clear(); } }
+    if ((hasFocus || liveOn()) && !paused && G && scene === 'game') { if (pressed.has('slow') && !liveOn()) { slowMo = !slowMo; pressed.delete('slow'); } acc += dt * (slowMo && !liveOn() ? .25 : 1) * (G.slowT > 0 ? .3 : 1); G.slowT = Math.max(0, G.slowT - dt); let n = 0; while (acc >= STEP && n < 6 && G && scene === 'game' && !TALK && !G.mq) { step(STEP); acc -= STEP; n++; pressed.clear(); } }
     else { acc = 0; if (pressed.has('restart')) { paused = false; replay(); } pressed.clear(); }
   }
+  if (liveOn()) liveTick();   // 실시간 결투: 보내기 · 판 진행 (live.js)
   // 1) 게임 세계: 640×360 도트 화면
   ctx = wctx; wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.fillStyle = '#061a19'; wctx.fillRect(0, 0, LW, LH);
   SHX = 0; SHY = 0;
@@ -59,7 +60,7 @@ function frame(now) {
     drawHUD(t); voidHud(t);
     drawTut(t);
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
-    if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !OPT_OPEN && !TALK && !G.mq) drawPause();
+    if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !liveOn() && !OPT_OPEN && !TALK && !G.mq) drawPause();
     if (G.mq && !TALK) drawMath(t);
   }
   if (MIR) drawMirror(t);

@@ -8,17 +8,17 @@ function duelStart(foe, onEnd) { DUEL_NOW = { foe, onEnd }; newGame(JOB_DG.duel)
 // newGame 끝에서: 체력을 결투용으로 바꾸고 첫 판을 열어요
 function duelBegin() {
   if (DUNGEON.special !== 'duel' || !DUEL_NOW) return;
-  const me = duelStats(duelSnap(slot())), foe = DUEL_NOW.foe, st = duelStats(foe.f), hk = duelHpK(me, st);
+  const mine = duelSnap(slot()), me = duelStats(DUEL_NOW.live ? duelClean(mine) : mine), foe = DUEL_NOW.foe, st = duelStats(foe.f), hk = duelHpK(me, st);
   CFG.player.hp = Math.round(CH.stats.hp * me.hp * hk);
   const e = makeEnemy('duel', 0, 0); e.maxHp = Math.round(CHARS[foe.f.cls].stats.hp * st.hp * hk);
-  G.duel = { foe, me, st, e, onEnd: DUEL_NOW.onEnd, L: [], t: DUEL.T, ph: 'ready', phT: 0, awkMe: false, awkFoe: false, awkD: 0, res: '', inK: me.atk / atkMul() * me.norm * st.def * DUEL.dmgK };
+  G.duel = { foe, me, st, e, onEnd: DUEL_NOW.onEnd, L: [], t: DUEL.T, ph: 'ready', phT: 0, awkMe: false, awkFoe: false, awkD: 0, res: '', live: DUEL_NOW.live ? liveNew() : null, inK: me.atk / atkMul() * me.norm * st.def * DUEL.dmgK };
   G.enemies = [e]; G.p.awk = 0; e.awk = 0; duelReset();
 }
 // 새 판: 둘 다 제자리 · 체력 가득. 각성 게이지는 이어져요
 function duelReset() {
   const D = G.duel, p = G.p, e = D.e; for (const k of ['projs', 'zones', 'pz', 'echo', 'tw', 'sum', 'traps', 'smoke', 'sticky', 'zaps', 'stuck']) G[k] = []; G.link = null; G.awk = null; G.awkFx = []; G.combo = 0; G.slowT = 0;
   Object.assign(p, { x: RW / 2 - 230, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, dodgeCd: 0, airCd: 0, chain: 0, stunT: 0, lockT: 0, freeT: 0, chillT: 0, burnT: 0, jd: 0, running: 0, bufSk: null, bufAtk: 0 }); for (const k in p.cds) p.cds[k] = 0;
-  Object.assign(e, { x: RW / 2 + 230, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: -1, state: 'idle', st: 0, move: null, hp: e.maxHp, inv: 0, dead: false, jug: 0, jugMsg: false, bounced: false, relift: false, downHits: 0, root: 0, vulnK: 0, markT: 0, thrown: null, poison: null, lockT: 0, freeT: 0, flash: 0 }); duelFoeReset(e);
+  Object.assign(e, { x: RW / 2 + 230, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: -1, state: 'idle', st: 0, move: null, hp: e.maxHp, inv: 0, dead: false, jug: 0, jugMsg: false, bounced: false, relift: false, downHits: 0, root: 0, vulnK: 0, markT: 0, thrown: null, poison: null, lockT: 0, freeT: 0, flash: 0 }); duelFoeReset(e); if (D.live) liveSide();
   Object.assign(D, { t: DUEL.T, ph: 'ready', phT: 0, took: { me: [], foe: [] } }); G.bannerText = `${D.L.length + 1}판`; G.waveBanner = DU_READY; G.camX = clamp(RW / 2 - W / 2, 0, RW - W); sfx('gate');
 }
 const duelOff = () => !!G.duel && G.duel.ph !== 'fight';   // 싸우는 중이 아님: 아무도 안 다치고 못 움직여요
@@ -29,12 +29,12 @@ function duelIn(e, m, dmg) {
 }
 // 1초 동안 깎이는 양은 최대 체력의 DUEL.burst까지: 장비 차이가 커도 한두 방에 안 끝나요 (각성기는 따로 정해요)
 function duelCap(who, dmg) {
-  const D = G.duel, e = D.e; if (who === 'me' && e.state === 'awk') return dmg;
+  const D = G.duel, e = D.e; if (who === 'me' && (D.live ? D.live.awkHit : e.state === 'awk')) return dmg;
   const L = D.took[who] = D.took[who].filter(q => q[0] > G.playT - 1), left = (who === 'me' ? CFG.player.hp : e.maxHp) * DUEL.burst - L.reduce((a, q) => a + q[1], 0);
   dmg = Math.max(1, Math.min(dmg, Math.floor(left))); L.push([G.playT, dmg]); return dmg;
 }
-function duelRoundEnd() {
-  const D = G.duel, e = D.e, p = G.p, r = duelRound(Math.max(0, p.hp) / CFG.player.hp, Math.max(0, e.hp) / e.maxHp);
+function duelRoundEnd(live) {
+  const D = G.duel, e = D.e, p = G.p, r = live || duelRound(Math.max(0, p.hp) / CFG.player.hp, Math.max(0, e.hp) / e.maxHp);
   D.L.push(r); D.ph = 'end'; D.phT = 0; G.projs = []; G.zones = []; G.waveBanner = DU_END; G.bannerText = r === 'draw' ? '비겼어요' : r === 'me' ? '이겼어요!' : '졌어요'; G.shake = 8; sfx(r === 'me' ? 'clear' : 'thud');
 }
 function duelFinish(r) {
@@ -43,7 +43,7 @@ function duelFinish(r) {
 }
 // 한 프레임 끝에서: 쓰러짐 · 시간 · 판 바꾸기
 function duelStep(dt) {
-  const D = G.duel; if (G.mode !== 'play') return; D.phT += dt;
+  const D = G.duel; if (G.mode !== 'play' || D.live) return; D.phT += dt;   // 실시간은 liveRoundTick이 맡아요
   if (D.ph === 'ready') { if (D.phT >= DU_READY) { D.ph = 'fight'; D.phT = 0; } return; }
   if (D.ph === 'end') { if (D.phT < DU_END) return; const r = duelMatch(D.L); if (r) duelFinish(r); else duelReset(); return; }
   D.t = Math.max(0, D.t - dt); if (G.p.hp <= 0 || D.e.hp <= 0 || D.t <= 0) duelRoundEnd();
@@ -125,6 +125,7 @@ function duelBoom(e, m) { const o = m.boom, p = G.p, x = e.x + e.face * 40, nx =
 function duelLock(o, held, dt) { if (held) { o.freeT = 0; o.lockT += dt; return o.lockT >= DUEL.lockT; } o.freeT += dt; if (o.freeT > .3) o.lockT = 0; return false; }
 const duelFree = o => { o.lockT = 0; G.nums.push({ wx: o.x, wy: o.y - 118, v: '빠져나옴!', t: 0, c: '#9fe8ff', small: true }); };
 function duelFoe(e, dt) {
+  if (G.duel.live) { liveFoe(e, dt); return; }   // 실시간: 받은 상태대로 (live.js)
   const D = G.duel, p = G.p, S = D.st, fight = D.ph === 'fight'; e.st += dt; e.walking = false;
   for (const k of ['flash', 'inv', 'markT', 'lostT', 'dodgeCd', 'reloadT', 'fleeCd']) e[k] = Math.max(0, (e[k] || 0) - dt); for (const k in e.cds) e.cds[k] = Math.max(0, e.cds[k] - dt);
   if (e.root > 0) { e.root -= dt; e.rootT = (e.rootT || 0) + dt; if (e.root <= 0) { e.vulnK = 0; e.rootOff = 0; } } else if (e.rootOff !== undefined) e.rootOff += dt;
@@ -159,6 +160,7 @@ function duelRoam(e, dt, fight) {
 }
 /* ───────── 그리기 ───────── */
 function duelFrame(e, t) {
+  if (G.duel.live) return liveFrame(e);
   const c = CHARS[G.duel.foe.f.cls], R = c.rows, loop = (r, f) => [r, Math.floor(t * f) % R[r].length], seq = (r, k) => [r, clamp(Math.floor(k * R[r].length), 0, R[r].length - 1)];
   switch (e.state) {
     case 'move': { const m = G.duel.st.moves[e.move]; return m.frames[clamp(Math.floor(e.mt * m.fps), 0, m.frames.length - 1)]; }
@@ -179,7 +181,7 @@ function drawDuelFoe(e, cam, t) {
   drawHeroSprite(f.cls, fr, x, y, e.face * (fr[2] || 1), alpha, e.flash > 0, null, 0, 1, dyeOf(f));
   // 상대 화살: 어두운 벽에서도 보이게 붉은 꼬리
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; for (const q of G.projs) if (q.duel && q.kind === 'arrow' && !(q.delay > 0)) for (const [w, c] of [[7, 'rgba(255,80,50,.35)'], [2.5, 'rgba(255,210,170,.9)']]) { const qx = q.x - cam, qy = q.y - q.z, f = Math.sign(q.vx); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(qx - f * 46, qy); ctx.lineTo(qx, qy); ctx.stroke(); } ctx.restore();
-  if (e.state === 'move') duelSwing(e, x, y);
+  if (e.state === 'move' && e.move) duelSwing(e, x, y);
 }
 // 베기 궤적: 상대 색(붉은빛)의 초승달
 function duelSwing(e, x, y) {
@@ -195,12 +197,12 @@ function drawDuelHud() {
     for (let i = 0; i < DUEL.need; i++) { const cx = L ? x + bw - 8 - i * 18 : x + 8 + i * 18; ctx.beginPath(); ctx.arc(cx, y + 27, 6, 0, 7); ctx.fillStyle = i < wins(f) ? '#ffd84a' : 'rgba(0,0,0,.55)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke(); }
   };
   ctx.save(); one(W / 2 - 40 - bw, clamp(G.p.hp / CFG.player.hp, 0, 1), heroName(), 'me', '#4fb04f'); one(W / 2 + 40, clamp(D.e.hp / D.e.maxHp, 0, 1), `${D.foe.nick} Lv${D.foe.f.lv}`, 'foe', '#e04848');
-  ctx.textAlign = 'center'; bigText(String(Math.ceil(D.t)), W / 2, y + 17, 28, D.t <= 10 ? '#ff8a6a' : '#fff1dc'); ctx.restore();
+  ctx.textAlign = 'center'; bigText(String(Math.ceil(D.t)), W / 2, y + 17, 28, D.t <= 10 ? '#ff8a6a' : '#fff1dc'); ctx.restore(); if (D.live) drawLiveHud();
 }
 function drawDuelEnd(t) {
   const D = G.duel, a = clamp(G.endT / .6, 0, 1), r = D.res, n = k => D.L.filter(x => x === k).length; ctx.save(); ctx.globalAlpha = a; panel(.62); ctx.textAlign = 'center';
-  bigText(r === 'me' ? '승리!' : r === 'foe' ? '패배' : '무승부', W / 2, 190, 66, r === 'me' ? '#ffd84a' : r === 'foe' ? '#ff8a7a' : '#cfe0d8');
+  bigText(r === 'me' ? '승리!' : r === 'foe' ? '패배' : r === 'void' ? '무효' : '무승부', W / 2, 190, 66, r === 'me' ? '#ffd84a' : r === 'foe' ? '#ff8a7a' : '#cfe0d8');
   ctx.font = `bold 22px ${FONT}`; ctx.fillStyle = '#e8efe9'; ctx.fillText(`${heroName()}  ${n('me')} : ${n('foe')}  ${D.foe.nick}`, W / 2, 250);
   ctx.font = `bold 17px ${FONT}`; ctx.fillStyle = '#9fffe0'; ctx.fillText(D.note || '져도 잃는 것은 없어요', W / 2, 290);
-  if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText('Enter 결투장으로   ·   R 다시 싸우기', W / 2, 440, 22, '#ffb05a'); } ctx.restore();
+  if (G.endT > 1) { ctx.globalAlpha = .6 + .4 * Math.sin(t * 4); bigText(!D.live ? 'Enter 결투장으로   ·   R 다시 싸우기' : D.live.left || LN.ph !== 'on' ? 'Enter 나가기' : D.live.again ? '상대를 기다리는 중   ·   Enter 나가기' : 'R 한 판 더   ·   Enter 나가기', W / 2, 440, 22, '#ffb05a'); } ctx.restore();
 }

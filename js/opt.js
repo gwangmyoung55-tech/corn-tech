@@ -30,7 +30,7 @@ function setSound(on) {
   soundOn = OPT.on = on; saveOpt(); applyVol();
   const sb = document.getElementById('snd'); if (sb) { sb.textContent = on ? '소리 켜짐' : '소리 꺼짐'; sb.setAttribute('aria-pressed', String(on)); }
 }
-function openOpt() { if (OPT_OPEN) return; OPT_OPEN = true; OPT_I = 0; if (scene === 'game' && G && G.mode === 'play') paused = true; if (typeof hideName === 'function' && scene === 'title') hideName(); sfx('coin'); }
+function openOpt() { if (OPT_OPEN) return; OPT_OPEN = true; OPT_I = 0; if (scene === 'game' && G && G.mode === 'play' && !liveOn()) paused = true; if (typeof hideName === 'function' && scene === 'title') hideName(); sfx('coin'); }
 function closeOpt() { OPT_OPEN = false; saveOpt(); sfx('coin'); if (scene === 'title' && SEL.mode === 'create') showName(); }
 function optChange(i, dir) {
   const r = OPT_ROWS[i];

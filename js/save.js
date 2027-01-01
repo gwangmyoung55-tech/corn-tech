@@ -83,9 +83,9 @@ function cleanAuc(o) {
   }
   return a;
 }
-// 결투장(duelui.js): win = 친구를 이긴 수 · pend = 서버에 아직 못 보낸 결과들 (먼저 생긴 것부터)
+// 결투장(duelui.js): win = 친구를 이긴 수 · live = 실시간 결투를 이긴 수 · pend = 서버에 아직 못 보낸 결과들 (먼저 생긴 것부터)
 function cleanDuel(o) {
-  const d = { win: 0, pend: [] }; if (!o || typeof o !== 'object') return d; d.win = int(o.win, 0, 1e6);
+  const d = { win: 0, live: 0, pend: [] }; if (!o || typeof o !== 'object') return d; d.win = int(o.win, 0, 1e6); d.live = int(o.live, 0, 1e6);
   for (const p of Array.isArray(o.pend) ? o.pend.slice(-50) : []) if (p && typeof p === 'object' && typeof p.id === 'string' && typeof p.foe === 'string' && ['win', 'loss', 'draw'].includes(p.res)) d.pend.push({ id: p.id, pid: String(p.pid || ''), foe: p.foe, res: p.res });
   return d;
 }
@@ -186,6 +186,7 @@ function deleteSlot(i) {
 const loopF = (row, fps, t) => [row, Math.floor(t * fps) % CH.rows[row].length];
 const seqF = (row, k) => { const n = CH.rows[row].length; return [row, clamp(Math.floor(k * n), 0, n - 1)]; };
 function heroFrame(p, t) {
+  if (p.lf) return p.lf;   // 실시간 결투의 상대 (live_fx.js)
   switch (p.state) {
     case 'idle': return loopF('idle', 8, t);
     case 'walk': return p.running ? loopF('run', 14, t) : loopF('walk', 12, t);

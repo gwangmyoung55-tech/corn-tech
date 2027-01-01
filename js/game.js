@@ -453,7 +453,7 @@ function updatePlayer(dt) {
   if (p.state !== 'move') p.iframe = false;
   p.chillT = Math.max(0, (p.chillT || 0) - dt); p.rageT = Math.max(0, (p.rageT || 0) - dt); p.shadeT = Math.max(0, (p.shadeT || 0) - dt); p.windT = Math.max(0, (p.windT || 0) - dt); jobTick(p, dt);
   if (jobIs('xbow')) updateAmmo(p, dt);
-  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p), slip = p.z <= 0 && onIce(p.x, p.y);
+  const chk = (p.chillT > 0 ? .6 : 1) * frenzySpd() * mythMoveK(p) * waterK(p) * (p.lvRoot > 0 ? 0 : 1), slip = p.z <= 0 && onIce(p.x, p.y);
   switch (p.state) {
     case 'idle': case 'walk':
       if (!can) { p.vx = 0; p.vy = 0; p.state = 'idle'; p.running = 0; break; }
@@ -856,7 +856,7 @@ function bossBreak(e, dir) {
   pxSpawn('burst', 3, e.x, e.y - e.z - 50 * r, SC * .55);
 }
 function hitEnemy(e, m, dir, mul = 1) {
-  if (duelOff() || G.duel && e.inv > 0) return;   // 결투: 판 사이 · 일어나는 동안은 안 맞아요
+  if (duelOff() || G.duel && (e.inv > 0 || G.duel.live && e.hp <= 0)) return;   // 결투: 판 사이 · 일어나는 동안은 안 맞아요
   if (e.fake) { fakePop(e); return; }   // 균열 보스 분신: 맞으면 사라져요 (보상 없음)
   if (riftParry(e, m)) return;          // 균열 흑철 기사단장 받아치기 자세 (brain.js)
   if (riftWallBlock(e, m)) return;      // 균열 서리 거인 왕 얼음 거울: 벽 너머 적은 안 맞아요
@@ -899,7 +899,8 @@ function hitEnemy(e, m, dir, mul = 1) {
   dmg = G.duel ? duelIn(e, m, dmg) : Math.max(1, Math.round(dmg));
   if (e.elite) e.lastHit = G.playT;
   if (!G.awk && !m.tick) G.p.awk = Math.min(100, G.p.awk + (m.skill ? 1.6 : 1.1) * (boss ? 1.3 : 1) * (1 + gs.awk / 100));
-  e.hp -= dmg; voidClamp(e); e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
+  if (G.duel && G.duel.live) liveHitOut(e, m, dmg, dir); else e.hp -= dmg;   // 실시간: 체력은 맞는 쪽이 정해요 (live.js)
+  voidClamp(e); e.flash = .1; e.jit = m.stop; G.p.jit = m.stop * .5;
   if (G.dmgLog) G.dmgLog.push([G.playT, dmg]);
   if (d.dummy) { e.lastHit = G.playT; if (e.hp <= 0) e.hp = e.maxHp; }
   if (m.rootHit && !isBoss(e) && !e.dead) { if (!(e.root > 0)) { e.rootT = 0; e.rootOff = undefined; } e.root = Math.max(e.root || 0, m.rootHit); e.vulnK = Math.max(e.vulnK || 0, m.rootVuln || 0); }
@@ -1596,8 +1597,9 @@ function updateFx(dt) {
 function step(dt) {
   voidStep();   // 이름을 빼앗긴 동안 잠금 (void.js)
   memStep();   // 고요한 기억: 걷기만 (memory.js)
-  if (pressed.has('restart')) { replay(); return; }
-  if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk'))) { goTown(); return; }
+  const live = !!(G.duel && G.duel.live);   // 실시간 결투: R은 끝난 뒤 '한 판 더', 나가기는 Enter만 (live_round.js)
+  if (pressed.has('restart')) { if (live) liveAgain(); else { replay(); return; } }
+  if (G.mode !== 'play' && G.endT > 1 && (pressed.has('start') || pressed.has('atk') && !live)) { goTown(); return; }
   mathStep(dt); if (G.mq) return;   // 수학 문제 (mathui.js)
   G.shake = Math.max(0, G.shake - dt * 30); G.flashRed = Math.max(0, G.flashRed - dt * 2.5);
   G.comboPop = Math.max(0, G.comboPop - dt * 5); G.denyT = Math.max(0, G.denyT - dt);
@@ -1612,7 +1614,7 @@ function step(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; for (const e of G.enemies) e.jit = Math.max(0, (e.jit || 0) - dt); G.p.jit = Math.max(0, G.p.jit - dt); return; }
   for (const e of G.enemies) e.jit = 0; G.p.jit = 0;
   G.jdFlash = Math.max(0, G.jdFlash - dt);
-  if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT) { updateFx(dt); return; } }
+  if (G.awk) { updateAwk(dt); if (G.awk && G.awk.t < AWK_CUT && !(G.duel && G.duel.live)) { updateFx(dt); return; } }   // 실시간 결투는 안 멈춰요
   else if (G.awkFx.length) { for (const f of G.awkFx) f.t += dt; G.awkFx = G.awkFx.filter(f => f.t < f.dur); }   // 각성이 끝난 뒤에도 남은 효과(광검사 마무리 그림 등)는 끝까지 흐르고 사라져요
   if (G.mode === 'play') G.playT += dt; else G.endT += dt;
   updatePlayer(dt); mythUpdate(dt); petUpdate(dt);
