@@ -13,11 +13,11 @@ const wall = async cx => { await cx.route(u => u.hostname !== 'localhost', rt =>
 /* ───────── 진짜 연결 ───────── */
 async function rooms({ boot: opt = {} } = {}) {
   const { boot } = require('./servers.cjs'), srv = await serve(), origin = `http://localhost:${srv.address().port}`, S = await boot({ origin, ...opt }), b = await chromium.launch(), all = [];
-  const join = async (nick, { phone = false, view = phone ? { width: 390, height: 800 } : { width: 960, height: 600 }, code, store = {}, init } = {}) => {
+  const { nickOf } = await import('../../server-rooms/src/nick.js'); let n = 0; const join = async (nick, { phone = false, view = phone ? { width: 390, height: 800 } : { width: 960, height: 600 }, code, store = {}, init } = {}) => {
     const p = code === undefined ? await S.person(nick) : { code, pid: 'x', nick }, cx = await b.newContext({ viewport: view, hasTouch: phone, isMobile: phone }), pg = await cx.newPage(), errs = []; await wall(cx); pg.on('pageerror', e => errs.push(e.message));
-    await pg.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) === null) localStorage.setItem(k, o[k]); }, { db_test_seed: '1', db_auc_url: S.api.replace('/api', ''), db_live_url: S.ws, ...(p.code ? { db_auc: JSON.stringify({ code: p.code, pid: p.pid, nick, dev: 'dev-' + nick }) } : {}), ...store });
+    await pg.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) === null) localStorage.setItem(k, o[k]); }, { db_test_seed: '1', db_auc_url: S.api.replace('/api', ''), db_live_url: S.ws, db_live: JSON.stringify({ key: (++n).toString(16).padStart(32, '0'), n }), ...(p.code ? { db_auc: JSON.stringify({ code: p.code, pid: p.pid, nick, dev: 'dev-' + nick }) } : {}), ...store });
     if (init) await pg.addInitScript(init); await pg.goto(origin + '/index.html', { waitUntil: 'load' }); await pg.waitForTimeout(300); await pg.evaluate(() => useSlot(0));
-    const o = { pg, cx, errs, ...p, till: (f, a, ms = 15000) => pg.waitForFunction(f, a, { timeout: ms }) }; all.push(o); return o;
+    const o = { pg, cx, errs, ...p, me: await pg.evaluate(() => lnMe().n).then(nickOf), till: (f, a, ms = 15000) => pg.waitForFunction(f, a, { timeout: ms }) }; all.push(o); return o;
   };
   return { S, origin, join, clear: async () => { for (const o of all) await o.cx.close().catch(() => {}); }, errs: () => all.flatMap(o => o.errs), close: async () => { await b.close(); srv.close(); await S.close(); } };
 }

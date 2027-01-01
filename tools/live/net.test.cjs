@@ -7,7 +7,7 @@ async function meet(n1, n2) {
   await a.pg.evaluate(() => lnMake()); await a.till(() => LN.no); const no = await a.pg.evaluate(() => LN.no); await b.till(no => LN.rooms.some(r => r.no === no), no); await b.pg.evaluate(no => lnJoin(no), no); await ph(a); await ph(b); return { a, b, no };
 }
 test('만들고 들어가면 둘 다 이어져요', async () => {
-  const { a, b, no } = await meet('가온', '나래'); A.deepEqual(await a.pg.evaluate(() => [LN.host, LN.foe.nick, LN.no]), [true, '나래', no]); A.deepEqual(await b.pg.evaluate(() => [LN.host, LN.foe.nick, LN.no]), [false, '가온', no]);
+  const { a, b, no } = await meet('가온', '나래'); A.deepEqual(await a.pg.evaluate(() => [LN.host, LN.foe.nick, LN.no]), [true, b.me, no]); A.deepEqual(await b.pg.evaluate(() => [LN.host, LN.foe.nick, LN.no]), [false, a.me, no]);
   // sure는 모두 차례로 · 빠른 길은 다시 안 보내요
   await b.pg.evaluate(() => { window.got = []; LN.on = m => got.push(m); }); await a.pg.evaluate(() => { for (let i = 0; i < 200; i++) lnSend({ k: 'rd', on: i }, true); lnSend({ k: 'rd', on: 999 }); });
   await b.till(() => got.filter(m => m.on < 999).length === 200); A.ok(await b.pg.evaluate(() => got.filter(m => m.on < 999).every((m, i) => m.on === i)));
@@ -25,8 +25,8 @@ test('못 이으면 알리고 방에 남아요', async () => {
   const a = await R.join('라온', { init }), b = await R.join('마루', { init }); for (const p of [a, b]) { await p.pg.evaluate(() => { LN_T.link = 1500; lnOpen(); }); await p.till(() => LN.ph === 'in'); }
   await a.pg.evaluate(() => lnMake()); await a.till(() => LN.no); await b.pg.evaluate(no => lnJoin(no), await a.pg.evaluate(() => LN.no)); await a.till(() => LN.err === 'link' && LN.ph === 'room'); await b.till(() => LN.err === 'link' && LN.ph === 'room');
 });
-test('틀린 코드 · 서버 쉼을 알려요', async () => {
-  const a = await R.join('바다', { code: 'AAAA-AAAA-AAAA' }); await a.pg.evaluate(() => lnOpen()); await a.till(() => LN.err === 'code' && LN.ph === 'off');
+test('서버 쉼을 알려요', async () => {
+  
   const b = await R.join('사랑', { store: { db_live_url: 'ws://localhost:1/ws' } }); await b.pg.evaluate(() => lnOpen()); await b.till(() => LN.err === 'down' && LN.ph === 'off');
 });
 test('Claude 링크에서는 아무 연결도 안 해요', async () => {

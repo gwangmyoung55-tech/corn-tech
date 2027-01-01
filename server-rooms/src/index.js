@@ -1,8 +1,12 @@
 // 던전 브레이커 실시간 방: 방 목록과 소개만 맡아요. 싸움은 두 게임이 중계로 바로 주고받아요
 import { DurableObject } from 'cloudflare:workers';
 import { Hall } from './hall.js';
+import { nickOf } from './nick.js';
 
-const MAX_MSG = 9000, PER_SEC = 30, MAX_BAD = 20, MAX_CONN = 500, HELLO_MS = 10e3, TICK_MS = 10e3, ICE_TTL = 7200, ICE_KEEP = 3600e3, QUIET_MS = 7e3, MAX_NEW = 10;
+const MAX_MSG = 9000, PER_SEC = 30, MAX_BAD = 20, MAX_CONN = 500, HELLO_MS = 10e3, TICK_MS = 10e3, ICE_TTL = 7200, ICE_KEEP = 3600e3, QUIET_MS = 7e3, MAX_NEW = 10, MAX_IP = 20;
+// 알아볼 수 없게 바꾸기: 인터넷 주소 · 열쇠 · 방 비밀번호를 그대로 적어 두지 않으려고요
+const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+const net = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;   // 새 방식 주소(IPv6)는 한 집을 한 곳으로
 const origins = env => env.ORIGINS.split(',').map(s => s.trim());
 
 export default {
@@ -25,7 +29,8 @@ export class RoomHall extends DurableObject {
   }
   async fetch(req) {
     if (this.ctx.getWebSockets().length >= MAX_CONN) return new Response('busy', { status: 503 });
-    const ip = req.headers.get('cf-connecting-ip') || '-'; if (this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); return a.st < 2 && a.ip === ip; }).length >= MAX_NEW) return new Response('slow', { status: 429 });
+    const ip = await hash((this.env.TURN_KEY || '') + net(req.headers.get('cf-connecting-ip') || '-')), same = this.ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(a => a.ip === ip && a.st < 3);
+    if (same.length >= MAX_IP || same.filter(a => a.st < 2).length >= MAX_NEW) return new Response('slow', { status: 429 });
     const [a, b] = Object.values(new WebSocketPair()), id = crypto.randomUUID();
     this.ctx.acceptWebSocket(b, [id]); b.serializeAttachment({ id, ip, st: 0, t: Date.now() });
     await this.wake(); return new Response(null, { status: 101, webSocket: a });
@@ -37,19 +42,15 @@ export class RoomHall extends DurableObject {
     if (!m || typeof m !== 'object') { if (++r.bad >= MAX_BAD) this.bye(ws); return; }
     const a = ws.deserializeAttachment();
     if (a.st === 2 && m.k === 'foe') return this.look(ws, a);
+    if (a.st === 2 && (m.k === 'make' || m.k === 'join')) m.pw = typeof m.pw === 'string' && /^\d{4,8}$/.test(m.pw) ? await hash('pw' + m.pw) : undefined;
     if (a.st === 2) return this.send(this.hall.on(a.id, m), m.k !== 'sig');
     if (a.st === 0 && m.k === 'hello') return this.hello(ws, a, m);
   }
-  // 초대 코드는 경매장에 물어봐요. 여기에는 남기지 않아요
+  // 초대 코드 없이 들어와요. 열쇠(key)는 게임이 스스로 지은 긴 글이고, 끊겼다 온 사람을 알아보는 데만 써요
   async hello(ws, a, m) {
-    a.st = 1; ws.serializeAttachment(a); let r = null;
-    try {
-      r = await (await this.env.AUCTION.fetch('https://auction/api', { method: 'POST', headers: { origin: origins(this.env)[0], 'content-type': 'application/json', 'cf-connecting-ip': a.ip, authorization: 'Bearer ' + String(m.code || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 40) }, body: '{"op":"state"}' })).json();
-    } catch (e) { console.error('auction', e.message); }
-    const e = !r ? 'down' : !r.ok ? (r.err === 'wait' ? 'wait' : r.err === 'code' ? 'code' : 'down') : r.ban ? 'ban' : '';
-    if (e) { this.put(ws, { k: 'err', e }); return this.bye(ws); }
-    if (ws.readyState !== WebSocket.OPEN) return;   // 묻는 사이에 나갔어요
-    a.st = 2; delete a.ip; ws.serializeAttachment(a); await this.send(this.hall.enter(a.id, { pid: r.pid, nick: r.nick, card: m.card, v: m.v }), true);
+    a.st = 1; ws.serializeAttachment(a); if (typeof m.key !== 'string' || !/^[0-9a-f]{32}$/.test(m.key)) { this.put(ws, { k: 'err', e: 'ver' }); return this.bye(ws); }
+    const pid = await hash('key' + m.key); if (ws.readyState !== WebSocket.OPEN) return;   // 그 사이에 나갔어요
+    a.st = 2; ws.serializeAttachment(a); await this.send(this.hall.enter(a.id, { pid, ip: a.ip, nick: nickOf(m.n), card: m.card, v: m.v }), true);
   }
   // 상대가 아직 있나: 게임은 4초마다 ping을 보내요. 조용하면 나간 걸로 해요
   async look(ws, a) {

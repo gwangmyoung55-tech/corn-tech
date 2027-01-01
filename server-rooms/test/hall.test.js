@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Hall } from '../src/hall.js';
+import { nickOf } from '../src/nick.js';
 
 const CARD = { cls: 'aren', job: 'bow', lv: 30 };
 function setup() {
   const c = { t: Date.UTC(2027, 0, 5, 12) }; let n = 0;
   const h = new Hall({ now: () => c.t, rand: () => (++n * .1234567) % 1 });
   const box = {}, post = out => { for (const { to, msg } of out) (box[to] ||= []).push(msg); return out; };
-  const enter = (id, pid = 'p-' + id, o = {}) => post(h.enter(id, { pid, nick: '별명' + id, card: CARD, v: 1, ...o }));
+  const enter = (id, pid = 'p-' + id, o = {}) => post(h.enter(id, { pid, nick: '별명' + id, card: CARD, v: 1, ip: 'ip-' + id, ...o }));
   const on = (id, msg) => post(h.on(id, msg)), leave = id => post(h.leave(id)), tick = () => post(h.tick());
   const last = (id, k) => (box[id] || []).filter(m => m.k === k).at(-1), errs = id => (box[id] || []).filter(m => m.k === 'err').map(m => m.e);
   const pair = (a = 'a', b = 'b') => { enter(a); enter(b); on(a, { k: 'make' }); const no = last(a, 'room').no; on(b, { k: 'join', no }); return no; };
@@ -84,7 +85,7 @@ test('서버가 새로 켜지면 없어진 사람과 방을 정리해요', () =>
   const out = h.sync(new Set(['a'])); assert.ok(out.some(o => o.to === 'a' && o.msg.k === 'away')); assert.ok(out.every(o => o.to === 'a')); assert.equal(h.ppl.size, 1); assert.deepEqual(h.list().rooms, []);
   s.c.t += 21e3; h.tick(); assert.equal(h.rooms.size, 1); assert.equal(h.list().rooms.length, 1);
 });
-test('한 사람은 하루 60번까지만 들어가요 · 날이 바뀌면 다시', () => {
+test('한 곳(인터넷 주소)은 하루 60번까지만 들어가요 · 날이 바뀌면 다시', () => {
   const s = setup(); s.enter('a'); s.enter('b'); s.enter('c'); s.on('a', { k: 'make' }); const no = s.last('a', 'room').no; for (let i = 0; i < 60; i++) { s.on('b', { k: 'join', no }); s.on('b', { k: 'out' }); } assert.deepEqual(s.errs('b'), []);
   s.on('b', { k: 'join', no }); assert.deepEqual(s.errs('b'), ['day']); s.on('c', { k: 'join', no }); assert.deepEqual(s.errs('c'), []); s.on('c', { k: 'out' }); s.c.t += 864e5; s.on('b', { k: 'join', no }); assert.deepEqual(s.errs('b'), ['day']);
 });
@@ -92,4 +93,25 @@ test('상대가 있는지 물으면 살펴볼 연결을 알려 줘요', () => { 
 test('같은 방의 같은 두 사람이면 이름표 열쇠가 같아요 (서버가 다시 써요) · 다른 사람이면 달라요', () => {
   const s = setup(), key = out => out.find(o => o.msg.k === 'ice').key; s.enter('a'); s.enter('b'); s.enter('c'); s.on('a', { k: 'make' }); const no = s.last('a', 'room').no;
   const one = key(s.on('b', { k: 'join', no })); s.on('b', { k: 'out' }); assert.equal(key(s.on('b', { k: 'join', no })), one); s.on('b', { k: 'out' }); assert.notEqual(key(s.on('c', { k: 'join', no })), one);
+});
+
+test('비밀번호 방: 목록에는 잠김만, 없이 오면 need · 틀리면 pw · 맞으면 들어가요', () => {
+  const s = setup(); s.enter('a'); s.enter('b'); s.on('a', { k: 'make', pw: 'H1' }); const no = s.last('a', 'room').no; assert.equal(s.last('a', 'room').lock, true); assert.equal(s.last('b', 'list').rooms[0].lock, true); assert.ok(!JSON.stringify(s.box).includes('H1'));
+  s.on('b', { k: 'join', no }); s.on('b', { k: 'join', no, pw: 'H2' }); s.on('b', { k: 'join', no, pw: {} }); assert.deepEqual(s.errs('b'), ['need', 'pw', 'need']); s.on('b', { k: 'join', no, pw: 'H1' }); assert.equal(s.last('b', 'room').no, no); assert.equal(s.h.used, 1);
+});
+test('비밀번호가 없는 방은 잠김 표시가 없어요 · 바뀐 방장에게도 비밀번호는 남아요', () => {
+  const s = setup(); s.pair(); assert.equal(s.last('a', 'room').lock, undefined);
+  const t = setup(); t.enter('a'); t.enter('b'); t.enter('c'); t.on('a', { k: 'make', pw: 'H' }); const no = t.last('a', 'room').no; t.on('b', { k: 'join', no, pw: 'H' }); t.on('a', { k: 'out' }); t.on('c', { k: 'join', no }); assert.deepEqual(t.errs('c'), ['need']);
+});
+test('비밀번호를 10번 틀리면 10분 동안 many · 다른 사람은 괜찮아요', () => {
+  const s = setup(); s.enter('a'); s.enter('b'); s.enter('c'); s.on('a', { k: 'make', pw: 'H' }); const no = s.last('a', 'room').no; for (let i = 0; i < 10; i++) s.on('b', { k: 'join', no, pw: 'x' + i });
+  s.on('b', { k: 'join', no, pw: 'H' }); assert.equal(s.errs('b').at(-1), 'many'); s.on('a', { k: 'out' }); s.on('a', { k: 'make', pw: 'H' }); const n2 = s.last('a', 'room').no; s.c.t += 601e3; s.h.rooms.get(n2).since = s.c.t; s.on('b', { k: 'join', no: n2, pw: 'H' }); assert.equal(s.last('b', 'room').no, n2);
+});
+test('방장만 내보낼 수 있고, 나간 사람은 그 방에 다시 못 와요', () => {
+  const s = setup(), no = s.pair(); s.on('b', { k: 'kick' }); assert.ok(s.last('b', 'room').foe); s.on('a', { k: 'kick' }); assert.deepEqual(s.errs('b'), ['kick']); assert.equal(s.last('a', 'room').foe, null); assert.ok(s.box.b.at(-1).k === 'list');
+  s.on('b', { k: 'join', no }); assert.deepEqual(s.errs('b'), ['kick', 'kick']); s.enter('c'); s.on('c', { k: 'join', no }); assert.equal(s.last('c', 'room').no, no); s.on('a', { k: 'kick' }); s.on('a', { k: 'kick' });
+});
+test('별명은 번호로만 정해요 · 12자를 안 넘어요 · 방에 있을 때는 못 바꿔요', () => {
+  for (let i = 0; i < 60000; i += 7) { const n = nickOf(i); assert.ok(n.length <= 12 && /^[가-힣]+ [가-힣]+ \d\d$/.test(n), n); } for (const x of [-1, 1e99, NaN, '<b>', null, {}]) assert.match(nickOf(x), /^[가-힣]+ [가-힣]+ \d\d$/); assert.notEqual(nickOf(1), nickOf(2));
+  const s = setup(); s.enter('a'); s.on('a', { k: 'nick', n: 77 }); assert.equal(s.last('a', 'in').nick, nickOf(77)); s.on('a', { k: 'make' }); s.on('a', { k: 'nick', n: 78 }); assert.equal(s.last('a', 'in').nick, nickOf(77));
 });
