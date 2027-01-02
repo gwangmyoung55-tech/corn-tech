@@ -122,8 +122,8 @@ const ANV = [672, 226], FIRE_AT = [532, 262], TUB = [722, 330];   // 모루 · �
 // 방 (도트 화면): 화로가 숨 쉬고, 달굴 때 · 두드릴 때 더 밝아져요
 function drawForgeRoom(t) {
   const im = VIMG.forge, H = TOWN.ham, hot = H && H.ph === 'heat' ? Math.min(1, H.t / HEAT_T) : 0, f = .8 + .2 * Math.sin(t * 9) * Math.sin(t * 5.3);
-  if (imOk(im)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, 0, W, H0); } else { ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, 0, W, H0); }
-  ctx.fillStyle = 'rgba(10,4,2,.3)'; ctx.fillRect(0, 0, W, H0);
+  if (imOk(im)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, 0, W, H0); } else { ctx.fillStyle = '#2a1a12'; ctx.fillRect(-OX, 0, W + 2 * OX, H0); }
+  ctx.fillStyle = 'rgba(10,4,2,.3)'; ctx.fillRect(-OX, 0, W + 2 * OX, H0);
   fglow(532, 262, 250 + hot * 60, (.3 + hot * .3) * f, '255,130,40'); fglow(ANV[0], 300, 150, .2 * f, '255,170,70');
   for (let i = 0; i < 6 + hot * 14; i++) { const k = (t * (.35 + (i % 4) * .08) + i * .37) % 1; ctx.fillStyle = `rgba(255,${150 + i % 3 * 40},70,${1 - k})`; ctx.fillRect(500 + (i * 29) % 66 + Math.sin(t * 3 + i) * 5, 285 - k * (70 + hot * 60), 2.5, 2.5); }
   drawFolk('duchil', 432, 378, 1, t, false);
@@ -242,7 +242,7 @@ function gresInput(dt) {
 }
 function drawGres() {
   const G2 = TOWN.gres, L = G2.list, one = L.length === 1, cw = one ? 170 : 116, ch = one ? 210 : 150, gap = 12, T = G2.t;
-  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   ctx.textAlign = 'center'; bigText(`스킬 뽑기 ${L.length}회`, W / 2, 74, 26, '#e6f4ff', '#10243a');
   const cols = one ? 1 : 5, x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = one ? 130 : 104;
   L.forEach((g, i) => {

@@ -172,7 +172,7 @@ function awkFxDraw(f, cam) {
         for (let q = 0; q < 5; q++) { const L = f.len / 5 * (0.6 + rnd() * .8); px += Math.cos(dir + (rnd() - .5) * .9) * L; py += Math.sin(dir + (rnd() - .5) * .9) * L * .3; ctx.lineTo(px, py); }
         ctx.strokeStyle = '#1a0d06'; ctx.lineWidth = 5; ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = f.col; ctx.lineWidth = 2; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
       break; }
-    case 'flash': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = f.a * a; ctx.fillStyle = f.col; ctx.fillRect(0, 0, W, 470); break;
+    case 'flash': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = f.a * a; ctx.fillStyle = f.col; ctx.fillRect(-OX, 0, W + 2 * OX, 470); break;
     case 'bigarrow': { const e = k ** 1.6, x = f.x - cam + (1 - e) * -160, y = 40 + (f.y - 40) * e, ang = Math.atan2(f.y - 40, 160); ctx.globalAlpha = 1;
       ctx.translate(x, y); ctx.rotate(ang - Math.PI / 2);
       const g = ctx.createLinearGradient(0, -420, 0, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, f.col); ctx.fillStyle = g; ctx.fillRect(-22, -520, 44, 520);

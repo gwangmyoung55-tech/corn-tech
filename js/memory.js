@@ -180,7 +180,7 @@ function memAskClick(lx, ly) {
   if (!vHit(MA, lx, ly) || ly > MA.y + MA.h - 34) TOWN.memAsk = null;
 }
 function drawMemAsk() {
-  const s = slot(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  const s = slot(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   rr(MA.x, MA.y, MA.w, MA.h, 14, 'rgba(14,10,26,.98)'); ctx.strokeStyle = '#b48aff'; ctx.lineWidth = 2; ctx.strokeRect(MA.x + 1, MA.y + 1, MA.w - 2, MA.h - 2);
   ctx.textAlign = 'center'; bigText('기억의 균열', W / 2, MA.y + 40, 25, '#e8d8ff', '#2a1440'); ctx.font = `12px ${FONT}`; ctx.fillStyle = '#a99fc0'; ctx.fillText(`권장 Lv${MR.lv} · 무기 강화 +15 · 처음 찾으면 전설 장비 1개`, W / 2, MA.y + 62);
   MEM.forEach((m, i) => {
@@ -202,8 +202,8 @@ function memShade(id) {
 }
 const memAlpha = e => G.mem && G.mem.id === 'forest' && !e.dead && !G.room.cleared ? (isBoss(e) ? .22 : .07) + (1 - (isBoss(e) ? .22 : .07)) * (e.memA ?? 1) : 1;
 function memTint() {   // 배경 바로 위: 빛바랜 색
-  const q = G.room && G.room.quiet; ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = q ? 'rgba(150,140,170,.92)' : 'rgba(120,104,150,.8)'; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = q ? 'rgba(226,216,240,.16)' : 'rgba(34,24,54,.3)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  const q = G.room && G.room.quiet; ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = q ? 'rgba(150,140,170,.92)' : 'rgba(120,104,150,.8)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = q ? 'rgba(226,216,240,.16)' : 'rgba(34,24,54,.3)'; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore();
 }
 // 바닥 위 · 캐릭터 아래 (drawWorld)
 function memWorld(cam, t) {
@@ -255,7 +255,7 @@ function memScenery(cam, t) {   // 고요한 기억의 장면: 걸을수록 보�
 const memRad = () => 150 + 400 * G.mem.lit;
 function memDark(cam, dt) {   // 성채: 내 둘레만 보여요. 적의 눈 · 공격 예고는 어둠 위에 다시
   const on = memOn('fort'); G.dark = clamp((G.dark || 0) + (on ? 1.5 : -1.5) * dt, 0, .9); if (G.dark < .01) return;
-  const p = G.p, x = p.x - cam, y = p.y - p.z - 50, R = memRad(), g = ctx.createRadialGradient(x, y, R * .35, x, y, R); g.addColorStop(0, 'rgba(6,3,14,0)'); g.addColorStop(1, `rgba(6,3,14,${G.dark})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
+  const p = G.p, x = p.x - cam, y = p.y - p.z - 50, R = memRad(), g = ctx.createRadialGradient(x, y, R * .35, x, y, R); g.addColorStop(0, 'rgba(6,3,14,0)'); g.addColorStop(1, `rgba(6,3,14,${G.dark})`); ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, 470);
   if (!on) return;
   for (const z of G.zones) if (!z.done) { ctx.strokeStyle = 'rgba(255,120,90,.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(z.x - cam, z.y, z.r, z.r * .45, 0, 0, 7); ctx.stroke(); }
   for (const e of G.enemies) if (e.state === 'leap' && !e.dead) { ctx.strokeStyle = '#ff5a42'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.tx - cam, e.ty, 115, 45, 0, 0, 7); ctx.stroke(); }

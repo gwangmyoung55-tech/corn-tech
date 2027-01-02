@@ -21,7 +21,7 @@ function riftAura(e, x, y, r, t) {
 /* ───────── 균열 방 분위기: 보라 덧칠 · 먼 하늘의 틈 · 떠다니는 티끌 (폭주 중엔 더 어둡게) ───────── */
 function riftRoomFx(cam, t) {
   ctx.save();
-  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.riftFrenzy ? 'rgba(120,70,170,.85)' : 'rgba(170,130,220,.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.riftFrenzy ? 'rgba(120,70,170,.85)' : 'rgba(170,130,220,.6)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 3; i++) {   // 하늘의 틈 (천천히 따라오는 먼 배경)
     const bx = ((i * 380 + 140) - cam * .15) % (W + 300) - 150, by = 60 + i * 37, a = .35 + .15 * Math.sin(t * 1.5 + i);

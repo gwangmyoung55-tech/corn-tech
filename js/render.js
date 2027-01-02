@@ -27,13 +27,13 @@ function tileX(im, k, cam, y) {
 function drawDungeonBG(D, cam, t) {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   tileX(D.bg.far, .2, cam, 0);
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, CFG.floorTop);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-OX, 0, W + 2 * OX, CFG.floorTop);
   tileX(D.bg.mid, .55, cam, CFG.floorTop + 6 - D.bg.mid.height / SC);
   tileX(D.bg.floor, 1, cam, CFG.floorTop - 4);
-  if (D.floorTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.floorTint; ctx.fillRect(0, CFG.floorTop - 4, W, H); ctx.globalCompositeOperation = 'source-over'; }   // 빌린 바닥만 물들이기 (bgFloor)
+  if (D.floorTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.floorTint; ctx.fillRect(-OX, CFG.floorTop - 4, W + 2 * OX, H); ctx.globalCompositeOperation = 'source-over'; }   // 빌린 바닥만 물들이기 (bgFloor)
   const g = ctx.createLinearGradient(0, CFG.floorTop - 6, 0, CFG.floorTop + 26); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, CFG.floorTop - 6, W, 32);
-  if (D.bgTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.bgTint[0]; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = D.bgTint[1]; ctx.fillRect(0, 0, W, H); }
+  ctx.fillStyle = g; ctx.fillRect(-OX, CFG.floorTop - 6, W + 2 * OX, 32);
+  if (D.bgTint) { ctx.globalCompositeOperation = 'color'; ctx.fillStyle = D.bgTint[0]; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = D.bgTint[1]; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
   ctx.restore();
 }
 // 빙판: 반투명 얼음판 + 지나가는 빛줄기
@@ -526,7 +526,7 @@ function drawDark(cam, dt) {
   if (G.dark < .01) return;
   const p = G.p, x = p.x - cam, y = p.y - p.z - 50, g = ctx.createRadialGradient(x, y, 90, x, y, 520);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, `rgba(0,0,0,${G.dark * .55})`); g.addColorStop(1, `rgba(0,0,0,${G.dark})`);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
+  ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, 470);
 }
 /* 글자는 도트 화면 위, 선명한 해상도에서 */
 // 큰 공격 예고: 머리 위 '!' (각성 효과 위에도 etefx.js가 한 번 더 그려요)
@@ -581,7 +581,7 @@ function drawWorldUI(cam, t) {
   eteLive(t); drawAwk(cam, t); eteWarn(cam, t);
   if (G.jdFlash > 0) {
     const g = ctx.createRadialGradient(W / 2, 240, 160, W / 2, 240, 560); g.addColorStop(0, 'rgba(120,220,255,0)'); g.addColorStop(1, `rgba(120,220,255,${G.jdFlash * .7})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
+    ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, 470);
   }
   ctx.textAlign = 'center';
   for (const n of G.nums) {
@@ -601,7 +601,7 @@ function awkLine(f, k, cam, col) {
 }
 function drawAwk(cam, t) {
   const A = G.awk;
-  if (A && A.d.sty === 'frenzy' && A.t > AWK_CUT && A.t < AWK_END - .2) { ctx.save(); ctx.globalAlpha = .12 + .1 * Math.sin(A.t * 30); ctx.fillStyle = '#ff2020'; ctx.fillRect(0, 0, W, 470); ctx.restore(); }   // 광도객: 붉게 고동
+  if (A && A.d.sty === 'frenzy' && A.t > AWK_CUT && A.t < AWK_END - .2) { ctx.save(); ctx.globalAlpha = .12 + .1 * Math.sin(A.t * 30); ctx.fillStyle = '#ff2020'; ctx.fillRect(-OX, 0, W + 2 * OX, 470); ctx.restore(); }   // 광도객: 붉게 고동
   for (const f of G.awkFx) {
     if (f.k) { if (!(f.top && A)) awkFxDraw(f, cam); continue; }
     awkLine(f, f.t / f.dur, cam, A ? A.d.col : '#fff');
@@ -611,9 +611,9 @@ function drawAwk(cam, t) {
   const d = A.d, at = A.t;
   // 어둡게: 컷인 동안 짙게, 무진은 일섬 전까지 깜깜하게
   const dark = at < AWK_CUT ? Math.min(.6, at * 3) : CH.id === 'mujin' && at < d.hits[0] ? .82 : Math.max(0, .45 - (at - AWK_CUT) * .5);
-  if (dark > 0) { ctx.fillStyle = `rgba(4,2,10,${dark})`; ctx.fillRect(0, 0, W, 470); }
+  if (dark > 0) { ctx.fillStyle = `rgba(4,2,10,${dark})`; ctx.fillRect(-OX, 0, W + 2 * OX, 470); }
   for (const f of G.awkFx) if (f.top) awkFxDraw(f, cam);   // 어둠 위에 보이는 효과 (기 모임 · 빛기둥)
-  if (CH.id === 'mujin' && at >= d.hits[0] && at < d.hits[0] + .12) { ctx.fillStyle = `rgba(255,255,255,${1 - (at - d.hits[0]) / .12})`; ctx.fillRect(0, 0, W, 470); }
+  if (CH.id === 'mujin' && at >= d.hits[0] && at < d.hits[0] + .12) { ctx.fillStyle = `rgba(255,255,255,${1 - (at - d.hits[0]) / .12})`; ctx.fillRect(-OX, 0, W + 2 * OX, 470); }
   if (at < AWK_CUT + .15) {
     // 컷인: 비스듬한 띠 위에 캐릭터를 크게, 이름을 크게
     const k = Math.min(1, at / .18), out = Math.max(0, (at - AWK_CUT + .05) / .2), cy = 230, bh = 150;
@@ -1195,8 +1195,8 @@ function potionIcon(cx, cy, col, a) {
 function drawHUD(t) {
   const p = G.p;
   const hg = ctx.createLinearGradient(0, 470, 0, H); hg.addColorStop(0, '#13231e'); hg.addColorStop(1, '#08110e');
-  ctx.fillStyle = hg; ctx.fillRect(0, 470, W, H - 470);
-  ctx.fillStyle = '#c9a25a'; ctx.fillRect(0, 470, W, 2); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 472, W, 2);
+  ctx.fillStyle = hg; ctx.fillRect(-OX, 470, W + 2 * OX, H - 470);
+  ctx.fillStyle = '#c9a25a'; ctx.fillRect(-OX, 470, W + 2 * OX, 2); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(-OX, 472, W + 2 * OX, 2);
   orb(52, 503, 26, clamp(p.hp / CFG.player.hp, 0, 1), ['#ff6a52', '#9a1d14'], 'HP', p.hp);
   orb(W - 52, 503, 26, clamp(p.mp / CFG.player.mp, 0, 1), ['#62b6ff', '#1d4f9a'], 'MP', p.mp);
   petHUD(t);
@@ -1250,7 +1250,7 @@ function drawHUD(t) {
     bigText(`연계 ×${p.chain + 1}  피해 +${Math.round((chainMul(p) - 1) * 100)}%`, 0, 0, 15, '#ffcf6a'); ctx.restore();
   }
   if (!G.duel) ['hp', 'mp'].forEach((t, i) => {
-    const P = POT[t], n = slot().pot[t], x = 672 + i * 56, y = 482, sz = 44;
+    const P = POT[t], n = slot().pot[t], x = W / 2 + 192 + i * 56, y = 482, sz = 44;
     rr(x, y, sz, sz, 8, '#050c0a'); rr(x + 2, y + 2, sz - 4, sz - 4, 7, n ? '#2a2318' : '#171512');
     potionIcon(x + sz / 2, y + sz / 2 + 2, t === 'hp' ? '#ff5a4a' : '#4aa8ff', n ? 1 : .35);
     if (p.potCd > 0) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + 2, y + 2 + (sz - 4) * (1 - p.potCd), sz - 4, (sz - 4) * p.potCd); }
@@ -1288,7 +1288,7 @@ function drawHUD(t) {
   }
   if (G.waveBanner > 0 && G.mode === 'play') {
     const a = clamp(Math.min(G.waveBanner * 2, (1.8 - G.waveBanner) * 5), 0, 1), boss2 = G.room.boss;
-    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 160, W, 76);
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(-OX, 160, W + 2 * OX, 76);
     ctx.textAlign = 'center'; ctx.font = `bold 46px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e04';
     const x = W / 2 + (1 - a) * 60; ctx.strokeText(G.bannerText, x, 214); ctx.fillStyle = boss2 ? '#ff6a4a' : '#ffe9c4'; ctx.fillText(G.bannerText, x, 214); ctx.restore();
   }
@@ -1310,10 +1310,10 @@ function drawHUD(t) {
   }
   if (G.flashRed > 0) {
     const g = ctx.createRadialGradient(W / 2, 240, 200, W / 2, 240, 560); g.addColorStop(0, 'rgba(200,0,0,0)'); g.addColorStop(1, `rgba(200,0,0,${G.flashRed * .55})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470);
+    ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, 470);
   }
 }
-function panel(alpha) { ctx.fillStyle = `rgba(3,10,8,${alpha})`; ctx.fillRect(0, 0, W, H); }
+function panel(alpha) { ctx.fillStyle = `rgba(3,10,8,${alpha})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
 function fitText(txt, x, y, maxW, size = 13, min = 11, bold = false) {
   const f = s => { ctx.font = `${bold ? 'bold ' : ''}${s}px ${FONT}`; return ctx.measureText(txt).width; };
   let s = size; while (s > min && f(s) > maxW) s -= .5;

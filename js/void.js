@@ -286,7 +286,7 @@ function voidShade(id) {   // 색이 빠진 흰 잿빛 몬스터
   g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return VSH[id] = c;
 }
 function voidTint() {   // 배경 바로 위: 위쪽만 살짝 어둡게
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,7,20,.35)'); g.addColorStop(.6, 'rgba(20,16,34,.1)'); g.addColorStop(1, 'rgba(12,9,22,.25)'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,7,20,.35)'); g.addColorStop(.6, 'rgba(20,16,34,.1)'); g.addColorStop(1, 'rgba(12,9,22,.25)'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore();
 }
 function voidWorld(cam, t) {   // 바닥 위 · 캐릭터 아래
   const Q = G.void; if (!Q) return;
@@ -323,7 +323,7 @@ function voidFront(cam, t) {   // 캐릭터 위: 휩쓸기 · 칼 · 화살비 �
   const Q = G.void;
   for (const h of Q.haz) if (h.t >= h.warn) {
     const a = clamp(1 - (h.t - h.warn) / .3, 0, 1); ctx.save(); ctx.globalAlpha = a;
-    if (h.k === 'blade') { const y = (h.y0 + h.y1) / 2; poly('#07040c', [[-20, y], [W * .5, y - 24], [W + 20, y - 4], [W * .5, y + 18]]); ctx.fillStyle = '#d8b8ff'; ctx.fillRect(0, y - 3, W, 3); }
+    if (h.k === 'blade') { const y = (h.y0 + h.y1) / 2; poly('#07040c', [[-20, y], [W * .5, y - 24], [W + 20, y - 4], [W * .5, y + 18]]); ctx.fillStyle = '#d8b8ff'; ctx.fillRect(-OX, y - 3, W + 2 * OX, 3); }
     if (h.k === 'sweep') { const x = h.x0 - cam, w = h.x1 - h.x0, f = h.f; ctx.strokeStyle = '#120a1e'; ctx.lineWidth = 34; ctx.beginPath(); ctx.ellipse(f > 0 ? x : x + w, h.y0 + 6, w * .92, 58, 0, f > 0 ? -.9 : Math.PI - .5, f > 0 ? .5 : Math.PI + .9); ctx.stroke(); ctx.strokeStyle = '#c8a0ff'; ctx.lineWidth = 5; ctx.stroke(); }
     if (h.k === 'slam') { ctx.strokeStyle = '#c8a0ff'; ctx.lineWidth = 6; const r = 1 + (1 - a) * .5; ctx.beginPath(); ctx.ellipse(h.x - cam, h.y, h.rx * r, h.ry * r, 0, 0, 7); ctx.stroke(); }
     ctx.restore();
@@ -369,7 +369,7 @@ function voidDoor(x, y, t, open, mark) {
 /* ───────── 그리기: 글자 (선명한 화면) ───────── */
 function voidUI(cam, t) {   // drawWorldUI 다음
   const Q = G.void; if (!Q) return;
-  if (Q.gray > 0) { ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${Q.gray})`; ctx.fillRect(0, 0, W, 470); ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(W / 2, 280, 120, W / 2, 280, 560); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${.75 * Q.gray})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 470); ctx.restore(); }
+  if (Q.gray > 0) { ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${Q.gray})`; ctx.fillRect(-OX, 0, W + 2 * OX, 470); ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(W / 2, 280, 120, W / 2, 280, 560); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${.75 * Q.gray})`); ctx.fillStyle = g; ctx.fillRect(-OX, 0, W + 2 * OX, 470); ctx.restore(); }
   ctx.textAlign = 'center'; for (const e of G.enemies) if (!e.dead && !isBoss(e) && !e.elite) { const x = e.x - cam, y = e.y - e.z - 106 * ETYPES[e.t].r; ctx.font = `bold 12px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('???', x, y); ctx.fillStyle = '#d8d2ea'; ctx.fillText('???', x, y); }
   if (Q.lit) { const m = (Q.lit.x0 + Q.lit.x1) / 2 - cam, off = m < 40 ? -1 : m > W - 40 ? 1 : 0, y = 300 + Math.sin(t * 9) * 5; bigText(off < 0 ? '◀ 빛으로!' : off > 0 ? '빛으로! ▶' : '▼', off < 0 ? 70 : off > 0 ? W - 70 : m, y, 20, '#ffe9a0', '#3a2204'); }
   const p = G.p, px = p.x - cam, py = p.y - p.z - 128;
@@ -389,6 +389,6 @@ function voidSayDraw(t) {
 const voidQuiet = () => !!(G && G.void && G.void.cur);   // 말하는 동안에는 안내 글을 미뤄요
 function voidHud(t) {   // drawHUD 다음: 잠긴 칸
   if (!voidLock()) return; const X = (x, y, s) => { rr(x, y, s, s, 8, 'rgba(70,70,76,.78)'); ctx.strokeStyle = 'rgba(200,196,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + s * .32, y + s * .32); ctx.lineTo(x + s * .68, y + s * .68); ctx.moveTo(x + s * .68, y + s * .32); ctx.lineTo(x + s * .32, y + s * .68); ctx.stroke(); };
-  for (let i = 0; i < 4; i++) X(402 + i * 62, 478, 50); for (let i = 0; i < 2; i++) X(672 + i * 56, 482, 44); rr(90, 506, 174, 14, 4, 'rgba(70,70,76,.78)');
+  for (let i = 0; i < 4; i++) X(W / 2 - 78 + i * 62, 478, 50); for (let i = 0; i < 2; i++) X(W / 2 + 192 + i * 56, 482, 44); rr(90, 506, 174, 14, 4, 'rgba(70,70,76,.78)');
 }
 const voidMark = () => G.void ? `   ·   ◈ ${G.room.boss ? VOID_FEAR[voidOrder(slot().cls)[G.void.ph]] ? VOID_FEAR[voidOrder(slot().cls)[G.void.ph]].n : '마지막 문' : '지워지는 바닥'}` : '';

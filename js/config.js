@@ -1,7 +1,8 @@
 // 던전 브레이커 — 설정값 · 적 · 던전 · 난이도
 // 모든 파일은 같은 전역 공간을 써요. index.html에 적힌 순서대로 읽혀요.
 /* ───────── 설정값 (config.js 역할: 손맛은 여기 숫자로 조정) ───────── */
-const W = 960, H = 540;
+// 화면 폭: 메뉴는 늘 960, 던전 · 마을 거리는 긴 휴대폰에서 VW(1200까지)로 넓게 봐요. OX = 메뉴를 가운데 둘 때 왼쪽에 남는 폭 (sprites.js setView)
+let W = 960, VW = 960, OX = 0; const H = 540;
 const CFG = {
   floorTop: 312, floorBot: 462, gravity: 2300, depthTol: 24, comboReset: 1.8, PS: .8,
   player: { speed: 220, runMul: 1.75, depthSpeed: 150, jumpV: 740, hp: 320, mp: 120, mpRegen: 8, dodgeCd: 0.55 }

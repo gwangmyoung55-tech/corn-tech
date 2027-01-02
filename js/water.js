@@ -168,8 +168,8 @@ function drawBossWater(cam, t) {
   ctx.save();
   if (tide) {
     const y = tide.y, h = CFG.floorBot + 8 - y;
-    if (tide.on) { ctx.fillStyle = 'rgba(40,150,200,.42)'; ctx.fillRect(0, y, W, h); }
-    else if (Math.floor(t * 8) % 2) { ctx.fillStyle = 'rgba(120,220,255,.18)'; ctx.fillRect(0, y, W, h); }
+    if (tide.on) { ctx.fillStyle = 'rgba(40,150,200,.42)'; ctx.fillRect(-OX, y, W + 2 * OX, h); }
+    else if (Math.floor(t * 8) % 2) { ctx.fillStyle = 'rgba(120,220,255,.18)'; ctx.fillRect(-OX, y, W + 2 * OX, h); }
     ctx.strokeStyle = 'rgba(210,250,255,.7)'; ctx.lineWidth = 2; ctx.beginPath();
     for (let x = 0; x <= W; x += 10) { const yy = y + Math.sin((x + cam) * .04 + t * 5) * 3; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
   }

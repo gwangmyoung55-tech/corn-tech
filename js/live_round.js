@@ -84,6 +84,6 @@ function liveRoundGot(m) {
 }
 // 기다리는 동안 가운데에 알려요 (drawDuelHud 끝에서)
 function drawLiveHud() {
-  const D = G.duel; if (D.ph !== 'lost') return; const s = Math.max(0, Math.ceil((LR.wait - (lnNow() - D.live.lostAt)) / 1000)); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, H / 2 - 62, W, 92); ctx.textAlign = 'center';
+  const D = G.duel; if (D.ph !== 'lost') return; const s = Math.max(0, Math.ceil((LR.wait - (lnNow() - D.live.lostAt)) / 1000)); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-OX, H / 2 - 62, W + 2 * OX, 92); ctx.textAlign = 'center';
   bigText('연결을 기다리는 중', W / 2, H / 2 - 20, 28, '#fff1dc'); ctx.font = `bold 17px ${FONT}`; ctx.fillStyle = '#9fffe0'; ctx.fillText(`${s}초 안에 이어지면 이 판을 처음부터 다시 해요`, W / 2, H / 2 + 12); ctx.restore();
 }

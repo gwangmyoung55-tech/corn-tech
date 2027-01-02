@@ -48,14 +48,14 @@ function voidTown() { const sl = slot(); if (!sl || TALK || !sl.void || !sl.void
 /* ───────── 그리기: 무대 (도트 화면) ───────── */
 const finHero = (c, x, y, f, t, a = 1, row = 'idle') => { if (!imgReady(c)) return; const R = SHEETS[c]; ell(x, y, 22, 5, 'rgba(0,0,0,.35)'); const me = c === FIN.sl.cls, cell = me ? jobRowFor(c, FIN.sl.job, [row, Math.floor(t * 6) % R[row].length]) : [row, Math.floor(t * 6 + x) % R[row].length]; if (me) decoWorld('fin', FIN.sl, cell, x, y, f, a); drawHeroSprite(c, cell, x, y, f, a, false, null, 0, 1, me ? dyeOf(FIN.sl) : null); };
 function drawFinWorld(t) {
-  const F = FIN; if (!F) return; const S = F.steps[F.i]; if (S.end) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+  const F = FIN; if (!F) return; const S = F.steps[F.i]; if (S.end) { ctx.fillStyle = '#000'; ctx.fillRect(-OX, 0, W + 2 * OX, H); return; }
   if (F.cast) {
     if (S.set === 'forge') drawRoom('forge', t); else drawStreet(t, F.cam);
     F.cast.slice().sort((a, b) => a.y - b.y).forEach(q => { if (ORDER.includes(q.who)) finHero(q.who, q.x - F.cam, q.y, q.face, t); else vCast(q, F.cam, t); }); return;
   }
   // 공허의 문 앞
   const an = S.anim, k = an ? clamp(F.t / FIN_ANIM[an], 0, 1) : 0, y = 372, X = 470, seg = S.set, D = { bg: VOID_BG };
-  ctx.fillStyle = '#0a0812'; ctx.fillRect(0, 0, W, H); if (bgReady(D)) { drawDungeonBG(D, 260, t); voidTint(); }
+  ctx.fillStyle = '#0a0812'; ctx.fillRect(-OX, 0, W + 2 * OX, H); if (bgReady(D)) { drawDungeonBG(D, 260, t); voidTint(); }
   const open = seg === 'sealed' ? 0 : an === 'seal' ? .6 * (1 - clamp((k - .15) / .6, 0, 1)) : an === 'close' ? .6 * (1 - clamp((k - .25) / .6, 0, 1)) : .6, mark = seg === 'sealed' ? 3 : an === 'seal' ? clamp((k - .15) * 4.2, 0, 3) : 0; voidDoor(X, 330, t, open, mark);
   const near = an === 'seal' || seg === 'sealed', gone = an === 'light' ? k : 0;
   const inside = F.key === 'end_normal'; if (!inside || open > .08) { ctx.save(); if (inside && an === 'close') ctx.globalAlpha = 1 - clamp((k - .2) / .5, 0, 1); memFig('master', near ? 586 + gone * -60 : inside ? X : 576, near ? y : 336, -1, t, .95 * (1 - gone) * (ctx.globalAlpha)); ctx.restore(); }
@@ -64,18 +64,18 @@ function drawFinWorld(t) {
   if (an === 'shed' && k > .4 || seg === 'child' || seg === 'sealed') { const a = an === 'shed' ? clamp((k - .4) / .5, 0, 1) : 1 - gone, hx = seg === 'sealed' ? 640 - gone * 40 : 676; vGlow(hx, y - 40 - gone * 60, 120 + gone * 130, .35 + .3 * gone, '255,232,170'); memFig('child', hx, y - gone * 40, -1, t, a); if (seg !== 'king') drawSpirit(hx - 42, y - 92 - gone * 40 + Math.sin(t * 2) * 5, .8, t); }
   if (gone) for (let i = 0; i < 40; i++) { const q = (k * 1.4 - hash(i) * .5); if (q > 0 && q < 1) circ(550 + hash(i + 3) * 130, y - 20 - q * 260 - hash(i) * 40, 3.5 * (1 - q) + 1, i % 2 ? '#ffe9a0' : '#fff8dc'); }
   ORDER.forEach((c, i) => { const s = an === 'seal' ? clamp(k / .18, 0, 1) : near ? 1 : 0, x = lerp(160 + i * 72, 360 + i * 62, s), walk = an === 'seal' && k < .18; finHero(c, x, y + (i % 2) * 8, 1, walk ? t * 2 : t, 1, walk ? 'run' : 'idle'); if (an === 'seal' && k > .18) vGlow(x + 16, y - 56, 34, .5, ['255,138,58', '90,200,240', '184,240,192'][i]); });
-  if (an === 'close' && k > .6) { ctx.fillStyle = `rgba(0,0,0,${(k - .6) / .4})`; ctx.fillRect(0, 0, W, H); }
+  if (an === 'close' && k > .6) { ctx.fillStyle = `rgba(0,0,0,${(k - .6) / .4})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
 }
 /* ───────── 그리기: 글자 · 끝 화면 ───────── */
 const FIN_CAP = { close: '문이 닫혀요…', shed: '검은 옷이 벗겨지고, 작은 아이가 서 있어요', seal: '세 사람이 문에 손을 얹어요', light: '두 사람이 손을 잡고 빛이 되어 사라져요', walk: '' };
 function drawFinale(t) {
   const F = FIN; if (!F) return; const S = F.steps[F.i];
   if (S.anim) {
-    const k = F.t / FIN_ANIM[S.anim]; if (S.anim === 'walk') { ctx.fillStyle = `rgba(0,0,0,${clamp(k * 2.4, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+    const k = F.t / FIN_ANIM[S.anim]; if (S.anim === 'walk') { ctx.fillStyle = `rgba(0,0,0,${clamp(k * 2.4, 0, 1)})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
     if (FIN_CAP[S.anim]) { ctx.save(); ctx.globalAlpha = clamp(Math.min(k * 6, (1 - k) * 6), 0, 1); ctx.textAlign = 'center'; bigText(FIN_CAP[S.anim], W / 2, 452, 20, '#f4ecff', '#120a1e'); ctx.restore(); } vBtn(TSKIP, '건너뛰기 ▶▶'); return;
   }
-  if (!S.end) { const q = (performance.now() - F.at) / 500; if (q < 1 && (!F.steps[F.i - 1] || ['walk', 'light', 'close'].includes(F.steps[F.i - 1].anim))) { ctx.fillStyle = `rgba(0,0,0,${1 - q})`; ctx.fillRect(0, 0, W, H); } return; }
-  const T = finTrue(), a = clamp(F.t / 1.4, 0, 1); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+  if (!S.end) { const q = (performance.now() - F.at) / 500; if (q < 1 && (!F.steps[F.i - 1] || ['walk', 'light', 'close'].includes(F.steps[F.i - 1].anim))) { ctx.fillStyle = `rgba(0,0,0,${1 - q})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); } return; }
+  const T = finTrue(), a = clamp(F.t / 1.4, 0, 1); ctx.fillStyle = '#000'; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
   if (T) finSnow(t); else { vGlow(W / 2, 250, 220, .12, '180,150,255'); voidDoor(W / 2, 330, t, .04 + .02 * Math.sin(t), 0); }
   ctx.globalAlpha = a; bigText(T ? '— 진짜 끝 —' : '— 끝 —', W / 2, 410, 38, T ? '#ffe9a0' : '#e6dcf4', '#1a1008');
   ctx.font = `17px ${FONT}`; ctx.fillStyle = '#e8e4f0'; ctx.fillText(T ? '이름을 불러 주는 한, 아무도 혼자가 아니다' : '어딘가에서, 아직 누군가 혼잣말을 하고 있어요', W / 2, 442);

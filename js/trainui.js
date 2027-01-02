@@ -31,7 +31,7 @@ function tabIcon(i, x, y, c) {
 const mTabAt = (x, y) => y >= MTAB.y - 4 && y < MTAB.y + MTAB.h + 4 && x >= MTAB.x && x < MTAB.x + NT * MTAB.w ? Math.floor((x - MTAB.x) / MTAB.w) : -1;
 // 대장간 말고 모든 탭이 함께 쓰는 윗줄: 이름 · 레벨 · 골드 · 가게 탭
 function drawMenuTop() {
-  const s = slot(), T = titleOf(s); ctx.fillStyle = 'rgba(6,8,14,.55)'; ctx.fillRect(0, 0, W, 92);
+  const s = slot(), T = titleOf(s); ctx.fillStyle = 'rgba(6,8,14,.55)'; ctx.fillRect(-OX, 0, W + 2 * OX, 92);
   if (T) uiT(`${T.star ? '★ ' : ''}「${T.n}」`, 20, 14, 12, '#ffd24a');
   const nm = heroName(), jn = jobName(), full = s.lv >= LV_MAX; ctx.textAlign = 'left'; bigText(nm, 20, 38, 24, '#fff1dc'); let x = 32 + ctx.measureText(nm).width;
   uiT(jn, x, 37, 15, jobColor()); x += ctx.measureText(jn).width + 10; uiT(`Lv${s.lv}`, x, 37, 15, '#ffd84a'); x += ctx.measureText(`Lv${s.lv}`).width + 8;

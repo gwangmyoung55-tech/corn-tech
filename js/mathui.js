@@ -164,7 +164,7 @@ const mAns = p => `${new MNum(p.ans[0], p.ans[1], p.form === 'dec' ? 'd' : 'f')}
 const MQ_NAME = ['', '쉬운 계산', '섞어 풀기', '긴 문제'];
 function drawMath(t) {
   const q = mqCur(), p = q.p, P = MQP, boss = q.kind === 'boss', brd = q.kind === 'board', C0 = boss ? '#ff8a6a' : brd ? MB_LOOK[q.stage].c : '#6ad8ff', LX = 96, LW0 = 488;
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   ctx.fillStyle = '#08121c'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.strokeStyle = C0; ctx.lineWidth = 2; ctx.strokeRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C0; mFont(20); ctx.fillText(boss ? '보스방의 봉인' : brd ? '문제 의뢰' : '봉인 상자', LX, 72);
   if (q.ph === 'ask') { ctx.fillStyle = '#c9b36a'; mFont(13); ctx.fillText(`가진 골드 ${((G ? G.gold : 0) + slot().gold).toLocaleString()} G`, LX + 156, 73); }

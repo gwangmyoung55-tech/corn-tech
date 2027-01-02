@@ -134,7 +134,7 @@ function drawBoxWin(t) {
     ctx.save(); ctx.beginPath(); ctx.rect(BXL.x + 2, BXL.y + 2, BXL.w - 4, BXL.h - 4); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(BXL.x, BXL.y, BXL.w, BXL.h);
     if (big) { ctx.translate(cx, cy); ctx.fillStyle = R.col + '66'; for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-16, -300); ctx.lineTo(16, -300); ctx.fill(); if (!i) ctx.rotate(k * .4); } }
     ctx.restore(); boxIcon(B.k, cx, BXL.y + 220, 7, Math.min(6, k * 14));
-    if (big) { ctx.textAlign = 'center'; bigText(`${R.name}!`, cx, BXL.y + 66, 34, R.col); ctx.save(); ctx.globalAlpha = Math.max(0, .75 - B.t * 3); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    if (big) { ctx.textAlign = 'center'; bigText(`${R.name}!`, cx, BXL.y + 66, 34, R.col); ctx.save(); ctx.globalAlpha = Math.max(0, .75 - B.t * 3); ctx.fillStyle = '#fff'; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore(); }
     return;
   }
   gearCard(g, BXL.x + 6, BXL.y + 8, BXL.w - 12, 274, '상자에서 나온 장비', { g: sl.eq[g.s] === g ? null : sl.eq[g.s] });

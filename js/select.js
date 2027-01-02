@@ -241,7 +241,7 @@ function drawCreate(t) {
 }
 function drawDel() {
   const s = SAVE.slots[sel]; if (!s) return;
-  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   uiFrame(W / 2 - 260, 170, 520, 220, '#ff7a5a');
   ctx.textAlign = 'center'; bigText(`${s.name} (Lv${s.lv} ${clsJob(s).name})`, W / 2, 222, 24, '#fff1dc');
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffc8b0'; ctx.fillText('이 캐릭터를 지울까요?', W / 2, 256);

@@ -2,7 +2,7 @@
 // 왼쪽: 이동 스틱 (끝까지 밀면 달리기) · 오른쪽: 공격 · 점프 · 회피 · 스킬 · 각성 · 물약 · 일시정지
 // 키보드와 같은 길(keys · pressed)로 들어가서 게임 규칙은 하나도 바뀌지 않아요.
 (() => {
-  const isTouch = 'ontouchstart' in window || matchMedia('(pointer: coarse)').matches;
+  const isTouch = PHONE;
   const box = document.getElementById('box');
   const pad = document.createElement('div'); pad.id = 'touch'; pad.setAttribute('aria-hidden', 'true');
   pad.innerHTML = `
@@ -19,8 +19,8 @@
     </div>
     <div class="top"><button data-k="Q" class="sm">Q 체력</button><button data-k="W" class="sm">W 마력</button><button data-k="pause" class="sm">일시정지</button></div>
     <div class="menu"><button data-k="pause">계속하기</button><button data-k="start">마을로</button><button data-k="restart">다시 시작</button><button data-k="char">캐릭터 바꾸기</button><button data-k="opt">설정</button></div>
-    <div class="turn">가로로 돌려서 플레이해 주세요</div>`;
-  box.appendChild(pad);
+    <div class="turn"><b>가로 화면에서 해요</b><button type="button" class="go">전체 화면으로 하기</button><span>휴대폰을 옆으로 돌려도 돼요</span><span class="tip">공유 → 홈 화면에 추가로 열면 주소창 없이 꽉 차요</span></div>`;
+  box.appendChild(pad); const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const down = k => {
     hasFocus = true; audioInit();
     if (!keys.has(k)) pressed.add(k);
@@ -28,6 +28,7 @@
   };
   const up = k => keys.delete(k);
   // 버튼
+  const turn = pad.querySelector('.turn'); document.getElementById('stage').appendChild(turn); turn.classList.toggle('no', !fsOk); turn.querySelector('.go').addEventListener('click', () => { audioInit(); fsGo(); });
   for (const b of pad.querySelectorAll('button')) {
     const k = b.dataset.k;
     b.addEventListener('pointerdown', ev => { ev.preventDefault(); b.setPointerCapture(ev.pointerId); b.classList.add('on'); down(k); });
@@ -61,7 +62,7 @@
   });
   stick.addEventListener('pointermove', ev => { if (ev.pointerId === sid) setDir(ev.clientX - ox, ev.clientY - oy); });
   const release = ev => { if (ev.pointerId !== sid) return; sid = null;
-    if (ev.type === 'pointerup' && tap && scene === 'town' && !TOWN.open && !TALK && performance.now() - tap.t < 260 && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 9) { const r = cv.getBoundingClientRect(); villageClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
+    if (ev.type === 'pointerup' && tap && scene === 'town' && !TOWN.open && !TALK && performance.now() - tap.t < 260 && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 9) villageClick(...cvAt(ev, !viewWide()));
     tap = null; far = 0; for (const d of DIRS) up(d); knob.style.transform = ''; base.classList.remove('on'); base.style.left = ''; base.style.top = ''; };
   stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release); stick.addEventListener('lostpointercapture', release);
   // 화면에 따라 보이기: 던전 안에서만, 일시정지면 메뉴
@@ -75,7 +76,7 @@
     const ab = pad.querySelector('.big'), at = inVil ? (!VT.near ? (petNear() ? '쓰다듬기' : '…') : VT.near.folk ? '말 걸기' : VT.near.to === 'street' ? '나가기' : VT.near.to ? '들어가기' : '보기') : inGame && mathNear() ? '열기' : '공격'; if (ab.textContent !== at) ab.textContent = at;
     pad.classList.toggle('paused', !!(inGame && !OPT_OPEN && (paused || (G.mode !== 'play'))));
     pad.classList.toggle('over', !!(inGame && G.mode !== 'play'));
-    pad.classList.toggle('portrait', shown && innerHeight > innerWidth);
+    turn.classList.toggle('on', shown && innerHeight > innerWidth && !duIsOpen());
     if (inGame) {
       const full = G.p.awk >= 100; pad.querySelector('.awk').classList.toggle('ready', full);
       for (const k of ['A', 'S', 'D', 'F']) { const b = pad.querySelector('.s' + ' A S D F'.split(' ').indexOf(k)); b.classList.toggle('cd', G.p.cds[k] > 0); }

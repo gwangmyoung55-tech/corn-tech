@@ -29,15 +29,16 @@ function frame(now) {
   }
   if (liveOn()) liveTick();   // 실시간 결투: 보내기 · 판 진행 (live.js)
   // 1) 게임 세계: 640×360 도트 화면
+  const wide = viewWide(); setView(wide || scene === 'title' || scene === 'town' && !!TOWN.open); if (G && scene === 'game') G.camX = clamp(G.camX, 0, Math.max(0, RW - W));   // 메뉴 뒤 배경도 넓게
   ctx = wctx; wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.fillStyle = '#061a19'; wctx.fillRect(0, 0, LW, LH);
-  SHX = 0; SHY = 0;
-  if (G && G.shake > 0 && scene === 'game' && OPT.shake) { SHX = Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
+  SHX = OX * SC; SHY = 0;
+  if (G && G.shake > 0 && scene === 'game' && OPT.shake) { SHX += Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
   wctx.setTransform(SC, 0, 0, SC, SHX, SHY);
   const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : scene === 'ending' || scene === 'finale' || !G ? 0 : G.camX;
   drawBG(cam, t);
   if (scene === 'game' && DUNGEON.tint && !bgReady(DUNGEON)) {
-    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(-OX, 0, W + 2 * OX, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore();
   }
   if (scene === 'game' && G && G.void) voidTint();   // 색이 빠진 공허 (void.js)
   if (scene === 'game' && G && G.mem) memTint();   // 빛바랜 기억 (memory.js)
@@ -49,7 +50,7 @@ function frame(now) {
   ctx = mctx; mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.imageSmoothingEnabled = false;
   mctx.drawImage(wcv, 0, 0, cv.width, cv.height);
   // 3) 글자·HUD는 선명한 해상도로
-  mctx.setTransform(KX, 0, 0, KX, 0, 0); mctx.imageSmoothingEnabled = true;
+  const lay = on => { setView(on); mctx.setTransform(KX, 0, 0, KX, OX * KX, 0); }; lay(wide); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
   else if (scene === 'town') { drawTown(t); if (TOWN.open) drawTownClose(); if (TOWN.towerAsk) drawTowerAsk(); if (TOWN.memAsk) drawMemAsk(); if (TOWN.gres) drawGres(); if (MBD.q && !TALK) drawMath(t); }
   else if (scene === 'ending') drawEnding(t);
@@ -59,10 +60,12 @@ function frame(now) {
     drawWorldUI(cam, t); drawSealUI(cam); memUI(cam, t); voidUI(cam, t);
     drawHUD(t); voidHud(t);
     drawTut(t);
-    if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(0, 0, W, H); }
+    if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
+    lay(false);   // 여기부터는 창: 가운데 960
     if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !liveOn() && !OPT_OPEN && !TALK && !G.mq) drawPause();
     if (G.mq && !TALK) drawMath(t);
   }
+  lay(false);
   if (MIR) drawMirror(t);
   if (JC && JC.scene === scene && !TALK) drawJobCards(t);
   if (TALK) drawTalk(t);
@@ -70,12 +73,12 @@ function frame(now) {
   if (OPT_OPEN) drawOpt(t);
   musicWant(soundOn ? sceneSong() : '');
   moveBar();   // 새 주소 안내 (move.js)
-  drawErrBox();
+  drawErrBox(); setView(wide);
   requestAnimationFrame(safeFrame);
 }
 cv.addEventListener('pointerdown', ev => {
   cv.focus(); hasFocus = true; audioInit();
-  const r = cv.getBoundingClientRect(), lx = (ev.clientX - r.left) / r.width * W, ly = (ev.clientY - r.top) / r.height * H;
+  const [lx, ly] = cvAt(ev, true);
   if (OPT_OPEN) optClick(lx, ly);
   else if (TALK) talkClick(lx, ly);
   else if (mqOn()) mqClick(lx, ly);
@@ -84,22 +87,27 @@ cv.addEventListener('pointerdown', ev => {
   else if (scene === 'ending') endingClick();
   else if (scene === 'finale') finClick(lx, ly);
   else if (scene === 'title') selectClick(lx, ly);
-  else if (scene === 'town') { const r = cv.getBoundingClientRect(); townClick((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }
-  else if (memQuiet() && !paused && vHit(MSKIP, lx, ly)) memSkip();
+  else if (scene === 'town') townClick(...cvAt(ev, !viewWide()));
+  else if (memQuiet() && !paused && vHit(MSKIP, ...cvAt(ev))) memSkip();
   else if (G && G.mode !== 'play' && G.endT > 1) goTown();
 });
 const sb = document.getElementById('snd'), fsb = document.getElementById('fs');
 sb.addEventListener('click', () => { audioInit(); setSound(!soundOn); cv.focus(); hasFocus = true; });
 setSound(soundOn);
 document.getElementById('optb').addEventListener('click', () => { audioInit(); OPT_OPEN ? closeOpt() : openOpt(); if (!(scene === 'title' && SEL.mode === 'create')) cv.focus(); hasFocus = true; });
-fsb.addEventListener('click', async () => {
+// 전체 화면: 휴대폰은 꽉 채우고 가로로 돌려요. 돌리기가 안 되는 기기(아이폰 · 컴퓨터)는 그냥 지나가요
+const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsName = () => { fsb.textContent = fsOn() ? '창 모드' : '전체 화면'; };
+async function fsGo() {
+  const el = document.getElementById('stage'), so = screen.orientation;
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.getElementById('stage').requestFullscreen();
-  } catch (err) { fsb.textContent = '여기선 안 돼요'; setTimeout(() => { fsb.textContent = document.fullscreenElement ? '창 모드' : '전체 화면'; }, 1800); }
+    if (fsOn()) { try { so.unlock(); } catch (e) {} await (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); if (PHONE) try { await so.lock('landscape'); } catch (e) {} }
+  } catch (err) { fsb.textContent = PHONE ? '홈 화면에 추가해 보세요' : '여기선 안 돼요'; setTimeout(fsName, 2600); }
   cv.focus(); hasFocus = true;
-});
-document.addEventListener('fullscreenchange', () => { fsb.textContent = document.fullscreenElement ? '창 모드' : '전체 화면'; });
+}
+fsb.addEventListener('click', () => { audioInit(); fsGo(); });
+document.addEventListener('fullscreenchange', fsName); document.addEventListener('webkitfullscreenchange', () => { fsName(); fit(); });
 /* ───────── 오류 지킴이: 한 곳에서 오류가 나도 게임이 멈추지 않게, 오류 내용을 화면 왼쪽 위에 띄워요 ─────────
    예전엔 오류 하나가 나면 다음 화면을 예약하지 못해 게임이 그대로 굳었어요. 이 문구를 캡처해 주면 원인을 바로 찾을 수 있어요 */
 const ERRS = { list: [], showT: 0 };
@@ -120,7 +128,7 @@ function reportErr(e, from) {
 function drawErrBox() {
   if (!ERRS.list.length || ERRS.showT <= 0) return;
   ERRS.showT -= 1 / 60;
-  const c = mctx, k = cv.width / 960, lines = [];
+  const c = mctx, k = KX, lines = [];
   ERRS.list.forEach(q => { lines.push(`⚠ 오류${q.n > 1 ? ` ×${q.n}` : ''} · ${q.time} · ${q.where}`); lines.push(`   ${q.msg}${q.at ? `  (${q.at})` : ''}`); });
   lines.push('이 화면을 캡처해서 알려 주세요 · 게임은 계속돼요');
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;

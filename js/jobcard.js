@@ -25,7 +25,7 @@ function jcRect(i) { let r = 0, k = i; while (k >= JC.rows[r].length) k -= JC.ro
 function jcSpark(i, n) { const R = jcRect(i), c = JC.b.color; for (let j = 0; j < n; j++) { const a = Math.random() * 6.283, v = 80 + Math.random() * 240; JC.parts.push({ x: R.x + JCD.w / 2, y: R.y + JCD.h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, max: .4 + Math.random() * .3, c: j % 3 ? c : '#ffffff' }); } }
 function drawJobCards(t) {
   if (!JC || JC.wait > 0) return; const b = JC.b, k = clamp(JC.t / .3, 0, 1), done = JC.t >= JC.end;
-  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(4,8,12,.96)'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(4,8,12,.96)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   ctx.save(); ctx.translate(W / 2, H / 2 - 10); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = b.color;   // 뒤에서 천천히 도는 빛줄기
   for (let i = 0; i < 12; i++) { ctx.globalAlpha = k * .045; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 620, t * .12 + i * .5236, t * .12 + i * .5236 + .2); ctx.fill(); } ctx.restore();
   ctx.textAlign = 'center'; bigText(`${b.name}의 스킬로 바뀌었어요`, W / 2, 70, 28, b.color, '#0a1016');

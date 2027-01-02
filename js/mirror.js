@@ -131,7 +131,7 @@ function mirSwatch(b, id, on, worn, t) {
 const mirBack = (b, on, worn) => { uiRow(b.x, b.y, b.w, b.h, on, worn ? '#2e2716' : '#151d25'); if (worn) { uiBox(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 6); ctx.strokeStyle = 'rgba(255,217,138,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); } };   // 칸 바탕: 고른 칸은 금빛, 쓰고 있는 것은 금테
 function drawMirror(t) {
   const M = MIR, box = (b, txt, on, col, z = 15) => { const c = { '#9fffe0': '#7fe08a', '#ffd84a': '#ffd84a' }[col]; uiBtn(b, txt, on ? '#ffb84a' : c, on || !!c, '', '', on, z); };   // 저장은 초록 · 사기는 금빛
-  ctx.save(); ctx.fillStyle = 'rgba(4,6,12,.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(4,6,12,.7)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   uiFrame(MW.x, MW.y, MW.w, MW.h, '#ff9ad0');
   ctx.textAlign = 'left'; bigText('거울', MW.x + 26, MW.y + 38, 24, '#fff1dc');
   // 왼쪽: 나무 테 거울 속 내 캐릭터 · 얼굴 · 동작

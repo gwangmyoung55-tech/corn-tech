@@ -341,7 +341,7 @@ function drawTalk(t) {
   const col = me ? heroCol(sl) : folk ? folk.col : pal ? pal.color : spk ? spk.col : '#8f86a3', name = me ? sl.name : folk ? `${folk.n} · ${folk.job}` : pal ? pal.name : spk ? spk.n : '';
   const veil = king ? (L.f ? clamp(TALK.c / 24, 0, 1) : 1) : 0;   // 공허의 왕: 화면이 어두워지고 상자에 금이 가요
   ctx.save();
-  ctx.fillStyle = `rgba(0,0,0,${.32 + veil * .5})`; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(0,0,0,${.32 + veil * .5})`; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   rr(TB.x, TB.y, TB.w, TB.h, 14, 'rgba(8,12,18,.95)');
   ctx.strokeStyle = col; ctx.globalAlpha = .7; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(TB.x + 1, TB.y + 1, TB.w - 2, TB.h - 2, 13); else ctx.rect(TB.x + 1, TB.y + 1, TB.w - 2, TB.h - 2); ctx.stroke(); ctx.globalAlpha = 1;
   let tx = TB.x + 30, tw = TB.w - 60, ty = TB.y + 56, center = !hero;
@@ -392,7 +392,7 @@ function endingClick() { endingKey(false); }
 function drawEnding(t) {
   const E = ENDING; if (!E) return;
   const sl = E.sl, k = E.t, fin = endFin(E), up = clamp((k - fin) / END_FADE, 0, 1), gap = Math.min(38, 138 / Math.max(1, E.lines.length - 1)), top = 160 - up * 100;   // 줄이 많으면 촘촘히 (주인공 머리에 안 닿게)
-  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   ctx.textAlign = 'center';
   E.lines.forEach((L, i) => {
     const a = clamp((k - i * END_GAP) / .9, 0, 1); if (!a) return;

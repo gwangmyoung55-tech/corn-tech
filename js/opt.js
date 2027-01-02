@@ -69,7 +69,7 @@ function optClick(lx, ly) {
   }
 }
 function drawOpt(t) {   // 마을 창과 같은 틀 (trainui.js · shopui.js)
-  ctx.save(); ctx.fillStyle = 'rgba(4,6,12,.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(4,6,12,.7)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   const h = optRowY(OPT_ROWS.length) - OP.y + 28, X = OP.x + 18, w = OP.w - 36, bx = OP.x + 250, bw = 200;
   uiFrame(OP.x, OP.y, OP.w, h, '#ffb84a');
   ctx.textAlign = 'center'; bigText('설정', W / 2, OP.y + 36, 24, '#fff1dc');

@@ -158,7 +158,7 @@ function drawTownWorld(t) {
   if (TOWN.tab === 0) { drawForgeRoom(t); return; }
   // 시범을 담은 뒤 마을 배경을 다시 어둡게 깔아요
   if (TOWN.tab === 1) demoTick(trCur(), t); else if (TOWN.tab === JOB_TAB) { jbInit(); demoTick(jbSkill(), t, jbBr().id); }
-  ctx = wctx; ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0); drawBG(60 + Math.sin(t * .15) * 30, t); ctx.fillStyle = 'rgba(6,10,16,.7)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx = wctx; ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0); drawBG(60 + Math.sin(t * .15) * 30, t); ctx.fillStyle = 'rgba(6,10,16,.7)'; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore();
 }
 // 마을 글자·메뉴 (선명한 해상도)
 // 도전의 탑 입구: 이어 오르기 / 1층부터 고르기
@@ -176,7 +176,7 @@ function towerAskClick(lx, ly) {
   if (lx < TA.x || lx > TA.x + TA.w || ly < TA.y || ly > TA.y + TA.h) TOWN.towerAsk = null;
 }
 function drawTowerAsk() {
-  const b = slot().tower; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+  const b = slot().tower; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
   rr(TA.x, TA.y, TA.w, TA.h, 14, 'rgba(14,10,26,.97)'); ctx.strokeStyle = '#c89cff'; ctx.lineWidth = 2; ctx.strokeRect(TA.x + 1, TA.y + 1, TA.w - 2, TA.h - 2);
   ctx.textAlign = 'center'; bigText('도전의 탑', W / 2, TA.y + 44, 26, '#e8d8ff', '#2a1440');
   ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(`최고 기록 ${b}층 · 어디서부터 오를까요?`, W / 2, TA.y + 78);

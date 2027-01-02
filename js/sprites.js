@@ -3,17 +3,27 @@
 /* ───────── 캔버스: 게임 세계는 640×360 도트 해상도로 그린 뒤 화면 크기로 키운다 ───────── */
 const cv = document.getElementById('game'), box = document.getElementById('box'), mctx = cv.getContext('2d');
 let ctx = mctx;
-const SC = 2 / 3, LW = 640, LH = 360;            // 논리 좌표 960×540 → 도트 640×360
+const SC = 2 / 3, LH = 360; let LW = 640;        // 논리 좌표 960×540 → 도트 640×360 (긴 휴대폰은 옆으로 800까지)
+const PHONE = 'ontouchstart' in window || matchMedia('(pointer: coarse)').matches;
 const wcv = document.createElement('canvas'); wcv.width = LW; wcv.height = LH;
 const wctx = wcv.getContext('2d');
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 let DPR = 1, KX = 1, SHX = 0, SHY = 0;
 function fit() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  const cw = Math.min(innerWidth, innerHeight * 16 / 9), ch = cw * 9 / 16;
+  // 상자(#box)는 늘 16:9로 가운데. 휴대폰이 더 길면 그림판만 양옆으로 넓혀서 꽉 채워요 (늘이지 않고 더 보여 줘요)
+  const cw = Math.min(innerWidth, innerHeight * 16 / 9), ch = cw * 9 / 16, wide = PHONE ? clampN(innerWidth / ch * 540, 960, 1200) : 960;
+  VW = Math.ceil(wide / 3) * 3; LW = VW * SC; const mx = (VW / 960 - 1) * cw / 2;
+  if (wcv.width !== LW) wcv.width = LW; cv.style.width = cw + mx * 2 + 'px'; cv.style.marginLeft = -mx + 'px'; box.style.setProperty('--mx', Math.max(0, Math.min(mx, (innerWidth - cw) / 2)) + 'px');
   box.style.width = cw + 'px'; box.style.height = ch + 'px';
-  cv.width = Math.round(cw * DPR); cv.height = Math.round(ch * DPR); KX = cv.width / W;
+  cv.width = Math.round((cw + mx * 2) * DPR); cv.height = Math.round(ch * DPR); KX = cv.width / VW;
 }
-fit(); addEventListener('resize', fit); document.addEventListener('fullscreenchange', fit);
+// 넓게 그릴까(on), 가운데 960으로 그릴까
+const setView = on => { W = on ? VW : 960; OX = (VW - W) / 2; };
+const viewWide = () => scene === 'game' || scene === 'town' && !TOWN.open && VT.at === 'street';
+// 누른 자리 → 게임 좌표. mid: 가운데 960 기준 (메뉴 · 창)
+function cvAt(ev, mid) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * VW - (mid ? (VW - 960) / 2 : 0), (ev.clientY - r.top) / r.height * H]; }
+fit(); addEventListener('resize', fit); document.addEventListener('fullscreenchange', () => { fit(); setTimeout(fit, 350); });   // 돌아가는 동안 크기가 늦게 오는 휴대폰이 있어요
 const FONT = '"Galmuri11","Galmuri14",sans-serif';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
