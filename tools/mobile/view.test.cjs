@@ -9,10 +9,10 @@ async function open(w, h, { touch = true, init } = {}) {
 const size = p => p.evaluate(() => { const r = cv.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
 const game = p => p.evaluate(() => { newGame(DUNGEONS[0]); TALK = null; }).then(() => p.waitForTimeout(300));
 for (const [w, h] of [[844, 390], [780, 360], [800, 360], [915, 412]]) test(`가로 휴대폰 ${w}×${h}: 검은 띠 없이 꽉 차고 안 늘어나요`, async () => {
-  const p = await open(w, h); await game(p); const [x, y, cw, ch] = await size(p); A.ok(x <= 1 && y <= 1 && cw >= w - 2 && ch >= h - 2, [x, y, cw, ch].join()); const k = await p.evaluate(() => { const r = cv.getBoundingClientRect(); return [r.width / W, r.height / H, W, G.camX + W <= RW]; }); A.ok(Math.abs(k[0] / k[1] - 1) < .005, k.join()); A.ok(k[2] > 960 && k[3]);
+  const p = await open(w, h); await game(p); const [x, y, cw, ch] = await size(p); A.ok(x <= 1 && y <= 1 && cw >= w - 2 && ch >= h - 2, [x, y, cw, ch].join()); const k = await p.evaluate(() => { const r = cv.getBoundingClientRect(); return [r.width / W, r.height / viewH(), W, viewH() < 540]; }); A.ok(Math.abs(k[0] / k[1] - 1) < .005, k.join()); A.ok(k[2] > 960 && k[3]);
 });
-test('아주 긴 화면은 20:9까지만 · 태블릿과 컴퓨터는 예전 그대로', async () => {
-  let p = await open(1000, 360); await game(p); A.equal(await p.evaluate(() => W), 1200); await cx.close(); p = await open(1024, 768); await game(p); A.equal(await p.evaluate(() => W), 960); await cx.close(); p = await open(1400, 600, { touch: false }); await game(p); A.deepEqual([await p.evaluate(() => W), (await size(p))[2]], [960, 1067]);
+test('아주 긴 화면도 끝까지 · 태블릿과 컴퓨터는 예전 그대로', async () => {
+  let p = await open(1000, 360); await game(p); A.ok(Math.abs(await p.evaluate(() => W) - 470 * 1000 / 360) < 4); await cx.close(); p = await open(1024, 768); await game(p); A.equal(await p.evaluate(() => W), 960); await cx.close(); p = await open(1400, 600, { touch: false }); await game(p); A.deepEqual([await p.evaluate(() => W), (await size(p))[2]], [960, 1067]);
 });
 test('메뉴는 가운데 그대로: 누른 자리가 맞아요', async () => {
   const p = await open(844, 390), at = (x, y) => p.evaluate(([x, y]) => { const r = box.getBoundingClientRect(); return [r.left + x / 960 * r.width, r.top + y / 540 * r.height]; }, [x, y]);
@@ -23,7 +23,7 @@ test('걷는 마을: 누른 곳으로 걸어요 · 방 안은 가운데', async 
   const d = await p.evaluate(() => VT.goal && VT.goal.x - vCam() - 430 / 844 * W); A.ok(d !== null && Math.abs(d) < 60, 'd ' + d);
 });
 test('화면 단추가 넓어진 화면 끝에 붙고, 서로 안 겹쳐요', async () => {
-  const p = await open(844, 390); await game(p); const r = await p.evaluate(() => { const q = [...document.querySelectorAll('#touch .btns button,#touch .top button')].map(b => b.getBoundingClientRect()).filter(r => r.width); return { right: Math.max(...q.map(r => r.right)), left: Math.min(...q.map(r => r.left)), lap: q.some((a, i) => q.some((b, j) => j > i && Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) < Math.min(a.width, b.width) * .8)) }; });
+  const p = await open(844, 390); await game(p); const r = await p.evaluate(() => { const q = [...document.querySelectorAll('#touch .btns button,#touch .top button,#touch .base')].map(b => b.getBoundingClientRect()).filter(r => r.width); return { right: Math.max(...q.map(r => r.right)), left: Math.min(...q.map(r => r.left)), lap: q.some((a, i) => q.some((b, j) => j > i && Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) < Math.min(a.width, b.width) * .8)) }; });
   A.ok(r.right > 815 && r.right <= 844, 'right ' + r.right); A.ok(r.left < 30, 'left ' + r.left); A.equal(r.lap, false);
 });
 test('아래쪽 물약 칸이 스킬 칸과 안 겹치고, 창의 어두운 막이 화면 끝까지 와요', async () => {

@@ -9,23 +9,48 @@ const wcv = document.createElement('canvas'); wcv.width = LW; wcv.height = LH;
 const wctx = wcv.getContext('2d');
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 let DPR = 1, KX = 1, SHX = 0, SHY = 0;
-let fitW = 0;
+let fitW = 0, PHH = false, HVg = 540, VWg = 960, SAFEpx = 0;
 function fit() {
   if (fitW === innerWidth && typeof phTyping === 'function' && phTyping()) return; fitW = innerWidth;   // 글자판 때문에 낮아진 화면은 무시
 
   DPR = Math.min(2, window.devicePixelRatio || 1);
   // 상자(#box)는 늘 16:9로 가운데. 휴대폰이 더 길면 그림판만 양옆으로 넓혀서 꽉 채워요 (늘이지 않고 더 보여 줘요)
-  const cw = Math.min(innerWidth, innerHeight * 16 / 9), ch = cw * 9 / 16, wide = PHONE ? clampN(innerWidth / ch * 540, 960, 1200) : 960;
-  VW = Math.ceil(wide / 3) * 3; LW = VW * SC; const mx = (VW / 960 - 1) * cw / 2;
-  if (wcv.width !== LW) wcv.width = LW; cv.style.width = cw + mx * 2 + 'px'; cv.style.marginLeft = -mx + 'px'; box.style.setProperty('--mx', Math.max(0, Math.min(mx, (innerWidth - cw) / 2)) + 'px');
+  const cw = Math.min(innerWidth, innerHeight * 16 / 9), ch = cw * 9 / 16, asp = PHONE ? clampN(innerWidth / ch, 16 / 9, 3.5) : 16 / 9, mx = (ch * asp - cw) / 2;
+  // 휴대폰 던전: 아래 줄(470~540)을 빼고 그만큼 크게 보여요. 체력 · 마력은 왼쪽 위로 (render.js phoneBars)
+  PHH = PHONE && innerWidth > innerHeight && innerHeight < 500; HVg = PHH ? clampN(960 / asp, 470, 540) : 540;
+  const r3 = v => Math.ceil(v / 3 - .01) * 3; VW = r3(540 * asp); VWg = r3(HVg * asp);
+  cv.style.width = cw + mx * 2 + 'px'; cv.style.marginLeft = -mx + 'px'; box.style.setProperty('--mx', mx + 'px'); box.style.setProperty('--vh', innerHeight / 100 + 'px');
   box.style.width = cw + 'px'; box.style.height = ch + 'px';
+  const sf = document.getElementById('safe'), cs = sf && getComputedStyle(sf); SAFEpx = cs ? Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0) : 0;   // 카메라 구멍 · 둥근 모서리
+  box.style.setProperty('--sf', SAFEpx + 'px');
   cv.width = Math.round((cw + mx * 2) * DPR); cv.height = Math.round(ch * DPR); KX = cv.width / VW;
 }
 // 넓게 그릴까(on), 가운데 960으로 그릴까
-const setView = on => { W = on ? VW : 960; OX = (VW - W) / 2; };
+const gameView = () => scene === 'game' && PHH, viewH = () => gameView() ? HVg : 540, viewW = () => gameView() ? VWg : VW;
+const setView = on => { const w = on ? viewW() : VW; KX = cv.width / w; W = on ? w : 960; OX = (w - W) / 2; };
+const safeX = () => PHH ? SAFEpx * DPR / KX : 0;   // 글 · 막대를 안쪽으로 들일 폭 (게임 좌표)
 const viewWide = () => scene === 'game' || scene === 'town' && !TOWN.open && VT.at === 'street';
+// 카메라가 갈 수 있는 곳. 휴대폰은 방 끝에서 조금 더 가서, 내 캐릭터가 스틱과 단추에 안 가려져요
+const PADS = { l: 0, r: 0 };   // touch.js가 재요 (화면 px)
+function camFit(x) {
+  let lo = 0, hi = Math.max(0, RW - W); if (gameView()) { const k = DPR / (cv.width / VWg); lo = Math.min(0, -PADS.l * k); hi = Math.max(hi, RW - W + PADS.r * k); if (W + lo > RW && hi < lo) hi = lo = (hi + lo) / 2; }
+  return clampN(x, Math.min(lo, hi), Math.max(lo, hi));
+}
+// 카메라가 볼 곳: 내 캐릭터. 휴대폰은 스틱과 단추 사이 빈 곳의 가운데에 오게, 결투는 두 사람 사이를 (나는 늘 보이게)
+function camAim() {
+  const p = G.p; if (!gameView()) return camFit(p.x - W / 2);
+  const k = DPR / (cv.width / VWg), l = PADS.l * k, r = PADS.r * k, free = W - l - r, e = G.duel && G.duel.e; let x = p.x;
+  if (e && !e.dead) { const half = Math.max(0, free / 2 - 50); x = clampN((p.x + e.x) / 2, p.x - half, p.x + half); }
+  return camFit(x - l - free / 2);
+}
+// 방 밖: 벽 그림을 거울처럼 이어 붙이고 어둡게 (world 그림판에서, 사람을 그리기 전에)
+function edgeFill(cam, room) {
+  const a = Math.round(-cam * SC), b = Math.round((room - cam) * SC); if (a <= 0 && b >= LW) return;
+  const c = ctx, side = (x, w, from, dir) => { if (w <= 0) return; c.save(); c.setTransform(-1, 0, 0, 1, dir < 0 ? x * 2 : x * 2, 0); c.imageSmoothingEnabled = false; const sx = dir < 0 ? x : Math.max(0, x - w); c.drawImage(wcv, sx, 0, Math.min(w, LW), LH, sx, 0, Math.min(w, LW), LH); c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createLinearGradient(x, 0, dir < 0 ? x - w : x + w, 0); g.addColorStop(0, 'rgba(3,8,8,.45)'); g.addColorStop(1, 'rgba(3,8,8,.86)'); c.fillStyle = g; c.fillRect(dir < 0 ? x - w : x, 0, w, LH); c.restore(); };
+  if (a > 0) side(a, a, 0, -1); if (b < LW) side(b, LW - b, 0, 1);
+}
 // 누른 자리 → 게임 좌표. mid: 가운데 960 기준 (메뉴 · 창)
-function cvAt(ev, mid) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * VW - (mid ? (VW - 960) / 2 : 0), (ev.clientY - r.top) / r.height * H]; }
+function cvAt(ev, mid) { const r = cv.getBoundingClientRect(), w = mid ? VW : viewW(); return [(ev.clientX - r.left) / r.width * w - (mid ? (VW - 960) / 2 : 0), (ev.clientY - r.top) / r.height * (mid ? 540 : viewH())]; }
 fit(); addEventListener('resize', fit); document.addEventListener('fullscreenchange', () => { fit(); setTimeout(fit, 350); });   // 돌아가는 동안 크기가 늦게 오는 휴대폰이 있어요
 const FONT = '"Galmuri11","Galmuri14",sans-serif';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;

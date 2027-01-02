@@ -1192,8 +1192,19 @@ function potionIcon(cx, cy, col, a) {
   circ(cx, cy + 2, 10, '#d8e8f0'); circ(cx, cy + 3, 8, col); ell(cx - 3, cy - 1, 2.5, 3.5, 'rgba(255,255,255,.6)');
   ctx.restore();
 }
+// 휴대폰 던전: 체력 · 마력 · 각성 · 경험치를 왼쪽 위에 (결투는 체력이 가운데 위에 있어서 나머지만)
+function phoneBars(t) {
+  const p = G.p, sl = slot(), full = p.awk >= 100, col = awkOf().col; if (HVg > 470) { ctx.fillStyle = '#070d0b'; ctx.fillRect(-OX, 470, W + 2 * OX, H - 470); }
+  const bar = (y, w, h, k, c, s) => { rr(16, y - 2, w + 4, h + 4, 5, 'rgba(3,8,7,.85)'); rr(18, y, w, h, 3, '#1c2522'); if (k > 0) rr(18, y, Math.max(3, w * clamp(k, 0, 1)), h, 3, c); if (s) { ctx.textAlign = 'left'; ctx.font = `bold 15px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(s, 25, y + h / 2 + 5.5); ctx.fillStyle = '#fff'; ctx.fillText(s, 25, y + h / 2 + 5.5); } };
+  const hk = p.hp / CFG.player.hp; let y = 12;
+  if (!G.duel) { bar(y, 230, 20, hk, hk < .3 && Math.floor(t * 6) % 2 ? '#ff9a7a' : '#d8402e', `HP ${Math.ceil(p.hp)}`); y += 26; }
+  bar(y, G.duel ? 140 : 190, 16, p.mp / CFG.player.mp, '#2f78d0', `MP ${Math.floor(p.mp)}`); y += 21;
+  bar(y, G.duel ? 140 : 190, 7, p.awk / 100, full && Math.floor(t * 8) % 2 ? '#ffffff' : col, ''); y += 11;
+  if (!G.duel) { bar(y, 190, 3, sl.lv >= LV_MAX ? 1 : sl.xp / xpNeed(sl.lv), sl.lv >= LV_MAX ? '#ffd84a' : '#8fd8ff', ''); ctx.save(); ctx.translate(217, -440); petHUD(t); ctx.restore(); }
+  const s = `Lv${sl.lv}   ${G.gold.toLocaleString()} G`; if (!G.duel) { ctx.textAlign = 'left'; ctx.font = `bold 14px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(s, 18, 122); ctx.fillStyle = G.lvPop > 0 && Math.floor(t * 10) % 2 ? '#ffffff' : '#ffd84a'; ctx.fillText(s, 18, 122); }
+}
 function drawHUD(t) {
-  const p = G.p;
+  const p = G.p; if (PHH) phoneBars(t); else {
   const hg = ctx.createLinearGradient(0, 470, 0, H); hg.addColorStop(0, '#13231e'); hg.addColorStop(1, '#08110e');
   ctx.fillStyle = hg; ctx.fillRect(-OX, 470, W + 2 * OX, H - 470);
   ctx.fillStyle = '#c9a25a'; ctx.fillRect(-OX, 470, W + 2 * OX, 2); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(-OX, 472, W + 2 * OX, 2);
@@ -1216,19 +1227,20 @@ function drawHUD(t) {
     if (G.denyK === 'V' && G.denyT > 0) { ctx.strokeStyle = `rgba(255,80,60,${G.denyT * 2.5})`; ctx.lineWidth = 2; ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4); }
   }
   ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd84a'; ctx.fillText(`${G.gold.toLocaleString()} G`, goldX, 498);
-  const keysK = ['A', 'S', 'D', 'F'], sz = 50, gap = 12, x0 = W / 2 - (sz * 4 + gap * 3) / 2 + 40;
+  }
+  const keysK = ['A', 'S', 'D', 'F'], sz = 50, gap = 12, x0 = W / 2 - (sz * 4 + gap * 3) / 2 + (PHH ? 0 : 40);
   // 공중 스킬 알림: 뛰어 있을 때나 쿨타임 중에만 스킬 칸 위에 작게
   const am = MOVES.as, acd = p.airCd || 0;
   if (am && (p.z > 0 || acd > 0)) {
-    const ready = p.z > 0 && !p.airSkUsed && acd <= 0 && p.mp >= am.mp, bw = sz * 4 + gap * 3, ax = x0, ay = 452;
+    const ready = p.z > 0 && !p.airSkUsed && acd <= 0 && p.mp >= am.mp, bw = sz * 4 + gap * 3, ax = x0, ay = PHH ? HVg - 30 : 452;
     rr(ax, ay, bw, 20, 6, 'rgba(5,12,10,.8)');
     if (acd > 0) rr(ax, ay, bw * (1 - acd / (p.airCdMax || am.cd)), 20, 6, 'rgba(90,140,200,.45)');
     if (ready) { ctx.strokeStyle = `rgba(255,214,110,${.6 + .4 * Math.sin(t * 24)})`; ctx.lineWidth = 2; ctx.strokeRect(ax + 1, ay + 1, bw - 2, 18); }
     if (G.denyK === 'air' && G.denyT > 0) { ctx.strokeStyle = `rgba(255,80,60,${G.denyT * 2.5})`; ctx.lineWidth = 2; ctx.strokeRect(ax + 1, ay + 1, bw - 2, 18); }
     ctx.textAlign = 'center'; ctx.font = `bold 12px ${FONT}`; ctx.fillStyle = ready ? '#ffe9a8' : '#a8c4d8';
-    ctx.fillText(`공중 스킬 (점프 중 A~F) · ${am.name}${acd > 0 ? ' ' + acd.toFixed(1) : ''}`, ax + bw / 2, ay + 14);
+    ctx.fillText(`${PHH ? '공중에서 스킬' : '공중 스킬 (점프 중 A~F)'} · ${am.name}${acd > 0 ? ' ' + acd.toFixed(1) : ''}`, ax + bw / 2, ay + 14);
   }
-  keysK.forEach((k, i) => {
+  if (!PHH) keysK.forEach((k, i) => {
     const m = MOVES[SK[k]], x = x0 + i * (sz + gap), y = 478, cd = p.cds[k], low = p.mp < m.mp;
     rr(x, y, sz, sz, 8, '#050c0a'); rr(x + 2, y + 2, sz - 4, sz - 4, 7, low ? '#16243a' : '#1e3a4f');
     skillIcon(m.icon, x + sz / 2, y + sz / 2 - 3);
@@ -1249,7 +1261,7 @@ function drawHUD(t) {
     ctx.save(); ctx.translate(cx, 458); ctx.scale(s2, s2); ctx.textAlign = 'center';
     bigText(`연계 ×${p.chain + 1}  피해 +${Math.round((chainMul(p) - 1) * 100)}%`, 0, 0, 15, '#ffcf6a'); ctx.restore();
   }
-  if (!G.duel) ['hp', 'mp'].forEach((t, i) => {
+  if (!G.duel && !PHH) ['hp', 'mp'].forEach((t, i) => {
     const P = POT[t], n = slot().pot[t], x = W / 2 + 192 + i * 56, y = 482, sz = 44;
     rr(x, y, sz, sz, 8, '#050c0a'); rr(x + 2, y + 2, sz - 4, sz - 4, 7, n ? '#2a2318' : '#171512');
     potionIcon(x + sz / 2, y + sz / 2 + 2, t === 'hp' ? '#ff5a4a' : '#4aa8ff', n ? 1 : .35);
@@ -1260,10 +1272,10 @@ function drawHUD(t) {
   });
   ctx.textAlign = 'left'; ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   const dojo = DUNGEON.special === 'dojo', T = G.tower, wl = G.duel ? '결투장' : dojo ? `전직 체험 · ${jobName()}` : T ? `도전의 탑  ${T.f}층${TRULES[T.rule] ? '  · ' + TRULES[T.rule].n : ''}${T.f % 5 === 0 ? '  · 보스' : ''}` : `${DUNGEON.name}${DIFF.id === 'n' ? '' : ' · ' + DIFF.name}  ${G.rooms.filter(r => r.cleared).length} / ${G.rooms.length}`;
-  ctx.strokeText(wl, 18, 34); ctx.fillStyle = dojo ? jobColor() : '#ffe9c4'; ctx.fillText(wl, 18, 34);
+  const hy = PHH ? G.duel ? 58 : 66 : 0; if (PHH) ctx.font = `bold 17px ${FONT}`; ctx.strokeText(wl, 18, 34 + hy); ctx.fillStyle = dojo ? jobColor() : '#ffe9c4'; ctx.fillText(wl, 18, 34 + hy);
   if (G.duel) drawDuelHud();
   const tm = G.duel ? '' : dojo ? `초당 피해 ${dojoDps().toLocaleString()}   ·   C 갈래 바꾸기` : `${Math.floor(G.playT / 60)}:${String(Math.floor(G.playT % 60)).padStart(2, '0')}${G.scr && Object.keys(G.scr).length ? '   ·   주문서 ' + SCROLLS.filter(q => G.scr[q.id]).map(q => q.name.replace('의 주문서', '')).join(' · ') : ''}${memMark()}${voidMark()}`;
-  ctx.font = 'bold 15px "Galmuri11",sans-serif'; ctx.strokeText(tm, 18, 56); ctx.fillStyle = '#cfe0d8'; ctx.fillText(tm, 18, 56);
+  ctx.font = 'bold 15px "Galmuri11",sans-serif'; const ty = PHH ? 142 : 56; ctx.strokeText(tm, 18, ty); ctx.fillStyle = '#cfe0d8'; ctx.fillText(tm, 18, ty);
   const boss = G.enemies.find(e => isBoss(e) && !e.dead);
   if (boss) {
     const per = Math.round(boss.maxHp / 8), n = Math.ceil(boss.hp / per), frac = (boss.hp - (n - 1) * per) / per, cols = ['#e04848', '#e08a2e', '#d6c23a', '#4fb04f', '#3f8fd6'];
@@ -1280,7 +1292,7 @@ function drawHUD(t) {
   }
   if (G.combo >= 2) {
     const s = 1 + G.comboPop * .35, a = clamp(G.comboT / .5, 0, 1);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(W - 40, 200); ctx.scale(s, s); ctx.textAlign = 'right';
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W - 40, PHH ? 150 : 200); ctx.scale(PHH ? s * .8 : s, PHH ? s * .8 : s); ctx.textAlign = 'right';
     ctx.font = `bold 60px ${FONT}`; ctx.lineWidth = 8; ctx.strokeStyle = '#2a0e04'; ctx.strokeText(G.combo, 0, 0);
     const g = ctx.createLinearGradient(0, -50, 0, 0); g.addColorStop(0, '#fff3b0'); g.addColorStop(1, '#ff8a2a'); ctx.fillStyle = g; ctx.fillText(G.combo, 0, 0);
     ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText('COMBO', 0, 26); ctx.fillStyle = '#ffe1a8'; ctx.fillText('COMBO', 0, 26);

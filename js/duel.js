@@ -19,7 +19,7 @@ function duelReset() {
   const D = G.duel, p = G.p, e = D.e; for (const k of ['projs', 'zones', 'pz', 'echo', 'tw', 'sum', 'traps', 'smoke', 'sticky', 'zaps', 'stuck']) G[k] = []; G.link = null; G.awk = null; G.awkFx = []; G.combo = 0; G.slowT = 0;
   Object.assign(p, { x: RW / 2 - 230, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, state: 'idle', st: 0, move: null, hp: CFG.player.hp, mp: CFG.player.mp, inv: 0, dodgeCd: 0, airCd: 0, chain: 0, stunT: 0, lockT: 0, freeT: 0, chillT: 0, burnT: 0, jd: 0, running: 0, bufSk: null, bufAtk: 0 }); for (const k in p.cds) p.cds[k] = 0;
   Object.assign(e, { x: RW / 2 + 230, y: DOOR_Y, z: 0, vx: 0, vy: 0, vz: 0, face: -1, state: 'idle', st: 0, move: null, hp: e.maxHp, inv: 0, dead: false, jug: 0, jugMsg: false, bounced: false, relift: false, downHits: 0, root: 0, vulnK: 0, markT: 0, thrown: null, poison: null, lockT: 0, freeT: 0, flash: 0 }); duelFoeReset(e); if (D.live) liveSide();
-  Object.assign(D, { t: DUEL.T, ph: 'ready', phT: 0, took: { me: [], foe: [] } }); G.bannerText = `${D.L.length + 1}판`; G.waveBanner = DU_READY; G.camX = clamp(RW / 2 - W / 2, 0, RW - W); sfx('gate');
+  Object.assign(D, { t: DUEL.T, ph: 'ready', phT: 0, took: { me: [], foe: [] } }); G.bannerText = `${D.L.length + 1}판`; G.waveBanner = DU_READY; G.camX = camAim(); sfx('gate');
 }
 const duelOff = () => !!G.duel && G.duel.ph !== 'fight';   // 싸우는 중이 아님: 아무도 안 다치고 못 움직여요
 // 주인공 → 분신 피해 (hitEnemy): 배수 절반 · 각성기는 한 번에 최대 체력의 35%까지

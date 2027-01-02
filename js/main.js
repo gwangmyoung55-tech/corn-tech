@@ -29,13 +29,13 @@ function frame(now) {
   }
   if (liveOn()) liveTick();   // 실시간 결투: 보내기 · 판 진행 (live.js)
   // 1) 게임 세계: 640×360 도트 화면
-  const wide = viewWide(); setView(wide || scene === 'title' || scene === 'town' && !!TOWN.open); if (G && scene === 'game') G.camX = clamp(G.camX, 0, Math.max(0, RW - W));   // 메뉴 뒤 배경도 넓게
+  const wide = viewWide(); setView(wide || scene === 'title' || scene === 'town' && !!TOWN.open); if (G && scene === 'game') G.camX = camFit(G.camX); { const w = Math.round(viewW() * SC); if (wcv.width !== w) wcv.width = w; LW = w; }   // 메뉴 뒤 배경도 넓게
   ctx = wctx; wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.fillStyle = '#061a19'; wctx.fillRect(0, 0, LW, LH);
   SHX = OX * SC; SHY = 0;
   if (G && G.shake > 0 && scene === 'game' && OPT.shake) { SHX += Math.round((Math.random() - .5) * G.shake * 2 * SC); SHY = Math.round((Math.random() - .5) * G.shake * 2 * SC); }
   wctx.setTransform(SC, 0, 0, SC, SHX, SHY);
-  const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * (RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : scene === 'ending' || scene === 'finale' || !G ? 0 : G.camX;
-  drawBG(cam, t);
+  const cam = scene === 'title' ? (Math.sin(titleCam / 200) * .5 + .5) * Math.max(0, RW - W) : scene === 'town' ? 60 + Math.sin(t * .15) * 30 : scene === 'ending' || scene === 'finale' || !G ? 0 : G.camX;
+  drawBG(cam, t); if (scene === 'game' || scene === 'title') edgeFill(cam, RW);
   if (scene === 'game' && DUNGEON.tint && !bgReady(DUNGEON)) {
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = DUNGEON.tint[0]; ctx.fillRect(-OX, 0, W + 2 * OX, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = DUNGEON.tint[1]; ctx.fillRect(-OX, 0, W + 2 * OX, H); ctx.restore();
@@ -48,7 +48,7 @@ function frame(now) {
   else if (G && scene === 'game') drawWorld(cam, t);
   // 2) 도트 화면을 창 크기로 키우기 (픽셀이 번지지 않게)
   ctx = mctx; mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.imageSmoothingEnabled = false;
-  mctx.drawImage(wcv, 0, 0, cv.width, cv.height);
+  mctx.drawImage(wcv, 0, 0, LW, viewH() * SC, 0, 0, cv.width, cv.height);
   // 3) 글자·HUD는 선명한 해상도로
   const lay = on => { setView(on); mctx.setTransform(KX, 0, 0, KX, OX * KX, 0); }; lay(wide); mctx.imageSmoothingEnabled = true;
   if (scene === 'title') drawTitle(t);
@@ -58,8 +58,7 @@ function frame(now) {
   else {
     drawDark(cam, dt);
     drawWorldUI(cam, t); drawSealUI(cam); memUI(cam, t); voidUI(cam, t);
-    drawHUD(t); voidHud(t);
-    drawTut(t);
+    { const s = safeX(); W -= s * 2; OX += s; ctx.save(); ctx.translate(s, 0); drawHUD(t); if (!PHH) voidHud(t); drawTut(t); ctx.restore(); W += s * 2; OX -= s; }
     if (G.trans) { const k = G.trans.t; ctx.fillStyle = `rgba(0,0,0,${k < .22 ? k / .22 : 1 - (k - .22) / .22})`; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
     lay(false);   // 여기부터는 창: 가운데 960
     if (G.mode !== 'play') { if (!TALK) drawEnd(t); } else if ((!hasFocus || paused) && !liveOn() && !OPT_OPEN && !TALK && !G.mq) drawPause();
@@ -102,8 +101,9 @@ async function fsGo() {
   const el = document.getElementById('stage'), so = screen.orientation;
   try {
     if (fsOn()) { try { so.unlock(); } catch (e) {} await (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else if (!el.requestFullscreen && !el.webkitRequestFullscreen && window.wideOpen && wideOpen()) return;
     else { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); if (PHONE) try { await so.lock('landscape'); } catch (e) {} }
-  } catch (err) { fsb.textContent = PHONE ? '홈 화면에 추가해 보세요' : '여기선 안 돼요'; setTimeout(fsName, 2600); }
+  } catch (err) { if (window.wideOpen && wideOpen()) return; fsb.textContent = PHONE ? '홈 화면에 추가해 보세요' : '여기선 안 돼요'; setTimeout(fsName, 2600); }
   cv.focus(); hasFocus = true;
 }
 fsb.addEventListener('click', () => { audioInit(); fsGo(); });

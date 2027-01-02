@@ -215,7 +215,7 @@ function enterRoom(r, via) {
   petRoom(p, fresh);   // 아기 거북: 새 방 회복 (pet.js)
   mythRoom(p);   // 수호 보호막 · 늦은 효과 비우기 (myth.js)
   if (isRift()) riftRoom();   // 균열 방패 잇기 · 신호 비우기
-  G.camX = clamp(p.x - W / 2, 0, RW - W);
+  G.camX = camAim();
 }
 function tryDoors() {
   if (G.doorLock > 0 || G.trans || !G.room.cleared) return;
@@ -1642,7 +1642,7 @@ function step(dt) {
   }
   if (G.duel) duelStep(dt); else if (G.mode === 'play') tryDoors();
   if (DUNGEON.special === 'dojo' && G.mode === 'play') updateDojo(dt);
-  const target = clamp(G.p.x - W / 2, 0, RW - W);
+  const target = camAim();
   G.camX += (target - G.camX) * Math.min(1, dt * 7);
 }
 
