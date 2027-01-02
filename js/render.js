@@ -1286,7 +1286,7 @@ function drawHUD(t) {
     ctx.font = `bold 20px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText('COMBO', 0, 26); ctx.fillStyle = '#ffe1a8'; ctx.fillText('COMBO', 0, 26);
     ctx.restore();
   }
-  if (G.waveBanner > 0 && G.mode === 'play') {
+  if (G.waveBanner > 0 && G.mode === 'play' && !paused) {
     const a = clamp(Math.min(G.waveBanner * 2, (1.8 - G.waveBanner) * 5), 0, 1), boss2 = G.room.boss;
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(-OX, 160, W + 2 * OX, 76);
     ctx.textAlign = 'center'; ctx.font = `bold 46px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e04';
@@ -1318,6 +1318,7 @@ function fitText(txt, x, y, maxW, size = 13, min = 11, bold = false) {
   const f = s => { ctx.font = `${bold ? 'bold ' : ''}${s}px ${FONT}`; return ctx.measureText(txt).width; };
   let s = size; while (s > min && f(s) > maxW) s -= .5;
   if (f(s) <= maxW) { ctx.fillText(txt, x, y); return; }
+  if (PHK && ctx === mctx && f(s) <= maxW * 1.3) { ctx.fillText(txt, x, y, maxW); return; }   // 휴대폰: 글자를 키운 만큼은 살짝 좁혀서
   let t = txt; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
   ctx.fillText(t + '…', x, y);
 }
@@ -1387,6 +1388,6 @@ function drawLoot(head, y) {
 function drawPause() {
   panel(.6); ctx.textAlign = 'center'; bigText('일시정지', W / 2, 170, 48, '#fff1dc');
   ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#cfe0d8'; ctx.fillText(paused ? 'P를 누르면 이어서 해요 · Enter 마을로 (주운 골드는 챙겨요)' : '게임 화면을 클릭하면 이어서 해요', W / 2, 212);
-  drawKeys(290);
+  if (!PHK) drawKeys(290);
 }
 

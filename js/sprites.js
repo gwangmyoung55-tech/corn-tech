@@ -9,7 +9,10 @@ const wcv = document.createElement('canvas'); wcv.width = LW; wcv.height = LH;
 const wctx = wcv.getContext('2d');
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 let DPR = 1, KX = 1, SHX = 0, SHY = 0;
+let fitW = 0;
 function fit() {
+  if (fitW === innerWidth && typeof phTyping === 'function' && phTyping()) return; fitW = innerWidth;   // 글자판 때문에 낮아진 화면은 무시
+
   DPR = Math.min(2, window.devicePixelRatio || 1);
   // 상자(#box)는 늘 16:9로 가운데. 휴대폰이 더 길면 그림판만 양옆으로 넓혀서 꽉 채워요 (늘이지 않고 더 보여 줘요)
   const cw = Math.min(innerWidth, innerHeight * 16 / 9), ch = cw * 9 / 16, wide = PHONE ? clampN(innerWidth / ch * 540, 960, 1200) : 960;

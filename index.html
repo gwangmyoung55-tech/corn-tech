@@ -181,22 +181,27 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #touch .big{right:0;bottom:0;width:36%;aspect-ratio:1;font-size:clamp(13px,2.2vw,22px)!important}
 #touch .mid{width:25%;aspect-ratio:1}
 #touch .j{right:40%;bottom:0} #touch .d{right:6%;bottom:46%}
-#touch .sk{width:18%;aspect-ratio:1}
-#touch .s1{right:70%;bottom:10%} #touch .s2{right:68%;bottom:44%} #touch .s3{right:42%;bottom:62%} #touch .s4{right:25%;bottom:84%}
-#touch .awk{right:0;bottom:90%;width:20%;opacity:.45} #touch .awk.ready{opacity:1;background:rgba(255,120,60,.7);border-color:#fff3b0}
-#touch .sk.cd{opacity:.45}
+#touch .sk{width:21%;aspect-ratio:1}
+#touch .s1{right:69%;bottom:4%} #touch .s2{right:66%;bottom:36%} #touch .s3{right:44%;bottom:58%} #touch .s4{right:27%;bottom:84%}
+#touch .pt.q1{right:94%;bottom:-2%} #touch .pt.q2{right:91%;bottom:27%} #touch .btns button canvas{position:absolute;inset:8%;width:84%;height:84%;pointer-events:none} #touch .btns button b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;text-shadow:0 0 4px #000,0 0 4px #000}
+#touch .btns .pt b{inset:auto -2px -4px auto;font-size:13px} #touch .pt.no{opacity:.4} #touch .pt.low{border-color:#ff7a6a;background:rgba(150,30,20,.6)} #touch.duel .pt{display:none} #touch .big.long{font-size:clamp(11px,1.75vw,17px)!important;white-space:nowrap}
+#touch .awk{right:0;bottom:88%;opacity:.45} #touch .awk.ready{opacity:1;background:rgba(255,120,60,.7);border-color:#fff3b0}
+#touch .sk.cd canvas,#touch .sk.dry canvas{opacity:.3}
 #touch .vm{display:none;right:6%;bottom:46%} #touch .vb{display:none;right:40%;bottom:0} #touch.town .vm,#touch.town .vb{display:block} #touch.town .sk,#touch.town .j,#touch.town .d,#touch.town .top{display:none}
 #touch.lock .sk,#touch.lock .top button:not([data-k=pause]){opacity:.35;background:#55555c;border-color:#88888f;color:#bbb}
 #touch.quiet .btns,#touch.quiet .top button:not([data-k=pause]){display:none}
 #touch .top{position:absolute;left:max(1.4%,env(safe-area-inset-left));top:13%;display:flex;gap:6px}
 #touch .top button,#touch .menu button{border-radius:8px;padding:6px 10px;min-height:34px}
 #touch .menu{display:none;position:absolute;left:50%;top:76.5%;transform:translateX(-50%);gap:10px;white-space:nowrap}
-#touch .menu button{padding:8px 16px!important;background:rgba(20,40,32,.9)!important}
+#touch .menu button{padding:8px 16px!important;min-height:46px;font-size:15px;background:rgba(20,40,32,.9)!important}
 #touch.paused .menu{display:flex} #touch.paused .btns,#touch.paused .stick,#touch.paused .top{display:none}
 #touch.over .menu button:first-child{display:none}
 .turn{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(0,0,0,.9);color:#ffe9c4;font:700 16px/1.5 Galmuri11,sans-serif}
 .turn.on{display:flex} .turn b{font-size:22px} .turn .tip{display:none;color:#9fb3aa;font-size:14px} .turn.no .tip{display:block} .turn.no .go{display:none}
 .turn .go{min-height:52px;padding:0 24px;border-radius:10px;border:2px solid #ffd59a;background:#b8542a;color:#fff3dc;font:700 18px Galmuri11,sans-serif}
+/* 휴대폰: 위쪽 단추는 크게, 싸우는 동안은 숨겨요(일시정지에서 나와요) */
+@media (pointer:coarse){.ui{top:1px;right:14%;opacity:.85}.ui button{min-height:36px;min-width:50px}#box[data-sc=title] .ui,#box[data-sc=stop] .ui{right:calc(8px - var(--mx,0px) + env(safe-area-inset-right));top:6px}#box[data-sc=title] .ui button{min-height:42px}#box[data-sc=play] .ui{display:none}#nameIn{font-size:max(16px,2.2vh)!important}}
+#nameIn.kb{position:fixed;left:50%;top:var(--ky,8px);width:min(320px,80vw);height:46px;transform:translateX(-50%);z-index:40}
 </style>
 </head>
 <body>
@@ -236,6 +241,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <script src="js/rift.js"></script>
 <script src="js/sheets.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/phone.js"></script>
 <script src="js/jobskill.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/box.js"></script>

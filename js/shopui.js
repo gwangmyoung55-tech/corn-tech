@@ -57,7 +57,7 @@ const shBagFull = it => (it.box || it.rsBuy) && slot().bag.length >= bagMax(slot
 const shShort = it => it.rsBuy ? slot().rsh < RSH.cost : !it.max && slot().gold < it.cost;
 function shSay(it) {   // 방울의 한마디
   if (shBagFull(it)) return '가방이 꽉 찼네! 장비 탭에서 비우고 와.';
-  if (it.pot) return it.max ? '더는 못 들고 가. 가득이야!' : it.pot === 'hp' ? '위험할 땐 Q! 잊지 마.' : '스킬을 많이 쓰면 이게 최고야.';
+  if (it.pot) return it.max ? '더는 못 들고 가. 가득이야!' : it.pot === 'hp' ? `위험할 땐 ${PHK ? '빨간 물약' : 'Q'}! 잊지 마.` : '스킬을 많이 쓰면 이게 최고야.';
   if (it.rsBuy) return shShort(it) ? '균열 조각을 더 모아 와 줘.' : '와, 조각이 충분해! 맞춰 줄까?';
   if (it.scroll) return it.max ? '벌써 챙겼네. 잘 다녀와!' : '한 판 동안만 힘이 나는 주문서야.';
   if (it.bagRow) return '짐이 많지? 내가 늘려 줄게.';

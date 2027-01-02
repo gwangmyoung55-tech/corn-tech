@@ -3,7 +3,7 @@
 /* ───────── 소리 (Web Audio로 직접 합성) ───────── */
 let AC = null, soundOn = true, NB = null, SFXG = null, MUSG = null;   // SFXG 효과음 · MUSG 배경음악 볼륨 (설정 메뉴)
 function audioInit() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC) { if (AC.state !== 'running') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SFXG = AC.createGain(); MUSG = AC.createGain(); SFXG.connect(AC.destination); MUSG.connect(AC.destination); applyVol(); } catch (e) { AC = null; }
   if (AC && typeof sndLoad === 'function') sndLoad();   // 효과음 · 기합 표본 풀기 (snd.js)
 }
@@ -68,6 +68,8 @@ addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { keys.delete(k);
 let hasFocus = document.hasFocus();
 addEventListener('blur', () => { keys.clear(); hasFocus = false; });
 addEventListener('focus', () => { hasFocus = true; });
+// 다른 앱 · 다른 탭으로 가면 소리를 멈추고, 돌아오면 다시 (게임은 일시정지)
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.clear(); hasFocus = false; if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 const axisX = () => (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
 const axisY = () => (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
 
